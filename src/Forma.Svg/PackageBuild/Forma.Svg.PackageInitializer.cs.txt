@@ -6,6 +6,6 @@ internal static class FormaSvgPackageInitializer
     [ModuleInitializer]
     internal static void Initialize()
     {
-        Forma.SvgBackendDefaults.Install();
+        Forma.SvgSkiaBackendDefaults.Install();
     }
 }
