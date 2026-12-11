@@ -7,7 +7,7 @@ case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) host=linux-x64 ;;
   *) echo "Unsupported .NET Emscripten host: $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
-pack_version=10.0.10
+pack_version=10.0.16
 emscripten_version=3.1.56
 packs="$DOTNET_ROOT/packs"
 sdk="$packs/Microsoft.NET.Runtime.Emscripten.$emscripten_version.Sdk.$host/$pack_version/tools"

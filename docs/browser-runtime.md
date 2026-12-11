@@ -115,7 +115,7 @@ The host's native build must:
 4. Include Forma.DynamicText in the immutable shared managed platform.
 
 `bash native/dynamictext/build-wasm.sh` performs a reproducible standalone build
-with SDK 10.0.103, workload 10.0.110, and its Emscripten 3.1.56/10.0.10 packs.
+with SDK 10.0.405, workload set 10.0.405, and its Emscripten 3.1.56/10.0.16 packs.
 It downloads SHA-256-verified FreeType 2.14.3 and HarfBuzz 14.4.0 source archives.
 Archives are written to `artifacts/browser/native-text/lib`; distribute the
 corresponding notices in `artifacts/browser/native-text/licenses`.
