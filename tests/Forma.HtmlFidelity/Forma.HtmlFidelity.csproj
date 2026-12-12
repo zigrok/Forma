@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <DefineConstants Condition="'$(FidelityBackend)' == 'ThorVG'">$(DefineConstants);FIDELITY_THORVG</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Forma/Forma.csproj" />
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA'" />
+    <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(FidelityBackend)' == 'ThorVG'">
+    <ProjectReference Include="../../src/Forma.Svg.ThorVG/Forma.Svg.ThorVG.csproj" />
+    <DirectPInvoke Include="forma_thorvg" />
+    <NativeLibrary Include="$(FidelityThorvgArchive)" />
+    <LinkerArg Include="-lc++" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+    <LinkerArg Include="-lstdc++" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+  </ItemGroup>
+</Project>

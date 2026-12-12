@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="f-namespace" content="local=clr-namespace:Forma.Catalog">
+  <title>Canvas instrument</title>
+  <link rel="stylesheet" href="canvas-story.css">
+</head>
+<body>
+  <main data-class="Forma.Catalog.CanvasStoryView">
+    <section class="canvas-layout">
+      <div class="canvas-instrument">
+        <h2>Output level</h2>
+        <canvas id="Dial" aria-label="Output level dial" data-on-render="DrawDial"></canvas>
+        <p id="Readout">25%</p>
+        <button id="ChangeLevel" data-on-click="ChangeLevel">Change sample level</button>
+      </div>
+      <div class="canvas-blueprint">
+        <h2>Signal path</h2>
+        <img id="Blueprint" src="Assets/canvas-signal-path.svg" alt="Three branches connect an input to an output">
+      </div>
+    </section>
+  </main>
+</body>
+</html>

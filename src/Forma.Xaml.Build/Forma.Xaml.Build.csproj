@@ -17,6 +17,7 @@
     <PackageReference Include="Microsoft.Build.Framework" Version="18.3.3" PrivateAssets="All" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.3.3" PrivateAssets="All" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" PrivateAssets="All" GeneratePathProperty="true" />
+    <PackageReference Include="AngleSharp" Version="1.11.1" PrivateAssets="All" GeneratePathProperty="true" />
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="All" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="All" Condition="'$(FormaRuntime)' == 'FNA'" />
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" PrivateAssets="All" />
@@ -34,7 +35,7 @@
       <_FormaPeerDependency Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', $([System.String]::Copy('$(FnaPackageId)').ToLowerInvariant()), '$(FnaVersion)', 'lib', 'net9.0', 'FNA.NET.dll'))" Condition="'$(FormaRuntime)' == 'FNA'" />
     </ItemGroup>
     <Error Condition="'$(MonoGameProjectPath)' == '' and '@(_FormaPeerDependency)' == ''" Text="The $(FormaRuntime) package does not contain the peer framework assembly required by Forma.Xaml.Build." />
-    <Copy SourceFiles="@(_FormaCecilDependency);@(_FormaPeerDependency)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_FormaCecilDependency);@(_FormaPeerDependency);$(PkgAngleSharp)/lib/net10.0/AngleSharp.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
 
   <ItemGroup>
@@ -48,6 +49,7 @@
     <None Include="$(TargetDir)Forma.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)Forma.Xaml.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)Forma.Xaml.Compiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)AngleSharp.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)XamlX.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)XamlX.IL.Cecil.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)MonoGame.Framework.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'MonoGame'" />

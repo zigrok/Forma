@@ -2,6 +2,10 @@
 
 ## 0.1.0-alpha.2
 
+- Added opt-in compiled `FormaWebView` HTML with local CSS, responsive grid tracks,
+  typed Canvas drawing and a standalone Catalog instrument. See the
+  [standards conformance target](docs/standards-html-css-conformance-v0.1.md) for coverage.
+
 - Added explicit `Forma.Svg.Skia.*` and `Forma.Svg.ThorVG.*` backend packages with one
   immutable process-wide selection contract. Legacy `Forma.Svg.*` packages retain Skia behavior for
   the `0.x` migration window, emit a migration warning, and are scheduled for removal in `1.0.0`.

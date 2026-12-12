@@ -1,0 +1,12 @@
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+  gap: 8px;
+}
+@media (max-width: 500px) {
+  .map-layout { grid-template-columns: minmax(0, 1fr); }
+}
+p.map-name {
+  color: #47e4ff;
+  font-size: 22px;
+}

@@ -79,6 +79,19 @@ Generic "CanvasPanel"
   Generic
     Generic
     Generic "CanvasPanel"
+=== CanvasView
+Generic
+  Generic
+    Generic
+      Generic "Output level"
+      Generic "Output level dial"
+      Generic "25%"
+      Button "Change sample level"
+        Generic
+          Generic "PART_ContentPresenter"
+    Generic
+      Generic "Signal path"
+      Generic "Three branches connect an input to an output"
 === CenterContainer
 Generic "CenterContainer"
   Generic

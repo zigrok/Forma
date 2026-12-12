@@ -188,6 +188,16 @@ namespace Forma.Xaml
         public static GridTrackSize ParseGridTrackSize(string text)
         {
             var value = text?.Trim() ?? throw new ArgumentNullException(nameof(text));
+            if (value.StartsWith("minmax(", StringComparison.Ordinal) && value.EndsWith(')'))
+            {
+                var bounds = value[7..^1].Split(',', StringSplitOptions.TrimEntries);
+                if (bounds.Length != 2) throw new FormatException("minmax needs two track sizes.");
+                return GridTrackSize.MinMax(ParseTrackLength(bounds[0]), ParseTrackLength(bounds[1]));
+            }
+
+            if (value.StartsWith("fit-content(", StringComparison.Ordinal) && value.EndsWith(')'))
+                return GridTrackSize.FitContent(float.Parse(value[12..^1], NumberStyles.Float, CultureInfo.InvariantCulture));
+
             if (value.Equals("Auto", StringComparison.OrdinalIgnoreCase)) return GridTrackSize.Auto;
             if (value.EndsWith("*", StringComparison.Ordinal))
             {
@@ -199,6 +209,19 @@ namespace Forma.Xaml
             if (value.EndsWith("%", StringComparison.Ordinal))
                 return GridTrackSize.Percent(float.Parse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture));
             return GridTrackSize.Pixels(float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture));
+        }
+
+        private static LayoutLength ParseTrackLength(string value)
+        {
+            if (value.Equals("auto", StringComparison.OrdinalIgnoreCase)) return LayoutLength.Auto;
+            var track = ParseGridTrackSize(value);
+            return track.Unit switch
+            {
+                GridTrackUnit.Pixel => LayoutLength.Pixels(track.Value),
+                GridTrackUnit.Percent => LayoutLength.Percent(track.Value),
+                GridTrackUnit.Star => LayoutLength.Star(track.Value),
+                _ => throw new FormatException("Grid track bounds require auto, pixels, percentages, or a flexible maximum."),
+            };
         }
 
         public static Thickness ParseThickness(string text)
@@ -472,6 +495,7 @@ namespace Forma.Xaml
     {
         private static readonly ConditionalWeakTable<object, NameScope> Scopes = new ConditionalWeakTable<object, NameScope>();
         private readonly Dictionary<string, object> _names = new Dictionary<string, object>(StringComparer.Ordinal);
+        private readonly HashSet<Control> _declaredTree = new HashSet<Control>();
 
         public static void SetNameScope(object owner, NameScope scope)
         {
@@ -502,15 +526,19 @@ namespace Forma.Xaml
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             var scope = new NameScope();
-            RegisterTree(scope, root);
+            RegisterTree(scope, root, root);
             SetNameScope(root, scope);
             return scope;
         }
 
-        private static void RegisterTree(NameScope scope, Control control)
+        private static void RegisterTree(NameScope scope, Control root, Control control)
         {
+            scope._declaredTree.Add(control);
             if (!string.IsNullOrWhiteSpace(control.Name)) scope.Register(control.Name, control);
-            foreach (var child in control.Children) RegisterTree(scope, child);
+            var privateScope = ReferenceEquals(root, control) ? null : GetNameScope(control);
+            foreach (var child in control.Children)
+                if (privateScope == null || !privateScope._declaredTree.Contains(child))
+                    RegisterTree(scope, root, child);
         }
 
         public static Control FindControlByOrdinal(Control root, int ordinal)
@@ -518,7 +546,7 @@ namespace Forma.Xaml
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (ordinal < 0) throw new ArgumentOutOfRangeException(nameof(ordinal));
             var current = 0;
-            return FindControlByOrdinal(root, ordinal, ref current)
+            return FindControlByOrdinal(root, root, ordinal, ref current)
                 ?? throw new InvalidOperationException($"Control ordinal {ordinal} is outside the populated XAML tree.");
         }
 
@@ -530,13 +558,15 @@ namespace Forma.Xaml
                 return scope.Find(name) as Control ?? throw new InvalidOperationException($"Control '{name}' was not found in the populated XAML namescope.");
             }
 
-        private static Control FindControlByOrdinal(Control control, int ordinal, ref int current)
+        private static Control FindControlByOrdinal(Control root, Control control, int ordinal, ref int current)
         {
             if (control.IsXamlInfrastructure) return null;
             if (current++ == ordinal) return control;
+            var privateScope = ReferenceEquals(root, control) ? null : GetNameScope(control);
             foreach (var child in control.Children)
             {
-                var found = FindControlByOrdinal(child, ordinal, ref current);
+                if (privateScope != null && privateScope._declaredTree.Contains(child)) continue;
+                var found = FindControlByOrdinal(root, child, ordinal, ref current);
                 if (found != null) return found;
             }
             return null;

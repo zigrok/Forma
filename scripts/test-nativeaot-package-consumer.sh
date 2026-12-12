@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Purpose: Publish and execute isolated trim-only and NativeAOT package consumers on macOS arm64.
 # Usage: `make nativeaot`, optionally selecting NATIVEAOT_RUNTIME=MonoGame|FNA,
-# NATIVEAOT_PROFILE=core|media|spritefont|dynamic|svg, or NATIVEAOT_MODE=trimmed|aot.
+# NATIVEAOT_PROFILE=core|media|spritefont|dynamic|svg|web, or NATIVEAOT_MODE=trimmed|aot.
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 artifact_root="$repository_root/Artifacts/nativeaot"
@@ -19,8 +19,8 @@ case "$runtime_selection" in
   *) printf 'NATIVEAOT_RUNTIME must be MonoGame or FNA.\n' >&2; exit 2 ;;
 esac
 case "$profile_selection" in
-  ""|core|media|spritefont|dynamic|svg) ;;
-  *) printf 'NATIVEAOT_PROFILE must be core, media, spritefont, dynamic, or svg.\n' >&2; exit 2 ;;
+  ""|core|media|spritefont|dynamic|svg|web) ;;
+  *) printf 'NATIVEAOT_PROFILE must be core, media, spritefont, dynamic, svg, or web.\n' >&2; exit 2 ;;
 esac
 case "$mode_selection" in
   ""|trimmed|aot) ;;
@@ -44,19 +44,29 @@ rm -rf "$artifact_root" \
   "$repository_root/tests/Forma.PackageConsumer/obj"
 mkdir -p "$package_root"
 
+if [[ "$profile_selection" == "web" ]]; then
+  bash "$repository_root/scripts/build-thorvg-spike.sh"
+fi
+
 for runtime in "${runtimes[@]}"; do
   runtime_packages="$package_root/$runtime"
   mkdir -p "$runtime_packages"
+  pack_options=(--configuration Release -p:FormaRuntime="$runtime" -p:FormaHostPropsPath= --output "$runtime_packages" --nologo -m:1)
   dotnet pack "$repository_root/src/Forma/Forma.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --output "$runtime_packages" --nologo
+    "${pack_options[@]}"
   dotnet pack "$repository_root/src/Forma.DynamicText/Forma.DynamicText.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --output "$runtime_packages" --nologo
+    "${pack_options[@]}"
   dotnet pack "$repository_root/src/Forma.Media/Forma.Media.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --output "$runtime_packages" --nologo
-  dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --output "$runtime_packages" --nologo
+    "${pack_options[@]}"
   dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --output "$runtime_packages" --nologo
+    "${pack_options[@]}"
+  if [[ "$profile_selection" == "web" ]]; then
+    dotnet pack "$repository_root/src/Forma.Svg.ThorVG/Forma.Svg.ThorVG.csproj" \
+      "${pack_options[@]}"
+  else
+    dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
+      "${pack_options[@]}"
+  fi
 done
 
 assert_no_xaml_development_artifacts() {
@@ -64,6 +74,7 @@ assert_no_xaml_development_artifacts() {
   if find "$output_dir" -type f \( \
     -iname '*.xaml' -o \
     -iname 'XamlX*' -o \
+    -iname 'AngleSharp*' -o \
     -iname 'Mono.Cecil*' -o \
     -iname 'Forma.Xaml.Build*' -o \
     -iname 'Forma.Xaml.Compiler*' -o \
@@ -108,9 +119,9 @@ ALIASES
 validate_warnings() {
   local log_file="$1"
   local warning_line
-  if grep -Eq 'Forma(\.DynamicText|\.Media|\.Svg)?\.dll : warning IL[0-9]+' "$log_file"; then
+  if grep -Eq 'Forma(\.DynamicText|\.Media|\.Svg(\.ThorVG)?)?\.dll : warning IL[0-9]+' "$log_file"; then
     printf 'Forma-owned trim/AOT warning in %s:\n' "$log_file" >&2
-    grep -E 'Forma(\.DynamicText|\.Media|\.Svg)?\.dll : warning IL[0-9]+' "$log_file" >&2
+    grep -E 'Forma(\.DynamicText|\.Media|\.Svg(\.ThorVG)?)?\.dll : warning IL[0-9]+' "$log_file" >&2
     exit 1
   fi
   while IFS= read -r warning_line; do
@@ -194,6 +205,9 @@ for runtime in "${runtimes[@]}"; do
       svg)
         profile_args=(-p:IncludeFormaMedia=false -p:IncludeDynamicText=false -p:IncludeFormaSvg=true -p:ExerciseSpriteFont=false)
         ;;
+      web)
+        profile_args=(-p:IncludeFormaMedia=false -p:IncludeDynamicText=true -p:ExerciseSpriteFont=true -p:ExerciseWebRenderer=true)
+        ;;
     esac
     for publish_mode in "${publish_modes[@]}"; do
       cache_dir="$artifact_root/cache/$runtime/$profile-$publish_mode"
@@ -212,6 +226,7 @@ for runtime in "${runtimes[@]}"; do
       common_args=(
         -r "$rid"
         -p:FormaRuntime="$runtime"
+        -p:FormaHostPropsPath=
         -p:FormaPackageSource="$package_root/$runtime"
         -p:SelfContained=true
         -p:EnableTrimAnalyzer=true
@@ -235,8 +250,9 @@ for runtime in "${runtimes[@]}"; do
         | sed "s|$output_dir/||" | sort > "$native_manifest"
       diagnostics_file="$artifact_root/diagnostics/$runtime-$profile-$publish_mode.txt"
       mkdir -p "$(dirname "$diagnostics_file")"
-      if [[ "$profile" == "dynamic" ]]; then
-        FORMA_DYNAMIC_TEXT_DIAGNOSTICS="$diagnostics_file" "$output_dir/Forma.PackageConsumer"
+      if [[ "$profile" == "dynamic" || "$profile" == "web" ]]; then
+        FORMA_DYNAMIC_TEXT_DIAGNOSTICS="$diagnostics_file" "$output_dir/Forma.PackageConsumer" 2>&1 |
+          tee "$artifact_root/diagnostics/$runtime-$profile-$publish_mode.run.txt"
         if [[ "$publish_mode" == "aot" && -z "$mode_selection" ]]; then
           jit_diagnostics="$artifact_root/diagnostics/$runtime-$profile-trimmed.txt"
           if ! cmp -s "$jit_diagnostics" "$diagnostics_file"; then
@@ -250,6 +266,15 @@ for runtime in "${runtimes[@]}"; do
       fi
       file "$output_dir/Forma.PackageConsumer" >> "$native_manifest"
       assert_no_xaml_development_artifacts "$output_dir"
+      if [[ "$profile" == "web" ]] &&
+          find "$output_dir" -type f \( -iname '*skia*' -o -iname 'Instrument.html' -o -iname 'instrument.css' \) -print -quit | grep -q .; then
+        printf 'Web publish contains an authoring or alternative SVG artifact: %s\n' "$output_dir" >&2
+        exit 1
+      fi
+      if [[ "$profile" == "web" ]]; then
+        wc -c < "$output_dir/Forma.PackageConsumer" | awk '{ print "Executable bytes", $1 }' |
+          tee -a "$artifact_root/diagnostics/$runtime-$profile-$publish_mode.run.txt"
+      fi
       if [[ "$profile" == "dynamic" && "$publish_mode" == "aot" ]]; then
         validate_missing_native_font_failure "$output_dir" "$runtime"
       fi
@@ -257,10 +282,10 @@ for runtime in "${runtimes[@]}"; do
         validate_missing_native_svg_failure "$output_dir" "$runtime"
       fi
 
-      if [[ "$profile" != "dynamic" ]]; then
+      if [[ "$profile" != "dynamic" && "$profile" != "web" ]]; then
         assert_no_dynamic_text_artifacts "$output_dir"
       fi
-      if [[ "$profile" != "dynamic" && "$profile" != "svg" ]]; then
+      if [[ "$profile" != "dynamic" && "$profile" != "svg" && "$profile" != "web" ]]; then
         if find "$output_dir" -type f \( -iname '*freetype*' -o -iname '*harfbuzz*' \) -print -quit | grep -q .; then
           printf 'Native-free %s/%s/%s output contains a dynamic-text native library.\n' \
             "$runtime" "$profile" "$publish_mode" >&2
@@ -268,7 +293,7 @@ for runtime in "${runtimes[@]}"; do
         fi
         bash "$repository_root/scripts/inspect-native-imports.sh" "$output_dir"
       fi
-      if [[ "$profile" != "svg" ]]; then
+      if [[ "$profile" != "svg" && "$profile" != "web" ]]; then
         assert_no_svg_artifacts "$output_dir"
       fi
       printf 'Passed %s / %s / %s.\n' "$runtime" "$profile" "$publish_mode"

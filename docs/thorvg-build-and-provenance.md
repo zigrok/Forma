@@ -21,10 +21,13 @@ checks, reviewing output differences, and only then updating package/version evi
 `scripts/build-thorvg-spike.sh` configures a static ThorVG core with CPU engine and SVG loader only.
 C API bindings are compiled for upstream verification, while managed code calls the narrower Forma
 ABI. File I/O, threads, SIMD, partial rendering, logs, tools, tests, savers, image/font/Lottie loaders,
-OpenMP, exceptions, RTTI, and sized deallocation are disabled. Sized deallocation is disabled because
-ThorVG 1.1.0 pairs its `malloc`-backed global `new` with unsized `free`-backed `delete`; GCC otherwise
-selects an unmatched sized runtime delete. A build needs only the pinned source, C++ compiler,
-Meson, Ninja, and platform system libraries; ThorVG itself fetches no dependency.
+OpenMP, exceptions, and RTTI are disabled. The build applies
+[`host-allocator.patch`](../native/Forma.ThorVG/patches/host-allocator.patch) to a staged copy of
+the pinned source. This disables ThorVG's global C++ allocation overrides so `new` and `delete`
+use the host C++ runtime and the static archive can coexist with the Native AOT C++ shim.
+ThorVG's explicit internal `malloc` and `free` wrappers continue to use the C runtime. The
+submodule stays at its original revision. A build needs only the pinned source, C++ compiler,
+Meson, Ninja, and platform system libraries. ThorVG fetches no dependency.
 
 ```sh
 make thorvg-spike

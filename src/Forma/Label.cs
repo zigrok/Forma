@@ -431,6 +431,21 @@ namespace Forma
             foreach (var layout in GetDisplayLineLayouts()) result.Add(layout.Text);
             return result;
         }
+
+        /// <summary>Reports the visible lines from the active text backend for layout inspection.</summary>
+        public IReadOnlyList<string> GetRenderedTextLines()
+        {
+            var shaped = GetDynamicLayout();
+            if (shaped == null) return GetDisplayLines();
+            var end = Math.Min(shaped.Lines.Count, LinesSkipped + GetVisibleLineCount());
+            var result = new List<string>();
+            for (var index = LinesSkipped; index < end; index++)
+            {
+                var line = shaped.Lines[index];
+                result.Add(shaped.Text.Substring(line.VisibleRange.Start, line.VisibleRange.Length) + line.Ellipsis);
+            }
+            return result;
+        }
         private List<string> GetAllDisplayLines()
         {
             var lines = new List<string>(); foreach (var layout in GetAllLineLayouts()) lines.Add(layout.Text); return lines;

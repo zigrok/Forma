@@ -33,7 +33,7 @@ public sealed class AccessibilityRoleCoverageTest
         "VFlowContainer", "Viewbox", "VirtualizingGridPanel", "VirtualizingStackPanel", "WrapPanel",
 
         // Decoration. Purely visual, with no interaction and nothing to announce.
-        "Border", "ColorRect", "EllipseShape", "LineShape", "NinePatchRect", "NineSliceImage",
+        "Border", "CanvasView", "ColorRect", "EllipseShape", "LineShape", "NinePatchRect", "NineSliceImage",
         "PathShape", "PolygonShape", "PolylineShape", "RectangleShape", "ReferenceRect",
         "HSeparator", "VSeparator",
 

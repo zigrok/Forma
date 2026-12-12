@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source_dir="$repo_root/external/ThorVG"
+upstream_dir="$repo_root/external/ThorVG"
 native_dir="$repo_root/native/Forma.ThorVG"
 host_os="$(uname -s)"
 host_arch="$(uname -m)"
@@ -15,6 +15,7 @@ artifacts_dir="${THORVG_ARTIFACTS_DIR:-$repo_root/artifacts/native/thorvg/$platf
 tools_dir="${THORVG_TOOLS_DIR:-$repo_root/artifacts/tools/meson}"
 build_dir="$artifacts_dir/build"
 output_dir="$artifacts_dir/output"
+source_dir="$artifacts_dir/source"
 cxx="${CXX:-c++}"
 sanitize="${THORVG_SANITIZE:-false}"
 if [[ "$host_os" == "Darwin" ]]; then
@@ -23,7 +24,7 @@ else
     export_flags=(-Wl,--version-script,"$native_dir/exports-linux.map")
 fi
 
-if [[ ! -f "$source_dir/meson.build" ]]; then
+if [[ ! -f "$upstream_dir/meson.build" ]]; then
     echo "ThorVG source is missing. Run: git submodule update --init external/ThorVG" >&2
     exit 2
 fi
@@ -41,11 +42,13 @@ else
     meson_command="$tools_dir/bin/meson"
 fi
 
-rm -rf "$build_dir" "$output_dir"
-mkdir -p "$output_dir"
+rm -rf "$build_dir" "$output_dir" "$source_dir"
+mkdir -p "$output_dir" "$source_dir"
+tar -cf - --exclude=.git -C "$upstream_dir" . | tar -xf - -C "$source_dir"
+patch -s -p1 -d "$source_dir" < "$native_dir/patches/host-allocator.patch"
 
-meson_extra=(-Db_lundef=false -Dcpp_args=-fno-sized-deallocation)
-compiler_extra=(-fno-exceptions -fno-rtti -fno-sized-deallocation)
+meson_extra=(-Db_lundef=false -Dcpp_args=-DFORMA_THORVG_USE_HOST_ALLOCATOR)
+compiler_extra=(-fno-exceptions -fno-rtti)
 if [[ "$sanitize" == "true" ]]; then
     meson_extra+=(-Db_sanitize=address,undefined)
     compiler_extra+=(-fsanitize=address,undefined -fno-omit-frame-pointer)

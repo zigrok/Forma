@@ -147,6 +147,9 @@ using (var game = new Game())
     ((IGraphicsDeviceManager)game.Services.GetService(typeof(IGraphicsDeviceManager))).CreateDevice();
     using var content = new ContentManager(game.Services, Path.Combine(AppContext.BaseDirectory, "Content"));
     var spriteFont = content.Load<SpriteFont>("Fonts/Catalog");
+#if FORMA_WEB
+    Forma.PackageConsumer.Web.Instrument.Verify(game.GraphicsDevice);
+#endif
     using var drawContext = new UIContext();
     drawContext.ThemeIconRenderingPolicy = ThemeIconRenderingPolicy.RuntimeSvg;
     var drawRoot = new VBoxContainer { Size = new Vector2(320, 180) };
@@ -202,7 +205,7 @@ using (var game = new Game())
     var pixels = new Color[target.Width * target.Height];
     target.GetData(pixels);
     spriteFontDrawSucceeded = pixels.Any(pixel => pixel != Color.Transparent);
-#if FORMA_SVG
+#if FORMA_SVG || FORMA_WEB
     spriteFontDrawSucceeded &= drawContext.ThemeIconDiagnostics.RuntimeSvgIconCount > 0;
 #else
     spriteFontDrawSucceeded &= drawContext.ThemeIconDiagnostics.RuntimeSvgIconCount == 0 && drawContext.ThemeIconDiagnostics.AtlasCount > 0;
@@ -275,7 +278,7 @@ var svgModules = NativeModuleInspector.GetLoadedModulePaths()
 var skiaModuleName = OperatingSystem.IsWindows() ? "libSkiaSharp.dll" : OperatingSystem.IsLinux() ? "libSkiaSharp.so" : "libSkiaSharp.dylib";
 if (svgModules.Count(fileName => string.Equals(fileName, skiaModuleName, StringComparison.OrdinalIgnoreCase)) != 1)
     throw new InvalidOperationException($"Expected one packaged SkiaSharp module; loaded: {string.Join(", ", svgModules)}");
-#else
+#elif !FORMA_WEB
 if (SvgRuntime.Health.IsRegistered || !SvgRuntime.Health.Diagnostic.Contains("runtime-matched Forma SVG backend package", StringComparison.Ordinal))
     throw new InvalidOperationException("Core-only consumer did not report the actionable missing SVG backend setup diagnostic.");
 #endif

@@ -902,6 +902,12 @@ namespace Forma
         private static readonly ConditionalWeakTable<Control, Placement> Placements = new ConditionalWeakTable<Control, Placement>();
         private float _columnGap;
         private float _rowGap;
+        private bool _useCssTrackSizing;
+        private bool _autoPlaceChildren;
+        private string _columnTemplateOverride = string.Empty;
+        private GridTrackSize[] _overriddenColumns = [];
+        private string _rowTemplateOverride = string.Empty;
+        private GridTrackSize[] _overriddenRows = [];
 
         public GridPanel()
         {
@@ -913,6 +919,46 @@ namespace Forma
         public Collection<RowDefinition> RowDefinitions { get; }
         public float ColumnGap { get => _columnGap; set { ValidateGap(value, nameof(value)); if (_columnGap == value) return; _columnGap = value; QueueLayout(); } }
         public float RowGap { get => _rowGap; set { ValidateGap(value, nameof(value)); if (_rowGap == value) return; _rowGap = value; QueueLayout(); } }
+        /// <summary>Grows bounded tracks before distributing space to fractional CSS tracks.</summary>
+        public bool UseCssTrackSizing
+        {
+            get => _useCssTrackSizing;
+            set { if (_useCssTrackSizing == value) return; _useCssTrackSizing = value; QueueLayout(); }
+        }
+
+        /// <summary>Flows visible children through the effective columns in document order.</summary>
+        public bool AutoPlaceChildren
+        {
+            get => _autoPlaceChildren;
+            set { if (_autoPlaceChildren == value) return; _autoPlaceChildren = value; QueueLayout(); }
+        }
+
+        /// <summary>Overrides the column definitions when a responsive style matches.</summary>
+        public string ColumnTemplateOverride
+        {
+            get => _columnTemplateOverride;
+            set
+            {
+                SetTrackOverride(value, ref _columnTemplateOverride, ref _overriddenColumns);
+            }
+        }
+
+        /// <summary>Overrides the row definitions when a responsive style matches.</summary>
+        public string RowTemplateOverride
+        {
+            get => _rowTemplateOverride;
+            set => SetTrackOverride(value, ref _rowTemplateOverride, ref _overriddenRows);
+        }
+
+        private void SetTrackOverride(string value, ref string template, ref GridTrackSize[] tracks)
+        {
+            value ??= string.Empty;
+            if (template == value) return;
+            tracks = value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(Xaml.XamlValueConverter.ParseGridTrackSize).ToArray();
+            template = value;
+            QueueLayout();
+        }
 
         public static int GetRow(Control child) => GetPlacement(child).Row;
         public static void SetRow(Control child, int value) { ValidateIndex(value, nameof(value)); GetPlacement(child).Row = value; child.VisualParent?.QueueLayout(); }
@@ -935,14 +981,13 @@ namespace Forma
 
         protected override void ArrangeChildren()
         {
-            ResolveTracks(Size.X, Size.Y, out var columns, out var rows);
+            var children = GetGridChildren();
+            ResolveTracks(children, Size.X, Size.Y, out var columns, out var rows);
             var columnOffsets = GetOffsets(columns, ColumnGap);
             var rowOffsets = GetOffsets(rows, RowGap);
             var rtl = IsLayoutRtl();
-            foreach (var child in VisualChildren)
+            foreach (var (child, placement) in children)
             {
-                if (!child.Visible) continue;
-                var placement = GetPlacement(child);
                 var column = Math.Min(placement.Column, columns.Length - 1);
                 var row = Math.Min(placement.Row, rows.Length - 1);
                 var columnSpan = Math.Min(placement.ColumnSpan, columns.Length - column);
@@ -963,28 +1008,49 @@ namespace Forma
         }
 
         private void ResolveTracks(float availableWidth, float availableHeight, out float[] columns, out float[] rows)
+            => ResolveTracks(GetGridChildren(), availableWidth, availableHeight, out columns, out rows);
+
+        private int ExplicitColumnCount => _overriddenColumns.Length > 0 ? _overriddenColumns.Length : ColumnDefinitions.Count;
+        private int ExplicitRowCount => _overriddenRows.Length > 0 ? _overriddenRows.Length : RowDefinitions.Count;
+
+        private List<(Control Child, Placement Placement)> GetGridChildren()
         {
-            var columnCount = Math.Max(1, ColumnDefinitions.Count);
-            var rowCount = Math.Max(1, RowDefinitions.Count);
+            var children = new List<(Control, Placement)>();
+            var columnCount = Math.Max(1, ExplicitColumnCount);
             foreach (var child in VisualChildren)
             {
                 if (!child.Visible) continue;
-                var placement = GetPlacement(child);
+                var placement = AutoPlaceChildren
+                    ? new Placement { Column = children.Count % columnCount, Row = children.Count / columnCount }
+                    : GetPlacement(child);
+                children.Add((child, placement));
+            }
+            return children;
+        }
+
+        private void ResolveTracks(List<(Control Child, Placement Placement)> children, float availableWidth, float availableHeight, out float[] columns, out float[] rows)
+        {
+            var columnCount = Math.Max(1, ExplicitColumnCount);
+            var rowCount = Math.Max(1, ExplicitRowCount);
+            foreach (var (_, placement) in children)
+            {
                 columnCount = Math.Max(columnCount, placement.Column + placement.ColumnSpan);
                 rowCount = Math.Max(rowCount, placement.Row + placement.RowSpan);
             }
             var columnTracks = new GridTrackSize[columnCount];
             var rowTracks = new GridTrackSize[rowCount];
-            for (var index = 0; index < columnCount; index++) columnTracks[index] = index < ColumnDefinitions.Count ? ColumnDefinitions[index].Width : GridTrackSize.Auto;
-            for (var index = 0; index < rowCount; index++) rowTracks[index] = index < RowDefinitions.Count ? RowDefinitions[index].Height : GridTrackSize.Auto;
+            for (var index = 0; index < columnCount; index++)
+                columnTracks[index] = index >= ExplicitColumnCount ? GridTrackSize.Auto
+                    : _overriddenColumns.Length > 0 ? _overriddenColumns[index] : ColumnDefinitions[index].Width;
+            for (var index = 0; index < rowCount; index++)
+                rowTracks[index] = index >= ExplicitRowCount ? GridTrackSize.Auto
+                    : _overriddenRows.Length > 0 ? _overriddenRows[index] : RowDefinitions[index].Height;
             var columnContent = new float[columnCount];
             var rowContent = new float[rowCount];
             for (var span = 1; span <= columnCount; span++)
             {
-                foreach (var child in VisualChildren)
+                foreach (var (child, placement) in children)
                 {
-                    if (!child.Visible) continue;
-                    var placement = GetPlacement(child);
                     if (placement.ColumnSpan != span) continue;
                     var desired = child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical);
                     Contribute(columnTracks, columnContent, placement.Column, placement.ColumnSpan, desired.X, availableWidth, ColumnGap);
@@ -992,10 +1058,8 @@ namespace Forma
             }
             for (var span = 1; span <= rowCount; span++)
             {
-                foreach (var child in VisualChildren)
+                foreach (var (child, placement) in children)
                 {
-                    if (!child.Visible) continue;
-                    var placement = GetPlacement(child);
                     if (placement.RowSpan != span) continue;
                     var desired = child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical);
                     Contribute(rowTracks, rowContent, placement.Row, placement.RowSpan, desired.Y, availableHeight, RowGap);
@@ -1005,7 +1069,7 @@ namespace Forma
             rows = ResolveAxis(rowTracks, rowContent, availableHeight, RowGap);
         }
 
-        private static float[] ResolveAxis(GridTrackSize[] tracks, float[] content, float available, float gap)
+        private float[] ResolveAxis(GridTrackSize[] tracks, float[] content, float available, float gap)
         {
             var values = new float[tracks.Length];
             var weights = new float[tracks.Length];
@@ -1017,6 +1081,7 @@ namespace Forma
                     GridTrackUnit.Pixel => track.Value,
                     GridTrackUnit.Percent when float.IsFinite(available) => available * track.Value,
                     GridTrackUnit.FitContent => Math.Min(content[index], track.Value),
+                    GridTrackUnit.MinMax when UseCssTrackSizing => track.Minimum.Resolve(available, content[index]),
                     GridTrackUnit.MinMax => Math.Max(content[index], track.Minimum.Resolve(available, content[index])),
                     _ => content[index],
                 };
@@ -1030,6 +1095,7 @@ namespace Forma
             }
             if (!float.IsFinite(available)) return values;
             var remaining = available - gap * Math.Max(0, tracks.Length - 1);
+            if (UseCssTrackSizing) GrowBoundedTracks(tracks, values, available, remaining);
             var activeWeight = 0f;
             var active = new bool[tracks.Length];
             for (var index = 0; index < tracks.Length; index++)
@@ -1042,6 +1108,16 @@ namespace Forma
                 else remaining -= values[index];
             }
             remaining = Math.Max(0, remaining);
+            if (UseCssTrackSizing && activeWeight == 0 && remaining > 0)
+            {
+                var autoTracks = tracks.Count(track => track.Unit == GridTrackUnit.Auto);
+                if (autoTracks > 0)
+                {
+                    var extra = remaining / autoTracks;
+                    for (var index = 0; index < tracks.Length; index++)
+                        if (tracks[index].Unit == GridTrackUnit.Auto) values[index] += extra;
+                }
+            }
             while (activeWeight > 0)
             {
                 var unit = remaining / activeWeight;
@@ -1061,6 +1137,31 @@ namespace Forma
                 break;
             }
             return values;
+        }
+
+        private static void GrowBoundedTracks(GridTrackSize[] tracks, float[] values, float available, float trackSpace)
+        {
+            var free = trackSpace - Sum(values);
+            if (free <= 0) return;
+
+            var capacities = new List<(int Index, float Limit)>();
+            for (var index = 0; index < tracks.Length; index++)
+            {
+                var track = tracks[index];
+                if (track.Unit != GridTrackUnit.MinMax || track.Maximum.Unit is not (LayoutLengthUnit.Pixel or LayoutLengthUnit.Percent))
+                    continue;
+                var limit = track.Maximum.Resolve(available, values[index]);
+                if (limit > values[index]) capacities.Add((index, limit - values[index]));
+            }
+
+            capacities.Sort((left, right) => left.Limit.CompareTo(right.Limit));
+            for (var i = 0; i < capacities.Count; i++)
+            {
+                var (index, limit) = capacities[i];
+                var growth = Math.Min(limit, free / (capacities.Count - i));
+                values[index] += growth;
+                free = Math.Max(0, free - growth);
+            }
         }
 
         private static void Contribute(GridTrackSize[] tracks, float[] values, int start, int span, float desired, float available, float gap)

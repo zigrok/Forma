@@ -132,6 +132,14 @@ public static class StoryCatalog
                      .OrderBy(type => GetCategory(type))
                      .ThenBy(type => type.Name))
         {
+            if (type == typeof(CanvasView))
+            {
+                stories.Add(new ComponentStory(GetCategory(type), type.Name,
+                    "Resize the HTML instrument and use the sample-level button to move the vector dial.",
+                    () => new CanvasStoryView(), xamlPath: "CanvasStoryView.html",
+                    referenceUrl: CatalogDocumentation.GetControlReferenceUrl(type)));
+                continue;
+            }
             stories.Add(new ComponentStory(
                 GetCategory(type),
                 type.Name,

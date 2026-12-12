@@ -1,0 +1,14 @@
+.panel {
+    display: grid;
+    grid-template-columns: minmax(100px, 110px) minmax(0, 1fr);
+    gap: 6px;
+}
+canvas, img, button {
+    min-height: 36px;
+}
+p {
+    color: #63e7d0;
+}
+@media (max-width: 240px) {
+    .panel { grid-template-columns: minmax(0, 1fr); }
+}

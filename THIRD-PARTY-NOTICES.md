@@ -1,5 +1,11 @@
 # Third-Party Notices
 
+## AngleSharp
+
+Forma's optional build-time HTML compiler includes AngleSharp 1.11.1.
+Copyright 2013–2026, AngleSharp. The package uses the MIT license reproduced
+in the XamlX section below. See [the pinned AngleSharp source](https://github.com/AngleSharp/AngleSharp/tree/268dc077bf8a2aa435c2373a40b452c446e24109).
+
 ## Browser native text
 
 The optional browser-native build uses FreeType 2.14.3 at

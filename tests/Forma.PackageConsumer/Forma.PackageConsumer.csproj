@@ -16,6 +16,7 @@
     <DefineConstants Condition="'$(IncludeFormaMedia)' != 'true'">$(DefineConstants);FORMA_CORE_ONLY</DefineConstants>
     <DefineConstants Condition="'$(IncludeDynamicText)' == 'true'">$(DefineConstants);FORMA_DYNAMIC_TEXT</DefineConstants>
     <DefineConstants Condition="'$(IncludeFormaSvg)' == 'true'">$(DefineConstants);FORMA_SVG</DefineConstants>
+    <DefineConstants Condition="'$(ExerciseWebRenderer)' == 'true'">$(DefineConstants);FORMA_WEB</DefineConstants>
     <DefineConstants Condition="'$(ExerciseSpriteFont)' == 'true'">$(DefineConstants);FORMA_SPRITEFONT_DRAW</DefineConstants>
     <DefineConstants Condition="'$(ExpectDynamicTextDefault)' == 'true'">$(DefineConstants);FORMA_DYNAMIC_TEXT_DEFAULT</DefineConstants>
     <DefineConstants Condition="'$(FormaRuntime)' == 'MonoGame'">$(DefineConstants);FORMA_MONOGAME</DefineConstants>
@@ -26,10 +27,19 @@
     <PackageReference Include="Forma.Xaml.Build.$(FormaRuntime)" Version="$(FormaPackageVersion)" PrivateAssets="All" />
     <PackageReference Include="Forma.DynamicText.$(FormaRuntime)" Version="$(FormaPackageVersion)" Condition="'$(IncludeDynamicText)' == 'true'" />
     <PackageReference Include="Forma.Svg.Skia.$(FormaSvgRuntime)" Version="$(FormaPackageVersion)" Condition="'$(IncludeFormaSvg)' == 'true'" />
+    <PackageReference Include="Forma.Svg.ThorVG.$(FormaSvgRuntime)" Version="$(FormaPackageVersion)" Condition="'$(ExerciseWebRenderer)' == 'true'" />
     <PackageReference Include="Forma.Media.$(FormaMediaRuntime)" Version="$(FormaPackageVersion)" Condition="'$(IncludeFormaMedia)' == 'true'" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.5" Condition="'$(FormaRuntime)' == 'MonoGame'" />
     <PackageReference Include="FNA.NET" Version="2.2.11.2602" Condition="'$(FormaRuntime)' == 'FNA'" />
     <PackageReference Include="FNA.NET.NativeAssets" Version="2.1.2.2602" Condition="'$(FormaRuntime)' == 'FNA'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ExerciseWebRenderer)' == 'true'">
+    <FormaWebView Include="Web/Instrument.html" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ExerciseWebRenderer)' != 'true'">
+    <Compile Remove="Web/Instrument.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(IncludeDynamicText)' == 'true'">

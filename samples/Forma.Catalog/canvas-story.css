@@ -1,0 +1,29 @@
+.canvas-layout {
+  display: grid;
+  grid-template-columns: minmax(175px, 240px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.canvas-instrument, .canvas-blueprint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+canvas {
+  min-width: 132px;
+  min-height: 76px;
+}
+
+img {
+  min-height: 76px;
+}
+
+p#Readout {
+  color: #62e7cf;
+  font-size: 24px;
+}
+
+@media (max-width: 640px) {
+  .canvas-layout { grid-template-columns: minmax(0, 1fr); }
+}

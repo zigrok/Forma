@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-mode="pointer">
+<head>
+  <meta charset="utf-8">
+  <title>Map picker fixture</title>
+  <link rel="stylesheet" href="fixture.css">
+</head>
+<body class="menu">
+  <main id="picker" class="surface">
+    <header id="picker-header" class="header">
+      <h1 id="picker-title">Map picker</h1>
+    </header>
+    <div id="map-layout" class="map-layout">
+      <nav id="map-list" class="map-list" aria-label="Maps">
+        <button id="create" class="button">Create new map</button>
+        <h2 id="my-maps" class="group">MY MAPS</h2>
+        <button id="selected" class="button" aria-pressed="true">Circuit 08</button>
+        <button id="other" class="button">Switchback</button>
+        <h2 id="templates" class="group">TEMPLATES</h2>
+        <button id="empty" class="button">Empty</button>
+        <button id="cross" class="button">Cross</button>
+        <button id="pillars" class="button">Pillars</button>
+      </nav>
+      <section id="preview-area" class="preview-area" aria-label="Selected arena">
+        <canvas id="blueprint" class="blueprint" aria-label="Top-down map preview"></canvas>
+        <div id="caption" class="caption">
+          <h2 id="map-name">Circuit 08</h2>
+          <p id="dimensions" class="dimension">420 × 230</p>
+        </div>
+        <p id="description" class="description">A long practice circuit with mirrored lanes, roomy corners, and a clear route through the middle of the arena.</p>
+        <div id="action-slot" class="actions">
+          <button id="edit" class="button primary">Edit map</button>
+          <p id="controller-caption" class="controller-caption">Saved map</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

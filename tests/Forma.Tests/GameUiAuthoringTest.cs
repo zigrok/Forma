@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Catalog;
+using Forma.Testing;
 using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -10,6 +11,38 @@ namespace Forma.Tests;
 
 public sealed class GameUiAuthoringTest
 {
+    [Test]
+    public void StandardHtmlCatalogCanvasReflowsAndAcceptsSampleInput()
+    {
+        var story = StoryCatalog.Create(null).Single(item => item.Name == nameof(CanvasView));
+        var view = (CanvasStoryView)story.Factory();
+        using var context = new UIContext { ViewportSize = new Vector2(900, 420) };
+        var input = new HeadlessInput(context);
+        context.Add(view);
+        context.Layout();
+        var scope = NameScope.GetNameScope(view);
+        var dial = scope.Find<CanvasView>("Dial");
+        var readout = scope.Find<Label>("Readout");
+        var blueprint = scope.Find<Image>("Blueprint");
+        var button = scope.Find<Button>("ChangeLevel");
+
+        Assert.That(blueprint.ScalableSource, Is.Not.Null);
+        Assert.That(blueprint.GlobalPosition.X, Is.GreaterThan(dial.GlobalPosition.X));
+        input.Click(button);
+        Assert.That(readout.Text, Is.EqualTo("55%"));
+
+        context.ViewportSize = new Vector2(420, 420);
+        context.InputModality = InputModality.Gamepad;
+        context.Layout();
+        Assert.That(blueprint.GlobalPosition.X, Is.EqualTo(dial.GlobalPosition.X));
+        Assert.That(blueprint.GlobalPosition.Y, Is.GreaterThan(dial.GlobalPosition.Y));
+        Assert.That(context.FocusedControl, Is.SameAs(button));
+        input.Gamepad(HeadlessGamepadButton.Accept);
+        Assert.That(readout.Text, Is.EqualTo("85%"));
+        input.Key(Keys.Enter);
+        Assert.That(readout.Text, Is.EqualTo("25%"));
+    }
+
     [Test]
     public void StandaloneCatalogStoryUpdatesTypedDialAndContainerWidth()
     {
