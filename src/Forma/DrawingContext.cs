@@ -139,7 +139,7 @@ namespace Forma
         }
 
         /// <summary>Draws a shaped layout produced with wrapping, trimming, or OpenType features.</summary>
-        public void DrawText(TextLayout layout, Vector2 position, Color color)
+        public void DrawTextLayout(TextLayout layout, Vector2 position, Color color)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             _renderer.Text(layout, position, color);
