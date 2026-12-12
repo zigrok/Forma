@@ -1,9 +1,8 @@
 # A design system in `.fcss`
 
 A web design system such as Bootstrap is one stylesheet with tokens, components and utility classes that every page links.
-Forma's dialect has the same shape: a shared `.fcss` file linked from your views. It is not Bootstrap compatible (the dialect rejects
-`em`, `%`, `calc()`, `box-shadow`, gradients, `position`, floats and pseudo-elements), so a Forma design system is written in the
-dialect. This page is the starting point.
+Forma uses a shared `.fcss` file linked from your views. The [support matrix](html-css-support-matrix.md)
+lists the supported properties, units, and selectors. Use those spellings when writing reusable styles.
 
 The complete sheet is [`docs/examples/design-system.fcss`](examples/design-system.fcss); a test converts it and styles a component
 view with it, so it stays valid.

@@ -18,6 +18,7 @@ public class IncrementalXamlBuildTest
         Directory.CreateDirectory(root);
         try
         {
+            File.Copy(RepositoryFile("global.json"), Path.Combine(root, "global.json"));
             var references = new[] { typeof(Control).Assembly, typeof(Vector2).Assembly };
             var project = new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
                 new XElement("PropertyGroup",
@@ -33,7 +34,7 @@ public class IncrementalXamlBuildTest
                 new XElement("ItemGroup",
                     new XElement("Compile", new XAttribute("Remove", "Dependency/**/*.cs")),
                     new XElement("ProjectReference", new XAttribute("Include", "Dependency/Dependency.csproj"))),
-                new XElement("Import", new XAttribute("Project", TargetsPath())));
+                new XElement("Import", new XAttribute("Project", RepositoryFile("src", "Forma.Xaml.Build", "buildTransitive", "Forma.Xaml.Build.targets"))));
             Directory.CreateDirectory(Path.Combine(root, "offline-feed"));
             Directory.CreateDirectory(Path.Combine(root, "Dependency"));
             await File.WriteAllTextAsync(Path.Combine(root, "Dependency", "Dependency.csproj"),
@@ -107,17 +108,16 @@ public class IncrementalXamlBuildTest
     // Resolved from the running assembly rather than CallerFilePath: a CI build rewrites source
     // paths to the deterministic root (/_/), so the compile-time path names a file that does not
     // exist on the machine running the test.
-    private static string TargetsPath()
+    private static string RepositoryFile(params string[] relativePath)
     {
+        var path = Path.Combine(relativePath);
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null;
              directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "src", "Forma.Xaml.Build",
-                "buildTransitive", "Forma.Xaml.Build.targets");
+            var candidate = Path.Combine(directory.FullName, path);
             if (File.Exists(candidate)) return candidate;
         }
-        throw new FileNotFoundException(
-            "Forma.Xaml.Build.targets was not found above the test assembly.");
+        throw new FileNotFoundException($"{path} was not found above the test assembly.");
     }
 
     private static async Task<string> Run(string directory, params string[] arguments)
