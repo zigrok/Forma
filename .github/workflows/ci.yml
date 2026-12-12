@@ -327,7 +327,7 @@ jobs:
           if-no-files-found: error
 
   nativeaot:
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
+    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -361,7 +361,7 @@ jobs:
           if-no-files-found: warn
 
   thorvg-macos:
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
+    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
