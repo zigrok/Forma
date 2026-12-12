@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;

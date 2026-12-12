@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
 using Forma;
 
 internal sealed class FontCache(Document document, string assets, bool forceFallback) : IDisposable
