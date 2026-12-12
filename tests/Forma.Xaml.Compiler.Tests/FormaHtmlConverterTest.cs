@@ -56,6 +56,26 @@ public sealed class FormaHtmlConverterTest
     }
 
     [Test]
+    public void MeterAndVectorColorsKeepCssChannelOrderAndTypedThemeResources()
+    {
+        var result = Convert("""
+            <style>
+              :root { --accent: #47E4FF; }
+              f-radial-meter { accent-color: var(--accent); }
+              progress { background-color: #253A4D80; }
+              f-ellipse { stroke: var(--accent); fill: #112233; }
+            </style>
+            <div><f-radial-meter></f-radial-meter><progress></progress><f-ellipse></f-ellipse></div>
+            """);
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(Squash(result.Xaml), Does.Contain("Property=\"ArcColor\" Value=\"{DynamicResource accent.color}\""));
+        Assert.That(Squash(result.Xaml), Does.Contain("Property=\"TrackColor\" Value=\"#80253A4D\""));
+        Assert.That(Squash(result.Xaml), Does.Contain("Property=\"Stroke\" Value=\"{DynamicResource accent}\""));
+        Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "meter-paint.fhtml.xaml"));
+    }
+
+    [Test]
     public void RadialMeter_ConvertsRangeBindingAndAccessibleLabel()
     {
         var result = Convert("""<f-radial-meter aria-label="Speed" bind:value="Speed" f:Maximum="120"></f-radial-meter>""");

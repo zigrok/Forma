@@ -1215,7 +1215,7 @@ public sealed class FormaHtmlConverter
                 continue;
             }
 
-            if (DynamicFor(d, isBox, type == "ColorRect") is { } dynamic)
+            if (DynamicFor(d, isBox, type) is { } dynamic)
             {
                 yield return dynamic;
                 continue;
@@ -1352,6 +1352,16 @@ public sealed class FormaHtmlConverter
                 case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' is not supported: {UnsupportedEffect(d.Name)}", d);
                     break;
+                case "accent-color" when type is "ProgressBar" or "RadialMeter":
+                    yield return (type == "ProgressBar" ? "FillColor" : "ArcColor", Color(value, d), d); break;
+                case "border-color" when type == "ProgressBar":
+                    yield return ("TrackBorderColor", Color(value, d), d); break;
+                case "background-color" when type is "ProgressBar" or "RadialMeter":
+                    yield return ("TrackColor", Color(value, d), d); break;
+                case "fill" or "stroke" when type is "PathShape" or "EllipseShape" or "LineShape":
+                    yield return (d.Name == "fill" ? "Fill" : "Stroke", Color(value, d), d); break;
+                case "stroke-width" when type is "PathShape" or "EllipseShape" or "LineShape":
+                    yield return ("StrokeThickness", Px(value, d), d); break;
                 case "border-color": yield return ("BorderBrush", Color(value, d), d); break;
                 case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", Color(value, d), d); break;
                 case "color": yield return ("FontColor", Color(value, d), d); break;
@@ -1746,13 +1756,20 @@ public sealed class FormaHtmlConverter
         _ => Invalid(at, $"animation-timing-function '{timing}' is not supported. Help: use linear, ease, ease-in, ease-out or ease-in-out."),
     };
 
-    private (string Property, string Value, CssDeclaration Source)? DynamicFor(CssDeclaration d, bool isBox, bool isColorRect = false)
+    private (string Property, string Value, CssDeclaration Source)? DynamicFor(CssDeclaration d, bool isBox, string type)
     {
         (string Property, string Kind)? target = d.Name switch
         {
             "color" => ("FontColor", "color"),
-            "background-color" => (isColorRect ? "Color" : "Background", isColorRect ? "color" : "brush"),
+            "background-color" when type is "ProgressBar" or "RadialMeter" => ("TrackColor", "color"),
+            "background-color" when type == "ColorRect" => ("Color", "color"),
+            "background-color" => ("Background", "brush"),
+            "border-color" when type == "ProgressBar" => ("TrackBorderColor", "color"),
             "border-color" => ("BorderBrush", "brush"),
+            "accent-color" when type == "ProgressBar" => ("FillColor", "color"),
+            "accent-color" when type == "RadialMeter" => ("ArcColor", "color"),
+            "fill" when type is "PathShape" or "EllipseShape" or "LineShape" => ("Fill", "brush"),
+            "stroke" when type is "PathShape" or "EllipseShape" or "LineShape" => ("Stroke", "brush"),
             "font-size" => ("FontSize", "single"),
             "opacity" => ("Opacity", "single"),
             "gap" when isBox => ("Separation", "single"),

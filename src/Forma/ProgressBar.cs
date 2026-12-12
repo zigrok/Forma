@@ -28,6 +28,8 @@ namespace Forma
         public ProgressBar() { Step = 0.01f; }
         public bool ShowPercentage { get; set; } = true;
         public Color? FillColor { get; set; }
+        public Color? TrackColor { get; set; }
+        public Color? TrackBorderColor { get; set; }
 
         /// <summary>Minimum track height in logical pixels. Defaults to 20.</summary>
         public float MinimumTrackHeight
