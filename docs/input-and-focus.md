@@ -157,3 +157,17 @@ without that explicit fixture only those two ABI cases are skipped.
 
 Signal Run's [settings view](https://github.com/zigrok/Forma/blob/main/samples/Forma.Xaml.Game/GameSettingsView.xaml)
 shows keyboard-reachable fields, toggles, and sliders in a complete application flow.
+
+## Focus groups
+
+Use an `f-focus-group` to declare a focus region. Set `f:InitialFocusName` to a child
+control's name. A group tries its remembered control, its initial control, and
+then its first eligible control. Hidden, disabled, or detached controls are
+ineligible. Set `f:RememberFocus="False"` to enter at the initial control each time.
+
+A host maps its own actions to `UIContext.MoveFocusGroup(scope, backwards)` or calls
+`TryFocus()` on a specific group. Pass the root of the relevant player viewport as
+the scope. Directional navigation stays within the group by default.
+`f:ContainDirectionalFocus="False"` allows directional escape. Style the active
+region with `[data-group-active="true"]`. Input modality changes leave focus in
+place, and modal popups retain the existing focus restoration behavior.

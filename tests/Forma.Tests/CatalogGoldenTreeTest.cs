@@ -92,6 +92,7 @@ public sealed class CatalogGoldenTreeTest
     }
 
     [Test]
+    [SetCulture("en-US")]
     public void EveryStoryMatchesItsGoldenTree()
     {
         var actual = Capture();

@@ -1,0 +1,11 @@
+<FocusGroup xmlns="https://forma.dev/xaml"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            x:Name="FocusGroup"
+            AccessibilityLabel="Sample controls"
+            InitialFocusName="Preferred"
+            CustomMinimumSize="240,90">
+    <VBoxContainer Separation="8">
+        <Button Text="First action" />
+        <Button x:Name="Preferred" Text="Preferred action" />
+    </VBoxContainer>
+</FocusGroup>

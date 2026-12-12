@@ -830,9 +830,37 @@ namespace Forma
             if (FocusedControl == control) return;
             var previous = FocusedControl;
             FocusedControl = control;
+            var previousGroup = FocusGroup.Find(previous);
+            var nextGroup = FocusGroup.Find(control);
+            if (previousGroup != nextGroup) previousGroup?.UpdateFocusedChild(null);
+            nextGroup?.UpdateFocusedChild(control);
             previous?.FocusLost();
             FocusedControl?.FocusGained();
             InputFocusChanged?.Invoke();
+        }
+
+        /// <summary>Cycles focus groups under an application-defined root, skipping ineligible groups.</summary>
+        public bool MoveFocusGroup(Control scope, bool backwards = false)
+        {
+            if (!IsInputEligible(scope)) return false;
+            var groups = new List<FocusGroup>();
+            CollectGroups(scope, groups);
+            var current = groups.IndexOf(FocusGroup.Find(FocusedControl));
+            var direction = backwards ? -1 : 1;
+            if (current < 0 && backwards) current = 0;
+            for (var offset = 1; offset <= groups.Count; offset++)
+            {
+                var index = (current + offset * direction + groups.Count) % groups.Count;
+                if (groups[index].TryFocus()) return true;
+            }
+            return false;
+        }
+
+        private static void CollectGroups(Control control, List<FocusGroup> groups)
+        {
+            if (control is FocusGroup group) groups.Add(group);
+            foreach (var child in control.VisualChildren)
+                CollectGroups(child, groups);
         }
 
         public Control HitTest(Point point)
@@ -983,7 +1011,7 @@ namespace Forma
                 key == Keys.Up ? FocusedControl?.FocusNeighborTop :
                 key == Keys.Right ? FocusedControl?.FocusNeighborRight :
                 key == Keys.Down ? FocusedControl?.FocusNeighborBottom : null;
-            if (CanFocus(neighbor))
+            if (CanFocus(neighbor) && WithinDirectionalGroup(FocusedControl, neighbor))
             {
                 SetFocus(neighbor);
                 return;
@@ -1006,6 +1034,12 @@ namespace Forma
             return true;
         }
 
+        private static bool WithinDirectionalGroup(Control from, Control target)
+        {
+            var group = FocusGroup.Find(from);
+            return group == null || !group.ContainDirectionalFocus || group == FocusGroup.Find(target);
+        }
+
         private Control FindDirectionalNeighbor(Keys key)
         {
             var current = FocusedControl;
@@ -1023,7 +1057,7 @@ namespace Forma
             var bestScore = float.MaxValue;
             foreach (var candidate in focusable)
             {
-                if (ReferenceEquals(candidate, current)) continue;
+                if (ReferenceEquals(candidate, current) || !WithinDirectionalGroup(current, candidate)) continue;
                 var to = candidate.Bounds;
                 var dx = to.X + to.Width / 2f - originX;
                 var dy = to.Y + to.Height / 2f - originY;

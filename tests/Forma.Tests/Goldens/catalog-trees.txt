@@ -991,6 +991,15 @@ Generic "FlowContainer"
   Button "Item 9"
     Generic
       Generic "PART_ContentPresenter"
+=== FocusGroup
+Group "Sample controls"
+  Generic
+    Button "First action"
+      Generic
+        Generic "PART_ContentPresenter"
+    Button "Preferred action"
+      Generic
+        Generic "PART_ContentPresenter"
 === FoldableContainer
 Group "Transform" [Expanded]
   Generic
@@ -1495,10 +1504,47 @@ Window "PopupPanel" [Modal]
 === ProgressBar
 ProgressBar "ProgressBar" =62
   Generic
+=== RadialMeter
+ProgressBar "Sample level" =76
 === RectangleShape
 Generic "RectangleShape"
 === ReferenceRect
 Generic "ReferenceRect"
+=== Responsive Instrument Panel
+Generic
+  Generic
+    Generic
+      Generic "Sample level"
+      Slider "Sample level" =76
+        Generic
+      Generic "Preview width"
+      Slider "Preview width" =320
+        Generic
+    Generic
+      Generic "Preview"
+        Generic "Instrument"
+          Generic
+            ProgressBar "Current level" =76
+            Generic "76"
+    Generic
+      Button "Narrow"
+        Generic "PART_Chrome"
+          Generic "Narrow"
+      Button "Wide"
+        Generic "PART_Chrome"
+          Generic "Wide"
+      Button "Reset level"
+        Generic "PART_Chrome"
+          Generic "Reset level"
+    Generic
+      Button "Pointer profile"
+        Generic
+          Generic "PART_ContentPresenter"
+      Button "Controller profile"
+        Generic
+          Generic "PART_ContentPresenter"
+      Generic
+        Generic "Click to confirm"
 === RichTextDocument
 Document "RichTextDocument"
   Generic "PART_RichTextPresenter"

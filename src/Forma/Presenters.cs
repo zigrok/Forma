@@ -762,12 +762,12 @@ namespace Forma
                     case ProgressBarFillMode.BottomToTop: fill = new Rectangle(Bounds.X + 1, Bounds.Bottom - (int)_owner.IndeterminateOffset, Math.Max(0, Bounds.Width - 2), segment); break;
                     default: fill = new Rectangle(Bounds.X + (int)_owner.IndeterminateOffset - segment, Bounds.Y + 1, segment, Math.Max(0, Bounds.Height - 2)); break;
                 }
-                context.Fill(Rectangle.Intersect(Bounds, fill), context.Theme.AccentColor);
+                context.Fill(Rectangle.Intersect(Bounds, fill), _owner.FillColor ?? context.Theme.AccentColor);
             }
             else
             {
                 var fill = _owner.GetFillRectangle(_owner.Ratio);
-                context.Fill(new Rectangle(Bounds.X + fill.X, Bounds.Y + fill.Y, fill.Width, fill.Height), context.Theme.AccentColor);
+                context.Fill(new Rectangle(Bounds.X + fill.X, Bounds.Y + fill.Y, fill.Width, fill.Height), _owner.FillColor ?? context.Theme.AccentColor);
             }
             if (!_owner.Indeterminate && _owner.ShowPercentage && _owner.EffectiveUIFont != null)
             {

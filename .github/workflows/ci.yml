@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "codex/ci-hosted/**", "codex/ci-self-hosted/**"]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
@@ -28,7 +28,7 @@ jobs:
   # Cheap repository-wide checks run once, not once per matrix leg, and fail the run before any runner-heavy job starts.
   lint:
     name: compliance and icons
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,8 +45,8 @@ jobs:
   # contexts to succeed. Under the flag they are reported as successful with this placeholder instead of being left pending.
   windows-legs-not-run:
     name: ${{ matrix.runtime }} / windows-latest
-    if: vars.TRACE_CI_RUNNERS == 'self-hosted'
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64"]') || 'ubuntu-latest' }}
+    if: ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64"]') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -62,12 +62,12 @@ jobs:
       fail-fast: false
       matrix:
         # Windows legs are skipped under TRACE_CI_RUNNERS=self-hosted: no Windows runner exists on the local machine.
-        os: ${{ fromJSON(vars.TRACE_CI_RUNNERS == 'self-hosted' && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+        os: ${{ fromJSON(((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
         runtime: [MonoGame, FNA]
     # Under TRACE_CI_RUNNERS=self-hosted (docs/self-hosted-runners.md in Trace Arena) Linux legs run on the local x64 runner and
     # macOS legs on the local macOS runner. The Linux steps that render through the Vulkan software renderer are skipped there: it
     # crashes under x64 emulation ("rosetta error: mmap_anonymous_rw mmap failed"), and the native arm64 runner lacks the freetype native library.
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && (matrix.os == 'macos-latest' && fromJSON('["self-hosted","macOS","ARM64"]') || fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]')) || matrix.os }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && (matrix.os == 'macos-latest' && fromJSON('["self-hosted","macOS","ARM64"]') || fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]')) || matrix.os }}
     env:
       FORMA_RUNTIME: ${{ matrix.runtime }}
     steps:
@@ -118,7 +118,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         env:
-          FORMA_SKIP_VULKAN_SMOKE: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && '1' || '' }}
+          FORMA_SKIP_VULKAN_SMOKE: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && '1' || '' }}
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: ${{ matrix.runtime == 'FNA' && 'offscreen' || 'x11' }}
           FNA3D_FORCE_DRIVER: OpenGL
@@ -224,13 +224,13 @@ jobs:
       # because the runner's user has no passwordless sudo. The steps that need premake (an x86_64 binary) and the Metal runtime build
       # are skipped there too: this Apple Silicon machine has no Rosetta, so an x86_64 binary cannot run.
       - name: Install macOS Metal build prerequisites
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         uses: humbletim/install-vulkan-sdk@v1.2
         with:
           version: 1.4.309.0
           cache: false
       - name: Set up Premake
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         shell: bash
         run: |
           premake_directory="$RUNNER_TEMP/premake-5.0.0-beta2"
@@ -246,7 +246,7 @@ jobs:
           echo "$premake_directory" >> "$GITHUB_PATH"
           "$premake_directory/premake5" --version
       - name: Check out MonoGame Metal runtime source
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         uses: actions/checkout@v7
         with:
           repository: zigrok/MonoGame
@@ -254,7 +254,7 @@ jobs:
           path: .native/MonoGame
           submodules: false
       - name: Initialize MonoGame Metal runtime submodules
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         working-directory: .native/MonoGame
         shell: bash
         run: |
@@ -262,13 +262,13 @@ jobs:
           git config submodule.external/MonoGame.Templates.url https://github.com/MonoGame/MonoGame.Templates.git
           git submodule update --init --recursive
       - name: Build MonoGame Metal runtime
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         working-directory: .native/MonoGame
         env:
           NoWarn: "1591"
         run: ./build.sh --target='Build Native Metal'
       - name: Validate MonoGame Metal catalog
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && vars.TRACE_CI_RUNNERS != 'self-hosted'
+        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/'))))
         env:
           MonoGamePlatform: DesktopVK
           FormaNativeRuntime: true
@@ -277,7 +277,7 @@ jobs:
         run: SvgBackend=Skia bash scripts/check-catalog-smoke.sh
 
   parity:
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -294,7 +294,7 @@ jobs:
 
   package-consumers:
     # Native x64 only: the committed font binaries are byte-exact on real x64 Linux, not on the emulated runner.
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -317,7 +317,7 @@ jobs:
           SDL_VIDEODRIVER: x11
           # The committed font bytes belong to the GitHub-hosted image's font stack (on native x64 Linux they already differ
           # at the size field), so the fleet skips that one comparison and hosted CI keeps it.
-          FORMA_SKIP_FONT_XNB_CMP: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && '1' || '' }}
+          FORMA_SKIP_FONT_XNB_CMP: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && '1' || '' }}
         run: bash scripts/retry.sh env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/test-package-consumer.sh
       - uses: actions/upload-artifact@v7
         with:
@@ -326,7 +326,7 @@ jobs:
           if-no-files-found: error
 
   nativeaot:
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -339,7 +339,7 @@ jobs:
 
   thorvg-linux:
     # The ThorVG adapter renders through Vulkan on the CPU: only real x64 Linux does that (the emulated runner was canceled there).
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -360,7 +360,7 @@ jobs:
           if-no-files-found: warn
 
   thorvg-macos:
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
+    runs-on: ${{ ((github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(github.event_name == 'push' && startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-14' }}
     steps:
       - uses: actions/checkout@v7
         with:

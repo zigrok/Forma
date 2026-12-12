@@ -47,11 +47,11 @@
     },
     {
       "name": "width",
-      "description": "fixed size (minimum and maximum). Example: width: 120px"
+      "description": "fixed size; inline % and bounded min()/clamp() under f-overlay. Example: width: 120px"
     },
     {
       "name": "height",
-      "description": "fixed size (minimum and maximum). Example: height: 40px"
+      "description": "fixed size; inline % and bounded min()/clamp() under f-overlay. Example: height: 40px"
     },
     {
       "name": "min-width",
@@ -108,6 +108,10 @@
     {
       "name": "font-weight",
       "description": "normal, bold, 400, 700. Example: font-weight: bold"
+    },
+    {
+      "name": "font-variant-numeric",
+      "description": "labels request OpenType tabular figures when available. Example: font-variant-numeric: tabular-nums"
     },
     {
       "name": "font-style",
@@ -168,6 +172,14 @@
     {
       "name": "grid-template-columns",
       "description": "px and fr tracks. Example: display: grid; grid-template-columns: 1fr 2fr"
+    },
+    {
+      "name": "line-height",
+      "description": "labels accept a positive multiplier or length. Example: line-height: 1.4"
+    },
+    {
+      "name": "letter-spacing",
+      "description": "grapheme tracking on labels; bidirectional lines retain natural spacing. Example: letter-spacing: 1px"
     },
     {
       "name": "-f-*",

@@ -229,8 +229,62 @@ namespace Forma
     }
 
     /// <summary>Overlays children in one shared area and aligns each child independently within it.</summary>
-    public sealed class OverlayPanel : Container, IDisplayScaleLayout
+    public class OverlayPanel : Container, IDisplayScaleLayout
     {
+        private sealed class RelativePlacement
+        {
+            public float WidthFraction = float.NaN;
+            public float HeightFraction = float.NaN;
+        }
+
+        private static readonly ConditionalWeakTable<Control, RelativePlacement> Placement = new();
+        private Thickness _safeInsets;
+        private float _wideAt;
+
+        /// <summary>When set, classifies the safe content width as compact or wide in data-width-profile.</summary>
+        public float WideAt
+        {
+            get => _wideAt;
+            set
+            {
+                if (!float.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_wideAt == value) return;
+                _wideAt = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Inward offsets in logical units supplied by the host viewport.</summary>
+        public Thickness SafeInsets
+        {
+            get => _safeInsets;
+            set
+            {
+                if (!float.IsFinite(value.Horizontal) || !float.IsFinite(value.Vertical)
+                    || value.Left < 0 || value.Right < 0 || value.Top < 0 || value.Bottom < 0)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                if (_safeInsets == value) return;
+                _safeInsets = value;
+                QueueLayout();
+            }
+        }
+
+        public static float GetWidthFraction(Control child) => Placement.GetOrCreateValue(child).WidthFraction;
+        public static float GetHeightFraction(Control child) => Placement.GetOrCreateValue(child).HeightFraction;
+        public static void SetWidthFraction(Control child, float value)
+        {
+            Placement.GetOrCreateValue(child).WidthFraction = ValidateFraction(value);
+            child.VisualParent?.QueueLayout();
+        }
+        public static void SetHeightFraction(Control child, float value)
+        {
+            Placement.GetOrCreateValue(child).HeightFraction = ValidateFraction(value);
+            child.VisualParent?.QueueLayout();
+        }
+
+        private static float ValidateFraction(float value) => float.IsNaN(value) || value is >= 0 and <= 1
+            ? value : throw new ArgumentOutOfRangeException(nameof(value));
+
         public static HorizontalAlignment GetHorizontalAlignment(Control child) => child?.HorizontalAlignment ?? throw new ArgumentNullException(nameof(child));
         public static void SetHorizontalAlignment(Control child, HorizontalAlignment value)
         {
@@ -256,27 +310,36 @@ namespace Forma
 
         public override Vector2 GetMinimumSize()
         {
-            var minimum = CustomMinimumSize;
+            var contentMinimum = Vector2.Zero;
             foreach (var child in VisualChildren)
-                if (child.Visible) minimum = Vector2.Max(minimum, child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical));
-            return minimum;
+                if (child.Visible) contentMinimum = Vector2.Max(contentMinimum, child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical));
+            return Vector2.Max(CustomMinimumSize, contentMinimum + new Vector2(SafeInsets.Horizontal, SafeInsets.Vertical));
         }
 
         protected override void ArrangeChildren()
         {
             var rtl = IsLayoutRtl();
+            SetData("width-profile", WideAt == 0 ? null
+                : Size.X - SafeInsets.Horizontal >= WideAt ? "wide" : "compact");
             foreach (var child in VisualChildren)
             {
                 if (!child.Visible) continue;
                 var horizontal = rtl ? child.HorizontalAlignment switch { HorizontalAlignment.Left => HorizontalAlignment.Right, HorizontalAlignment.Right => HorizontalAlignment.Left, _ => child.HorizontalAlignment } : child.HorizontalAlignment;
                 var desired = child.GetBoundDesiredSize();
-                var available = Vector2.Max(Vector2.Zero, Size - new Vector2(child.Margins.Horizontal, child.Margins.Vertical));
-                var width = horizontal == HorizontalAlignment.Fill ? available.X : Math.Min(available.X, desired.X);
-                var height = child.VerticalAlignment == VerticalAlignment.Fill ? available.Y : Math.Min(available.Y, desired.Y);
+                var available = Vector2.Max(Vector2.Zero, Size - new Vector2(SafeInsets.Horizontal + child.Margins.Horizontal, SafeInsets.Vertical + child.Margins.Vertical));
+                var maximum = child.GetCombinedMaximumSize();
+                var width = ResolveExtent(available.X, desired.X, maximum.X, GetWidthFraction(child), horizontal == HorizontalAlignment.Fill);
+                var height = ResolveExtent(available.Y, desired.Y, maximum.Y, GetHeightFraction(child), child.VerticalAlignment == VerticalAlignment.Fill);
                 var x = horizontal == HorizontalAlignment.Center ? (available.X - width) / 2 : horizontal == HorizontalAlignment.Right ? available.X - width : 0;
                 var y = child.VerticalAlignment == VerticalAlignment.Center ? (available.Y - height) / 2 : child.VerticalAlignment == VerticalAlignment.Bottom ? available.Y - height : 0;
-                LayoutMath.Arrange(this, child, child.Margins.Left + x, child.Margins.Top + y, width, height);
+                LayoutMath.Arrange(this, child, SafeInsets.Left + child.Margins.Left + x, SafeInsets.Top + child.Margins.Top + y, width, height);
             }
+        }
+
+        private static float ResolveExtent(float available, float desired, float maximum, float fraction, bool fill)
+        {
+            if (float.IsNaN(fraction)) return fill ? available : Math.Min(available, desired);
+            return Math.Min(maximum < 0 ? available : Math.Min(available, maximum), Math.Max(desired, available * fraction));
         }
     }
 
