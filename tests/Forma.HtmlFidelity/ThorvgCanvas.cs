@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
 #if FIDELITY_THORVG
 using System.Text;
 using Forma;

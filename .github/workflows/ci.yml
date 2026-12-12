@@ -353,6 +353,33 @@ jobs:
             Artifacts/nativeaot/native-manifests/*-web-*.txt
           if-no-files-found: warn
 
+  html-fidelity:
+    needs: lint
+    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/') || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Compare pinned Chromium and the Native AOT Forma fixture host
+        run: bash scripts/test-html-fidelity.sh
+      - name: Upload browser fidelity evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: forma-html-browser-fidelity
+          path: |
+            artifacts/html-fidelity-forma/**/*.png
+            artifacts/html-fidelity-forma/**/*.json
+            artifacts/html-fidelity-forma/publish.log
+            artifacts/html-fidelity-forma/executable.txt
+          if-no-files-found: warn
+
   thorvg-linux:
     # The ThorVG adapter renders through Vulkan on the CPU: only real x64 Linux does that (the emulated runner was canceled there).
     runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
