@@ -124,6 +124,7 @@ namespace Forma.Xaml
             }
             if (targetType == typeof(Thickness)) return ParseThickness(text);
             if (targetType == typeof(CornerRadius)) return ParseCornerRadius(text);
+            if (targetType == typeof(CssExtent)) return ParseCssExtent(text);
             if (targetType == typeof(GridTrackSize)) return ParseGridTrackSize(text);
             if (targetType == typeof(Brush)) return ParseBrush(text);
             if (targetType == typeof(Geometry)) return ParseGeometry(text);
@@ -223,6 +224,9 @@ namespace Forma.Xaml
                 _ => throw new FormatException("Grid track bounds require auto, pixels, percentages, or a flexible maximum."),
             };
         }
+
+        public static CssExtent ParseCssExtent(string text) => CssExtent.TryParse(text, out var value)
+            ? value : throw new FormatException($"Invalid CSS extent '{text}'.");
 
         public static Thickness ParseThickness(string text)
         {

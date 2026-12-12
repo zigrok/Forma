@@ -15,7 +15,7 @@
     },
     {
       "name": "gap",
-      "description": "flex containers and grids. Example: display: flex; gap: 8px"
+      "description": "flex containers and grids; a grid media rule can change gaps alongside its tracks. Example: display: flex; gap: 8px"
     },
     {
       "name": "justify-content",
@@ -47,11 +47,11 @@
     },
     {
       "name": "width",
-      "description": "fixed size; inline % and bounded min()/clamp() under f-overlay. Example: width: 120px"
+      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: width: 120px"
     },
     {
       "name": "height",
-      "description": "fixed size; inline % and bounded min()/clamp() under f-overlay. Example: height: 40px"
+      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: height: 40px"
     },
     {
       "name": "min-width",

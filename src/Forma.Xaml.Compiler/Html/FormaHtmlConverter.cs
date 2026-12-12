@@ -539,13 +539,15 @@ public sealed class FormaHtmlConverter
 
         // Forma boxes give a child that fills its slot the whole rectangle, so a fixed width in a column (or height in a row) only holds when
         // the child does not fill: it is anchored at the start of the cross axis, or where align-self says.
-        if (declared.ContainsKey("width") && parentDirection != "row" && !target.Attrs.Any(a => a.Name == "HorizontalSizeFlags"))
+        if (declared.TryGetValue("width", out var declaredWidth) && ResolveVar(declaredWidth.Value, declaredWidth) != "auto" &&
+            parentDirection != "row" && !target.Attrs.Any(a => a.Name == "HorizontalSizeFlags"))
         {
             var anchor = declared.TryGetValue("align-self", out var selfAlign) ? selfAlign.Value : "start";
             target.Attrs.Add(new Attr("HorizontalSizeFlags", anchor switch { "center" => "ShrinkCenter", "end" or "flex-end" => "ShrinkEnd", _ => "ShrinkBegin" }, element.Line, element.Column));
         }
 
-        if (declared.ContainsKey("height") && parentDirection == "row" && !target.Attrs.Any(a => a.Name == "VerticalSizeFlags"))
+        if (declared.TryGetValue("height", out var declaredHeight) && ResolveVar(declaredHeight.Value, declaredHeight) != "auto" &&
+            parentDirection == "row" && !target.Attrs.Any(a => a.Name == "VerticalSizeFlags"))
         {
             var anchor = declared.TryGetValue("align-self", out var selfAlign) ? selfAlign.Value : "start";
             target.Attrs.Add(new Attr("VerticalSizeFlags", anchor switch { "center" => "ShrinkCenter", "end" or "flex-end" => "ShrinkEnd", _ => "ShrinkBegin" }, element.Line, element.Column));
@@ -1350,7 +1352,7 @@ public sealed class FormaHtmlConverter
                     if (value is not ("row" or "column")) Error(FormaHtmlDiagnosticCodes.InvalidValue, "flex-direction supports row and column.", d);
                     break;
                 case "gap":
-                    if (type == "GridPanel" && IsStandardDocument)
+                    if (type == "GridPanel" && IsStandardStylesheet)
                     {
                         var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (parts.Length is < 1 or > 2) { Invalid(d, "gap takes one or two lengths."); break; }
@@ -1540,13 +1542,37 @@ public sealed class FormaHtmlConverter
         string Len(CssDeclaration? declaration, string fallback) => declaration == null ? fallback : Px(ResolveVar(declaration.Value, declaration), declaration);
         if (marginSides.Count > 0)
             yield return ("Margins", $"{Len(marginSides.GetValueOrDefault("left"), "0")},{Len(marginSides.GetValueOrDefault("top"), "0")},{Len(marginSides.GetValueOrDefault("right"), "0")},{Len(marginSides.GetValueOrDefault("bottom"), "0")}", marginSides.Values.First());
-        if (type == "ProgressBar" && (height ?? minHeight) is { } progressHeight && double.TryParse(Px(ResolveVar(progressHeight.Value, progressHeight), progressHeight).Replace("px", string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture, out var progressPixels) && progressPixels < 20)
-            Error(FormaHtmlDiagnosticCodes.InvalidValue, "A <progress> is at least 20px high: Forma's ProgressBar has that minimum size. Help: use height: 20px or more, or draw a thin bar with an f-color-rect whose width you set.", progressHeight);
+        if (type == "ProgressBar" && (height ?? minHeight) is { } progressHeight)
+        {
+            var value = ResolveVar(progressHeight.Value, progressHeight);
+            if ((!IsStandardStylesheet || value is "0" || value.EndsWith("px", StringComparison.Ordinal) && !value.Contains('(') || value.EndsWith("rem", StringComparison.Ordinal)) &&
+                double.TryParse(Px(value, progressHeight), NumberStyles.Float, CultureInfo.InvariantCulture, out var progressPixels) && progressPixels < 20)
+                Error(FormaHtmlDiagnosticCodes.InvalidValue, "A <progress> is at least 20px high: Forma's ProgressBar has that minimum size. Help: use height: 20px or more, or draw a thin bar with an f-color-rect whose width you set.", progressHeight);
+        }
+        if (IsStandardStylesheet)
+        {
+            if (width != null) yield return ("CssWidth", CssExtentValue(width), width);
+            if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
+            width = null;
+            height = null;
+        }
         if (minWidth != null || minHeight != null || width != null || height != null)
             yield return ("CustomMinimumSize", $"{Len(width ?? minWidth, "0")},{Len(height ?? minHeight, "0")}", (width ?? height ?? minWidth ?? minHeight)!);
         if (maxWidth != null || maxHeight != null || width != null || height != null)
             yield return ("CustomMaximumSize", $"{Len(width ?? maxWidth, "-1")},{Len(height ?? maxHeight, "-1")}", (width ?? height ?? maxWidth ?? maxHeight)!);
 
+    }
+
+    private string CssExtentValue(CssDeclaration declaration)
+    {
+        var value = ResolveVar(declaration.Value, declaration);
+        if (CssExtent.TryParse(value, out _)) return value;
+        if (value == "0" || value.EndsWith("rem", StringComparison.Ordinal))
+        {
+            var pixels = Px(value, declaration) + "px";
+            if (CssExtent.TryParse(pixels, out _)) return pixels;
+        }
+        return Invalid(declaration, "Use auto, a nonnegative px, rem, vw or vh length, or clamp(Npx, Nvw or Nvh, Npx).");
     }
 
     private static string UnsupportedEffect(string property) => property switch
@@ -2049,6 +2075,7 @@ public sealed class FormaHtmlConverter
             {
                 foreach (var declaration in declarations.Where(IsStructuralStyle).ToArray())
                 {
+                    if (responsiveGrid && declaration.Name == "gap") continue;
                     if (rule.Media != null && declaration.Name is ("grid-template-columns" or "grid-template-rows"))
                         responsiveTracks.Add((declaration.Name.EndsWith("columns", StringComparison.Ordinal) ? "ColumnTemplateOverride" : "RowTemplateOverride",
                             string.Join(" ", Tracks(declaration)), declaration));
@@ -2121,7 +2148,9 @@ public sealed class FormaHtmlConverter
             adaptive.Attrs.Add(new Attr("ThemeVariant", scheme == "dark" ? "Dark" : "Light", rule.Line, rule.Column, rule.Path));
         else if (inner is ["min-width", var min]) adaptive.Attrs.Add(new Attr("MinViewportWidth", Px(min, new CssDeclaration("min-width", min, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["max-width", var max]) adaptive.Attrs.Add(new Attr("MaxViewportWidth", Px(max, new CssDeclaration("max-width", max, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
-        else Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), (min-width: Npx) or (max-width: Npx).", rule);
+        else if (inner is ["min-height", var minHeight]) adaptive.Attrs.Add(new Attr("MinViewportHeight", Px(minHeight, new CssDeclaration("min-height", minHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
+        else if (inner is ["max-height", var maxHeight]) adaptive.Attrs.Add(new Attr("MaxViewportHeight", Px(maxHeight, new CssDeclaration("max-height", maxHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
+        else Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or a min/max viewport width or height in px.", rule);
         condition.Children.Add(adaptive);
         style.PropertyElements.Add(("Style.Condition", adaptive));
     }

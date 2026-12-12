@@ -2151,6 +2151,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             "Forma.Brush" => "ParseBrush",
             "Forma.Thickness" => "ParseThickness",
             "Forma.CornerRadius" => "ParseCornerRadius",
+            "Forma.CssExtent" => "ParseCssExtent",
             _ => null,
         };
         if (methodName == null) throw new InvalidOperationException($"Style value type '{valueType.FullName}' is not supported by compiled setters.");

@@ -998,11 +998,12 @@ namespace Forma
                 var desired = child.GetBoundDesiredSize();
                 var availableWidth = Math.Max(0, cellWidth - child.Margins.Horizontal);
                 var availableHeight = Math.Max(0, cellHeight - child.Margins.Vertical);
-                var width = placement.Horizontal == HorizontalAlignment.Fill ? availableWidth : Math.Min(availableWidth, desired.X);
-                var height = placement.Vertical == VerticalAlignment.Fill ? availableHeight : Math.Min(availableHeight, desired.Y);
+                var width = !child.CssWidth.IsAuto ? desired.X : placement.Horizontal == HorizontalAlignment.Fill ? availableWidth : Math.Min(availableWidth, desired.X);
+                var height = !child.CssHeight.IsAuto ? desired.Y : placement.Vertical == VerticalAlignment.Fill ? availableHeight : Math.Min(availableHeight, desired.Y);
                 var x = placement.Horizontal == HorizontalAlignment.Center ? (availableWidth - width) / 2 : placement.Horizontal == HorizontalAlignment.Right ? availableWidth - width : 0;
                 var y = placement.Vertical == VerticalAlignment.Center ? (availableHeight - height) / 2 : placement.Vertical == VerticalAlignment.Bottom ? availableHeight - height : 0;
-                if (rtl && placement.Horizontal is HorizontalAlignment.Left or HorizontalAlignment.Right) x = availableWidth - x - width;
+                if (rtl && (placement.Horizontal is HorizontalAlignment.Left or HorizontalAlignment.Right ||
+                    placement.Horizontal == HorizontalAlignment.Fill && !child.CssWidth.IsAuto)) x = availableWidth - x - width;
                 LayoutMath.Arrange(this, child, cellX + child.Margins.Left + x, rowOffsets[row] + child.Margins.Top + y, width, height);
             }
         }

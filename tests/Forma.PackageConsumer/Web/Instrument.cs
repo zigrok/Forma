@@ -47,7 +47,7 @@ public sealed class Instrument : Container
         using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
         ui.Add(view);
         ui.Layout();
-        if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || caption.FontColor != new Color(99, 231, 208))
+        if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || canvas.Bounds.Height != 54 || caption.FontColor != new Color(99, 231, 208))
             throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
 
         DrawAndVerify(320, Color.Red);
@@ -58,7 +58,7 @@ public sealed class Instrument : Container
         ui.InjectKeyPress(Keys.Enter);
         ui.InjectKeyRelease(Keys.Enter);
         ui.Layout();
-        if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.GlobalPosition.Y <= canvas.GlobalPosition.Y ||
+        if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.Bounds.Top - canvas.Bounds.Bottom != 4 || canvas.Bounds.Height != 42 ||
             view._level.Text != "High" || ui.FocusedControl != view._level)
             throw new InvalidOperationException("The shipped compact layout or bound input event failed.");
         DrawAndVerify(200, Active);
