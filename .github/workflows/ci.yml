@@ -355,7 +355,7 @@ jobs:
 
   html-fidelity:
     needs: lint
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/') || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
+    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
