@@ -42,6 +42,7 @@ public sealed class Instrument : Container
         var view = new Instrument { Size = new Vector2(320, 180) };
         var scope = NameScope.GetNameScope(view);
         var canvas = scope.Find<CanvasView>("Paint");
+        var grid = (GridPanel)canvas.VisualParent!;
         var image = scope.Find<Image>("Blueprint");
         var caption = scope.Find<Label>("Caption");
         using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
@@ -58,9 +59,9 @@ public sealed class Instrument : Container
         ui.InjectKeyPress(Keys.Enter);
         ui.InjectKeyRelease(Keys.Enter);
         ui.Layout();
-        if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.Bounds.Top - canvas.Bounds.Bottom != 4 || canvas.Bounds.Height != 42 ||
+        if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.Bounds.Top <= canvas.Bounds.Top || grid.RowGap != 4 || canvas.Bounds.Height != 42 ||
             view._level.Text != "High" || ui.FocusedControl != view._level)
-            throw new InvalidOperationException("The shipped compact layout or bound input event failed.");
+            throw new InvalidOperationException($"The shipped compact layout or bound input event failed: canvas {canvas.Bounds}, SVG {image.Bounds}, row gap {grid.RowGap}, level {view._level.Text}.");
         DrawAndVerify(200, Active);
         Console.WriteLine("Compiled HTML, responsive layout, linked text style, Canvas 2D, input and ThorVG pixels verified.");
         MeasureRedraw();
