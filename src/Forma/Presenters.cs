@@ -749,8 +749,8 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
-            context.Fill(Bounds, context.Theme.BackgroundColor);
-            context.Border(Bounds, context.Theme.PanelBorderColor);
+            context.Fill(Bounds, _owner.TrackColor ?? context.Theme.BackgroundColor);
+            context.Border(Bounds, _owner.TrackBorderColor ?? context.Theme.PanelBorderColor);
             if (_owner.Indeterminate)
             {
                 var segment = Math.Max(1, (int)MathF.Round(Math.Min(Bounds.Width, Bounds.Height) * 2));

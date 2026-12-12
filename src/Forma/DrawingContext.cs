@@ -138,6 +138,13 @@ namespace Forma
             _renderer.Text(font, text ?? string.Empty, position, color);
         }
 
+        /// <summary>Draws a shaped layout produced with wrapping, trimming, or OpenType features.</summary>
+        public void DrawText(TextLayout layout, Vector2 position, Color color)
+        {
+            if (layout == null) throw new ArgumentNullException(nameof(layout));
+            _renderer.Text(layout, position, color);
+        }
+
         /// <summary>Draws a bitmap or atlas region into a transformed logical rectangle.</summary>
         public void DrawImage(Texture2D source, Rectangle? sourceRectangle, Rectangle bounds, Matrix transform, Color tint, ImageSamplingMode samplingMode = ImageSamplingMode.Linear)
         {

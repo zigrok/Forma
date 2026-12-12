@@ -16,7 +16,15 @@ public sealed class FormaHtmlReferenceTest
     [TestCaseSource(nameof(Supported))]
     public void EverySupportedProperty_ConvertsItsExample(FormaHtmlPropertyInfo property)
     {
-        var result = FormaHtmlConverter.Convert($"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>", "t.fhtml");
+        var sample = property.Name switch
+        {
+            "font-variant-numeric" or "line-height" or "letter-spacing" =>
+                $"<span style=\"{property.Example}\">Sample</span>",
+            "accent-color" => $"<progress style=\"{property.Example}\"></progress>",
+            "fill" or "stroke" or "stroke-width" => $"<f-ellipse style=\"{property.Example}\"></f-ellipse>",
+            _ => $"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>",
+        };
+        var result = FormaHtmlConverter.Convert(sample, "t.fhtml");
 
         Assert.That(result.Succeeded, Is.True, property.Name + ": " + string.Join("\n", result.Diagnostics));
     }

@@ -94,6 +94,22 @@
       "description": "#RRGGBB or #RRGGBBAA. Example: background-color: #112233"
     },
     {
+      "name": "accent-color",
+      "description": "fill on progress bars or arc on radial meters. Example: accent-color: #47E4FF"
+    },
+    {
+      "name": "fill",
+      "description": "interior color for vector elements. Example: fill: #112233"
+    },
+    {
+      "name": "stroke",
+      "description": "outline color for vector elements. Example: stroke: #47E4FF"
+    },
+    {
+      "name": "stroke-width",
+      "description": "outline width for vector elements. Example: stroke-width: 2px"
+    },
+    {
       "name": "background",
       "description": "linear-gradient and radial-gradient. Example: background: linear-gradient(180deg, #000000, #FFFFFF)"
     },
