@@ -811,7 +811,7 @@ namespace Forma
 
     internal static class TextLayoutAdjuster
     {
-        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0)
+        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0, bool trackingOnly = false)
         {
             if (!float.IsFinite(letterSpacing)) throw new ArgumentOutOfRangeException(nameof(letterSpacing));
             var options = layout.Options;
@@ -834,10 +834,10 @@ namespace Forma
             for (var lineIndex = 0; lineIndex < layout.Lines.Count; lineIndex++)
             {
                 xOffsets[lineIndex] = new float[layout.Lines[lineIndex].Length + 1];
-                yOffsets[lineIndex] = lineParagraphs[lineIndex] * options.ParagraphSpacing;
+                yOffsets[lineIndex] = trackingOnly ? 0 : lineParagraphs[lineIndex] * options.ParagraphSpacing;
                 adjustedWidths[lineIndex] = layout.Lines[lineIndex].Size.X;
             }
-            if (options.Alignment == HorizontalAlignment.Fill && float.IsFinite(options.MaxWidth) && options.JustificationFlags.HasFlag(TextJustificationFlags.WordBound))
+            if (!trackingOnly && options.Alignment == HorizontalAlignment.Fill && float.IsFinite(options.MaxWidth) && options.JustificationFlags.HasFlag(TextJustificationFlags.WordBound))
             {
                 for (var paragraphIndex = 0; paragraphIndex < paragraphLines.Count; paragraphIndex++)
                 {
@@ -873,13 +873,17 @@ namespace Forma
                     }
                 }
             }
+            var xAlignments = new float[layout.Lines.Count];
             if (letterSpacing != 0)
             {
                 var boundaries = UnicodeGraphemeSegmenter.GetUtf16Boundaries(layout.Text);
                 for (var lineIndex = 0; lineIndex < layout.Lines.Count; lineIndex++)
                 {
                     var line = layout.Lines[lineIndex];
-                    var lineEnd = line.Start + line.Length;
+                    var lineEnd = line.Start + (trackingOnly ? line.VisibleRange.Length : line.Length);
+                    // Joined and bidirectional runs keep their original shaping and visual order.
+                    if (trackingOnly && layout.Runs.Any(run => run.Start >= line.Start && run.Start < lineEnd
+                        && run.Direction == TextDirection.RightToLeft)) continue;
                     var lineOffsets = xOffsets[lineIndex];
                     var clusterCount = 0;
                     for (var boundaryIndex = 0; boundaryIndex + 1 < boundaries.Length; boundaryIndex++)
@@ -893,8 +897,21 @@ namespace Forma
                     }
                     if (clusterCount > 0)
                     {
-                        lineOffsets[line.Length] += (clusterCount - 1) * letterSpacing;
-                        adjustedWidths[lineIndex] = MathF.Max(0, adjustedWidths[lineIndex] + (clusterCount - 1) * letterSpacing);
+                        var advance = (clusterCount - 1) * letterSpacing;
+                        for (var index = lineEnd - line.Start; index < lineOffsets.Length; index++)
+                            lineOffsets[index] += advance;
+                        adjustedWidths[lineIndex] = MathF.Max(0, adjustedWidths[lineIndex] + advance);
+                        if (trackingOnly && float.IsFinite(options.MaxWidth))
+                        {
+                            xAlignments[lineIndex] = options.Alignment switch
+                            {
+                                HorizontalAlignment.Center => Math.Max(0, (options.MaxWidth - adjustedWidths[lineIndex]) / 2) - line.Origin.X,
+                                HorizontalAlignment.Right => Math.Max(0, options.MaxWidth - adjustedWidths[lineIndex]) - line.Origin.X,
+                                _ => 0,
+                            };
+                            for (var index = 0; index < lineOffsets.Length; index++)
+                                lineOffsets[index] += xAlignments[lineIndex];
+                        }
                     }
                 }
             }
@@ -910,7 +927,7 @@ namespace Forma
             for (var lineIndex = 0; lineIndex < layout.Lines.Count; lineIndex++)
             {
                 var line = layout.Lines[lineIndex];
-                lines.Add(new TextLayoutLine(line.Start, line.Length, line.Origin + new Vector2(0, yOffsets[lineIndex]), new Vector2(adjustedWidths[lineIndex], line.Size.Y), line.Baseline, line.VisibleRange.Length, line.Ellipsis, line.EllipsisOffset));
+                lines.Add(new TextLayoutLine(line.Start, line.Length, line.Origin + new Vector2(xAlignments[lineIndex], yOffsets[lineIndex]), new Vector2(adjustedWidths[lineIndex], line.Size.Y), line.Baseline, line.VisibleRange.Length, line.Ellipsis, line.EllipsisOffset + adjustedWidths[lineIndex] - line.Size.X));
             }
             var runs = new List<TextLayoutRun>(layout.Runs.Count);
             foreach (var run in layout.Runs)
@@ -935,7 +952,7 @@ namespace Forma
                 var runOffsetIndex = Math.Clamp(run.Start - line.Start, 0, lineOffsets.Length - 1);
                 runs.Add(new TextLayoutRun(run.Start, run.Length, run.Font, run.Direction, run.BidiLevel, glyphs, runCarets, new RectangleF(run.Bounds.X + lineOffsets[runOffsetIndex], run.Bounds.Y + yOffsets[lineIndex], runWidth, run.Bounds.Height)));
             }
-            var height = layout.Size.Y + Math.Max(0, paragraphs.Count - 1) * options.ParagraphSpacing;
+            var height = layout.Size.Y + (trackingOnly ? 0 : Math.Max(0, paragraphs.Count - 1) * options.ParagraphSpacing);
             var width = adjustedWidths.Length == 0 ? 0 : adjustedWidths.Max();
             return new TextLayout(layout.Text, layout.Font, options, lines, runs, carets, new Vector2(width, height), new List<TextLayoutRange>(layout.VisibleRanges), letterSpacing);
         }

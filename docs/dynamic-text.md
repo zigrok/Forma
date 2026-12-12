@@ -345,3 +345,14 @@ The exact typography story names are **Dynamic Sizes**, **Letter Spacing**, **Di
 **Fallback Chain**, **Shaping and Features**, **Bidirectional Text**, **Wrapping and Selection**,
 **SpriteFont Compatibility**, **Atlas Inspector**, and **Failure States**. Their stable identifiers
 are the kebab-case names prefixed with `catalog-`, such as `catalog-fallback-chain`.
+
+## Label typography in FHTML
+
+`font-variant-numeric: tabular-nums` requests the OpenType `tnum` feature on labels.
+A font without that feature keeps its natural figures. Reserve a fixed-width,
+end-aligned slot for a readout whose digit count changes.
+
+`line-height` accepts a positive multiplier or a length. `letter-spacing` changes
+the advance between visible grapheme clusters on left-to-right lines. Lines with
+right-to-left runs retain natural spacing to preserve joining and visual order.
+An opted-in label considers the added tracking when it wraps or trims text.

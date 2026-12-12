@@ -122,6 +122,12 @@ public sealed class CatalogGame : Game
     #endif
         if (_metricsOptions?.StoryName != null && !_catalog.SelectStory(_metricsOptions.StoryName))
             throw new InvalidOperationException($"Catalog story not found: {_metricsOptions.StoryName}");
+        if (_metricsOptions?.StoryProfile != null)
+        {
+            if (_catalog.ActiveStoryControl is not InstrumentPanelStoryView instrument)
+                throw new InvalidOperationException("The selected story does not define capture profiles.");
+            instrument.SelectProfile(_metricsOptions.StoryProfile);
+        }
         if (_metricsOptions?.WatchedEffectPath != null)
         {
             _hotReload = new CatalogEffectHotReloadService(
@@ -545,6 +551,7 @@ public sealed class CatalogMetricsOptions
     public string WatchedEffectPath { get; }
     public float? DisplayScale { get; }
     public string StoryName { get; }
+    public string StoryProfile { get; }
     public int? ViewportWidth { get; }
     public int? ViewportHeight { get; }
     public ThemeIconRenderingPolicy? ThemeIconPolicy { get; }
@@ -558,6 +565,7 @@ public sealed class CatalogMetricsOptions
         string watchedEffectPath,
         float? displayScale,
         string storyName,
+        string storyProfile,
         int? viewportWidth,
         int? viewportHeight,
         ThemeIconRenderingPolicy? themeIconPolicy,
@@ -570,6 +578,7 @@ public sealed class CatalogMetricsOptions
         WatchedEffectPath = watchedEffectPath;
         DisplayScale = displayScale;
         StoryName = storyName;
+        StoryProfile = storyProfile;
         ViewportWidth = viewportWidth;
         ViewportHeight = viewportHeight;
         ThemeIconPolicy = themeIconPolicy;
@@ -584,6 +593,7 @@ public sealed class CatalogMetricsOptions
         string watchedEffectPath = null;
         float? displayScale = null;
         string storyName = null;
+        string storyProfile = null;
         int? viewportWidth = null;
         int? viewportHeight = null;
         ThemeIconRenderingPolicy? themeIconPolicy = null;
@@ -616,6 +626,9 @@ public sealed class CatalogMetricsOptions
                 case "--story" when index + 1 < args.Length:
                     storyName = args[++index];
                     break;
+                case "--story-profile" when index + 1 < args.Length:
+                    storyProfile = args[++index];
+                    break;
                 case "--viewport-width" when index + 1 < args.Length && int.TryParse(args[++index], out var parsedWidth) && parsedWidth >= 320:
                     viewportWidth = parsedWidth;
                     break;
@@ -640,8 +653,8 @@ public sealed class CatalogMetricsOptions
 
         if (watchedEffectPath != null && !File.Exists(watchedEffectPath))
             throw new ArgumentException($"The watched effect does not exist: {watchedEffectPath}");
-        return outputPath == null && renderOutputPath == null && screenshotPath == null && watchedEffectPath == null && displayScale == null && storyName == null && viewportWidth == null && viewportHeight == null && themeIconPolicy == null && layoutDirection == null
+        return outputPath == null && renderOutputPath == null && screenshotPath == null && watchedEffectPath == null && displayScale == null && storyName == null && storyProfile == null && viewportWidth == null && viewportHeight == null && themeIconPolicy == null && layoutDirection == null
             ? null
-            : new CatalogMetricsOptions(outputPath, renderOutputPath, screenshotPath, frameCount, watchedEffectPath, displayScale, storyName, viewportWidth, viewportHeight, themeIconPolicy, layoutDirection);
+            : new CatalogMetricsOptions(outputPath, renderOutputPath, screenshotPath, frameCount, watchedEffectPath, displayScale, storyName, storyProfile, viewportWidth, viewportHeight, themeIconPolicy, layoutDirection);
     }
 }

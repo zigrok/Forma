@@ -18,6 +18,57 @@ namespace Forma.Tests
         private static UIFontFace Face() => UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
 
         [Test]
+        public void LabelCanUseTheSameTrackingAndHeightInMeasurementAndRendering()
+        {
+            using var face = Face();
+            var label = CreateLabel(face, "HERO", new Vector2(300, 80));
+            var natural = label.TextFit.Measured;
+
+            label.LetterSpacing = 2;
+            label.LineHeightMultiplier = 1.5f;
+
+            Assert.That(label.TextFit.Measured.X, Is.EqualTo(natural.X + 6).Within(.01f));
+            Assert.That(label.TextFit.Measured.Y, Is.EqualTo(natural.Y * 1.5f).Within(.01f));
+        }
+
+        [Test]
+        public void TabularNumbersRequestEqualDigitAdvancesWithoutLosingOtherFeatures()
+        {
+            using var face = Face();
+            var label = CreateLabel(face, "111", new Vector2(300, 80));
+            label.SetOpenTypeFeatures(new[] { new UIFontOpenTypeFeature("kern"), new UIFontOpenTypeFeature("pnum") });
+            label.TabularNumbers = true;
+
+            var width = label.TextFit.Measured.X;
+            label.Text = "888";
+
+            Assert.That(label.TextFit.Measured.X, Is.EqualTo(width).Within(.01f));
+            Assert.That(label.GetLayoutFeatures(label.EffectiveUIFont).Select(feature => feature.Tag),
+                Is.EqualTo(new[] { "kern", "tnum" }));
+        }
+
+        [Test]
+        public void TrackedLabelsWrapWithinTheAssignedWidth()
+        {
+            using var face = Face();
+            var label = CreateLabel(face, "Wrap shaped glyphs inside the assigned width.", new Vector2(115, 300),
+                item => { item.Autowrap = true; item.LetterSpacing = 2; });
+
+            Assert.That(label.TextFit.Fit, Is.EqualTo(LabelTextFit.Wrapped));
+            Assert.That(label.TextFit.Measured.X, Is.LessThanOrEqualTo(115f));
+        }
+
+        [Test]
+        public void JoinedArabicKeepsNaturalTracking()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansArabic_Variable.ttf");
+            var label = CreateLabel(face, "مرحبا 12", new Vector2(200, 80));
+            var natural = label.TextFit.Measured;
+            label.LetterSpacing = 3;
+            Assert.That(label.TextFit.Measured, Is.EqualTo(natural));
+        }
+
+        [Test]
         public void ShortText_InARoomyBox_Fits()
         {
             using var face = Face();

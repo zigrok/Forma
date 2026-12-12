@@ -192,6 +192,12 @@ public static class StoryCatalog
             "Expand and collapse observable branches, insert live children, sort columns, and select rows across a 10,000-item tree.",
             () => new HierarchicalDataGridStoryView(),
             xamlPath: "HierarchicalDataGridStoryView.xaml"));
+        stories.Add(new ComponentStory(
+            "XAML",
+            "Responsive Instrument Panel",
+            "Exercise a live dial, a responsive overlay, and typography with generic sample telemetry. Change the value and preview width independently.",
+            () => new InstrumentPanelStoryView(),
+            xamlPath: "InstrumentPanelStoryView.fhtml"));
         stories.Add(CreateIconInventoryStory());
         stories.Add(CreateIconCustomizationStory(texture));
         stories.Add(CreateIconDiagnosticsStory(setDisplayScale));

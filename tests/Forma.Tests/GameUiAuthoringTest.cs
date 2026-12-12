@@ -1,0 +1,103 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
+using Forma.Catalog;
+using Forma.Xaml;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+
+namespace Forma.Tests;
+
+public sealed class GameUiAuthoringTest
+{
+    [Test]
+    public void StandaloneCatalogStoryUpdatesTypedDialAndContainerWidth()
+    {
+        var story = StoryCatalog.Create(null).Single(item => item.Name == "Responsive Instrument Panel");
+        var view = (InstrumentPanelStoryView)story.Factory();
+        var scope = NameScope.GetNameScope(view);
+        var dial = scope.Find<RadialMeter>("Dial");
+        var preview = scope.Find<OverlayPanel>("Preview");
+
+        Assert.That(dial.Value, Is.EqualTo(76));
+        view.Sample.Level = 24;
+        view.Sample.PreviewWidth = 180;
+
+        Assert.That(dial.Value, Is.EqualTo(24));
+        Assert.That(dial.Ratio, Is.EqualTo(.2f).Within(.0001f));
+        Assert.That(preview.Width, Is.EqualTo(180));
+        using var context = new UIContext { ViewportSize = new Vector2(620, 460) };
+        view.Size = context.ViewportSize;
+        context.Add(view);
+        context.Layout();
+        Assert.That(preview.GetData("width-profile"), Is.EqualTo("compact"));
+
+        view.SelectProfile("controller");
+        context.Layout();
+
+        Assert.That(preview.GetData("width-profile"), Is.EqualTo("wide"));
+        Assert.That(dial.Value, Is.EqualTo(96));
+        Assert.That(context.InputModality, Is.EqualTo(InputModality.Gamepad));
+        Assert.That(AccessibilityTree.Capture(context).ToText(), Does.Contain("A to confirm").And.Not.Contain("Click to confirm"));
+    }
+
+    [Test]
+    public void RelativeOverlayExtentResizesAndCentersInsideSafeInsets()
+    {
+        using var context = new UIContext { ViewportSize = new Vector2(1000, 600) };
+        var root = new OverlayPanel { Size = context.ViewportSize, SafeInsets = new Thickness(40, 20, 20, 40) };
+        var card = new Control
+        {
+            CustomMinimumSize = new Vector2(240, 80),
+            MaxWidth = 600,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+        };
+        OverlayPanel.SetWidthFraction(card, .75f);
+        root.AddChild(card);
+        context.Add(root);
+        context.Layout();
+
+        Assert.That(card.Size, Is.EqualTo(new Vector2(600, 80)));
+        Assert.That(card.Position, Is.EqualTo(new Vector2(210, 480)));
+
+        root.Size = new Vector2(500, 400);
+        context.Layout();
+        Assert.That(card.Size, Is.EqualTo(new Vector2(330, 80)));
+        Assert.That(card.Position, Is.EqualTo(new Vector2(95, 280)));
+    }
+
+    [Test]
+    public void GroupsRestoreEligibleFocusAndContainArrows()
+    {
+        using var context = new UIContext { ViewportSize = new Vector2(500, 300) };
+        var root = new Control { Size = context.ViewportSize };
+        var tools = new FocusGroup { Size = new Vector2(100, 40), InitialFocusName = "Initial" };
+        var first = new Button { Name = "First" };
+        var initial = new Button { Name = "Initial" };
+        var inspector = new FocusGroup { Position = new Vector2(180, 0), Size = new Vector2(100, 40) };
+        var setting = new Button { Name = "Setting" };
+        tools.AddChild(first);
+        tools.AddChild(initial);
+        inspector.AddChild(setting);
+        root.AddChild(tools);
+        root.AddChild(inspector);
+        context.Add(root);
+        context.Layout();
+
+        Assert.That(tools.TryFocus(), Is.True);
+        Assert.That(context.FocusedControl, Is.SameAs(initial));
+        Assert.That(tools.IsActive, Is.True);
+        Assert.That(context.MoveFocusDirectionally(Keys.Right), Is.False);
+        context.SetFocus(first);
+        Assert.That(context.MoveFocusGroup(root), Is.True);
+        Assert.That(context.FocusedControl, Is.SameAs(setting));
+        Assert.That(tools.IsActive, Is.False);
+        Assert.That(context.MoveFocusGroup(root, backwards: true), Is.True);
+        Assert.That(context.FocusedControl, Is.SameAs(first));
+        context.SetFocus(setting);
+        first.Visible = false;
+        Assert.That(context.MoveFocusGroup(root), Is.True);
+        Assert.That(context.FocusedControl, Is.SameAs(initial));
+    }
+}

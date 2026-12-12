@@ -185,7 +185,8 @@ public sealed class FormaHtmlConverter
         ["button"] = "Button", ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label",
         ["input"] = "LineEdit", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
         ["select"] = "OptionButton", ["li"] = "ListBoxItem", ["tr"] = "DataGridRow", ["textarea"] = "TextEdit", ["ul"] = "ItemsControl", ["ol"] = "ItemsControl", ["table"] = "DataGrid",
-        ["f-color-rect"] = "ColorRect", ["progress"] = "ProgressBar", ["details"] = "FoldableContainer", ["hr"] = "ColorRect", ["f-tab-container"] = "TabContainer",
+        ["f-path"] = "PathShape", ["f-ellipse"] = "EllipseShape", ["f-line"] = "LineShape",
+        ["f-color-rect"] = "ColorRect", ["progress"] = "ProgressBar", ["f-radial-meter"] = "RadialMeter", ["f-overlay"] = "OverlayPanel", ["f-focus-group"] = "FocusGroup", ["details"] = "FoldableContainer", ["hr"] = "ColorRect", ["f-tab-container"] = "TabContainer",
     };
 
     private readonly string _path;
@@ -455,6 +456,18 @@ public sealed class FormaHtmlConverter
             inline = inline.Where(d => d.Name is not ("display" or "flex-direction" or "gap")).ToList();
         }
 
+        if (parent?.Type is "OverlayPanel" or "FocusGroup")
+        {
+            foreach (var axis in new[] { "width", "height" })
+            {
+                if (!declared.TryGetValue(axis, out var dimension)) continue;
+                var value = ResolveVar(dimension.Value, dimension);
+                if (!value.Contains('%')) continue;
+                inline.Remove(dimension);
+                declared.Remove(axis);
+                AddOverlayExtent(axis, value, dimension, inline, target);
+            }
+        }
         ApplyDeclarations(inline, type, target, parentDirection, element);
         ApplyElementSpecifics(element, target, type);
 
@@ -872,6 +885,12 @@ public sealed class FormaHtmlConverter
             case "f-scroll": return "ScrollContainer";
             case "f-group-box": return "GroupBox";
             case "progress": return "ProgressBar";
+            case "f-path": return "PathShape";
+            case "f-ellipse": return "EllipseShape";
+            case "f-line": return "LineShape";
+            case "f-radial-meter": return "RadialMeter";
+            case "f-overlay": return "OverlayPanel";
+            case "f-focus-group": return "FocusGroup";
             case "details": return "FoldableContainer";
             case "hr": return "ColorRect";
             case "f-color-rect": return "ColorRect";
@@ -1125,6 +1144,52 @@ public sealed class FormaHtmlConverter
 
     private static string? DirectionOf(XNode node) => node.Type switch { "VBoxContainer" or "VFlowContainer" => "column", "HBoxContainer" or "HFlowContainer" => "row", _ => null };
 
+    private void AddOverlayExtent(string axis, string value, CssDeclaration source, List<CssDeclaration> inline, XNode target)
+    {
+        const string percentage = @"([0-9]+(?:\.[0-9]+)?)%";
+        const string length = @"([0-9]+(?:\.[0-9]+)?px)";
+        var plain = Regex.Match(value, "^" + percentage + "$");
+        var capped = Regex.Match(value, @"^min\(\s*" + percentage + @"\s*,\s*" + length + @"\s*\)$");
+        var reversed = Regex.Match(value, @"^min\(\s*" + length + @"\s*,\s*" + percentage + @"\s*\)$");
+        var clamped = Regex.Match(value, @"^clamp\(\s*" + length + @"\s*,\s*" + percentage + @"\s*,\s*" + length + @"\s*\)$");
+        var percent = plain.Success ? plain.Groups[1].Value
+            : capped.Success ? capped.Groups[1].Value
+            : reversed.Success ? reversed.Groups[2].Value
+            : clamped.Groups[2].Value;
+
+        if (!double.TryParse(percent, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var fraction) || fraction > 100)
+        {
+            Invalid(source, "Overlay-relative size requires 0–100%, min(N%, Npx), or clamp(Npx, N%, Npx).");
+            return;
+        }
+
+        var property = axis == "width" ? "OverlayPanel.WidthFraction" : "OverlayPanel.HeightFraction";
+        target.Attrs.Add(new Attr(property, (fraction / 100).ToString(CultureInfo.InvariantCulture), source.Line, source.Column));
+        var maximum = capped.Success ? capped.Groups[2].Value
+            : reversed.Success ? reversed.Groups[1].Value : clamped.Groups[3].Value;
+        if (clamped.Success)
+        {
+            var minimum = clamped.Groups[1].Value;
+            if (double.Parse(minimum[..^2], CultureInfo.InvariantCulture) > double.Parse(maximum[..^2], CultureInfo.InvariantCulture))
+            {
+                Invalid(source, "An overlay clamp minimum cannot exceed its maximum.");
+                return;
+            }
+            AddBound("min-" + axis, minimum);
+        }
+        if (maximum.Length > 0) AddBound("max-" + axis, maximum);
+
+        void AddBound(string propertyName, string bound)
+        {
+            if (inline.Exists(declaration => declaration.Name == propertyName))
+            {
+                Invalid(source, $"Overlay-relative {axis} already supplies {propertyName}.");
+                return;
+            }
+            inline.Add(new CssDeclaration(propertyName, bound, source.Line, source.Column) { Path = source.Path });
+        }
+    }
+
     private void ApplyDeclarations(IReadOnlyList<CssDeclaration> declarations, string type, XNode target, string? parentDirection, HtmlNode source)
     {
         foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection))
@@ -1259,13 +1324,32 @@ public sealed class FormaHtmlConverter
                     else if (value == "normal") yield return ("Autowrap", "True", d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"white-space: {value} is not supported. Help: use nowrap or normal.", d);
                     break;
+                case "font-variant-numeric" when type is "" or "Label" or "TextBlock":
+                    yield return ("TabularNumbers", value switch { "normal" => "False", "tabular-nums" => "True", _ => Invalid(d, "font-variant-numeric supports normal and tabular-nums.") }, d);
+                    break;
+                case "letter-spacing" when type is "" or "Label" or "TextBlock":
+                    yield return ("LetterSpacing", value == "normal" ? "0" : Px(value, d), d);
+                    break;
+                case "line-height" when type is "" or "Label" or "TextBlock":
+                    if (value == "normal")
+                    {
+                        yield return ("LineHeight", "0", d);
+                        yield return ("LineHeightMultiplier", "1", d);
+                    }
+                    else if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var multiplier))
+                    {
+                        yield return ("LineHeight", "0", d);
+                        yield return ("LineHeightMultiplier", double.IsFinite(multiplier) && multiplier > 0 ? Number(value, d) : Invalid(d, "line-height requires a positive number or length."), d);
+                    }
+                    else yield return ("LineHeight", Px(value, d), d);
+                    break;
                 case "font-style":
                     yield return ("FontStyle", value switch { "normal" => "Normal", "italic" => "Italic", "oblique" => "Oblique", _ => Invalid(d, "font-style supports normal, italic and oblique.") }, d);
                     break;
                 case "font-family":
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, "font-family is not supported: faces come from the theme. Help: set -f-FontFamily: resource(Key) to a registered face, or leave the theme font.", d);
                     break;
-                case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "line-height" or "letter-spacing" or "text-decoration" or "word-spacing" or "cursor" when true:
+                case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' is not supported: {UnsupportedEffect(d.Name)}", d);
                     break;
                 case "border-color": yield return ("BorderBrush", Color(value, d), d); break;

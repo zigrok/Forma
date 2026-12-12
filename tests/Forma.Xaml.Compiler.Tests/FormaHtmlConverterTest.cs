@@ -32,6 +32,42 @@ public sealed class FormaHtmlConverterTest
     private static string Squash(string xaml) => System.Text.RegularExpressions.Regex.Replace(xaml, @"\s+", " ").Replace("\" />", "\"/>").Replace("\">", "\" >").Trim();
 
     [Test]
+    public void Typography_ConvertsLabelSpacingAndTabularNumbers()
+    {
+        var result = Convert("""<span style="line-height: 1.4; letter-spacing: 2px; font-variant-numeric: tabular-nums">120</span>""");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("LineHeightMultiplier=\"1.4\""));
+        Assert.That(result.Xaml, Does.Contain("LetterSpacing=\"2\""));
+        Assert.That(result.Xaml, Does.Contain("TabularNumbers=\"True\""));
+    }
+
+    [Test]
+    public void ResponsiveOverlayLowersBoundsAndRejectsInvalidSizes()
+    {
+        var result = Convert("""<f-overlay><span style="width: clamp(120px, 80%, 360px); height: min(90px, 50%)">Test</span></f-overlay>""");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("OverlayPanel.WidthFraction=\"0.8\""));
+        Assert.That(result.Xaml, Does.Contain("OverlayPanel.HeightFraction=\"0.5\""));
+        Assert.That(result.Xaml, Does.Contain("CustomMinimumSize=\"120,0\""));
+        Assert.That(result.Xaml, Does.Contain("CustomMaximumSize=\"360,90\""));
+        Assert.That(Convert("""<f-overlay><span style="width: 140%">Test</span></f-overlay>""").Succeeded, Is.False);
+    }
+
+    [Test]
+    public void RadialMeter_ConvertsRangeBindingAndAccessibleLabel()
+    {
+        var result = Convert("""<f-radial-meter aria-label="Speed" bind:value="Speed" f:Maximum="120"></f-radial-meter>""");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("<RadialMeter"));
+        Assert.That(result.Xaml, Does.Contain("Value=\"{Binding Speed}\""));
+        Assert.That(result.Xaml, Does.Contain("Maximum=\"120\""));
+        Assert.That(result.Xaml, Does.Contain("AccessibilityLabel=\"Speed\""));
+    }
+
+    [Test]
     public void Spike_ConvertsContainersButtonsLabelsStylesAndFlexToCanonicalXaml()
     {
         var result = Convert(Menu);
@@ -736,7 +772,6 @@ public sealed class FormaHtmlConverterTest
 
     [TestCase("""<div style="outline: 1px solid #000000"></div>""")]
     [TestCase("""<div style="mix-blend-mode: multiply"></div>""")]
-    [TestCase("""<div style="line-height: 1.4"></div>""")]
     [TestCase("""<div style="transform: skew(4deg)"></div>""")]
     [TestCase("""<div style="background: url(a.png)"></div>""")]
     public void UnsupportedEffects_AreRejectedWithHelp(string html)

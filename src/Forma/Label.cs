@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -84,6 +85,12 @@ namespace Forma
         private TextDirection _textDirection = TextDirection.Auto;
         private float[] _tabStops = Array.Empty<float>();
         private IReadOnlyList<UIFontOpenTypeFeature> _openTypeFeatures = Array.Empty<UIFontOpenTypeFeature>();
+        private IReadOnlyList<UIFontOpenTypeFeature> _tabularBaseFeatures;
+        private IReadOnlyList<UIFontOpenTypeFeature> _tabularFeatures;
+        private bool _tabularNumbers;
+        private float _lineHeight;
+        private float _lineHeightMultiplier = 1;
+        private float _letterSpacing;
         private IReadOnlyList<object> _structuredTextBidiOverrideOptions = Array.Empty<object>();
         public string Text
         {
@@ -175,6 +182,52 @@ namespace Forma
             size.Y = lineCount * Font.LineSpacing;
             return size;
         }
+        /// <summary>Requests equal-width digits from fonts that provide the OpenType tnum feature.</summary>
+        public bool TabularNumbers
+        {
+            get => _tabularNumbers;
+            set { if (_tabularNumbers == value) return; _tabularNumbers = value; QueueLayout(); }
+        }
+
+        /// <summary>Line height in logical pixels relative to the nominal font size. Zero uses the multiplier.</summary>
+        public float LineHeight
+        {
+            get => _lineHeight;
+            set
+            {
+                if (!float.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_lineHeight == value) return;
+                _lineHeight = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Multiplier on the font's natural line advance.</summary>
+        public float LineHeightMultiplier
+        {
+            get => _lineHeightMultiplier;
+            set
+            {
+                if (!float.IsFinite(value) || value <= 0) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_lineHeightMultiplier == value) return;
+                _lineHeightMultiplier = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Additional spacing in logical pixels between displayed text clusters.</summary>
+        public float LetterSpacing
+        {
+            get => _letterSpacing;
+            set
+            {
+                if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_letterSpacing == value) return;
+                _letterSpacing = value;
+                QueueLayout();
+            }
+        }
+
         public string EllipsisCharacter { get; set; } = "…";
         public bool Uppercase { get; set; }
         public bool ClipText { get; set; }
@@ -593,21 +646,48 @@ namespace Forma
                 Language,
                 GetNormalizedParagraphSeparator(),
                 GetValidTabStops(),
-                _openTypeFeatures,
+                GetLayoutFeatures(font),
                 ellipsis: EllipsisCharacter,
                 paragraphSpacing: ParagraphSpacing,
                 justificationFlags: MapJustificationFlags());
             var engine = Context?.TextLayoutEngine ?? DynamicLayoutEngine;
+            TextLayoutOptions Copy(float maxWidth) => new(maxWidth, options.Wrapping, options.Alignment, options.Direction,
+                options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale,
+                options.ParagraphSeparator, options.TabStops, options.OpenTypeFeatures, options.Ellipsis,
+                options.ParagraphSpacing, options.JustificationFlags);
+
             var layout = engine.Layout(font, text, options);
+            if (LetterSpacing > 0 && float.IsFinite(options.MaxWidth)
+                && (options.Wrapping != TextWrapping.NoWrap || options.Trimming != TextTrimming.None))
+            {
+                // Pick a shaping width using the tracked layout, preserving the original visual slot.
+                var tracked = AdjustTextLayout(layout);
+                if (tracked.Size.X > options.MaxWidth)
+                {
+                    var low = Math.Max(0.01f, Math.Min(options.MaxWidth, 1f));
+                    var high = options.MaxWidth;
+                    var best = engine.Layout(font, text, Copy(low));
+                    for (var attempt = 0; attempt < 12 && high - low > 0.1f; attempt++)
+                    {
+                        var mid = (low + high) / 2;
+                        var candidate = engine.Layout(font, text, Copy(mid));
+                        if (AdjustTextLayout(candidate).Size.X <= options.MaxWidth)
+                        {
+                            best = candidate;
+                            low = mid;
+                        }
+                        else high = mid;
+                    }
+                    layout = new TextLayout(best.Text, best.Font, options, best.Lines.ToList(), best.Runs.ToList(),
+                        Enumerable.Range(0, best.Text.Length + 1).Select(best.GetCaretPosition).ToArray(),
+                        best.Size, best.VisibleRanges.ToList());
+                }
+            }
             // Ren'Py's subtitle layout: balance wrapped lines by wrapping at the smallest width that
             // still fits the same line count, found by binary search over the wrap width.
-            if (BalanceLines && layout.Lines.Count > 1 && float.IsFinite(options.MaxWidth) && options.Wrapping != TextWrapping.NoWrap)
+            if (BalanceLines && LetterSpacing == 0 && layout.Lines.Count > 1 && float.IsFinite(options.MaxWidth) && options.Wrapping != TextWrapping.NoWrap)
             {
                 var greedy = layout.Lines.Count;
-                TextLayoutOptions Copy(float maxWidth) => new(maxWidth, options.Wrapping, options.Alignment, options.Direction,
-                    options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale,
-                    options.ParagraphSeparator, options.TabStops, options.OpenTypeFeatures, options.Ellipsis,
-                    options.ParagraphSpacing, options.JustificationFlags);
                 var low = 1f;
                 var high = options.MaxWidth;
                 while (high - low > 1f)
@@ -619,8 +699,27 @@ namespace Forma
             }
             return AdjustTextLayout(layout);
         }
-        protected virtual float GetTextLineSpacing(UIFont font) => 1;
-        protected virtual TextLayout AdjustTextLayout(TextLayout layout) => layout;
+        internal IReadOnlyList<UIFontOpenTypeFeature> GetLayoutFeatures(UIFont font)
+        {
+            if (!TabularNumbers) return _openTypeFeatures;
+
+            var features = _openTypeFeatures.Count == 0 ? font.DefaultOpenTypeFeatures : _openTypeFeatures;
+            if (ReferenceEquals(features, _tabularBaseFeatures)) return _tabularFeatures;
+
+            var values = new List<UIFontOpenTypeFeature>(features.Count + 1);
+            foreach (var feature in features)
+                if (feature.Tag != "tnum" && feature.Tag != "pnum") values.Add(feature);
+            values.Add(new UIFontOpenTypeFeature("tnum"));
+            _tabularBaseFeatures = features;
+            _tabularFeatures = values.AsReadOnly();
+            return _tabularFeatures;
+        }
+
+        protected virtual float GetTextLineSpacing(UIFont font) =>
+            LineHeight > 0 && font != null ? LineHeight / TextMetrics.Layout(font, "Mg").Size.Y : LineHeightMultiplier;
+
+        protected virtual TextLayout AdjustTextLayout(TextLayout layout) =>
+            LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true);
         private TextJustificationFlags MapJustificationFlags()
         {
             var flags = TextJustificationFlags.None;

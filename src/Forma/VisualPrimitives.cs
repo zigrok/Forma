@@ -358,12 +358,16 @@ namespace Forma
     /// <summary>Template-free read-only text foundation backed by the retained text layout path.</summary>
     public class TextBlock : Label
     {
+        public new float LineHeight { get => base.LineHeight; set => base.LineHeight = value; }
+        public new float LetterSpacing { get => base.LetterSpacing; set => base.LetterSpacing = value; }
+
+        protected override float GetTextLineSpacing(UIFont font) => base.GetTextLineSpacing(font);
+        protected override TextLayout AdjustTextLayout(TextLayout layout) => base.AdjustTextLayout(layout);
+
         private static readonly TextLayoutEngine InlineLayoutEngine = new TextLayoutEngine();
         internal static void ClearDetachedInlineLayoutCache() => InlineLayoutEngine.Clear();
         private readonly InlineCollection _inlines;
         private string _plainText = string.Empty;
-        private float _letterSpacing;
-        private float _lineHeight;
         private TextDecoration _decoration;
         public TextBlock() => _inlines = new InlineCollection(RebuildText);
         private bool _alignInlineBaselines;
@@ -458,28 +462,6 @@ namespace Forma
             }
             base.KeyPressed(key);
         }
-        public float LetterSpacing
-        {
-            get => _letterSpacing;
-            set
-            {
-                if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
-                if (_letterSpacing == value) return;
-                _letterSpacing = value;
-                QueueLayout();
-            }
-        }
-        public float LineHeight
-        {
-            get => _lineHeight;
-            set
-            {
-                if (!float.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value));
-                if (_lineHeight == value) return;
-                _lineHeight = value;
-                QueueLayout();
-            }
-        }
         public TextDecoration Decoration
         {
             get => _decoration;
@@ -490,9 +472,6 @@ namespace Forma
                 QueueLayout();
             }
         }
-
-        protected override float GetTextLineSpacing(UIFont font) => LineHeight > 0 && font != null ? LineHeight / font.Size : 1;
-        protected override TextLayout AdjustTextLayout(TextLayout layout) => LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing);
 
         public override Rectangle GetCharacterBounds(int position)
         {

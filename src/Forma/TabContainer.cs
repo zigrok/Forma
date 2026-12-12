@@ -103,6 +103,7 @@ namespace Forma
         {
             get
             {
+                if (!ShowHeader) return 0;
                 var visible = GetVisibleTabs();
                 if (visible.Count == 0) return 0;
 
@@ -129,6 +130,19 @@ namespace Forma
         public void SetDeselectEnabled(bool enabled) => DeselectEnabled = enabled;
         public bool GetDeselectEnabled() => DeselectEnabled;
         private float _tabHeight = DefaultTabHeight;
+        private bool _showHeader = true;
+
+        /// <summary>Shows the built-in tab strip. Disable when separate controls select pages.</summary>
+        public bool ShowHeader
+        {
+            get => _showHeader;
+            set
+            {
+                if (_showHeader == value) return;
+                _showHeader = value;
+                QueueLayout();
+            }
+        }
         private Thickness _contentPadding = DefaultContentPadding;
         /// <summary>Minimum tab-header height. The effective height grows to fit the active font with balanced vertical padding.</summary>
         public float TabHeight
@@ -158,9 +172,9 @@ namespace Forma
         private readonly UIFontSelection _highlightedFontSelection = new UIFontSelection();
         internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
         internal UIFont HighlightedUIFont => ResolveHighlightedFont(_fontSelection, _highlightedFontSelection, EffectiveUIFont);
-        internal float EffectiveTabHeight => MathF.Ceiling(Math.Max(
+        internal float EffectiveTabHeight => ShowHeader ? MathF.Ceiling(Math.Max(
             TabHeight,
-            EffectiveUIFont == null ? DefaultTabHeight : TextMetrics.LineHeight(EffectiveUIFont) + DefaultTabVerticalPadding));
+            EffectiveUIFont == null ? DefaultTabHeight : TextMetrics.LineHeight(EffectiveUIFont) + DefaultTabVerticalPadding)) : 0;
         /// <summary>Enables pointer drag reordering of tab pages, like Godot's TabContainer.</summary>
         /// <summary>
         /// How wide each tab is drawn. Defaults to <see cref="TabBarSizingMode.FitContent"/>, so a
@@ -240,7 +254,7 @@ namespace Forma
         /// <summary>Returns the header rectangle of the popup button, empty when no popup is attached.</summary>
         public Rectangle GetPopupButtonRectangle()
         {
-            if (_popup == null) return Rectangle.Empty;
+            if (!ShowHeader || _popup == null) return Rectangle.Empty;
             var headerHeight = EffectiveTabHeight;
             return IsLayoutRtl()
                 ? new Rectangle(Bounds.X, Bounds.Y, PopupButtonWidth, (int)headerHeight)
@@ -297,7 +311,7 @@ namespace Forma
         {
             var current = CurrentTab >= 0 && CurrentTab < Children.Count ? Children[CurrentTab] : null;
             var contentMin = current?.GetMinimumSize() ?? Vector2.Zero;
-            var width = contentMin.X + ContentPadding.Horizontal + (_popup != null ? PopupButtonWidth : 0);
+            var width = contentMin.X + ContentPadding.Horizontal + (ShowHeader && _popup != null ? PopupButtonWidth : 0);
             return Vector2.Max(CustomMinimumSize, new Vector2(width, EffectiveTabHeight + ContentPadding.Vertical + contentMin.Y));
         }
         protected override void ArrangeChildren()
@@ -374,6 +388,12 @@ namespace Forma
         internal void DrawTabContainerChrome(UIRenderContext context)
         {
             var headerHeight = EffectiveTabHeight;
+            if (!ShowHeader)
+            {
+                context.Border(Bounds, context.Theme.PanelBorderColor);
+                return;
+            }
+
             var body = new Rectangle(Bounds.X, Bounds.Y + (int)headerHeight - 1, Bounds.Width, Math.Max(0, Bounds.Height - (int)headerHeight + 1));
             context.Fill(new Rectangle(Bounds.X, Bounds.Y, Bounds.Width, (int)headerHeight), context.Theme.BackgroundColor);
             // Painted after the header fill: the body's top edge shares the header's last row, so the
@@ -525,6 +545,7 @@ namespace Forma
         private List<(int Tab, Rectangle Rect)> GetTabLayouts()
         {
             var layouts = new List<(int, Rectangle)>();
+            if (!ShowHeader) return layouts;
             var visible = GetVisibleTabs();
             if (visible.Count == 0) return layouts;
 

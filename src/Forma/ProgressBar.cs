@@ -22,10 +22,25 @@ namespace Forma
         private readonly UIFontSelection _fontSelection = new UIFontSelection();
         private ProgressBarFillMode _fillMode;
         private bool _indeterminate;
+        private float _minimumTrackHeight = 20;
         // Godot's ProgressBar constructor calls set_step(0.01) - near-continuous, not Range's own
         // integer-snapping default of 1 - so setting a fractional Value like 0.37 isn't silently rounded.
         public ProgressBar() { Step = 0.01f; }
         public bool ShowPercentage { get; set; } = true;
+        public Color? FillColor { get; set; }
+
+        /// <summary>Minimum track height in logical pixels. Defaults to 20.</summary>
+        public float MinimumTrackHeight
+        {
+            get => _minimumTrackHeight;
+            set
+            {
+                if (!float.IsFinite(value) || value < 3) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_minimumTrackHeight == value) return;
+                _minimumTrackHeight = value;
+                QueueLayout();
+            }
+        }
         public ProgressBarFillMode FillMode { get => _fillMode; set => SetFillMode(value); }
         public bool Indeterminate { get => _indeterminate; set => SetIndeterminate(value); }
         public bool EditorPreviewIndeterminate { get; set; }
@@ -59,7 +74,7 @@ namespace Forma
             IndeterminateOffset = 0;
         }
         public bool IsEditorPreviewIndeterminateEnabled() => EditorPreviewIndeterminate;
-        public override Vector2 GetMinimumSize() => Vector2.Max(CustomMinimumSize, new Vector2(48, 20));
+        public override Vector2 GetMinimumSize() => Vector2.Max(CustomMinimumSize, new Vector2(48, MinimumTrackHeight));
         /// <summary>Returns the current local fill rectangle for determinate state.</summary>
         public Rectangle GetFillRectangle(float ratio)
         {
