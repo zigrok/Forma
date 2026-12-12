@@ -15,6 +15,48 @@ namespace Forma.RenderTests
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
         [Test]
+        public void CanvasViewClipsDrawsAndIsolatesUnbalancedState()
+        {
+            using var target = new RenderTarget2D(gd, 32, 16);
+            using var ui = new UIContext { ViewportSize = new Vector2(32, 16) };
+            var shape = DrawingPath.Parse("M0 0 H32 V16 H0 Z");
+            var sample = Color.Red;
+            var first = new CanvasView { Size = new Vector2(8, 8) };
+            first.Rendering += (_, frame) =>
+            {
+                frame.Drawing.Save();
+                frame.Drawing.MultiplyOpacity(.5f);
+                frame.Drawing.FillPath(shape, sample);
+            };
+            var second = new CanvasView { Position = new Vector2(16, 0), Size = new Vector2(8, 8) };
+            second.Rendering += (_, frame) => frame.Drawing.FillPath(shape, Color.Blue);
+            ui.Add(first);
+            ui.Add(second);
+
+            var pixels = new Color[32 * 16];
+            DrawFrame();
+            Assert.That(pixels[4 + 4 * 32].R, Is.InRange(125, 130));
+            Assert.That(pixels[12 + 4 * 32], Is.EqualTo(Color.Transparent));
+            Assert.That(pixels[20 + 4 * 32], Is.EqualTo(Color.Blue));
+            sample = Color.Lime;
+            DrawFrame();
+            Assert.That(pixels[4 + 4 * 32].G, Is.InRange(125, 130));
+            Assert.That(pixels[20 + 4 * 32], Is.EqualTo(Color.Blue));
+
+            void DrawFrame()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    ui.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                target.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void SubViewportContainer_RendersHostedUiIntoAnIsolatedTarget()
         {
             using var parentTarget = new RenderTarget2D(gd, 64, 64, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);

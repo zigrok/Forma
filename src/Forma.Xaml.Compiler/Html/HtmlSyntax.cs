@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Forma.Xaml.Compiler.Html;
 
@@ -48,6 +49,7 @@ public sealed class HtmlNode
     public int Column { get; init; }
     public List<HtmlAttribute> Attributes { get; } = new();
     public List<HtmlNode> Children { get; } = new();
+    internal IReadOnlyList<CssDeclaration> StructuralStyles { get; set; } = [];
 
     public string? Attr(string name) => Attributes.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal))?.Value;
 }
@@ -77,6 +79,7 @@ public sealed class CssRule
     public int Column { get; init; }
     public List<CssDeclaration> Declarations { get; } = new();
     public string? Media { get; init; }
+    internal string? ImportPath { get; init; }
     /// <summary>The @keyframes block this rule is a frame of (its selector is from, to or a percentage).</summary>
     public string? Keyframes { get; set; }
 }
@@ -283,15 +286,22 @@ public sealed class CssParser
     private readonly string _source;
     private readonly string _path;
     private readonly int _lineOffset;
+    private readonly bool _standard;
     private readonly List<FormaDiagnostic> _diagnostics;
     private int _index;
 
     public CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics)
+        : this(source, path, firstLine, diagnostics, standard: false)
+    {
+    }
+
+    internal CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics, bool standard)
     {
         _source = source;
         _path = path;
         _lineOffset = firstLine - 1;
         _diagnostics = diagnostics;
+        _standard = standard;
     }
 
     public List<CssRule> ParseStylesheet()
@@ -320,6 +330,27 @@ public sealed class CssParser
             var start = _index;
             if (_source[_index] == '@')
             {
+                if (_standard && _source.AsSpan(_index).StartsWith("@import", StringComparison.OrdinalIgnoreCase))
+                {
+                    var remaining = _source[start..];
+                    var import = Regex.Match(remaining, """\A@import\s+(?:url\(\s*(?:'([^']+)'|"([^"]+)"|([^\s)'"]+))\s*\)|'([^']+)'|"([^"]+)")\s*;""", RegexOptions.IgnoreCase);
+                    if (import.Success)
+                    {
+                        var path = import.Groups.Cast<Group>().Skip(1).Single(group => group.Success).Value;
+                        if (media == null && rules.All(rule => rule.ImportPath != null))
+                            rules.Add(new CssRule { Path = _path, Line = LineOf(start), Column = ColumnOf(start), ImportPath = path });
+                        else
+                            Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "@import must precede style rules and appear outside @media.", start);
+                        _index += import.Length;
+                        continue;
+                    }
+
+                    Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "@import requires an unconditional local stylesheet URL.", start);
+                    var end = _source.IndexOf(';', start);
+                    if (end < 0) return;
+                    _index = end + 1;
+                    continue;
+                }
                 var open = _source.IndexOf('{', _index);
                 var header = open < 0 ? string.Empty : _source.Substring(_index, open - _index).Trim();
                 if (header.StartsWith("@keyframes", StringComparison.Ordinal) && media == null)

@@ -12,6 +12,7 @@
     <ProjectReference Include="../../external/XamlX/src/XamlX/XamlX.csproj" />
     <ProjectReference Include="../../external/XamlX/src/XamlX.IL.Cecil/XamlX.IL.Cecil.csproj" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
   </ItemGroup>
 
 </Project>

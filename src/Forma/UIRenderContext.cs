@@ -80,6 +80,8 @@ namespace Forma
         {
             if (!_begun) return;
             _spriteBatch.End();
+            // A later context can reuse this device after the active atlas was disposed.
+            GraphicsDevice.Textures[0] = null;
             _begun = false;
             _clipStack.Clear();
             _themeStack.Clear();

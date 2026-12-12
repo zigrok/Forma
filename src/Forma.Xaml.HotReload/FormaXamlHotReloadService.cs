@@ -295,9 +295,9 @@ public sealed class FormaXamlHotReloadService : IDisposable
         var extension = Path.GetExtension(args.FullPath);
         if (extension.Equals(".xaml", StringComparison.OrdinalIgnoreCase))
             _ = RequestReloadAsync(NormalizeSource(Path.GetRelativePath(_developmentRoot, args.FullPath)), null, TimeSpan.FromMilliseconds(150));
-        else if (extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase))
+        else if (extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".html", StringComparison.OrdinalIgnoreCase))
             _ = RequestHtmlReloadAsync(Path.GetRelativePath(_developmentRoot, args.FullPath));
-        else if (extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase))
+        else if (extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) || extension.Equals(".css", StringComparison.OrdinalIgnoreCase))
             _ = RequestStylesheetReloadAsync(Path.GetRelativePath(_developmentRoot, args.FullPath));
         else if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
             _ = RequestAllReloadsAsync(TimeSpan.FromMilliseconds(150));

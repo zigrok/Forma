@@ -90,6 +90,29 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void ParentNamescopeAndOrdinalsSkipPrivateChildrenOfCompiledViews()
+        {
+            var root = new Container { Name = "Root" };
+            var childView = new Container { Name = "ChildView" };
+            var privatePart = new Label { Name = "Summary" };
+            childView.AddChild(privatePart);
+            var childScope = NameScope.CreateForTree(childView);
+            var projectedPart = new Label { Name = "Projected" };
+            childView.AddChild(projectedPart);
+            var outerPart = new Label { Name = "Summary" };
+            root.AddChild(childView);
+            root.AddChild(outerPart);
+            var outerScope = NameScope.CreateForTree(root);
+
+            Assert.That(childScope.Find("Summary"), Is.SameAs(privatePart));
+            Assert.That(outerScope.Find("Summary"), Is.SameAs(outerPart));
+            Assert.That(outerScope.Find("Projected"), Is.SameAs(projectedPart));
+            Assert.That(NameScope.FindControlByOrdinal(root, 1), Is.SameAs(childView));
+            Assert.That(NameScope.FindControlByOrdinal(root, 2), Is.SameAs(projectedPart));
+            Assert.That(NameScope.FindControlByOrdinal(root, 3), Is.SameAs(outerPart));
+        }
+
+        [Test]
         public void FindControlByOrdinal_SkipsScrollContainerInfrastructure()
         {
             var root = new Container();

@@ -1,0 +1,10 @@
+{
+  "notes": "Phase 0 thresholds fixed before the first candidate capture. Layout uses CSS pixels. Pixel error uses premultiplied sRGB channels in 0–255; crop scores exclude unused viewport whitespace. Font family, line breaks and focus are exact. The glow signal is normalized against the browser's no-glow control.",
+  "boundsCssPx": 1.0,
+  "fontSizeCssPx": 0.06,
+  "mapCropMeanError": 3.0,
+  "dialCropMeanError": 6.0,
+  "dialCanvasMeanError": 5.0,
+  "differencePixelThreshold": 22,
+  "minimumGlowSignal": 0.30
+}

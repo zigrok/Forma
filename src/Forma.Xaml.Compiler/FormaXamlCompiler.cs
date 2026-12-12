@@ -151,6 +151,12 @@ public sealed class FormaXamlCompiler
     public void CompileCecil(FormaLoweredDocument lowered, CecilTypeSystem typeSystem, TypeDefinition generatedType, TypeDefinition contextType, IReadOnlyCollection<string>? eventMemberNames = null, IReadOnlyDictionary<int, string>? sourceMetadata = null)
     {
         _currentSourcePath = lowered.SourcePath;
+        if (_projectDirectory != null)
+        {
+            var sourceMap = Path.GetFullPath(lowered.SourcePath, _projectDirectory) + ".fhtmlmap";
+            if (File.Exists(sourceMap) && Html.FormaHtmlSourceMap.Parse(File.ReadAllText(sourceMap)) is { } html)
+                _currentSourcePath = Path.GetFullPath(html.HtmlPath, _projectDirectory);
+        }
         _useSvgFiles = false;
         var compiler = CreateCompiler();
         var contextBuilder = compiler.CreateContextType(typeSystem.CreateTypeBuilder(contextType));

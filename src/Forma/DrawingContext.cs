@@ -17,6 +17,7 @@ namespace Forma
         private readonly UIRenderContext _renderer;
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
         private DrawingState _state = DrawingState.Default;
+        private int _stateFloor;
 
         internal DrawingContext(UIRenderContext renderer)
         {
@@ -82,8 +83,22 @@ namespace Forma
         /// <summary>Restores the most recently saved drawing state.</summary>
         public void Restore()
         {
-            if (_states.Count == 0) throw new InvalidOperationException("No drawing state has been saved.");
+            if (_states.Count == _stateFloor) throw new InvalidOperationException("No drawing state has been saved in the current drawing scope.");
             _state = _states.Pop();
+        }
+
+        internal void Isolate(Action draw)
+        {
+            var state = _state;
+            var floor = _stateFloor;
+            _stateFloor = _states.Count;
+            try { draw(); }
+            finally
+            {
+                while (_states.Count > _stateFloor) _states.Pop();
+                _stateFloor = floor;
+                _state = state;
+            }
         }
 
         /// <summary>Intersects subsequent meshes with one transformed geometry path.</summary>

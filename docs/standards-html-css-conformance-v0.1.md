@@ -1,0 +1,53 @@
+# Standards rendering conformance target v0.1
+
+This target tracks the first compiled HTML and CSS path. Its reference is the
+[WHATWG HTML rendering chapter](https://html.spec.whatwg.org/multipage/rendering.html)
+and the module versions in the [CSS Snapshot 2025](https://www.w3.org/TR/2025/NOTE-css-2025-20250918/).
+The browser reference for a visual test is the pinned build and environment
+reported by that test. The snapshot identifies the standards and does not set
+pixel tolerances.
+
+| Feature | Reference | Coverage and evidence |
+| --- | --- | --- |
+| HTML document syntax, named references, optional closing tags | [HTML parsing](https://html.spec.whatwg.org/multipage/parsing.html) | AngleSharp parses the document on the build host. `StandardHtmlDocumentTest` exercises implied closing tags and named entities. |
+| Document and text layout | [HTML rendering](https://html.spec.whatwg.org/multipage/rendering.html#rendering), [CSS Display 3](https://www.w3.org/TR/css-display-3/), [CSS Inline 3](https://www.w3.org/TR/css-inline-3/) | Partial. Containers and single-run text compile. Inline formatting, anonymous boxes, whitespace across runs, margin collapse, UA defaults and generated content are open. |
+| Local styles and typed data | [Linking to stylesheets](https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet), [Custom data attributes](https://html.spec.whatwg.org/multipage/dom.html#custom-data-attribute) | `FormaWebView`, project-relative `link[rel=stylesheet]` and unconditional local `@import` compile to native types and typed dispatch. `MapWebView.Verify` exercises CSS, model attachment and a bound event. |
+| Cascade and selectors | [CSS Cascade 5](https://www.w3.org/TR/css-cascade-5/), [Selectors 4](https://www.w3.org/TR/selectors-4/) | Partial. Static structural rules match HTML selectors on the build host. Retained styles handle a supported selector subset, properties and focus states at runtime. Inheritance, all origin layers, state-dependent display structure, `!important`, and general pseudo-elements remain open. |
+| Flex and grid | [Flexbox 1](https://www.w3.org/TR/css-flexbox-1/), [Grid 2](https://www.w3.org/TR/2025/CRD-css-grid-2-20250326/) | Partial. Fixed, percentage and fractional tracks, bounded `minmax()`, row and column gaps, and a single compact column change are tested in `MapWebView.Verify`. Flex uses the existing container primitives. Full intrinsic contribution, auto-placement mixed with explicit placement, named lines, subgrid and flex sizing remain open. |
+| Responsive conditions and values | [Media Queries 4](https://www.w3.org/TR/mediaqueries-4/), [Values and Units 4](https://www.w3.org/TR/css-values-4/) | Partial. Single viewport width conditions run during layout. Changing the width back restores the wide grid. Media expression lists, container queries, and general math and viewport units are open. |
+| Box geometry and paint | [CSS Box 3](https://www.w3.org/TR/css-box-3/), [Backgrounds and Borders 3](https://www.w3.org/TR/css-backgrounds-3/), [Compositing 1](https://www.w3.org/TR/compositing-1/) | Forma supplies retained borders, gradients, clips, opacity and vector drawing. Full CSS box and stacking semantics, shorthand coverage, pseudo-elements and differential paint tests are open. |
+| Font selection and metrics | [CSS Fonts 4](https://www.w3.org/TR/css-fonts-4/), [CSS Text 3](https://www.w3.org/TR/css-text-3/) | Forma supplies shaped text, localized fallback, glyph caching and scale handling. CSS font loading and matching, `@font-face`, inline text metrics and the production browser line-break gate remain open. |
+| HTML controls | [HTML widgets](https://html.spec.whatwg.org/multipage/rendering.html#widgets) | Partial. Supported text inputs, buttons and selection controls map to native controls. The compiled example exercises focus and typed activation. Form ownership, submission, labels, validation and more widget classes remain open. |
+| Images and SVG | [CSS Images 3](https://www.w3.org/TR/css-images-3/) | A local `img` for SVG refers to a validated embedded asset and the selected SVG backend. Bitmap image loading from HTML and exhaustive replaced element behavior remain open. |
+| Canvas | [Canvas 2D](https://html.spec.whatwg.org/multipage/canvas.html) | An HTML canvas uses the compiled `data-on-render` event and retained vector API. The Catalog example draws a live dial and changes its sample with existing controls. Browser-compatible command replay, backing-store semantics, and pixel operations remain open. |
+| Full browser comparison | [Web Platform Tests](https://web-platform-tests.org/) | Phase 0 compares dedicated fixture hosts. The production-path Web Platform Tests import, the complete screen harness and game gallery release gate remain open. |
+
+## Run the current evidence
+
+```sh
+dotnet test tests/Forma.Xaml.Compiler.Tests -m:1 -p:FormaHostPropsPath=
+dotnet test tests/Forma.Tests -m:1 -p:FormaHostPropsPath= --filter 'FullyQualifiedName~GameUiAuthoringTest'
+NATIVEAOT_PROFILE=web bash scripts/test-nativeaot-package-consumer.sh
+```
+
+The last command targets macOS arm64 and publishes and runs both MonoGame and FNA in
+trimmed and Native AOT configurations. It uses a test-only browser-independent fixture.
+Use [the Phase 0 proof](../tests/Forma.HtmlFidelity/README.md) for the comparative
+screenshots and reports. The compiled renderer currently has no console validation.
+
+### Desktop consumer measurements
+
+The fixture contains a responsive CSS grid, two-way input routing through a button, a
+changing Canvas sample, shaped text and a cached embedded SVG through ThorVG. These
+measurements cover CPU submission for 60 redraws after warm-up, without GPU readback.
+Executable bytes count the launcher or Native AOT binary, excluding adjacent assets.
+
+| Graphics peer and publish mode | Executable bytes | CPU ms per redraw | Managed bytes per redraw |
+| --- | ---: | ---: | ---: |
+| MonoGame trimmed | 124,712 | 0.098 | 21,472 |
+| MonoGame Native AOT | 12,097,976 | 0.024 | 21,696 |
+| FNA trimmed | 124,712 | 0.104 | 21,472 |
+| FNA Native AOT | 11,351,736 | 0.037 | 21,696 |
+
+Each publish reported the existing peer assembly summary `IL2104`. The Forma-owned
+assemblies produced no trim or AOT diagnostics in this profile.

@@ -53,6 +53,7 @@ public sealed class ConvertFormaHtml : FormaXamlTask
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
     public bool EmitOrigins { get; set; } = true;
     [Output] public ITaskItem[] XamlFiles { get; private set; } = [];
+    [Output] public ITaskItem[] LinkedStylesheets { get; private set; } = [];
 
     public override bool Execute()
     {
@@ -77,7 +78,10 @@ public sealed class ConvertFormaHtml : FormaXamlTask
 
         foreach (var file in StylesheetFiles)
             project.Load(Path.GetRelativePath(ProjectDirectory, file.GetMetadata("FullPath")).Replace(Path.DirectorySeparatorChar, '/'));
-        foreach (var sheet in project.Sheets.Where(sheet => sheet.Exists).ToArray())
+        // Standard stylesheets get compiled in the context of each HTML document.
+        // Legacy FCSS dictionaries are also emitted for direct resource loading.
+        foreach (var sheet in project.Sheets.Where(sheet => sheet.Exists &&
+                     sheet.Path.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase)).ToArray())
         {
             var result = project.ConvertSheet(sheet.Path);
             success &= LogDiagnostics(Fresh(result.Diagnostics));
@@ -88,6 +92,8 @@ public sealed class ConvertFormaHtml : FormaXamlTask
         }
 
         XamlFiles = generated.ToArray();
+        LinkedStylesheets = project.Sheets.Where(sheet => sheet.Exists &&
+            sheet.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)).Select(sheet => new TaskItem(sheet.Path)).ToArray();
         return success;
     }
 

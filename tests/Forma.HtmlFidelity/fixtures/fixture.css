@@ -1,0 +1,71 @@
+@font-face {
+  font-family: Exo;
+  src: url(assets/Exo2-Variable.ttf);
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: Orbitron;
+  src: url(assets/Orbitron-Regular.ttf);
+}
+
+:root {
+  --ink: #050914;
+  --surface: #091322;
+  --raised: #102032;
+  --selected: #10364b;
+  --line: #284359;
+  --text: #edf7ff;
+  --muted: #a1bacb;
+  --accent: #52e6f3;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); font-family: Exo; font-size: 16px; line-height: 22px; }
+.menu { background-color: var(--ink); padding: 22px; }
+.surface { background-color: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.header { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+h1, h2, p { margin: 0; }
+#picker-title { font-size: clamp(23px, 3vw, 34px); line-height: 42px; font-weight: 700; }
+.map-layout { display: grid; grid-template-columns: minmax(190px, 275px) minmax(0, 1fr); gap: 24px; padding: 24px; align-items: start; }
+.map-list, .preview-area { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.map-list { gap: 4px; }
+.preview-area { gap: 10px; }
+.group { color: var(--muted); font-size: 11px; line-height: 18px; letter-spacing: 1.3px; font-weight: 700; padding: 7px 8px 0px 8px; }
+.button { font-family: Exo; font-weight: 550; font-size: 16px; line-height: 22px; min-height: 38px; padding: 7px 13px; background-color: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 7px; text-align: left; white-space: nowrap; }
+.button[aria-pressed="true"] { background-color: var(--selected); border-color: #398497; font-weight: 720; }
+.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { color: #041119; background-color: var(--accent); border-color: var(--accent); }
+.blueprint { display: block; width: 100%; height: clamp(250px, 41vh, 455px); background-color: #070f1c; border: 1px solid var(--line); border-radius: 7px; }
+.caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+#map-name { font-size: 25px; line-height: 30px; font-weight: 700; }
+.dimension, .description, .controller-caption { color: var(--muted); font-size: 14px; line-height: 22px; }
+.dimension { padding-top: 4px; white-space: nowrap; }
+.description { max-width: 355px; }
+.actions { min-height: 38px; }
+.controller-caption { display: none; }
+[data-mode="controller"] .controller-caption { display: block; }
+[data-mode="controller"] #edit { display: none; }
+
+@media (max-width: 760px) {
+  .menu { padding: 14px; }
+  .header { min-height: 73px; padding: 14px; }
+  .map-layout { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 16px; }
+  .map-list { max-height: 245px; overflow: auto; padding: 4px; }
+  .blueprint { height: 253px; }
+}
+
+.hud { padding: 24px; }
+.speed-card {
+  width: clamp(106px, 12vw, 156px);
+  background-color: #091524ed;
+  border: 1px solid #53678a;
+  border-top: 2px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: 0px 8px 22px #01040b75;
+  padding: 7px 8px;
+  text-align: center;
+}
+.speed-label { color: #b3d4e7; font-size: 10px; line-height: 14px; letter-spacing: 2.2px; }
+.speed-dial { display: block; width: 100%; height: clamp(46px, 5.1vw, 68px); }
+.speed-readout { display: block; margin-top: -4px; padding-bottom: 1px; font-family: Orbitron; font-size: clamp(22px, 2.8vw, 38px); line-height: 1; color: #eefcff; text-shadow: 0px 0px 18px #57edff6b; }

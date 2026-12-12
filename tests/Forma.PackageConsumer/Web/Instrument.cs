@@ -1,0 +1,114 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
+using Forma.Xaml;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using System.Diagnostics;
+
+namespace Forma.PackageConsumer.Web;
+
+public sealed class Instrument : Container
+{
+    protected override void ArrangeChildren() => FitChildInRect(Children[0], Vector2.Zero, Size, rtl: false);
+
+    private static readonly DrawingPath Sample = DrawingPath.Parse("M4 4 H30 V29 H4 Z");
+    private static readonly Color Active = new(52, 221, 92);
+    private readonly Button _level;
+    private bool _active;
+
+    public Instrument()
+    {
+        FormaXamlLoader.Load(this);
+        _level = NameScope.GetNameScope(this).Find<Button>("Level");
+    }
+
+    private void DrawSample(object? sender, CanvasDrawEventArgs frame)
+        => frame.Drawing.FillPath(Sample, _active ? Active : Color.Red,
+            Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0));
+
+    private void ChangeSample(object? sender, EventArgs args)
+    {
+        _active = !_active;
+        _level.Text = _active ? "High" : "Medium";
+    }
+
+    internal static void Verify(GraphicsDevice device)
+    {
+        if (!SvgRuntime.Health.IsAvailable || SvgRuntime.Health.BackendId != "thorvg")
+            throw new InvalidOperationException("The web package must use the ThorVG SVG backend.");
+
+        var view = new Instrument { Size = new Vector2(320, 180) };
+        var scope = NameScope.GetNameScope(view);
+        var canvas = scope.Find<CanvasView>("Paint");
+        var image = scope.Find<Image>("Blueprint");
+        var caption = scope.Find<Label>("Caption");
+        using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
+        ui.Add(view);
+        ui.Layout();
+        if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || caption.FontColor != new Color(99, 231, 208))
+            throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
+
+        DrawAndVerify(320, Color.Red);
+        ui.ViewportSize = new Vector2(200, 180);
+        view.Size = ui.ViewportSize;
+        ui.InputModality = InputModality.Gamepad;
+        ui.SetFocus(view._level);
+        ui.InjectKeyPress(Keys.Enter);
+        ui.InjectKeyRelease(Keys.Enter);
+        ui.Layout();
+        if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.GlobalPosition.Y <= canvas.GlobalPosition.Y ||
+            view._level.Text != "High" || ui.FocusedControl != view._level)
+            throw new InvalidOperationException("The shipped compact layout or bound input event failed.");
+        DrawAndVerify(200, Active);
+        Console.WriteLine("Compiled HTML, responsive layout, linked text style, Canvas 2D, input and ThorVG pixels verified.");
+        MeasureRedraw();
+
+        void MeasureRedraw()
+        {
+            using var target = new RenderTarget2D(device, 200, 180);
+            device.SetRenderTarget(target);
+            try
+            {
+                const int frames = 60;
+                ui.Draw(device);
+                var start = Stopwatch.GetTimestamp();
+                var bytes = GC.GetAllocatedBytesForCurrentThread();
+                for (var frame = 0; frame < frames; frame++)
+                {
+                    view._active = !view._active;
+                    ui.Draw(device);
+                }
+                var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
+                var elapsed = Stopwatch.GetElapsedTime(start);
+                Console.WriteLine(FormattableString.Invariant(
+                    $"web redraw CPU {elapsed.TotalMilliseconds / frames:F3} ms/frame, {allocated / frames} managed bytes/frame"));
+            }
+            finally { device.SetRenderTarget(null); }
+        }
+
+        void DrawAndVerify(int width, Color expected)
+        {
+            using var target = new RenderTarget2D(device, width, 180);
+            var pixels = new Color[width * 180];
+            var canvasProbe = canvas.Bounds.Location + new Point(10, 10);
+            var blueprintInk = new Color(22, 74, 119);
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                device.SetRenderTarget(target);
+                try
+                {
+                    device.Clear(Color.Transparent);
+                    ui.Draw(device);
+                }
+                finally { device.SetRenderTarget(null); }
+                target.GetData(pixels);
+                if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && pixels.Contains(blueprintInk))
+                    return;
+            }
+            throw new InvalidOperationException($"Expected {expected} in the Canvas, got {pixels[canvasProbe.Y * width + canvasProbe.X]}. " +
+                $"Expected SVG color present: {pixels.Contains(blueprintInk)}. Canvas {canvas.Bounds}, SVG {image.Bounds}.");
+        }
+    }
+}

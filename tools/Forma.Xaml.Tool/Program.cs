@@ -52,8 +52,9 @@ internal static class Program
     // "layoutHost" script in forma-preview.json, run as: <script> <view> [--lang l] [--scale n] [--size WxH]; exit 0 means no problems.
     private static int LayoutCheck(ToolOptions options)
     {
-        var files = DiscoverFiles(options.Paths).Where(file => file.EndsWith(".fhtml", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (files.Length != 1) { Console.Error.WriteLine("validate --layout takes exactly one .fhtml view. Help: forma-xaml validate --layout <View.fhtml>."); return 2; }
+        var files = DiscoverFiles(options.Paths).Where(file => file.EndsWith(".fhtml", StringComparison.OrdinalIgnoreCase) ||
+            file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (files.Length != 1) { Console.Error.WriteLine("validate --layout takes exactly one Forma .html or .fhtml view."); return 2; }
         var view = files[0];
         string? configPath = null;
         for (var probe = new DirectoryInfo(Path.GetDirectoryName(view)!); probe != null && configPath == null; probe = probe.Parent)
@@ -275,9 +276,10 @@ internal static class Program
                 continue;
             }
             var extension = Path.GetExtension(file);
-            if (extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase))
+            if (IsWebSource(extension))
             {
-                diagnostics.AddRange(ValidateHtmlDialect(file, extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase)));
+                diagnostics.AddRange(ValidateHtmlDialect(file, extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) ||
+                    extension.Equals(".css", StringComparison.OrdinalIgnoreCase)));
                 continue;
             }
 
@@ -308,7 +310,7 @@ internal static class Program
         foreach (var input in paths)
         {
             var path = Path.GetFullPath(input);
-            if (File.Exists(path) && Path.GetExtension(path) is var fileExtension && (fileExtension.Equals(".xaml", StringComparison.OrdinalIgnoreCase) || fileExtension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || fileExtension.Equals(".fcss", StringComparison.OrdinalIgnoreCase))) files.Add(path);
+            if (File.Exists(path) && Path.GetExtension(path) is var fileExtension && (fileExtension.Equals(".xaml", StringComparison.OrdinalIgnoreCase) || IsWebSource(fileExtension))) files.Add(path);
             else
             {
                 var directory = Directory.Exists(path) ? path : File.Exists(path) && Path.GetExtension(path).Equals(".csproj", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path)! : null;
@@ -318,6 +320,10 @@ internal static class Program
         }
         return files;
     }
+
+    private static bool IsWebSource(string extension) =>
+        extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".html", StringComparison.OrdinalIgnoreCase) || extension.Equals(".css", StringComparison.OrdinalIgnoreCase);
 
     private static void WriteDiagnostics(IReadOnlyList<FormaDiagnostic> diagnostics, string format)
     {

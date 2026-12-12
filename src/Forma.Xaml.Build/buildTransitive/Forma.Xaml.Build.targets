@@ -74,6 +74,7 @@
   <ItemGroup>
     <FormaHtml Include="**/*.fhtml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
     <FormaFcss Include="**/*.fcss" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <FormaHtml Include="@(FormaWebView)" />
   </ItemGroup>
 
   <Target Name="FormaHtmlConvert"
@@ -81,6 +82,7 @@
           Condition="'@(FormaHtml)' != '' or '@(FormaFcss)' != ''">
     <ConvertFormaHtml HtmlFiles="@(FormaHtml)" StylesheetFiles="@(FormaFcss)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
       <Output TaskParameter="XamlFiles" ItemName="_FormaHtmlGenerated" />
+      <Output TaskParameter="LinkedStylesheets" ItemName="_FormaWebStylesheets" />
     </ConvertFormaHtml>
     <ItemGroup>
       <FormaXaml Include="@(_FormaHtmlGenerated)" />
@@ -167,6 +169,10 @@
           DestinationFiles="@(FormaFcss->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"
           Condition="'@(FormaFcss)' != ''" />
+    <Copy SourceFiles="@(_FormaWebStylesheets)"
+          DestinationFiles="@(_FormaWebStylesheets->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
+          SkipUnchangedFiles="true"
+          Condition="'@(_FormaWebStylesheets)' != ''" />
     <Copy SourceFiles="@(_FormaHtmlGenerated->'%(Identity).fhtmlmap')"
           DestinationFiles="@(_FormaHtmlGenerated->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity).fhtmlmap')"
           SkipUnchangedFiles="true"

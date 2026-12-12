@@ -87,6 +87,7 @@
       "id": "data-display",
       "title": "Data display",
       "types": [
+        "Forma.CanvasView",
         "Forma.ColorRect",
         "Forma.DrawingElement",
         "Forma.DynamicGlyphAtlasView",
