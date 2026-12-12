@@ -38,6 +38,8 @@ namespace Forma
         private Vector2 _position;
         private Vector2 _size;
         private Vector2 _customMinimumSize;
+        private CssExtent _cssWidth;
+        private CssExtent _cssHeight;
         private Vector2 _customMaximumSize = new Vector2(-1, -1);
         private float _width = float.NaN;
         private float _height = float.NaN;
@@ -490,18 +492,46 @@ namespace Forma
         }
         public Vector2 CustomMinimumSize
         {
-            get => _customMinimumSize;
+            get => new Vector2(_cssWidth.IsAuto ? _customMinimumSize.X : ResolveCssExtent(_cssWidth, _customMinimumSize.X, _customMaximumSize.X),
+                _cssHeight.IsAuto ? _customMinimumSize.Y : ResolveCssExtent(_cssHeight, _customMinimumSize.Y, _customMaximumSize.Y));
             set => SetValue(ref _customMinimumSize, Vector2.Max(Vector2.Zero, value), nameof(CustomMinimumSize), true);
         }
         public Vector2 CustomMaximumSize
         {
-            get => _customMaximumSize;
+            get => new Vector2(_cssWidth.IsAuto ? _customMaximumSize.X : ResolveCssExtent(_cssWidth, _customMinimumSize.X, _customMaximumSize.X),
+                _cssHeight.IsAuto ? _customMaximumSize.Y : ResolveCssExtent(_cssHeight, _customMinimumSize.Y, _customMaximumSize.Y));
             set
             {
                 if (!float.IsFinite(value.X) || !float.IsFinite(value.Y)) return;
                 SetValue(ref _customMaximumSize, new Vector2(value.X < 0 ? -1 : value.X, value.Y < 0 ? -1 : value.Y), nameof(CustomMaximumSize), true);
             }
         }
+        public CssExtent CssWidth { get => _cssWidth; set => SetCssExtent(ref _cssWidth, value, nameof(CssWidth)); }
+        public CssExtent CssHeight { get => _cssHeight; set => SetCssExtent(ref _cssHeight, value, nameof(CssHeight)); }
+
+        private bool UsesViewportExtent => _cssWidth.IsViewportRelative || _cssHeight.IsViewportRelative;
+
+        private float ResolveCssExtent(CssExtent extent, float minimum, float maximum)
+        {
+            var value = extent.Resolve(Context?.ViewportSize ?? Vector2.Zero);
+            return MathF.Max(minimum, maximum < 0 ? value : MathF.Min(maximum, value));
+        }
+
+        private void SetCssExtent(ref CssExtent field, CssExtent value, string property)
+        {
+            if (field == value) return;
+            var wasRelative = UsesViewportExtent;
+            field = value;
+            if (Context != null && wasRelative != UsesViewportExtent)
+            {
+                if (wasRelative) Context.ViewportSizeChanged -= UpdateViewportExtent;
+                else Context.ViewportSizeChanged += UpdateViewportExtent;
+            }
+            QueueLayout();
+            OnPropertyChanged(property);
+        }
+
+        private void UpdateViewportExtent(object sender, EventArgs args) => QueueLayout();
         public Vector2 Position { get => _position; set => SetGeometryValue(ref _position, value, nameof(Position), true); }
         public Vector2 Size { get => _size; set => SetGeometryValue(ref _size, Vector2.Max(Vector2.Zero, value), nameof(Size), true); }
         public float AnchorLeft { get; private set; }
@@ -1454,6 +1484,12 @@ namespace Forma
             Context = context;
             if (previous != context)
             {
+                if (UsesViewportExtent)
+                {
+                    if (previous != null) previous.ViewportSizeChanged -= UpdateViewportExtent;
+                    if (context != null) context.ViewportSizeChanged += UpdateViewportExtent;
+                    QueueLayout();
+                }
                 try { OnContextChanged(previous, context); }
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
                 if (previous != null)

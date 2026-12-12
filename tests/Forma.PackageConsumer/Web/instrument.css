@@ -6,9 +6,13 @@
 canvas, img, button {
     min-height: 36px;
 }
+canvas {
+    height: clamp(36px, 30vh, 70px);
+}
 p {
     color: #63e7d0;
 }
 @media (max-width: 240px) {
-    .panel { grid-template-columns: minmax(0, 1fr); }
+    .panel { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    canvas { height: 42px; }
 }

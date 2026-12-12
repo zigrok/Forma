@@ -5,9 +5,14 @@
 }
 f-border.map-card {
   border-radius: 2px 4px 6px 8px;
+  height: clamp(50px, 25vh, 120px);
 }
 @media (max-width: 500px) {
-  .map-layout { grid-template-columns: minmax(0, 1fr); }
+  .map-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  f-border.map-card { height: 72px; }
+}
+@media (max-height: 300px) {
+  f-border.map-card { height: 51px; }
 }
 p.map-name {
   color: #47e4ff;

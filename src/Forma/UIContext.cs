@@ -134,6 +134,8 @@ namespace Forma
         public bool IsDragging => _dragSource != null;
         /// <summary>Payload supplied by the active retained drag source, or null when not dragging.</summary>
         public object DragData => _dragData;
+        internal event EventHandler ViewportSizeChanged;
+
         /// <summary>Available viewport extent in logical UI coordinates, before DisplayScale.</summary>
         public Vector2 ViewportSize
         {
@@ -142,6 +144,7 @@ namespace Forma
             {
                 if (_viewportSize == value) return;
                 _viewportSize = value;
+                ViewportSizeChanged?.Invoke(this, EventArgs.Empty);
                 AdaptiveEnvironmentChanged?.Invoke(this, EventArgs.Empty);
             }
         }

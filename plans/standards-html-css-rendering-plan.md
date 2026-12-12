@@ -192,3 +192,34 @@ browser gate and the remaining CSS conformance work are still required for visua
 - [ ] Run Trace Arena’s build, automated and headless tests, and gallery. Verify GitHub-hosted
   and self-hosted CI on the final game revision. Record links, results, open conformance items,
   and any unverified console targets separately.
+
+## Phase 6 — Consolidate the Trace Arena CSS theme
+
+Start after the browser compatibility and visual review gates in Phase 5 pass. Use the
+[conformance matrix](../docs/standards-html-css-conformance-v0.1.md) to confirm that shared
+and screen styles resolve the same tokens, cascade, component states, and responsive rules
+in Chromium and Forma. Keep the theme in Trace Arena. Add reusable CSS behavior to Forma
+when the theme exposes a conformance gap.
+
+- [ ] Extend the existing shared Trace theme into a standard `.css` entry point that each
+  migrated HTML page can link or import. Define the game’s typography, color, spacing,
+  borders, radii, focus indicators, and timing as CSS custom properties. Use a predictable
+  order for theme defaults, component rules, and screen overrides. Use cascade layers only
+  once Forma and the pinned browser both pass the same layer-order fixtures.
+- [ ] Create shared component classes and states for buttons, fields, selection controls,
+  tabs, lists, panels, prompts, and status indicators. Cover hover, keyboard focus, controller
+  focus, pressed, selected, and disabled states. Keep the existing input glyph pack. Use
+  explicit state hooks for modality-specific content so toggling inputs preserves useful
+  layout and a clear focus target.
+- [ ] Move repeated inline declarations and duplicated values out of the map picker, create
+  form, editor, Settings, and HUD markup. Keep each screen’s layout and deliberate variants
+  in its stylesheet. Use a binding or a scoped custom property for values driven by the
+  game at runtime. Audit remaining inline declarations and document the exceptions.
+- [ ] Preview shared components and migrated screens in both Chromium and the running game.
+  Exercise wide and compact viewports, UI scaling, localized text, and both input modes.
+  Verify with a fixture that changing one shared token updates multiple pages in both hosts
+  without changing their markup or C# code.
+- [ ] Add targeted checks for shared component states, theme load order, and duplicate
+  reusable styles in migrated markup. Re-run the browser comparison and game gallery.
+  Review and approve intentional visual changes before replacing any baselines. Apply the
+  theme to additional screens as their designs are reviewed.

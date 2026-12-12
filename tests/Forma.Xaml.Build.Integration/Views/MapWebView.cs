@@ -27,6 +27,7 @@ public sealed class MapWebView : Container
         var view = new MapWebView { DataContext = new WebMapModel(), Size = new Vector2(640, 360) };
         var scope = NameScope.GetNameScope(view)!;
         var card = scope.Find<Border>("MapCard");
+        var grid = (GridPanel)card.VisualParent!;
         var name = scope.Find<Label>("MapName");
         var open = scope.Find<Button>("OpenMap");
         using var ui = new UIContext { ViewportSize = new Vector2(640, 360) };
@@ -36,6 +37,16 @@ public sealed class MapWebView : Container
             throw new InvalidOperationException("Compiled HTML must bind typed data and apply its linked CSS.");
         if (card.CornerRadius != new CornerRadius(2, 4, 6, 8))
             throw new InvalidOperationException("Compiled CSS must apply the four corner radii in CSS order.");
+        if (card.Bounds.Height != 90)
+            throw new InvalidOperationException($"The card must use one quarter of the viewport height: {card.Bounds.Height}.");
+        ui.ViewportSize = new Vector2(640, 900);
+        ui.Layout();
+        if (card.Bounds.Height != 120)
+            throw new InvalidOperationException($"Resizing only the viewport must update the card and respect its CSS clamp: {card.Bounds.Height}.");
+        ui.ViewportSize = new Vector2(640, 280);
+        ui.Layout();
+        if (card.Bounds.Height != 51)
+            throw new InvalidOperationException($"The CSS height query must update the card without resizing the view: {card.Bounds.Height}.");
         if (open.GlobalPosition.X - card.GlobalPosition.X != 168 || card.GlobalPosition.Y != open.GlobalPosition.Y)
             throw new InvalidOperationException($"Wide columns must use the bounded track and gap: {card.GlobalPosition}, {open.GlobalPosition}.");
         ui.SetFocus(open);
@@ -48,10 +59,18 @@ public sealed class MapWebView : Container
         ui.Layout();
         if (card.GlobalPosition.X != open.GlobalPosition.X || open.GlobalPosition.Y <= card.GlobalPosition.Y)
             throw new InvalidOperationException($"Compact grid must flow into one column: {card.GlobalPosition}, {open.GlobalPosition}.");
+        if (card.Bounds.Height != 72)
+            throw new InvalidOperationException($"A fixed height in a media query must override the viewport height: {card.Bounds.Height}.");
+        if (grid.RowGap != 12 || grid.ColumnGap != 12)
+            throw new InvalidOperationException("The compact grid must apply the adaptive CSS gap.");
         ui.ViewportSize = new Vector2(640, 360);
         view.Size = ui.ViewportSize;
         ui.Layout();
         if (open.GlobalPosition.X - card.GlobalPosition.X != 168)
             throw new InvalidOperationException("Wide grid columns must return when the media query stops matching.");
+        if (card.Bounds.Height != 90)
+            throw new InvalidOperationException($"The viewport height must return when the media query stops matching: {card.Bounds.Height}.");
+        if (grid.RowGap != 8 || grid.ColumnGap != 8)
+            throw new InvalidOperationException("The default grid gap must return when the media query stops matching.");
     }
 }

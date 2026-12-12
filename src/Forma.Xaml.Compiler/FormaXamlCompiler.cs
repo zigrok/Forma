@@ -1288,6 +1288,7 @@ public sealed class FormaXamlCompiler
             "Microsoft.Xna.Framework.Vector2" => nameof(XamlValueConverter.ParseVector2),
             "Forma.Thickness" => nameof(XamlValueConverter.ParseThickness),
             "Forma.CornerRadius" => nameof(XamlValueConverter.ParseCornerRadius),
+            "Forma.CssExtent" => nameof(XamlValueConverter.ParseCssExtent),
             "Forma.GridTrackSize" => nameof(XamlValueConverter.ParseGridTrackSize),
             "Forma.Brush" => nameof(XamlValueConverter.ParseBrush),
             "Forma.Geometry" => nameof(XamlValueConverter.ParseGeometry),
