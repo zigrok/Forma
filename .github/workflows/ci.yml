@@ -267,7 +267,10 @@ jobs:
         working-directory: .native/MonoGame
         env:
           NoWarn: "1591"
-        run: ./build.sh --target='Build Native Metal'
+        run: |
+          # Pin the fixed transitive dependency in the upstream build tool while retaining NuGet audit.
+          dotnet package add System.Security.Cryptography.Pkcs --version 10.0.13 --no-restore --project build/Build.csproj
+          ./build.sh --target='Build Native Metal'
       - name: Validate MonoGame Metal catalog
         if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
         env:
