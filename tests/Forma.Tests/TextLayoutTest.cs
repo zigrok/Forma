@@ -12,6 +12,22 @@ namespace Forma.Tests
 {
     public class TextLayoutTest
     {
+        [Test]
+        public void RenderedLinesReportTheShapedTextWhenAWholeLineDoesNotFitVertically()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(face, 22),
+                Text = "38",
+                Padding = Thickness.Zero,
+                Size = new Vector2(90, 5)
+            };
+
+            Assert.That(label.GetVisibleLineCount(), Is.Zero);
+            Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { "38" }));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void WrappedLabelMinimumHeightTracksShapedLinesAndResizing(bool dynamicFont)
