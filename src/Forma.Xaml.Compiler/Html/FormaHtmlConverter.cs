@@ -551,6 +551,10 @@ public sealed class FormaHtmlConverter
         }
         ApplyDeclarations(inline, type, target, parentDirection, element);
         ApplyElementSpecifics(element, target, type);
+        // An authored CSS flex box starts with a zero gap. Explicit native boxes still use their own defaults.
+        if (IsStandardDocument && DirectionOf(target) != null && declared.TryGetValue("display", out var display) &&
+            display.Value == "flex" && !target.Attrs.Any(attr => attr.Name == "Separation"))
+            target.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
 
         // Forma boxes give a child that fills its slot the whole rectangle, so a fixed width in a column (or height in a row) only holds when
         // the child does not fill: it is anchored at the start of the cross axis, or where align-self says.
@@ -696,7 +700,10 @@ public sealed class FormaHtmlConverter
         var key = (element.Attr("id") ?? "items" + (++_itemTemplateCount)) + "-panel";
         panel.Attrs.Add(new Attr("x:Key", key, element.Line, element.Column));
         var box = new XNode { Type = direction == "row" ? "HBoxContainer" : "VBoxContainer", Line = element.Line, Column = element.Column };
-        if (gap != null) box.Attrs.Add(new Attr("Separation", Px(ResolveVar(gap.Value, gap), gap), gap.Line, gap.Column));
+        if (gap != null)
+            box.Attrs.Add(new Attr("Separation", FlexGap(ResolveVar(gap.Value, gap), gap), gap.Line, gap.Column, gap.Path));
+        else if (IsStandardDocument && display?.Value == "flex")
+            box.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
         panel.Children.Add(box);
         _itemResources.Add(panel);
         return panel;
@@ -1434,7 +1441,7 @@ public sealed class FormaHtmlConverter
                         break;
                     }
                     if (!isBox) { Error(FormaHtmlDiagnosticCodes.RejectedProperty, "gap applies to display: flex containers.", d); break; }
-                    yield return ("Separation", Px(value, d), d);
+                    yield return ("Separation", FlexGap(value, d), d);
                     break;
                 case "min-width": minWidth = d; break;
                 case "min-height": minHeight = d; break;
@@ -2138,6 +2145,9 @@ public sealed class FormaHtmlConverter
 
         return null;
     }
+
+    private string FlexGap(string value, CssDeclaration declaration) =>
+        IsStandardStylesheet && value.Equals("normal", StringComparison.OrdinalIgnoreCase) ? "0" : Px(value, declaration);
 
     private string Px(string value, CssDeclaration d)
     {

@@ -28,7 +28,7 @@ public static class FormaHtmlReference
         new("display", true, "display: flex", "flex, grid, block or none"),
         new("flex-direction", true, "display: flex; flex-direction: column", "row or column"),
         new("flex-wrap", true, "display: flex; flex-wrap: wrap", "nowrap or wrap (flow container)"),
-        new("gap", true, "display: flex; gap: 8px", "flex containers and grids; a grid media rule can change gaps alongside its tracks"),
+        new("gap", true, "display: flex; gap: 8px", "a single static flex gap; standard flex treats normal as zero; a grid media rule can change gaps alongside its tracks"),
         new("justify-content", true, "display: flex; justify-content: center", "start, center, end"),
         new("align-items", true, "display: flex; align-items: center", "start, center, end, stretch"),
         new("align-self", true, "align-self: center", "start, center, end, stretch"),
