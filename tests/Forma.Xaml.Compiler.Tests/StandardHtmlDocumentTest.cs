@@ -414,6 +414,35 @@ public sealed class StandardHtmlDocumentTest
         finally { directory.Delete(recursive: true); }
     }
 
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    [TestCase("\r")]
+    public void StyleBlockDiagnosticsPointToTheDeclarationForLiteralHtml(string newLine)
+    {
+        const string document = """
+            <!doctype html>
+            <!-- <style>.target { filter: blur(9px); }</style> -->
+              <style data-note=">">.target { filter: blur(2px); }</style>
+              <style
+                data-note='>'>.target { filter: blur(3px); }
+                .target {
+                filter: blur(4px);
+                }
+              </style>
+            <main><span class=target>Sample</span></main>
+            """;
+
+        var result = FormaHtmlConverter.Convert(document.ReplaceLineEndings(newLine), "style-locations.html");
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Is.All.EqualTo(FormaHtmlDiagnosticCodes.RejectedProperty));
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Location), Is.EqualTo(new[]
+        {
+            new FormaSourceLocation("style-locations.html", 3, 34),
+            new FormaSourceLocation("style-locations.html", 5, 29),
+            new FormaSourceLocation("style-locations.html", 7, 5),
+        }));
+    }
+
     [Test]
     public void ImportedCssReportsWhenTextShadowBlurIsApproximated()
     {

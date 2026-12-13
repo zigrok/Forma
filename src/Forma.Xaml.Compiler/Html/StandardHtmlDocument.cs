@@ -6,6 +6,8 @@ using AngleSharp.Css.Dom;
 using AngleSharp.Css.Parser;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
+using AngleSharp.Text;
 
 namespace Forma.Xaml.Compiler.Html;
 
@@ -19,10 +21,17 @@ internal sealed partial class StandardHtmlDocument : IDisposable
 
     internal StandardHtmlDocument(string source, string path, List<FormaDiagnostic> diagnostics)
     {
+        var styleContentPositions = new Dictionary<int, TextPosition>();
         _document = new AngleSharp.Html.Parser.HtmlParser(new()
         {
             IsKeepingSourceReferences = true,
             IsPreservingAttributeNames = true,
+            OnToken = (token, range) =>
+            {
+                // The start tag ends where its raw CSS text begins.
+                if (token.Type == HtmlTokenType.StartTag && token.Name == "style")
+                    styleContentPositions[token.Position.Index] = range.End;
+            },
         }).ParseDocument(source);
 
         foreach (var node in _document.Head!.Children)
@@ -58,6 +67,11 @@ internal sealed partial class StandardHtmlDocument : IDisposable
                 node.Attributes.Add(new HtmlAttribute(name, attribute.Value, line, column));
             }
 
+            var (textLine, textColumn) = (line, column);
+            if (element.LocalName == "style" && element.SourceReference is { } sourceReference &&
+                styleContentPositions.TryGetValue(sourceReference.Position.Index, out var contentPosition))
+                (textLine, textColumn) = (contentPosition.Line, contentPosition.Column);
+
             var children = element is IHtmlTemplateElement template ? template.Content.ChildNodes : element.ChildNodes;
             foreach (var child in children)
             {
@@ -69,7 +83,7 @@ internal sealed partial class StandardHtmlDocument : IDisposable
                 else if (child.NodeType == NodeType.Text)
                 {
                     var text = element.LocalName is "style" or "f-resources" ? child.TextContent : HtmlSpace().Replace(child.TextContent, " ").Trim(' ');
-                    if (text.Length > 0) node.Children.Add(new HtmlNode { IsText = true, Text = text, Line = line, Column = column });
+                    if (text.Length > 0) node.Children.Add(new HtmlNode { IsText = true, Text = text, Line = textLine, Column = textColumn });
                 }
             }
             return node;

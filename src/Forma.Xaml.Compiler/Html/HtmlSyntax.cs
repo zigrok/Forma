@@ -287,6 +287,7 @@ public sealed class CssParser
     private readonly string _source;
     private readonly string _path;
     private readonly int _lineOffset;
+    private readonly int _baseColumn;
     private readonly bool _standard;
     private readonly List<FormaDiagnostic> _diagnostics;
     private int _index;
@@ -296,11 +297,12 @@ public sealed class CssParser
     {
     }
 
-    internal CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics, bool standard)
+    internal CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics, bool standard, int firstColumn = 1)
     {
         _source = source;
         _path = path;
         _lineOffset = firstLine - 1;
+        _baseColumn = firstColumn;
         _diagnostics = diagnostics;
         _standard = standard;
     }
@@ -314,13 +316,11 @@ public sealed class CssParser
 
     public static List<CssDeclaration> ParseDeclarations(string text, string path, int line, int column, List<FormaDiagnostic> diagnostics)
     {
-        var parser = new CssParser(text, path, line, diagnostics) { _baseColumn = column };
+        var parser = new CssParser(text, path, line, diagnostics, standard: false, firstColumn: column);
         var list = new List<CssDeclaration>();
         parser.ParseDeclarationList(list, topLevel: true);
         return list;
     }
-
-    private int _baseColumn = 1;
 
     private void ParseRules(List<CssRule> rules, string? media)
     {
