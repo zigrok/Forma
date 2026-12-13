@@ -10,8 +10,8 @@
   The four profiles pass all 94 independent text checks. Dial caption
   paint still fails in each profile. Twenty Metal benchmark pairs passed
   the warm budgets. Only three passed the cold limit.
-- **Next** — Isolate the cold swatch, dial, and meter costs. Reproduce the local
-  scoreboard halo profile in a matched Forma and Chromium fixture.
+- **Next** — Verify the centered CSS shadow fix in the running game. Isolate
+  the cold swatch, dial, and meter costs and resolve the reserve crop geometry.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -706,8 +706,8 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Fixed-seed HUD v4 passes 43/234 required crops and evaluates 216/234
   across four profiles. Text and prompt geometry pass in all four profiles. The disabled
   Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Isolate cold swatch, dial, and meter costs and compare the swatch
-  shadow profile against Chromium. Resolve the remaining reserve crop geometry.
+  Next: Run the integrated scoreboard shadow against the locked comparison.
+  Isolate cold swatch, dial, and meter costs and resolve the reserve crop geometry.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -723,6 +723,15 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   a bounded reusable glyph-mask blur with the same Orbitron run in
   Chromium. Verify stable and changing telemetry costs before using it
   in the live HUD.
+  Evidence: The matched centered CSS swatch fixture improved from 4.816 to
+  0.456 mean error against Chromium on MonoGame and FNA, below 3.0. Changed
+  share remains 0%. Both peers pass the separate shape, tint, clipping and
+  outside-spill controls. GPU tests cover clipped versus cached output at
+  integer, fractional and 2× coordinates, as well as recovery after reset
+  and graphics-device replacement. See `artifacts/hud-local-halo-toolkit/README.md`.
+  The CPU paint path removes render-target readback on centered zero-spread
+  standard shadows within the compositor budget. Fresh-process Metal cost
+  and the integrated visual comparison are separate gates.
   Evidence: Seeded temporal v2 reproduced exact pre-brake race state
   across all four profiles and advanced exactly 12 held-brake ticks.
   Chromium passes 20/20 checks. Trace Arena passes 16/20, with the

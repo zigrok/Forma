@@ -239,6 +239,91 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         }
     }
 
+    [TestCase(1, false)]
+    [TestCase(1, true)]
+    [TestCase(2, true)]
+    public void CenteredCssHaloKeepsItsShapeAcrossClipEligibilityAndDeviceReset(int scale, bool fractional)
+    {
+        const int width = 120, height = 80;
+        const string descriptor = "0,0,7,0,currentColor,css-centered";
+        var clip = new Rectangle(18, 11, 76, 55);
+        // The clip removes the far shadow tail and excludes the full tile from caching, but it
+        // contains the border and the horizontal profile measured inside the visible area.
+        var root = new ShadowClipHost { Size = new Vector2(width, height) };
+        var swatch = new Border
+        {
+            Position = fractional ? new Vector2(24.375f, 25.625f) : new Vector2(24, 26),
+            Size = new Vector2(5, 12),
+            CornerRadius = new CornerRadius(2),
+            Background = new SolidColorBrush(new Color(160, 255, 220)),
+            Foreground = new Color(160, 255, 220),
+        };
+        root.AddChild(swatch);
+        using var ui = new UIContext();
+        ui.Add(root);
+
+        var background = Draw(ui, gd, width, height, scale);
+        swatch.ShadowsText = descriptor;
+        var cached = Draw(ui, gd, width, height, scale);
+        var widthPx = width * scale;
+        var y = (int)MathF.Round((swatch.Position.Y + 5) * scale);
+        var left = (int)MathF.Floor(swatch.Position.X * scale);
+        Assert.That(Pixel(cached, left - 3, y).G, Is.LessThan(Pixel(cached, left - 2, y).G));
+        Assert.That(Pixel(cached, left - 2, y).G, Is.LessThan(Pixel(cached, left - 1, y).G));
+        VerifyClipMatches(cached, background, "cache-ineligible clipped swatch");
+
+        swatch.Size = new Vector2(36, 12);
+        swatch.ShadowsText = string.Empty;
+        var largePlain = Draw(ui, gd, width, height, scale);
+        swatch.ShadowsText = descriptor;
+        var largeShadow = Draw(ui, gd, width, height, scale);
+        Assert.That(largeShadow, Is.Not.EqualTo(largePlain), "the larger uncached tile remains visible");
+        VerifyClipMatches(largeShadow, largePlain, "cache-ineligible large tile");
+        swatch.Size = new Vector2(5, 12);
+        Assert.That(Draw(ui, gd, width, height, scale), Is.EqualTo(cached));
+        gd.Reset(gd.PresentationParameters);
+        Assert.That(Draw(ui, gd, width, height, scale), Is.EqualTo(cached));
+
+        using var replacementGame = new Game();
+        _ = new GraphicsDeviceManager(replacementGame) { GraphicsProfile = GraphicsProfile.HiDef };
+        ((IGraphicsDeviceManager)replacementGame.Services.GetService(typeof(IGraphicsDeviceManager))).CreateDevice();
+        Assert.That(Draw(ui, replacementGame.GraphicsDevice, width, height, scale), Is.EqualTo(cached));
+        Assert.That(swatch.ShadowsText, Is.EqualTo(descriptor));
+
+        Color Pixel(Color[] pixels, int x, int y) => pixels[y * widthPx + x];
+
+        void VerifyClipMatches(Color[] expected, Color[] plain, string state)
+        {
+            root.WitnessClip = clip;
+            var measured = Draw(ui, gd, width, height, scale);
+            root.WitnessClip = null;
+            var expectedClipped = new Color[measured.Length];
+            for (var y = 0; y < height * scale; y++)
+            for (var x = 0; x < widthPx; x++)
+                expectedClipped[y * widthPx + x] = clip.Contains(x / scale, y / scale)
+                    ? Pixel(expected, x, y)
+                    : Pixel(plain, x, y);
+            Assert.That(measured, Is.EqualTo(expectedClipped), state);
+        }
+    }
+
+    private sealed class ShadowClipHost : Container
+    {
+        public Rectangle? WitnessClip { get; set; }
+
+        internal override void Draw(UIRenderContext context)
+        {
+            if (WitnessClip is not { } bounds)
+            {
+                base.Draw(context);
+                return;
+            }
+            context.PushClip(bounds);
+            try { base.Draw(context); }
+            finally { context.PopClip(); }
+        }
+    }
+
     private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale)
     {
         ui.DisplayScale = scale;

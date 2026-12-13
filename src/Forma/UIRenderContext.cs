@@ -566,73 +566,94 @@ namespace Forma
                 Color.FromNonPremultiplied(color.R, color.G, color.B, color.A), border, borderTransform);
         }
 
-        internal bool TryDrawCachedOuterShadow(ShadowKnockoutBorder border, float blur, Color color, Color? fill)
+        internal bool TryDrawCachedOuterShadow(ShadowKnockoutBorder border, float blur, Color color, Color? fill,
+            bool useCenteredCssBlur = false)
         {
             if (color.A == 0) return !fill.HasValue;
-            if (_compositorDepth != 0 || border.Size.X <= 0 || border.Size.Y <= 0 ||
-                border.Size.X > MaximumCachedOuterShadowLogicalSize || border.Size.Y > MaximumCachedOuterShadowLogicalSize)
-                return false;
+            if (border.Size.X <= 0 || border.Size.Y <= 0) return false;
 
-            var padding = (int)MathF.Ceiling(blur);
+            var padding = (int)MathF.Ceiling(useCenteredCssBlur ? blur * 1.5f : blur);
             var bounds = new Rectangle((int)MathF.Floor(border.Position.X) - padding,
                 (int)MathF.Floor(border.Position.Y) - padding,
                 (int)MathF.Ceiling(border.Size.X) + padding * 2, (int)MathF.Ceiling(border.Size.Y) + padding * 2);
-            if (!GetLogicalTargetBounds().Contains(bounds) || (_currentClip is { } clip && !clip.Contains(bounds))) return false;
+            var cacheEligible = _compositorDepth == 0 &&
+                border.Size.X <= MaximumCachedOuterShadowLogicalSize && border.Size.Y <= MaximumCachedOuterShadowLogicalSize &&
+                GetLogicalTargetBounds().Contains(bounds) && (_currentClip == null || _currentClip.Value.Contains(bounds));
+            if (!cacheEligible && !useCenteredCssBlur) return false;
 
-            var physical = ToPhysicalRectangle(bounds);
-            if (physical.Width <= 0 || physical.Height <= 0 ||
-                (long)physical.Width * physical.Height > MaximumCachedOuterShadowTileArea) return false;
-            var destination = GetCapturedDestination(bounds);
+            var physical = ToPhysicalRectangle(bounds, clipToViewport: !useCenteredCssBlur);
+            var viewport = GraphicsDevice.Viewport.Bounds;
+            if (physical.Width <= 0 || physical.Height <= 0) return false;
+            if (useCenteredCssBlur && Rectangle.Intersect(viewport, physical).IsEmpty) return true;
+            var pixels = (long)physical.Width * physical.Height;
+            cacheEligible &= pixels <= MaximumCachedOuterShadowTileArea;
+            if (!cacheEligible && (!useCenteredCssBlur || physical.Width > DrawingContextLimits.MaximumRenderTargetDimension ||
+                physical.Height > DrawingContextLimits.MaximumRenderTargetDimension || pixels > DrawingContextLimits.MaximumRenderTargetArea ||
+                !TryMakeRoomForTransientTarget(pixels * 4))) return false;
+
+            var destination = GetCapturedDestination(physical, viewport.Location, _captureOrigin, DisplayScale);
             var localOrigin = border.Position - new Vector2(destination.X, destination.Y);
             var radius = (int)MathF.Ceiling(blur * DisplayScale);
             var key = new OuterShadowMaskKey(new Point(physical.Width, physical.Height), border.Size, border.Radius,
-                localOrigin, DisplayScale, radius);
-            var tiles = _outerShadowTiles ??= new();
-            if (!tiles.TryGetValue((key, color, fill), out var texture))
+                localOrigin, DisplayScale, radius, useCenteredCssBlur ? blur : 0);
+            Texture2D texture;
+            if (cacheEligible)
             {
-                var masks = _outerShadowMasks ??= new();
-                var hasMask = masks.TryGetValue(key, out var mask);
-                if (tiles.Count == MaximumCachedOuterShadowTiles || (!hasMask && masks.Count == MaximumCachedOuterShadowMasks))
+                var tiles = _outerShadowTiles ??= new();
+                if (!tiles.TryGetValue((key, color, fill), out texture))
                 {
-                    // Submit queued sprites before disposing their source textures.
-                    RestartBatch();
-                    ClearOuterShadowTiles();
-                    hasMask = false;
-                }
-
-                if (!hasMask)
-                {
-                    mask = CaptureOuterShadowMask(border, bounds, radius);
-                    if (mask == null) return false;
-                    masks.Add(key, mask);
-                }
-
-                var pixels = new Color[mask.Length];
-                for (var i = 0; i < pixels.Length; i++)
-                {
-                    if (mask[i] == InsideOuterShadowMask) pixels[i] = fill.GetValueOrDefault();
-                    else
+                    var masks = _outerShadowMasks ??= new();
+                    var hasMask = masks.TryGetValue(key, out var mask);
+                    if (tiles.Count == MaximumCachedOuterShadowTiles || (!hasMask && masks.Count == MaximumCachedOuterShadowMasks))
                     {
-                        var alpha = mask[i] * color.A / 255;
-                        pixels[i] = new Color(color.R * alpha / 255, color.G * alpha / 255, color.B * alpha / 255, alpha);
+                        // Submit queued sprites before disposing their source textures.
+                        RestartBatch();
+                        ClearOuterShadowTiles();
+                        hasMask = false;
                     }
-                }
-                texture = new Texture2D(GraphicsDevice, physical.Width, physical.Height, false, SurfaceFormat.Color);
-                try
-                {
-                    texture.SetData(pixels);
+
+                    if (!hasMask)
+                    {
+                        mask = useCenteredCssBlur ? CreateCssMask() : CaptureOuterShadowMask(border, bounds, radius);
+                        if (mask == null) return false;
+                        masks.Add(key, mask);
+                    }
+
+                    texture = UploadOuterShadowTile(physical.Width, physical.Height, mask, color, fill);
                     tiles.Add((key, color, fill), texture);
                 }
-                catch
-                {
-                    texture.Dispose();
-                    throw;
-                }
+            }
+            else
+            {
+                texture = UploadOuterShadowTile(physical.Width, physical.Height, CreateCssMask(), color, fill);
+                _activeTransientTextures.Add(texture);
             }
 
             _spriteBatch.Draw(texture, new Vector2(destination.X, destination.Y), null, Color.White, 0,
                 Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
             return true;
+
+            ushort[] CreateCssMask() => CssCenteredShadowRaster.CreateMask(physical.Width, physical.Height,
+                localOrigin * DisplayScale, border.Size * DisplayScale, border.Radius, DisplayScale, blur, InsideOuterShadowMask);
+        }
+
+        private Texture2D UploadOuterShadowTile(int width, int height, ushort[] mask, Color color, Color? fill)
+        {
+            var pixels = new Color[mask.Length];
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                if (mask[i] == InsideOuterShadowMask) pixels[i] = fill.GetValueOrDefault();
+                else
+                {
+                    var alpha = mask[i] * color.A / 255;
+                    pixels[i] = new Color(color.R * alpha / 255, color.G * alpha / 255, color.B * alpha / 255, alpha);
+                }
+            }
+
+            var texture = new Texture2D(GraphicsDevice, width, height, false, SurfaceFormat.Color);
+            try { texture.SetData(pixels); }
+            catch { texture.Dispose(); throw; }
+            return texture;
         }
 
         private const ushort InsideOuterShadowMask = 256;
@@ -654,7 +675,7 @@ namespace Forma
         }
 
         private readonly record struct OuterShadowMaskKey(Point PhysicalSize, Vector2 Size, CornerRadius CornerRadius,
-            Vector2 LocalOrigin, float Scale, int BlurRadius);
+            Vector2 LocalOrigin, float Scale, int BlurRadius, float CssBlurRadius);
 
         private void ClearOuterShadowTiles()
         {
@@ -912,14 +933,15 @@ namespace Forma
             var destination = GetCapturedDestination(capturedBounds);
             return Matrix.CreateScale(destination.Z / capturedBounds.Width, destination.W / capturedBounds.Height, 1f) * Matrix.CreateTranslation(destination.X, destination.Y, 0);
         }
-        private Rectangle ToPhysicalRectangle(Rectangle rectangle)
+        private Rectangle ToPhysicalRectangle(Rectangle rectangle, bool clipToViewport = true)
         {
             var viewport = GraphicsDevice.Viewport;
             var left = viewport.X + (int)MathF.Floor((rectangle.Left - _captureOrigin.X) * DisplayScale);
             var top = viewport.Y + (int)MathF.Floor((rectangle.Top - _captureOrigin.Y) * DisplayScale);
             var right = viewport.X + (int)MathF.Ceiling((rectangle.Right - _captureOrigin.X) * DisplayScale);
             var bottom = viewport.Y + (int)MathF.Ceiling((rectangle.Bottom - _captureOrigin.Y) * DisplayScale);
-            return Rectangle.Intersect(viewport.Bounds, new Rectangle(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top)));
+            var physical = new Rectangle(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
+            return clipToViewport ? Rectangle.Intersect(viewport.Bounds, physical) : physical;
         }
         private Rectangle GetLogicalTargetBounds()
         {
