@@ -169,6 +169,10 @@ namespace Forma
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
         internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
+        /// <summary>The foreground of entered text, inherited from the visual scope when not set locally.</summary>
+        public Color? FontColor { get => Foreground; set => Foreground = value; }
+        /// <summary>Premultiplied fill color for selected text. Null uses the theme's selection paint.</summary>
+        public Color? SelectionBackgroundColor { get; set; }
         public Thickness Padding { get; set; }
         public VerticalAlignment TextVerticalAlignment
         {
@@ -451,7 +455,12 @@ namespace Forma
             System.Diagnostics.Trace.TraceWarning($"Clipboard {operation} was unavailable or rejected; editor text was preserved.");
             ClipboardOperationFailed?.Invoke(this, operation);
         }
-        public override Vector2 GetMinimumSize() => Vector2.Max(CustomMinimumSize, new Vector2(80, EffectiveUIFont == null ? 24 : TextMetrics.LineHeight(EffectiveUIFont) + Padding.Vertical));
+        public override Vector2 GetMinimumSize()
+        {
+            var intrinsicWidth = CssWidth.IsAuto ? 80 : 0;
+            var intrinsicHeight = EffectiveUIFont == null ? 24 : TextMetrics.LineHeight(EffectiveUIFont) + Padding.Vertical;
+            return Vector2.Max(CustomMinimumSize, new Vector2(intrinsicWidth, intrinsicHeight));
+        }
         protected internal override void PointerPressed(Point position)
         {
             CancelImeComposition();
@@ -753,7 +762,7 @@ namespace Forma
                                 (int)MathF.Floor(origin.X + rectangle.X),
                                 (int)MathF.Floor(origin.Y + rectangle.Y),
                                 Math.Max(1, (int)MathF.Ceiling(rectangle.Width)),
-                                Math.Max(1, (int)MathF.Ceiling(rectangle.Height))), context.Theme.AccentColor.WithAlpha(96));
+                                Math.Max(1, (int)MathF.Ceiling(rectangle.Height))), SelectionBackgroundColor ?? context.Theme.AccentColor.WithAlpha(96));
                     if (HasImeComposition && string.IsNullOrEmpty(SecretCharacter))
                         foreach (var rectangle in layout.GetSelectionRectangles(_imeReplaceStart, _imeComposition.Length))
                             context.Fill(new Rectangle(
@@ -761,7 +770,8 @@ namespace Forma
                                 (int)MathF.Floor(origin.Y + rectangle.Bottom - 1),
                                 Math.Max(1, (int)MathF.Ceiling(rectangle.Width)),
                                 1), context.Theme.FocusColor);
-                    context.Text(layout, origin, string.IsNullOrEmpty(Text) ? context.Theme.DisabledTextColor : context.Theme.TextColor);
+                    var textColor = string.IsNullOrEmpty(Text) ? context.Theme.DisabledTextColor : Foreground ?? context.Theme.TextColor;
+                    context.Text(layout, origin, textColor);
                     if (Context?.FocusedControl == this)
                     {
                         var caret = layout.GetCaretPosition(Math.Min(GetDisplayCaretColumn(), layout.Text.Length));

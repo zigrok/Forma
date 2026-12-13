@@ -85,6 +85,69 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(field.OutlineWidth, Is.Zero);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void MixedFocusVisibleSelectorsKeepOrdinaryFocusAndMediaCascade(bool useIs)
+    {
+        const string field = "input.example:focus::part(field)";
+        const string action = "button.example:focus-visible";
+        var mixed = $"{field}, {(useIs ? "button:is(.example, .other):focus-visible" : action)}";
+        const string outline = "{ outline: 2px solid #24d4ff; outline-offset: 3px; }";
+        var split = $"{field} {outline} {action} {outline}";
+
+        var splitStates = Measure(split);
+        Assert.That(Measure($"{mixed} {outline}"), Is.EqualTo(splitStates));
+        Assert.That(splitStates, Is.EqualTo(new[]
+        {
+            (2f, 3f, 0f), (2f, 3f, 2f), (2f, 2f, 2f), (2f, 3f, 0f)
+        }));
+
+        static (float FieldWidth, float FieldOffset, float ButtonWidth)[] Measure(string rules)
+        {
+            var result = FormaHtmlConverter.Convert($$"""
+                <!doctype html>
+                <style>
+                    input.example { -f-Template: template(chrome); }
+                    {{rules}}
+                    @media (input-modality: gamepad) {
+                        input.example:focus::part(field) { outline-offset: 2px; }
+                    }
+                </style>
+                <template for="input" id="chrome">
+                    <f-border part="field">
+                        <f-control type="LineEditPresenter" id="PART_EditorPresenter"></f-control>
+                    </f-border>
+                </template>
+                <main>
+                    <input type="text" id="Field" class="example" value="Sample">
+                    <button id="Action" class="example">Continue</button>
+                </main>
+                """, "mixed-focus.html");
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+                .CompileSre(result.Xaml, "mixed-focus.xaml").Build(null);
+            using var context = new UIContext { ViewportSize = new Vector2(380, 240) };
+            context.Add(root);
+            context.Layout();
+            var field = root.FindName<LineEdit>("Field")!;
+            var part = (Border)field.GetTemplateChild("PART_Field")!;
+            var button = root.FindName<Button>("Action")!;
+            var states = new List<(float, float, float)>();
+            foreach (var mode in new[] { InputModality.Pointer, InputModality.Keyboard, InputModality.Gamepad, InputModality.Pointer })
+            {
+                context.InputModality = mode;
+                context.SetFocus(field);
+                context.Layout();
+                var fieldWidth = part.OutlineWidth;
+                var fieldOffset = part.OutlineOffset;
+                context.SetFocus(button);
+                context.Layout();
+                states.Add((fieldWidth, fieldOffset, button.OutlineWidth));
+            }
+            return states.ToArray();
+        }
+    }
+
     [TestCase("visible", false)]
     [TestCase("hidden", true)]
     public void ExplicitBorderOverflowControlsRoundedAndRectangularClipping(string overflow, bool clip)
@@ -610,6 +673,92 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardInputSelectionUsesSeparateBackgroundAndLivePremultipliedTokens()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              :root { --selection: #ff804080; }
+              :root[data-theme="dark"] { --selection: #4080ff80; }
+              #Dialog input[type=text].reviewed { color: #abcdef; }
+              #Dialog input[type=text].reviewed::selection, input.alternate::selection { background-color: var(--selection); }
+            </style>
+            <div id="Dialog">
+              <input id="Styled" type="text" value="Sample" class="reviewed">
+              <input id="Default" type="text" value="Sample">
+            </div>
+            """, "dialog.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "dialog.xaml").Build(null);
+        var styled = root.FindName<LineEdit>("Styled")!;
+        using var context = new UIContext();
+        context.Add(root);
+        styled.Select(1, 4);
+
+        Assert.That(styled.SelectionBackgroundColor, Is.EqualTo(new Color(128, 64, 32, 128)));
+        Assert.That(styled.Foreground, Is.EqualTo(new Color(171, 205, 239)));
+        Assert.That(styled.SelectedText, Is.EqualTo("amp"));
+        Assert.That(root.FindName<LineEdit>("Default")!.SelectionBackgroundColor, Is.Null);
+        Assert.That(root.Resources["selection.color"], Is.EqualTo(new Color(255, 128, 64, 128)));
+
+        ThemeResources.Apply(root, "dark");
+        Assert.That(styled.SelectionBackgroundColor, Is.EqualTo(new Color(32, 64, 128, 128)));
+        styled.Classes.Remove("reviewed");
+        Assert.That(styled.SelectionBackgroundColor, Is.Null);
+        Assert.That(styled.SelectedText, Is.EqualTo("amp"));
+    }
+
+    [TestCase("dialog.html", "button::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input::selection, input", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input[type=range]::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input ::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input::selection", "color", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    [TestCase("dialog.fhtml", "input::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    public void InputSelectionRejectsUnsupportedSelectorsAndDeclarations(string path, string selector, string property, string code)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <style>
+              {{selector}} { {{property}}: #335073; }
+            </style>
+            <input type="text">
+            """, path);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == code && diagnostic.Location.Line == 2 && diagnostic.Location.Column > 0));
+    }
+
+    [Test]
+    public void StandardInputColorUsesTheSameLiteralAndLiveTokenPaintAsLabels()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              :root { --ink: #ff804080; }
+              :root[data-theme="dark"] { --ink: #4080ff80; }
+              .fields input[type=text].reviewed { color: var(--ink); }
+            </style>
+            <div class="fields">
+              <input id="Literal" type="text" value="Sample" style="color: #ff804080">
+              <input id="Token" type="text" value="Sample" class="reviewed">
+              <input id="Default" type="text" value="Sample">
+            </div>
+            """, "dialog.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "dialog.xaml").Build(null);
+        var literal = root.FindName<LineEdit>("Literal")!;
+        var token = root.FindName<LineEdit>("Token")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        Assert.That(literal.Foreground, Is.EqualTo(new Color(128, 64, 32, 128)));
+        Assert.That(token.Foreground, Is.EqualTo(literal.Foreground));
+        Assert.That(root.FindName<LineEdit>("Default")!.Foreground, Is.Null);
+        Assert.That(root.Resources["ink.color"], Is.EqualTo(new Color(255, 128, 64, 128)));
+
+        ThemeResources.Apply(root, "dark");
+        Assert.That(token.Foreground, Is.EqualTo(new Color(32, 64, 128, 128)));
+        ThemeResources.Apply(root, null);
+        Assert.That(token.Foreground, Is.EqualTo(literal.Foreground));
+    }
+
+    [Test]
     public void StandardButtonTransformsUseActivePrecedenceAndRestoreTheNativeBase()
     {
         var result = FormaHtmlConverter.Convert("""
@@ -912,6 +1061,53 @@ public sealed class StandardHtmlDocumentTest
             }
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public void StandardExplicitTextInputWidthOverridesTheIntrinsicFloor()
+    {
+        const string html = """
+            <!doctype html>
+            <style>
+                .row { display: flex; gap: 12px; align-items: start; }
+                .field { box-sizing: border-box; width: 79px; height: 44px; }
+                .clamped { min-width: 76px; max-width: 78px; }
+                @media (max-width: 400px) { .clamped { width: 18vw; } }
+            </style>
+            <main class="row">
+                <input type="text" class="field" id="First" value="128">
+                <input type="text" class="field clamped" id="Second" value="96">
+            </main>
+            """;
+        var result = FormaHtmlConverter.Convert(html, "explicit-field-width.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var compiler = FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests");
+        var root = (Control)compiler.CompileSre(result.Xaml, "explicit-field-width.xaml").Build(null);
+        var first = root.FindName<LineEdit>("First")!;
+        var second = root.FindName<LineEdit>("Second")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        foreach (var (viewport, width) in new[] { (480, 78), (380, 76), (480, 78) })
+        {
+            context.ViewportSize = new Vector2(viewport, 44);
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(first.Bounds, Is.EqualTo(new Rectangle(0, 0, 79, 44)));
+                Assert.That(second.Bounds, Is.EqualTo(new Rectangle(91, 0, width, 44)));
+                Assert.That(second.GetMinimumSize().X, Is.EqualTo(width));
+            });
+        }
+
+        var legacy = FormaHtmlConverter.Convert("""
+            <input type="text" style="width: 79px; min-height: 44px">
+            """, "legacy-field-width.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        var legacyField = (LineEdit)compiler.CompileSre(legacy.Xaml, "legacy-field-width.xaml").Build(null);
+        Assert.That(legacyField.CssWidth, Is.EqualTo(default(CssExtent)));
+        Assert.That(legacyField.GetMinimumSize(), Is.EqualTo(new Vector2(80, 44)));
+        Assert.That(new LineEdit().GetMinimumSize().X, Is.EqualTo(80));
     }
 
     [Test]
