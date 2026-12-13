@@ -1468,6 +1468,12 @@ public sealed class FormaHtmlConverter
                         _ => Invalid(d, "scrollbar-gutter on f-scroll supports auto and stable on the vertical axis.")
                     }, d);
                     break;
+                case "scrollbar-color" when IsStandardStylesheet && type == "ScrollContainer":
+                    var colors = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    yield return ("ScrollBarColors", value == "auto" ? value : colors.Length == 2
+                        ? $"{Color(colors[0], d)} {Color(colors[1], d)}"
+                        : Invalid(d, "scrollbar-color on f-scroll requires auto or a thumb color followed by a track color."), d);
+                    break;
                 case "justify-content":
                     if (!isBox) { Error(FormaHtmlDiagnosticCodes.RejectedProperty, "justify-content applies to display: flex containers.", d); break; }
                     yield return ("Alignment", value switch { "flex-start" or "start" => "Begin", "center" => "Center", "flex-end" or "end" => "End", _ => Invalid(d, "justify-content supports start, center and end. Help: for space-between use flex-grow spacers.") }, d);

@@ -8,6 +8,27 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [TestCase("#6b6b6b transparent", true)]
+    [TestCase("auto", false)]
+    public void ScrollbarColorStylesBothNativeBars(string declaration, bool custom)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <!doctype html>
+            <style>f-scroll.results { scrollbar-color: {{declaration}}; }</style>
+            <f-scroll class="results"><span>Results</span></f-scroll>
+            """, "Results.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var scroll = (ScrollContainer)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Results.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(scroll);
+        context.Layout();
+        var expected = custom ? new ScrollBarColors(new Color(107, 107, 107), Color.Transparent) : default;
+        Assert.That(scroll.VerticalScrollBar.Colors, Is.EqualTo(expected));
+        Assert.That(scroll.HorizontalScrollBar.Colors, Is.EqualTo(expected));
+    }
+
     [Test]
     public void RangeInputHonorsTheStandardAccentColor()
     {

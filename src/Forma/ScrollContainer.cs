@@ -148,6 +148,12 @@ namespace Forma
         }
         public HScrollBar HorizontalScrollBar => _horizontalScrollBar;
         public VScrollBar VerticalScrollBar => _verticalScrollBar;
+        /// <summary>Gets or sets colors shared by the horizontal and vertical scrollbars.</summary>
+        public ScrollBarColors ScrollBarColors
+        {
+            get => _verticalScrollBar.Colors;
+            set { _horizontalScrollBar.Colors = value; _verticalScrollBar.Colors = value; }
+        }
         public Vector2 MaxScrollOffset
         {
             get

@@ -2153,6 +2153,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             "Forma.CornerRadius" => "ParseCornerRadius",
             "Forma.CssExtent" => "ParseCssExtent",
             "Forma.CssLineHeight" => "ParseCssLineHeight",
+            "Forma.ScrollBarColors" => "ParseScrollBarColors",
             _ => null,
         };
         if (methodName == null) throw new InvalidOperationException($"Style value type '{valueType.FullName}' is not supported by compiled setters.");

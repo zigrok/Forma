@@ -1290,6 +1290,7 @@ public sealed class FormaXamlCompiler
             "Forma.CornerRadius" => nameof(XamlValueConverter.ParseCornerRadius),
             "Forma.CssExtent" => nameof(XamlValueConverter.ParseCssExtent),
             "Forma.CssLineHeight" => nameof(XamlValueConverter.ParseCssLineHeight),
+            "Forma.ScrollBarColors" => nameof(XamlValueConverter.ParseScrollBarColors),
             "Forma.GridTrackSize" => nameof(XamlValueConverter.ParseGridTrackSize),
             "Forma.Brush" => nameof(XamlValueConverter.ParseBrush),
             "Forma.Geometry" => nameof(XamlValueConverter.ParseGeometry),

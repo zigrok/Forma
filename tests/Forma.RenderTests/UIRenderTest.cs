@@ -16,6 +16,59 @@ namespace Forma.RenderTests
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
         [Test]
+        public void ScrollbarColorsDrawTransparentTrackAndMoveTheThumb()
+        {
+            const int width = 80;
+            const int height = 60;
+            var track = new Color(18, 31, 43);
+            var thumb = new Color(107, 107, 107);
+            using var target = new RenderTarget2D(gd, width, height);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            var scroll = new ScrollContainer
+            {
+                Size = context.ViewportSize,
+                HorizontalScrollMode = ScrollBarVisibility.Disabled,
+                ShowVerticalStepButtons = false,
+                ScrollBarColors = new ScrollBarColors(thumb, Color.Transparent),
+                Background = new SolidColorBrush(track),
+                Content = new Control { CustomMinimumSize = new Vector2(20, 100) },
+            };
+            context.Add(scroll);
+            context.Layout();
+
+            var pixels = new Color[width * height];
+            Render();
+            const int gutterCenter = width - 7;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pixels[10 * width + gutterCenter], Is.EqualTo(thumb));
+                Assert.That(pixels[10 * width + width - 1], Is.EqualTo(track));
+                Assert.That(pixels[50 * width + gutterCenter], Is.EqualTo(track));
+            });
+
+            scroll.ScrollTo(scroll.MaxScrollOffset);
+            context.Layout();
+            Render();
+            Assert.Multiple(() =>
+            {
+                Assert.That(pixels[10 * width + gutterCenter], Is.EqualTo(track));
+                Assert.That(pixels[50 * width + gutterCenter], Is.EqualTo(thumb));
+            });
+
+            void Render()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                target.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void RangeAccentFollowsKeyboardValueAndMirrorsInRtl()
         {
             using var target = new RenderTarget2D(gd, 100, 24, false, SurfaceFormat.Color, DepthFormat.None);
