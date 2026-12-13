@@ -5,9 +5,9 @@
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — The four idle and four live-boost captures pass all
-  56 signed glow checks. HUD v4 is at 38/234 passing crops and
-  0/4 complete profiles. The canvas, aperture, and needle checks
-  pass in all four profiles.
+  56 signed glow checks. HUD v4 now evaluates 212/234 crops and
+  passes 44. Prompt geometry passes in all four profiles. The speed
+  numeral is the only temporal failure in the seeded replay.
 - **Next** — Align HUD text and crop geometry to Chromium, then
   verify the combined glow redraw budget and remaining reserve states.
 
@@ -696,9 +696,9 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
-  viewport and input captures. HUD v4 passes 38/234 required crops
-  and evaluates 132/234 across four profiles. The prior v3 typography
-  checkpoint passed 32/234 and evaluated 128/234.
+  viewport and input captures after the score row geometry changes.
+  HUD v4 passes 44/234 required crops and evaluates 212/234 across
+  four profiles. Prompt geometry passes in all four profiles.
   Next: Align text and crop geometry in all four HUD profiles. Verify the
   combined redraw, cold-display and recovery budgets and capture the
   remaining high, disabled and depleted live states before acceptance.
@@ -723,6 +723,17 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   speed numeral the only failed region in each profile. Its visible changes
   cover 0.92–0.94% of the crop against the locked 1.76% minimum. See
   `artifacts/hud-paint-calibration/seeded-temporal-v2/temporal-report.json`.
+  Evidence: Choosing the regular Exo 2 face for gameplay prompts
+  resolves the 14 glyph position failures. Reserve and scoreboard
+  Grid tracks expose their authored text heights. The resulting
+  `reserve-grid-fractional/stock/review.html` passes 44 crops and
+  measures 212, up from 38 and 132 in `primary-hud-v4`. Fractional
+  positioning in the reserve readout grids fixes overflow at 70% UI
+  scale, with all 45 scoped layout matrix combinations passing.
+  Remaining prompt, reserve and scoreboard paint stays under the
+  locked gate.
+  Signed glow replay after the geometry changes passes 56/56 under
+  `score-and-caption-grid-glow`.
   Evidence: Signed on/off reports in `artifacts/hud-paint-calibration/`
   under `score-anchor-glow-idle` and `score-anchor-glow-boost`
   each pass 28/28 checks. Boost at 30 ticks produces 0.5 of 3 Heat, compared with zero
