@@ -410,7 +410,7 @@ Lowers to `Container`.
 - `border-width`: `border-width: 1px` (one to four lengths)
 - `border-color`: `border-color: #33CDFF` (#RRGGBB or #RRGGBBAA)
 - `border-radius`: `border-radius: 3px` (one to four radii)
-- `background-color`: `background-color: #112233` (#RRGGBB or #RRGGBBAA)
+- `background-color`: `background-color: #112233` (#RRGGBB or #RRGGBBAA; standard solid brushes compile with premultiplied alpha)
 - `accent-color`: `accent-color: #47E4FF` (fill on progress bars or arc on radial meters)
 - `fill`: `fill: #112233` (interior color for vector elements)
 - `stroke`: `stroke: #47E4FF` (outline color for vector elements)
