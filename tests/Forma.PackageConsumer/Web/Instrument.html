@@ -23,12 +23,16 @@
                         <output id="Caption">Sample output</output>
                     </f-scroll>
                 </div>
-                <div role="tabpanel">
+                <div role="tabpanel" style="display: flex; flex-direction: column">
                     <table id="PaletteTable" selectable="" data-bind-items="PaletteRows">
-                        <thead><tr><th>Alternate sample</th></tr></thead>
+                        <colgroup><col style="width: 25%"><col></colgroup>
+                        <thead><tr><th>Sample</th><th>Notes</th></tr></thead>
                         <tbody>
                             <template data-type="local:WebPaletteRow">
-                                <tr><td><span data-bind-text="Name"></span></td></tr>
+                                <tr>
+                                    <td><span data-bind-text="Name"></span></td>
+                                    <td style="overflow: hidden"><div style="min-width: 240px"><span>Alternate instrument sample</span></div></td>
+                                </tr>
                             </template>
                         </tbody>
                     </table>

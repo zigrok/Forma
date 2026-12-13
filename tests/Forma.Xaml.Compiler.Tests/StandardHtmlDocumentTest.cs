@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Xaml.Compiler.Html;
+using Microsoft.Xna.Framework;
 
 namespace Forma.Xaml.Compiler.Tests;
 
@@ -49,6 +50,58 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(result.Xaml, Does.Contain("DataGrid.standings"));
         Assert.That(result.Xaml, Does.Contain("Property=\"Background\""));
         Assert.That(result.Xaml, Does.Contain("LinearGradientBrush"));
+    }
+
+    [TestCase(240, 60, 72)]
+    [TestCase(360, 90, 117)]
+    public void FixedBoundTableUsesBrowserColumnsRegardlessOfCellContent(int viewportWidth, int percentageWidth, int automaticWidth)
+    {
+        const string html = """
+            <!doctype html>
+            <meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests">
+            <style>
+              table.results { width: 100vw; height: 140px; table-layout: fixed; border-spacing: 0; }
+            </style>
+            <table class=results data-type="t:ListModel" data-bind-items="Rows">
+              <colgroup><col style="width: 25%"><col><col style="width: 36px"><col></colgroup>
+              <thead><tr><th>Name</th><th>Division</th><th>Count</th><th>Region</th></tr></thead>
+              <tbody><template data-type="t:RowModel"><tr>
+                <td><span data-bind-text="Name">Racer</span></td>
+                <td style="overflow: hidden"><div style="min-width: 480px"><span>Very long division name</span></div></td>
+                <td><span>8</span></td>
+                <td><span>North</span></td>
+              </tr></template></tbody>
+            </table>
+            """;
+        var result = FormaHtmlConverter.Convert(html, "FixedColumns.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("Property=\"UseFixedColumnLayout\""));
+
+        using var grid = (DataGrid)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "FixedColumns.xaml").Build(null);
+        grid.DataContext = new ListModel();
+        var viewport = new Vector2(viewportWidth, 160);
+        grid.Size = viewport;
+        using var context = new UIContext { ViewportSize = viewport };
+        context.Add(grid);
+        context.Layout();
+        context.Layout();
+
+        var widths = new[] { percentageWidth, automaticWidth, 36, automaticWidth };
+        var left = 0;
+        Assert.That(grid.RealizedCount, Is.GreaterThanOrEqualTo(1));
+        Assert.That(grid.HorizontalScrollBar.Visible, Is.False);
+        Assert.That(grid.GetCell(0, 1).ClipToBounds, Is.True);
+        for (var column = 0; column < widths.Length; column++)
+        {
+            var header = grid.GetColumnHeader(column);
+            var body = grid.GetCell(0, column);
+            Assert.That(header.VisualBounds.Left, Is.EqualTo(left), $"header {column} left");
+            Assert.That(body.VisualBounds.Left, Is.EqualTo(left), $"body {column} left");
+            Assert.That(header.VisualBounds.Width, Is.EqualTo(widths[column]), $"header {column} width");
+            Assert.That(body.VisualBounds.Width, Is.EqualTo(widths[column]), $"body {column} width");
+            left += widths[column];
+        }
     }
 
     [Test]

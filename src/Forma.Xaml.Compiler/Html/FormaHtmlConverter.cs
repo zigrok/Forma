@@ -752,11 +752,15 @@ public sealed class FormaHtmlConverter
         if (string.IsNullOrWhiteSpace(dataType)) { Error(FormaHtmlDiagnosticCodes.Structure, "A row <template> needs data-type. Help: <template data-type=\"local:RowViewModel\">.", template); return; }
         var columns = new XNode { Type = "DataGrid.Columns", Line = element.Line, Column = element.Column };
         var cells = row.Children.Where(c => !c.IsText && c.Name == "td").ToList();
+        var columnElements = IsStandardDocument ? ReadTableColumnElements(children, cells.Count) : [];
         for (var index = 0; index < cells.Count; index++)
         {
             var header = index < headers.Count ? headers[index] : null;
+            var columnElement = index < columnElements.Count ? columnElements[index] : null;
             var column = new XNode { Type = "DataGridTemplateColumn", Line = cells[index].Line, Column = cells[index].Column };
-            column.Attrs.Add(new Attr("Width", header?.Attr("width") ?? "*", header?.Line ?? cells[index].Line, header?.Column ?? cells[index].Column));
+            var width = IsStandardDocument ? ReadTableColumnWidth(columnElement) ?? ReadTableColumnWidth(header) : header?.Attr("width");
+            var widthSource = columnElement ?? header ?? cells[index];
+            column.Attrs.Add(new Attr("Width", width ?? "*", widthSource.Line, widthSource.Column));
             if (header?.Attr("data-sort-by") != null) Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "Column sorting needs a typed sort binding, which the dialect does not support yet. Help: sort the items source in the view model.", header);
             column.Attrs.Add(new Attr("CanUserSort", "False", cells[index].Line, cells[index].Column));
             var headerText = header == null ? string.Empty : string.Join(" ", header.Children.Where(c => c.IsText).Select(c => c.Text));
@@ -771,6 +775,47 @@ public sealed class FormaHtmlConverter
         }
 
         target.PropertyElements.Add((columns.Type, columns));
+    }
+
+    private List<HtmlNode> ReadTableColumnElements(List<HtmlNode> children, int cellCount)
+    {
+        var columns = new List<HtmlNode>();
+        foreach (var group in children.Where(child => child.Name == "colgroup"))
+        {
+            if (group.Attr("span") != null)
+                Error(FormaHtmlDiagnosticCodes.Structure, "Bound tables need one <col> per declared column. Help: replace the colgroup span with explicit columns.", group);
+            foreach (var column in group.Children.Where(child => !child.IsText))
+            {
+                if (column.Name != "col" || column.Attr("span") != null)
+                {
+                    Error(FormaHtmlDiagnosticCodes.Structure, "A bound table colgroup needs <col> elements without spans. Help: declare each column separately.", column);
+                    continue;
+                }
+                if (columns.Count == cellCount)
+                {
+                    Error(FormaHtmlDiagnosticCodes.Structure, "A bound table defines more columns than row cells. Help: add a matching cell to the row template.", column);
+                    continue;
+                }
+                columns.Add(column);
+            }
+        }
+        return columns;
+    }
+
+    private string? ReadTableColumnWidth(HtmlNode? element)
+    {
+        if (element == null) return null;
+        var declaration = ElementDeclarations(element).FirstOrDefault(style => style.Name == "width");
+        if (declaration == null) return element.Attr("width");
+        var value = ResolveVar(declaration.Value, declaration);
+        if (value == "auto") return null;
+        var units = value.EndsWith('%') ? "%" : value.EndsWith("px", StringComparison.Ordinal) ? "px" : string.Empty;
+        var quantity = units.Length == 0 ? value : value[..^units.Length];
+        if ((units.Length > 0 || value == "0") &&
+            float.TryParse(quantity, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) &&
+            float.IsFinite(number) && number >= 0)
+            return FormatNumber(number) + (units == "%" ? "%" : string.Empty);
+        return Invalid(declaration, "A bound table column width supports auto, nonnegative px or a percentage.");
     }
 
     // <dialog> is a modal surface: an optional backdrop (backdrop="class") under the panel, both shown by the same visibility binding.
@@ -1369,6 +1414,13 @@ public sealed class FormaHtmlConverter
                 case "max-height": maxHeight = d; break;
                 case "width": width = d; break;
                 case "height": height = d; break;
+                case "table-layout" when IsStandardStylesheet && type == "DataGrid":
+                    if (value is "auto" or "fixed") yield return ("UseFixedColumnLayout", value == "fixed" ? "True" : "False", d);
+                    else Invalid(d, "Bound tables support table-layout: fixed or auto.");
+                    break;
+                case "border-spacing" when IsStandardStylesheet && type == "DataGrid":
+                    if (value is not ("0" or "0px")) Invalid(d, "Bound tables support zero border spacing.");
+                    break;
                 case "margin": yield return ("Margins", Thickness(value, d), d); break;
                 case "margin-inline" or "margin-inline-start" or "margin-inline-end" or "padding-inline" or "padding-inline-start" or "padding-inline-end" or "inset-inline-start" or "inset-inline-end":
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' cannot flip at runtime: Forma thicknesses are physical. Help: use margin-left/margin-right (or padding-left/right); containers and text already mirror under dir=\"rtl\".", d);
