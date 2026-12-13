@@ -4,11 +4,15 @@
 
 - **Milestone** — P5.11, Settings General and Sound.
 - **Started** — December 13, 2026 at 11:24 São Paulo time (UTC−03).
-- **Status** — P5.10 passed all 12 cases and 68 crops at clean Trace Arena
-  `12cb8d2` and Forma `6f0594c`. Settings General and Sound are next.
-- **Next** — Verify existing capture coverage, define the critical setting
-  targets and interaction probes, and lock per-target limits before
-  evaluating changes.
+- **Status** — The user approved a fixed-height Settings shell and keeping
+  the game steppers as the design reference. Game and prototype captured
+  identical 630 px panel heights across all twelve Settings cases. Under
+  locked v3, all eight General and Sound cases and 164 required crops
+  passed. All four Controls scroll and rebind comparisons also passed
+  under the aggregate gate. The approved title change affects only the
+  outline paint.
+- **Next** — Replay locked v3 and the local Settings tests on the clean
+  Trace Arena checkpoint and Forma pin before closing P5.11.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -476,20 +480,103 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   the 16-case input matrix. The browser behavior suite passed all 12 cases.
 - [~] P5.11 — Review Settings General and Sound.
   Visual: settings-general settings-sound
-  Status: Audit the existing wide and compact captures before locking the
-  Settings policy.
+  Status: The integrated locked-v3 comparison passed all eight General
+  and Sound cases and 164 required crops. The General end-of-scroll capture
+  scores UI Scale and Language. A clean checkpoint replay is pending.
   Pass: All eight wide and compact, desktop and controller cases evaluate
   100% of required crops under one versioned policy. Every crop passes mean
   error and changed-pixel limits. Bounds, text, focus, navigation, and saving
   and reopening settings pass separately in both input modes on the same
   clean Trace Arena checkpoint and Forma pin.
-  Next: Inventory each visible group and critical switch, field, slider, and
-  action. Capture independent browser controls and test held-out defects
-  before locking the policy.
+  Next: Replay all eight cases and the behavior tests against the clean
+  Trace Arena checkpoint and Forma pin.
+  Forma: Matched 218 × 36 range inputs reproduce an inset pointer mismatch
+  on both peers. Chromium reaches the extremes at the displayed thumb
+  centers. Before the fix, Forma calculated pointer values over the full
+  range bounds. A common fixture verifies the fix, and Trace retains its
+  vertical navigation. Matched-font captures show a residual
+  glyph coverage gap after aligning the title baseline. The standalone
+  fixture isolates the platform’s default font smoothing after the title
+  baseline aligns. Centered outline weight and filtered LCD coverage
+  did not meet the locked limits. The unchanged Forma grayscale fixture
+  passes both sizes against Chromium’s geometricPrecision control with
+  matching bounds, advances, and font. The shared Settings title style now
+  requests that mode. Forma standard label rendering uses unadjusted
+  glyph coverage for that mode, preserving the layout and font metrics.
+  Evidence: `artifacts/settings-general-sound/entry-baseline/review.html`
+  passed the earlier aggregate gate in all eight cases.
+  `artifacts/settings-general-sound/browser-controls/calibration-report.json`
+  records 984 passing repeat and rounding controls, 20 accepted prior
+  browser/game pairs, and 228 rejected calibration and 228 rejected
+  held-out mutations. `held-out-browser/report.json` in the same
+  artifact directory records 28 rejected separately rendered defects.
+  `artifacts/settings-general-sound/scored-baseline/review.html` records
+  the first scored result under policy v1.
+  `artifacts/settings-general-sound/sound-paint-integrated/review.html`
+  records 79/164 passing crops. Both sliders and the initial focus outline
+  pass at each viewport and input mode.
+  `artifacts/settings-general-sound/fixed-shell-review/review.html` records
+  exact browser and game panel bounds in all twelve General, Sound and
+  Controls comparisons and no bounds changes between tabs.
+  `artifacts/settings-general-sound/fixed-shell-held-out/report.json`
+  confirms all 28 independently rendered defects were rejected by v2.
+  `artifacts/settings-general-sound/fixed-shell-scored/review.html`
+  records 104/164 required crop passes. The tab caption candidate at
+  `artifacts/settings-general-sound/tab-captions/review.html` records all 24
+  tab crops passing and 126/164 overall.
+  `artifacts/settings-general-sound/general-text-candidate/review.html`
+  records full coverage and 148/164 passes after scoped General fixes. All
+  four Controls scroll and rebind comparisons pass the aggregate gate.
+  `artifacts/settings-general-sound/tabular-values/review.html` records the
+  156/164 result and all twelve exact outer panel bounds.
+  `artifacts/settings-general-sound/grayscale-reference-proof` records
+  the approved title-only raster change with v3’s unchanged 42 limits,
+  36 rejected held-out checks, and exact browser replay of each accepted
+  editor and map-dialog case. The integrated running-game comparison at
+  `artifacts/settings-general-sound/grayscale-integrated/review.html`
+  passed all 164 required crops and all four Controls aggregate cases.
+  The Release Headless replay at
+  `artifacts/settings-general-sound/accepted-general-sound-headless` passed
+  all 40 cases across layout, Settings workflows, and Sound readout layout,
+  including actual keyboard/controller tab cycles at 630 px.
+  The Settings-only game gallery at
+  `artifacts/settings-general-sound/settings-gallery` flagged all 15
+  frames against the existing game baselines. Those baselines still await
+  the P5.19 gallery review.
+  Decision: On December 13 the user asked for one Settings size across all
+  tabs, using the available viewport above the prompts. They also asked
+  the prototype to follow the game's existing arrow stepper presentation.
+  The user also approved the geometricPrecision sample for the Settings
+  title’s edge rendering after reviewing the matched-font comparison.
 - [ ] P5.12 — Review Settings Controls.
   Visual: settings-controls
-  Pass: All four reviewed captures pass after the chooser decision. Controller and pointer input switching, rebinding, and reset checks pass.
-  Next: Resolve the reviewed selector presentation and rerun binding bounds and input checks in both modes.
+  Pass: All four wide and compact, desktop and controller cases pass
+  the locked paint and geometry policy. Scroll through the entire binding
+  list. Every binding row and the Save Layout, Reset, and Delete Layout actions
+  appear fully inside the scroll viewport in at least one paired capture
+  for every required case. Missing rows and clipped targets fail the case.
+  The visible glyph matches the actual keyboard key or controller input
+  assigned to each action. Rebinding updates the glyph, and saving and
+  reopening preserves it. The game and prototype use the existing input
+  icon pack. A readable key name remains available to accessibility tools
+  and as a fallback for unmapped inputs. Device switching and reset pass
+  independently of paint.
+  Decision: On December 13 the user requested full scrolled binding
+  comparisons and assigned-input glyphs in place of the plain key names.
+  Evidence: `artifacts/settings-controls/assigned-glyph-rebind/review.html`
+  reaches every binding row and layout action on both sides in all four
+  profiles. The game shows the assigned glyphs and updates the final
+  binding after actual Z or Xbox B input, preserving the other bindings.
+  The fixed-shell comparison adds matching prototype steppers and glyphs.
+  The aggregate gate passes in all four profiles. The locked Controls
+  policy still needs dedicated action-button crops and an enabled Delete
+  Layout case with a custom preset.
+  The Settings Headless tests cover persisted rebinds and reopening. The
+  prototype now renders the same binding glyphs and the game's arrow
+  steppers. The Controls numerical gate is still pending.
+  Next: Resolve the chooser presentation, freeze the binding and footer
+  crop policy, then verify real input, glyph updates, and full scroll
+  coverage in both modes.
 - [ ] P5.13 — Review the live race instruments and Speed 2 dial.
   Visual: hud
   Pass: All four reviewed captures pass the instrument and dial limits with matching telemetry. The dial updates during the live race.

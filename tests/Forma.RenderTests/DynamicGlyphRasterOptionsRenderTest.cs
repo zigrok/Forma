@@ -13,6 +13,138 @@ namespace Forma.RenderTests;
 internal sealed class DynamicGlyphRasterOptionsRenderTest : GraphicsDeviceTestFixtureBase
 {
     [Test]
+    public void OptedInCssBaselineShiftsPaintWithoutChangingLayoutOrGlyphCache()
+    {
+        const int width = 160;
+        const int height = 48;
+        using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+        using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+        context.Theme.FontFamily = new UIFontFamily(new[] { new DynamicUIFont(face, 23, UIFontHinting.None) });
+        context.Theme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions(true, .55f);
+        Assert.That(CssLineHeight.TryParse("1.04", out var lineHeight), Is.True);
+        var label = new Label
+        {
+            Text = "Settings",
+            FontSize = 23,
+            CssLineHeight = lineHeight,
+            Size = new Vector2(144, 24),
+            Position = new Vector2(8, 8),
+        };
+        context.Add(label);
+        context.Layout();
+
+        using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        var original = Draw();
+        var originalLayout = label.GetRenderedTextLayout();
+        var originalBounds = label.Bounds;
+        var before = context.DynamicGlyphDiagnostics;
+        label.UsePixelAlignedCssBaseline = true;
+        var aligned = Draw();
+        var after = context.DynamicGlyphDiagnostics;
+        label.UsePixelAlignedCssBaseline = false;
+        var restored = Draw();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(original.Any(pixel => pixel.A > 0), Is.True);
+            Assert.That(label.GetRenderedTextLayout(), Is.SameAs(originalLayout));
+            Assert.That(label.Bounds, Is.EqualTo(originalBounds));
+            Assert.That(aligned.Take(width * (height - 1)), Is.EqualTo(original.Skip(width)),
+                "The CSS baseline moves only the raster placement by one physical row.");
+            Assert.That(aligned.Skip(width * (height - 1)).All(pixel => pixel.A == 0), Is.True);
+            Assert.That(after.Misses, Is.EqualTo(before.Misses));
+            Assert.That(after.Uploads, Is.EqualTo(before.Uploads));
+            Assert.That(restored, Is.EqualTo(original));
+        });
+
+        Color[] Draw()
+        {
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            return pixels;
+        }
+    }
+
+    [Test]
+    public void LabelCanDrawOriginalGlyphCoverageAndRestoreTheInheritedTheme()
+    {
+        const int width = 128;
+        const int height = 52;
+        using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+        using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+        context.Theme.FontFamily = new UIFontFamily(new[] { new DynamicUIFont(face, 23, UIFontHinting.None) });
+        context.Theme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions(true, .55f);
+        Assert.That(CssLineHeight.TryParse("1.04", out var lineHeight), Is.True);
+        var inheritedTheme = new Theme();
+        var label = new Label
+        {
+            Text = "Caption",
+            FontSize = 23,
+            CssLineHeight = lineHeight,
+            UsePixelAlignedCssBaseline = true,
+            Size = new Vector2(102, 28),
+            Position = new Vector2(6.25f, 8),
+            ThemeOverride = inheritedTheme,
+        };
+        context.Add(label);
+        context.Layout();
+
+        using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        var adjusted = Draw();
+        var layout = label.GetRenderedTextLayout();
+        var bounds = label.Bounds;
+
+        label.UseUnadjustedGlyphCoverage = true;
+        var raw = Draw();
+        var rawDiagnostics = context.DynamicGlyphDiagnostics;
+        var warm = Draw();
+        var warmDiagnostics = context.DynamicGlyphDiagnostics;
+
+        label.UseUnadjustedGlyphCoverage = false;
+        var restored = Draw();
+        var restoredLayout = label.GetRenderedTextLayout();
+        var restoredBounds = label.Bounds;
+        inheritedTheme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions(subpixelPositioning: true);
+        var themeRaw = Draw();
+        var themeDiagnostics = context.DynamicGlyphDiagnostics;
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Any(pixel => pixel.A > 0), Is.True);
+            Assert.That(raw.Sum(pixel => pixel.A), Is.LessThan(adjusted.Sum(pixel => pixel.A)));
+            Assert.That(raw, Is.EqualTo(themeRaw), "The original raster retains the theme's quarter-pixel phase.");
+            Assert.That(restored, Is.EqualTo(adjusted), "Turning off the label option restores the parent's theme.");
+            Assert.That(warm, Is.EqualTo(raw));
+            Assert.That(warmDiagnostics.Misses, Is.EqualTo(rawDiagnostics.Misses));
+            Assert.That(warmDiagnostics.Uploads, Is.EqualTo(rawDiagnostics.Uploads));
+            Assert.That(themeDiagnostics.Misses, Is.EqualTo(rawDiagnostics.Misses));
+            Assert.That(restoredLayout, Is.SameAs(layout));
+            Assert.That(restoredBounds, Is.EqualTo(bounds));
+            Assert.That(label.UsePixelAlignedCssBaseline, Is.True);
+        });
+
+        Color[] Draw()
+        {
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            return pixels;
+        }
+    }
+
+    [Test]
     public void ScopedRasterProfilesIsolateCoverageAndRecoverPixelsAfterDeviceReset()
     {
         const int width = 120;

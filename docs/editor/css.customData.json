@@ -158,6 +158,10 @@
       "description": "ellipsis or clip. Example: text-overflow: ellipsis"
     },
     {
+      "name": "text-rendering",
+      "description": "standard HTML text elements support geometricPrecision for original glyph coverage, and auto for the theme\u0027s coverage. Example: text-rendering: geometricPrecision"
+    },
+    {
       "name": "white-space",
       "description": "nowrap or normal. Example: white-space: nowrap"
     },

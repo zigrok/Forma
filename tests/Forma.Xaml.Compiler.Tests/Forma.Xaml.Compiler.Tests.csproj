@@ -22,7 +22,7 @@
   <ItemGroup>
     <Using Include="NUnit.Framework" />
     <None Update="Fixtures/Wpt/FixedTableColumnPrecedence.html;Fixtures/Wpt/LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Fixtures/NegationSpecificity.html;Fixtures/MediaKeywordCase.html;Fixtures/MediaViewportConjunction.html;Fixtures/ViewportCalc.html" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/NegationSpecificity.html;Fixtures/MediaKeywordCase.html;Fixtures/MediaViewportConjunction.html;Fixtures/ViewportCalc.html;Fixtures/RangePointerTravel.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="RecordFormaXamlIntegrationAssembly" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">

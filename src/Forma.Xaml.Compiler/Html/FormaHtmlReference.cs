@@ -64,6 +64,7 @@ public static class FormaHtmlReference
         new("text-shadow", true, "text-shadow: 1px 1px #000000", "x y color (blur is not drawn)"),
         new("text-transform", true, "text-transform: uppercase", "uppercase or none"),
         new("text-overflow", true, "text-overflow: ellipsis", "ellipsis or clip"),
+        new("text-rendering", true, "text-rendering: geometricPrecision", "standard HTML text elements support geometricPrecision for original glyph coverage, and auto for the theme's coverage"),
         new("white-space", true, "white-space: nowrap", "nowrap or normal"),
         new("transform", true, "transform: scale(1.1)", "translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY()"),
         new("transform-origin", true, "transform-origin: 50% 50%", "keywords and percentages"),

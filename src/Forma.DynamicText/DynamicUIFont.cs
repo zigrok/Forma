@@ -114,6 +114,7 @@ namespace Forma
             _weightVariants.Add(quantized, font);
             return font;
         }
+        internal override UIFontFaceMetrics? FaceMetrics => Face.GetMetrics(Size);
         internal override UIFontHinting RasterHinting => Hinting;
         internal override bool SupportsHorizontalRasterPhase => Face.SupportsHorizontalRasterPhase;
         internal override UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase)

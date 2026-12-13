@@ -228,6 +228,13 @@ namespace Forma
             }
         }
 
+        /// <summary>Places an explicit CSS line's baseline on a logical pixel using rounded font ascent and descent.
+        /// Applies to single lines drawn with one dynamic font run.</summary>
+        public bool UsePixelAlignedCssBaseline { get; set; }
+
+        /// <summary>Draws the dynamic glyph masks with their original coverage, preserving the theme's positioning and hinting.</summary>
+        public bool UseUnadjustedGlyphCoverage { get; set; }
+
         /// <summary>Additional spacing in logical pixels between displayed text clusters.</summary>
         public float LetterSpacing
         {
@@ -407,11 +414,11 @@ namespace Forma
             if (dynamicLayout != null)
             {
                 var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
-                var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout.Font);
+                var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout);
                 var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + verticalOffset);
                 foreach (var (offset, effectColor) in TextEffectPasses())
-                    context.Text(dynamicLayout, dynamicPosition + offset, effectColor);
-                context.Text(dynamicLayout, dynamicPosition, color);
+                    context.Text(dynamicLayout, dynamicPosition + offset, effectColor, UseUnadjustedGlyphCoverage);
+                context.Text(dynamicLayout, dynamicPosition, color, UseUnadjustedGlyphCoverage);
                 return;
             }
             if (Font != null && !string.IsNullOrEmpty(Text))
@@ -752,9 +759,21 @@ namespace Forma
             return LineHeight > 0 && font != null ? LineHeight / TextMetrics.Layout(font, "Mg").Size.Y : LineHeightMultiplier;
         }
 
-        private float GetCssLeadingOffset(UIFont font) => CssLineHeight.Resolve(font.Size) is { } height
-            ? (height - TextMetrics.Layout(font, "Mg").Size.Y) / 2
-            : 0;
+        private float GetCssLeadingOffset(TextLayout layout)
+        {
+            var font = layout.Font;
+            if (CssLineHeight.Resolve(font.Size) is not { } height) return 0;
+
+            if (UsePixelAlignedCssBaseline && layout.Lines.Count == 1 && layout.Runs.Count == 1 &&
+                ReferenceEquals(layout.Runs[0].Font, font) && font.FaceMetrics is { } metrics)
+            {
+                var ascent = MathF.Round(metrics.Ascender, MidpointRounding.AwayFromZero);
+                var descent = MathF.Round(MathF.Abs(metrics.Descender), MidpointRounding.AwayFromZero);
+                return ascent + MathF.Floor((height - ascent - descent) / 2) - layout.Lines[0].Baseline;
+            }
+
+            return (height - TextMetrics.Layout(font, "Mg").Size.Y) / 2;
+        }
 
         protected virtual TextLayout AdjustTextLayout(TextLayout layout) =>
             LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true);
