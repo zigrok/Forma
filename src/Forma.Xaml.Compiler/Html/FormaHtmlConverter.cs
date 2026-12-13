@@ -2332,7 +2332,9 @@ public sealed class FormaHtmlConverter
     private void AddCondition(XNode style, CssRule rule)
     {
         var media = rule.Media!.Trim();
-        var inner = media.StartsWith('(') && media.EndsWith(')') ? media[1..^1].Split(':', 2, StringSplitOptions.TrimEntries) : [];
+        var contents = media.StartsWith('(') && media.EndsWith(')') ? media[1..^1] : string.Empty;
+        var inner = contents.Contains('(') || contents.Contains(')')
+            ? [] : contents.Split(':', 2, StringSplitOptions.TrimEntries);
         var condition = new XNode { Type = "Style.Condition", Line = rule.Line, Column = rule.Column };
         var adaptive = new XNode { Type = "AdaptiveCondition", Line = rule.Line, Column = rule.Column };
         if (inner is ["input-modality", var modality] && modality is "pointer" or "keyboard" or "gamepad" or "touch")
@@ -2345,9 +2347,46 @@ public sealed class FormaHtmlConverter
         else if (inner is ["max-width", var max]) adaptive.Attrs.Add(new Attr("MaxViewportWidth", Px(max, new CssDeclaration("max-width", max, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["min-height", var minHeight]) adaptive.Attrs.Add(new Attr("MinViewportHeight", Px(minHeight, new CssDeclaration("min-height", minHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["max-height", var maxHeight]) adaptive.Attrs.Add(new Attr("MaxViewportHeight", Px(maxHeight, new CssDeclaration("max-height", maxHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
-        else Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or a min/max viewport width or height in px.", rule);
+        else if (!IsStandardStylesheet || rule.Path.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase) ||
+                 !TryAddViewportConjunction(adaptive, media, rule))
+            Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or min/max viewport width and height in px. Standard CSS can join distinct viewport limits with and.", rule);
         condition.Children.Add(adaptive);
         style.PropertyElements.Add(("Style.Condition", adaptive));
+    }
+
+    private static bool TryAddViewportConjunction(XNode adaptive, string media, CssRule rule)
+    {
+        if (!media.StartsWith('(') || !media.EndsWith(')')) return false;
+
+        // The keyword must be separated from the following '(' to remain an identifier.
+        var terms = Regex.Split(media[1..^1], @"\)[ \t\r\n\f]*and[ \t\r\n\f]+\(",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (terms.Length < 2) return false;
+
+        var limits = new Dictionary<string, float>(StringComparer.Ordinal);
+        foreach (var term in terms)
+        {
+            var pair = term.Split(':', 2, StringSplitOptions.TrimEntries);
+            if (pair.Length != 2) return false;
+            var property = pair[0].ToLowerInvariant() switch
+            {
+                "min-width" => "MinViewportWidth",
+                "max-width" => "MaxViewportWidth",
+                "min-height" => "MinViewportHeight",
+                "max-height" => "MaxViewportHeight",
+                _ => null,
+            };
+            var length = pair[1];
+            const NumberStyles number = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+            if (property == null || !length.EndsWith("px", StringComparison.OrdinalIgnoreCase) ||
+                !float.TryParse(length.AsSpan(0, length.Length - 2), number, CultureInfo.InvariantCulture, out var pixels) ||
+                !float.IsFinite(pixels) || pixels < 0 || !limits.TryAdd(property, pixels))
+                return false;
+        }
+
+        foreach (var (property, pixels) in limits)
+            adaptive.Attrs.Add(new Attr(property, pixels.ToString("R", CultureInfo.InvariantCulture), rule.Line, rule.Column, rule.Path));
+        return true;
     }
 
     private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null)

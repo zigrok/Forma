@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    .layout { display: flex; flex-direction: column; align-items: start; gap: 0px; }
+    .probe { max-width: 240px; opacity: 0.8; }
+    @media (min-width: 360px) AND (max-width: 640px)
+      and (max-height: 400px) {
+      .probe { max-width: 160px; opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <div id="Probe" class="probe" style="width: 280px; height: 100px"></div>
+  </main>
+</body>
+</html>

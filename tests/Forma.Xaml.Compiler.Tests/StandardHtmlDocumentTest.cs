@@ -538,6 +538,84 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void ViewportMediaConjunctionRestylesOnlyWhenAllBoundsMatch()
+    {
+        const string fixture = "MediaViewportConjunction.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        var probe = root.FindName<Control>("Probe")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        (int Width, int Height, int ExpectedWidth, float ExpectedOpacity)[] cases =
+        [
+            (359, 399, 240, 0.8f),
+            (360, 399, 160, 0.4f),
+            (640, 400, 160, 0.4f),
+            (641, 400, 240, 0.8f),
+            (640, 401, 240, 0.8f),
+            (480, 400, 160, 0.4f),
+        ];
+        foreach (var (width, height, expectedWidth, expectedOpacity) in cases)
+        {
+            context.ViewportSize = new Vector2(width, height);
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(probe.Size, Is.EqualTo(new Vector2(expectedWidth, 100)), $"Viewport {width} by {height}");
+                Assert.That(probe.Opacity, Is.EqualTo(expectedOpacity), $"Viewport {width} by {height}");
+            });
+        }
+    }
+
+    [TestCase("cases.html", "(min-width: 10px) or (max-width: 20px)")]
+    [TestCase("cases.html", "(min-width: 10px) and (min-width: 20px)")]
+    [TestCase("cases.html", "(min-width: 10px) and (max-height: 20em)")]
+    [TestCase("cases.html", "(min-width: 10px) and (color)")]
+    [TestCase("cases.fhtml", "(min-width: 10px) and (max-height: 20px)")]
+    public void UnsupportedConjunctionRemainsADiagnostic(string path, string condition)
+    {
+        var result = FormaHtmlConverter.Convert(
+            $"<style>@media {condition} {{ .sample {{ opacity: 0.4; }} }}</style><div class='sample'></div>", path);
+
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Message.Contains("@media")));
+    }
+
+    [TestCase("rules.css", true)]
+    [TestCase("rules.fcss", false)]
+    public void LinkedViewportConjunctionRequiresStandardCss(string sheet, bool supported)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, sheet), """
+                @media (min-width: 300px) and (max-height: 800px) {
+                    .sample { opacity: 0.4; }
+                }
+                """);
+            var result = FormaHtmlConverter.Convert(
+                $"<link rel='stylesheet' href='{sheet}'><div class='sample'></div>",
+                "rules.html", new FormaHtmlProject(directory.FullName));
+
+            Assert.That(result.Succeeded, Is.EqualTo(supported), string.Join("\n", result.Diagnostics));
+            if (supported)
+            {
+                Assert.That(result.Xaml, Does.Contain("MinViewportWidth=\"300\"").And.Contain("MaxViewportHeight=\"800\""));
+            }
+            else
+            {
+                Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+                    diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Location.FilePath.EndsWith(sheet, StringComparison.Ordinal)));
+            }
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
     public void StandardMaximumWidthsAndHeightsCascadeIndependently()
     {
         const string document = """
