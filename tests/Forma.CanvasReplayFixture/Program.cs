@@ -1,0 +1,122 @@
+using System.Text.Json;
+using Forma;
+using Forma.Xaml;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+if (args.Length != 3)
+    throw new ArgumentException("Expected the command fixture path, output directory and runtime label.");
+
+var (commandFile, outputDirectory, runtime) = (args[0], args[1], args[2]);
+Directory.CreateDirectory(outputDirectory);
+using var json = JsonDocument.Parse(File.ReadAllText(commandFile));
+var fixture = json.RootElement;
+var viewport = Vector(fixture.GetProperty("viewport"));
+var origin = Vector(fixture.GetProperty("origin"));
+var canvasSize = Vector(fixture.GetProperty("canvas"));
+var paths = fixture.GetProperty("paths").EnumerateObject().ToDictionary(entry => entry.Name, entry =>
+{
+    var path = DrawingPath.Parse(entry.Value.GetString());
+    path.Freeze();
+    return path;
+});
+
+using var game = new Game();
+_ = new GraphicsDeviceManager(game) { GraphicsProfile = GraphicsProfile.HiDef };
+((IGraphicsDeviceManager)game.Services.GetService(typeof(IGraphicsDeviceManager))).CreateDevice();
+var device = game.GraphicsDevice;
+foreach (var sample in fixture.GetProperty("cases").EnumerateArray())
+{
+    var replay = new CanvasCommandList(fixture.GetProperty("commands").EnumerateArray().Select(operation => Parse(operation, sample)).ToArray());
+    using var ui = new UIContext { ViewportSize = viewport };
+    var view = new Probe.ReplayView(replay) { Position = origin, Size = canvasSize };
+    ui.Add(view);
+    ui.Layout();
+    using var target = new RenderTarget2D(device, (int)viewport.X, (int)viewport.Y, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    device.SetRenderTarget(target);
+    try
+    {
+        device.Clear(new Color(16, 32, 50));
+        ui.Draw(device);
+    }
+    finally { device.SetRenderTarget(null); }
+    var id = sample.GetProperty("id").GetString();
+    using var stream = File.Create(Path.Combine(outputDirectory, $"{runtime}-{id}.png"));
+    target.SaveAsPng(stream, (int)viewport.X, (int)viewport.Y);
+    Console.WriteLine($"{runtime} replay {id} {view.CanvasBounds}");
+}
+
+CanvasCommand Parse(JsonElement operation, JsonElement sample)
+{
+    var name = operation.GetProperty("op").GetString();
+    return name switch
+    {
+        "save" => new CanvasCommand.Save(),
+        "restore" => new CanvasCommand.Restore(),
+        "setTransform" => new CanvasCommand.SetTransform(Transform(operation.GetProperty("matrix"), sample)),
+        "clip" => new CanvasCommand.Clip(ResolvePath(operation), Rule(operation)),
+        "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
+        "stroke" => new CanvasCommand.StrokePath(ResolvePath(operation), Brush(operation), operation.GetProperty("width").GetSingle(), Stroke(operation)),
+        _ => throw new InvalidDataException($"Unknown Canvas command '{name}'."),
+    };
+}
+
+DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("path").GetString()!];
+static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()));
+static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", out var value) && value.GetString() == "evenodd"
+    ? FillRule.EvenOdd : FillRule.NonZero;
+
+static StrokeStyle Stroke(JsonElement operation)
+{
+    var cap = operation.GetProperty("cap").GetString() switch
+    {
+        "butt" => StrokeLineCap.Butt,
+        "round" => StrokeLineCap.Round,
+        "square" => StrokeLineCap.Square,
+        var unknown => throw new InvalidDataException($"Unknown line cap '{unknown}'."),
+    };
+    return new StrokeStyle
+    {
+        StartLineCap = cap,
+        EndLineCap = cap,
+        LineJoin = operation.GetProperty("join").GetString() switch
+        {
+            "miter" => StrokeLineJoin.Miter,
+            "round" => StrokeLineJoin.Round,
+            "bevel" => StrokeLineJoin.Bevel,
+            var unknown => throw new InvalidDataException($"Unknown line join '{unknown}'."),
+        },
+        MiterLimit = 10,
+    };
+}
+
+static Matrix Transform(JsonElement source, JsonElement sample)
+{
+    var input = source.ValueKind == JsonValueKind.String ? sample.GetProperty("matrix") : source;
+    var values = input.EnumerateArray().Select(value => value.GetSingle()).ToArray();
+    var matrix = Matrix.Identity;
+    (matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M41, matrix.M42)
+        = (values[0], values[1], values[2], values[3], values[4], values[5]);
+    return matrix;
+}
+static Vector2 Vector(JsonElement source) => new Vector2(source[0].GetSingle(), source[1].GetSingle());
+
+namespace Probe
+{
+    public sealed class ReplayView : Container
+    {
+        private readonly CanvasCommandList _commands;
+        private readonly CanvasView _canvas;
+
+        public ReplayView(CanvasCommandList commands)
+        {
+            _commands = commands;
+            FormaXamlLoader.Load(this);
+            _canvas = NameScope.GetNameScope(this).Find<CanvasView>("Sample");
+        }
+
+        public Rectangle CanvasBounds => _canvas.Bounds;
+        protected override void ArrangeChildren() => FitChildInRect(Children[0], Vector2.Zero, Size, rtl: false);
+        private void RenderStroke(object sender, CanvasDrawEventArgs frame) => _commands.Replay(frame.Drawing, frame.Origin);
+    }
+}

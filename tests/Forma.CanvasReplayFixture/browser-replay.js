@@ -1,0 +1,51 @@
+/* Standalone fixture adapter for the shared solid-path command subset. */
+function createCanvasReplay(pathDefinitions, commands) {
+  const paths = new Map(Object.entries(pathDefinitions).map(([name, svg]) => [name, new Path2D(svg)]));
+  let depth = 0;
+  for (const command of commands) {
+    if (command.op === 'save') depth++;
+    if (command.op === 'restore' && --depth < 0) throw new Error('Canvas restore requires a matching save');
+  }
+  if (depth !== 0) throw new Error('Canvas save requires a matching restore');
+
+  return (context, transforms) => {
+    let saved = 0;
+    context.save();
+    try {
+      for (const command of commands) {
+        switch (command.op) {
+          case 'save':
+            context.save();
+            saved++;
+            break;
+          case 'restore':
+            context.restore();
+            saved--;
+            break;
+          case 'setTransform':
+            context.setTransform(...(typeof command.matrix === 'string' ? transforms[command.matrix] : command.matrix));
+            break;
+          case 'clip':
+            context.clip(paths.get(command.path), command.rule ?? 'nonzero');
+            break;
+          case 'fill':
+            context.fillStyle = command.color;
+            context.fill(paths.get(command.path), command.rule ?? 'nonzero');
+            break;
+          case 'stroke':
+            context.strokeStyle = command.color;
+            context.lineWidth = command.width;
+            context.lineCap = command.cap;
+            context.lineJoin = command.join;
+            context.stroke(paths.get(command.path));
+            break;
+          default:
+            throw new Error('Unknown Canvas command: ' + command.op);
+        }
+      }
+    } finally {
+      for (; saved > 0; saved--) context.restore();
+      context.restore();
+    }
+  };
+}
