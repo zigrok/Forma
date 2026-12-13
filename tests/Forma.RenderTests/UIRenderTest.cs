@@ -15,6 +15,61 @@ namespace Forma.RenderTests
     [Platform(Exclude = "MacOsX", Reason = "SDL graphics-device creation must run on the macOS main thread; compilation remains validated here.")]
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
+        [TestCase(false, 1, 4, 4)]
+        [TestCase(true, 1, 4, 4)]
+        [TestCase(false, 2, 4, 4)]
+        [TestCase(true, 2, 2, 8)]
+        [TestCase(false, -2, 4, 4)]
+        [TestCase(true, -2, 2, 8)]
+        [TestCase(false, 0, 0, 4)]
+        [TestCase(true, 0, 0, 0)]
+        public void CanvasStrokeCanTransformItsWidthInUserSpace(bool userSpace, int scaleX, int horizontal, int vertical)
+        {
+            const int width = 96;
+            const int height = 48;
+            var color = new Color(255, 91, 34);
+            var brush = new SolidColorBrush(color);
+            var path = DrawingPath.Parse("M8 10 H26 V30");
+            var transform = scaleX == 1 ? Matrix.Identity :
+                Matrix.CreateScale(scaleX, .5f, 1) * Matrix.CreateTranslation(scaleX < 0 ? 72 : 8, 8, 0);
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            var canvas = new CanvasView { Size = context.ViewportSize, Antialias = true };
+            canvas.Rendering += (_, frame) =>
+            {
+                if (userSpace)
+                    frame.Drawing.StrokePathInUserSpace(path, brush, canvas.Bounds, 4, transform);
+                else
+                    frame.Drawing.StrokePath(path, brush, canvas.Bounds, 4, transform);
+            };
+            context.Add(canvas);
+            context.Layout();
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            var horizontalX = scaleX switch { 0 => 20, 1 => 18, _ => 40 };
+            var verticalY = scaleX == 1 ? 21 : 20;
+            var measuredHorizontal = 0;
+            var measuredVertical = 0;
+            for (var y = 0; y < height; y++)
+                if (pixels[y * width + horizontalX] == color) measuredHorizontal++;
+            for (var x = 0; x < width; x++)
+                if (pixels[verticalY * width + x] == color) measuredVertical++;
+            Assert.Multiple(() =>
+            {
+                Assert.That(measuredHorizontal, Is.EqualTo(horizontal));
+                Assert.That(measuredVertical, Is.EqualTo(vertical));
+                if (userSpace && scaleX == 0) Assert.That(pixels, Is.All.EqualTo(Color.Transparent));
+            });
+        }
+
         [Test]
         public void DeepRoundedBordersWithVisibleOverflowPaintWithoutOffscreenClips()
         {
