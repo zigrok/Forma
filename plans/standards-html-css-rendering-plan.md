@@ -178,6 +178,14 @@ and Native AOT publications passed this check on macOS arm64 with MonoGame and F
 - [ ] Run Forma CI on the self-hosted fleet at the exact revision Trace Arena will pin. Record the
   run URL, each platform result, and any platform legs omitted by runner selection.
 
+The previous integrated checkpoint, Forma `7200d2c` and Trace Arena `53cf880`, passed
+[Forma self-hosted CI](https://github.com/zigrok/Forma/actions/runs/49089999524) (13 jobs,
+including the macOS arm64 Native AOT and resource recovery probes for both graphics peers)
+and [Trace Arena self-hosted CI](https://github.com/zigrok/TraceArena/actions/runs/49090546942)
+(3 Windows and Linux jobs). macOS game comparisons were run locally. This checkpoint
+establishes desktop evidence. Authorized console testing and the final-revision checks
+remain open.
+
 ## Phase 5 — Ship the renderer in Trace Arena
 
 The map picker, create form, editor, three Settings pages and race instruments have compiled
@@ -185,6 +193,12 @@ HTML entry points. The rollout uses Forma host controls for native text input, m
 composition and focus. Trace keeps game data, localized labels, the existing glyph pack and
 input mappings. The live dial uses a typed vector callback. The full approved-prototype
 browser gate and the remaining CSS conformance work are still required for visual acceptance.
+
+At that checkpoint, the matched English browser comparison passed 6 of 32 reviewed cases
+and 20 of 60 draft cases. All 51 gallery frames differed from the existing baseline. The
+comparison and gallery remain release gates. The approved editor workspace uses the full
+viewport. The Settings choice control and localized layout experiments remain review
+candidates.
 
 - [ ] Pin the tested Forma revision. Check in the shared `.html` and `.css` assets and the
   prototype’s licensed fonts. Replace the FHTML and FCSS views for the reviewed screens
