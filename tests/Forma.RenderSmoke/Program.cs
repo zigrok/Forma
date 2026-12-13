@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Forma;
+using Forma.Xaml;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -23,6 +24,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
 {
     ValidateFullyClippedComposition(graphicsDevice);
     ValidateBorder(graphicsDevice);
+    ValidateScrollViewportBackground(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
@@ -31,6 +33,7 @@ ValidateDrawingPath(graphicsDevice);
 ValidateFoundationalShape(graphicsDevice);
 ValidateFullyClippedComposition(graphicsDevice);
 ValidateBorder(graphicsDevice);
+ValidateScrollViewportBackground(graphicsDevice);
 ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
@@ -590,6 +593,64 @@ static void ValidateFoundationalShape(GraphicsDevice graphicsDevice)
     pixels = ReadPixels(target);
     Require(pixels[12 + 10 * target.Width].G > 200, "PolygonShape must close and fill its point sequence.");
     Require(pixels[44 + 12 * target.Width] == Color.Transparent, "PolylineShape must keep its point sequence open and unfilled.");
+}
+
+static void ValidateScrollViewportBackground(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 96, 24);
+    var theme = new Theme { BackgroundColor = Color.Blue };
+    using var context = new UIRenderContext(graphicsDevice, theme);
+    var scroll = new ScrollContainer
+    {
+        Position = new Vector2(24, 0),
+        Size = new Vector2(20, 20),
+        HorizontalScrollMode = ScrollBarVisibility.Disabled,
+        VerticalScrollMode = ScrollBarVisibility.Disabled,
+    };
+    var fallback = new ScrollContainer { Size = new Vector2(20, 20) };
+    var transparent = new ScrollContainer
+    {
+        Position = new Vector2(48, 0),
+        Size = new Vector2(20, 20),
+        Background = new SolidColorBrush(Color.Transparent),
+    };
+    var gradient = new ScrollContainer
+    {
+        Position = new Vector2(72, 0),
+        Size = new Vector2(20, 20),
+        Background = new LinearGradientBrush { GradientStops = new[] { new GradientStop(0, Color.Red), new GradientStop(1, Color.Blue) } },
+    };
+    using var ui = new UIContext { ViewportSize = new Vector2(96, 24), Theme = theme };
+    var background = new XamlProperty<Brush>(nameof(ScrollContainer.Background),
+        target => ((ScrollContainer)target).Background, (target, value) => ((ScrollContainer)target).Background = value);
+    var style = new Style("ScrollContainer.results");
+    style.AddSetter(new StyleSetter<Brush>(background, new SolidColorBrush(Color.Red)));
+    scroll.Classes.Add("results");
+    using var styles = StyleEngine.Attach(scroll, new[] { style });
+    scroll.AddChild(new ColorRect { Color = Color.Green, CustomMinimumSize = new Vector2(20, 6), VerticalSizeFlags = SizeFlags.ShrinkBegin });
+    ui.Add(fallback);
+    ui.Add(scroll);
+    ui.Add(transparent);
+    ui.Add(gradient);
+    ui.Layout();
+
+    graphicsDevice.SetRenderTarget(target);
+    graphicsDevice.Clear(Color.Black);
+    context.Begin();
+    fallback.DrawTree(context);
+    scroll.DrawTree(context);
+    transparent.DrawTree(context);
+    gradient.DrawTree(context);
+    context.End();
+    graphicsDevice.SetRenderTarget(null);
+
+    var pixels = ReadPixels(target);
+    Require(pixels[4 + 12 * target.Width] == Color.Blue, "An unstyled scroll viewport uses the theme background.");
+    Require(pixels[28 + 12 * target.Width] == Color.Red, "A styled scroll viewport paints its background.");
+    Require(pixels[28 + 3 * target.Width] == Color.Green, "The viewport background is painted behind its content.");
+    Require(pixels[52 + 12 * target.Width] == Color.Black, "An explicit transparent brush reveals the underlying frame.");
+    Require(pixels[74 + 12 * target.Width].R > 200 && pixels[90 + 12 * target.Width].B > 200,
+        "A scroll viewport samples its gradient from its own bounds.");
 }
 
 static void ValidateBorder(GraphicsDevice graphicsDevice)

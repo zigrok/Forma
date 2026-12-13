@@ -19,6 +19,23 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(result.Xaml, Does.Contain($"CssLineHeight=\"{value}\""));
     }
 
+    [TestCase("background-color: #102032", "Value=\"#FF102032\"")]
+    [TestCase("background: transparent", "Value=\"#00000000\"")]
+    [TestCase("background: linear-gradient(90deg, #102032, #091322)", "LinearGradientBrush")]
+    public void ScrollViewportBackgroundLowersToAStyleableBrush(string declaration, string expected)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <!doctype html>
+            <style>f-scroll.results { {{declaration}}; }</style>
+            <f-scroll class=results><span>Results</span></f-scroll>
+            """, "Results.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("ScrollContainer.results"));
+        Assert.That(result.Xaml, Does.Contain("Property=\"Background\""));
+        Assert.That(result.Xaml, Does.Contain(expected));
+    }
+
     [Test]
     public void BrowserMarkupKeepsBindingsAndDecodesNamedReferences()
     {

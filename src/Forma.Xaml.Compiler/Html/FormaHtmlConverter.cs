@@ -1422,10 +1422,11 @@ public sealed class FormaHtmlConverter
                 case "background" or "background-image":
                     if (value.StartsWith("linear-gradient(", StringComparison.Ordinal) || value.StartsWith("radial-gradient(", StringComparison.Ordinal))
                     {
-                        if (type is not ("Border" or "Control" or "")) Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"A gradient background is drawn by boxes only, not by a {type}. Help: put the gradient on an element with padding, border or background (a div or f-border) that wraps it.", d);
+                        if (type is not ("Border" or "ScrollContainer" or "Control" or "")) Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"A gradient background is drawn by boxes only, not by a {type}. Help: put the gradient on an element with padding, border or background (a div or f-border) that wraps it.", d);
                         else yield return ("Background.Gradient", value, d);
                     }
-                    else if (value.StartsWith('#')) yield return (type == "ColorRect" ? "Color" : "Background", Color(value, d), d);
+                    else if (value.StartsWith('#') || IsTransparentCssColor(value))
+                        yield return (type == "ColorRect" ? "Color" : "Background", Color(value, d), d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}: {value}' is not supported. Help: use background-color or linear-gradient()/radial-gradient(); images use <img> or <svg>.", d);
                     break;
                 case "transform": yield return ("RenderTransform.Spec", value, d); break;
@@ -1690,10 +1691,16 @@ public sealed class FormaHtmlConverter
 
     private void AddGradient(XNode target, string spec, CssDeclaration d)
     {
+        if (BuildGradient(spec, d) is { } brush)
+            target.PropertyElements.Add((target.Type == "ScrollContainer" ? "ScrollContainer.Background" : "Border.Background", brush));
+    }
+
+    private XNode? BuildGradient(string spec, CssDeclaration d)
+    {
         var radial = spec.StartsWith("radial-gradient(", StringComparison.Ordinal);
         var inner = spec.Substring(spec.IndexOf('(') + 1).TrimEnd(')');
         var parts = SplitTopLevel(inner, ',').ToList();
-        var brush = new XNode { Type = radial ? "RadialGradientBrush" : "LinearGradientBrush", Line = d.Line, Column = d.Column };
+        var brush = new XNode { Type = radial ? "RadialGradientBrush" : "LinearGradientBrush", Line = d.Line, Column = d.Column, Path = d.Path };
         if (!radial)
         {
             var angle = 180.0;
@@ -1701,7 +1708,7 @@ public sealed class FormaHtmlConverter
             else if (parts[0].StartsWith("to ", StringComparison.Ordinal))
             {
                 angle = parts[0] switch { "to top" => 0, "to right" => 90, "to bottom" => 180, "to left" => 270, _ => double.NaN };
-                if (double.IsNaN(angle)) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "linear-gradient direction supports to top|right|bottom|left and an angle. Help: example linear-gradient(180deg, #000000, #FFFFFF).", d); return; }
+                if (double.IsNaN(angle)) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "linear-gradient direction supports to top|right|bottom|left and an angle. Help: example linear-gradient(180deg, #000000, #FFFFFF).", d); return null; }
                 parts.RemoveAt(0);
             }
 
@@ -1716,15 +1723,15 @@ public sealed class FormaHtmlConverter
         foreach (var part in parts)
         {
             var bits = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (bits.Length == 0 || !bits[0].StartsWith('#')) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Gradient stop '{part}' must start with a #RRGGBB color. Help: example linear-gradient(#000000, #FFFFFF 80%).", d); return; }
+            if (bits.Length == 0 || (!bits[0].StartsWith('#') && !IsTransparentCssColor(bits[0]))) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Gradient stop '{part}' must start with a #RRGGBB color. Help: example linear-gradient(#000000, #FFFFFF 80%).", d); return null; }
             double? offset = bits.Length > 1 && bits[1].EndsWith('%') && double.TryParse(bits[1][..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var pct) ? pct / 100.0 : null;
             stops.Add((Color(bits[0], d), offset));
         }
 
-        if (stops.Count < 2) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "A gradient needs at least two color stops.", d); return; }
+        if (stops.Count < 2) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "A gradient needs at least two color stops.", d); return null; }
         var text = string.Join(";", stops.Select((stop, index) => FormatNumber(stop.Offset ?? index / (double)(stops.Count - 1)) + ":" + stop.Color));
         brush.Attrs.Add(new Attr("StopsText", text, d.Line, d.Column));
-        target.PropertyElements.Add(("Border.Background", brush));
+        return brush;
     }
 
     private static string RejectionReason(string property) => property switch
@@ -1997,9 +2004,13 @@ public sealed class FormaHtmlConverter
         return $"{left},{top},{right},{bottom}";
     }
 
+    private bool IsTransparentCssColor(string value) =>
+        IsStandardStylesheet && value.Equals("transparent", StringComparison.OrdinalIgnoreCase);
+
     private string Color(string value, CssDeclaration d)
     {
         value = value.Trim();
+        if (IsTransparentCssColor(value)) return "#00000000";
         if (value.StartsWith('#') && value.Length is 7 or 9 && value.Skip(1).All(Uri.IsHexDigit))
         {
             // CSS hex is #RRGGBB or #RRGGBBAA; Forma hex is #AARRGGBB.
@@ -2059,6 +2070,7 @@ public sealed class FormaHtmlConverter
         BuildStoryboards(rules, styles);
 
         var index = 0;
+        var gradientIndex = 0;
         foreach (var rule in ExpandFocusVisible(rules).Where(r => !IsRootRule(r, out _) && r.Keyframes == null))
         {
             var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
@@ -2099,15 +2111,26 @@ public sealed class FormaHtmlConverter
 
             foreach (var (property, value, source) in Lower(declarations, subjectType, parentDirection: null).Concat(responsiveTracks))
             {
-                if (property is "Background.Gradient" or "RenderTransform.Spec")
+                var setterProperty = property;
+                var setterValue = value;
+                if (property == "Background.Gradient" && IsStandardStylesheet)
+                {
+                    if (BuildGradient(value, source) is not { } brush) continue;
+                    var key = $"FormaHtmlGradient{gradientIndex++}";
+                    brush.Attrs.Add(new Attr("x:Key", key, source.Line, source.Column, source.Path));
+                    styles.Add(brush);
+                    setterProperty = "Background";
+                    setterValue = $"{{StaticResource {key}}}";
+                }
+                else if (property is "Background.Gradient" or "RenderTransform.Spec")
                 {
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"{(property == "Background.Gradient" ? "A gradient" : "transform")} cannot be set from a style rule. Help: put it in the element's style attribute.", source);
                     continue;
                 }
 
                 var setter = new XNode { Type = "Setter", Line = source.Line, Column = source.Column, Path = source.Path };
-                setter.Attrs.Add(new Attr("Property", property, source.Line, source.Column, source.Path));
-                setter.Attrs.Add(new Attr("Value", value, source.Line, source.Column, source.Path));
+                setter.Attrs.Add(new Attr("Property", setterProperty, source.Line, source.Column, source.Path));
+                setter.Attrs.Add(new Attr("Value", setterValue, source.Line, source.Column, source.Path));
                 style.Children.Add(setter);
             }
 

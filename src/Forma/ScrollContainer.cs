@@ -48,6 +48,9 @@ namespace Forma
             ApplyTemplate();
         }
 
+        /// <summary>Paints the viewport behind its content. A null brush uses the active theme's scroll panel.</summary>
+        public Brush Background { get; set; }
+
         public Control Content
         {
             get => _content;

@@ -17,7 +17,11 @@
             <img id="Blueprint" src="blueprint.svg" alt="Cyan blueprint">
             <button id="Level" data-on-click="ChangeSample">Medium</button>
             <div id="CaptionPages" role="tablist" style="-f-Template: template(CaptionTemplate)">
-                <div role="tabpanel"><output id="Caption">Sample output</output></div>
+                <div role="tabpanel">
+                    <f-scroll id="CaptionViewport" data-horizontal="Disabled" data-vertical="Disabled">
+                        <output id="Caption">Sample output</output>
+                    </f-scroll>
+                </div>
                 <div role="tabpanel"><p>Alternate sample</p></div>
             </div>
         </div>

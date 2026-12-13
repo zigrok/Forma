@@ -45,6 +45,7 @@ public sealed class Instrument : Container
         var grid = (GridPanel)canvas.VisualParent!.VisualParent!;
         var image = scope.Find<Image>("Blueprint");
         var caption = scope.Find<Label>("Caption");
+        var captionViewport = scope.Find<ScrollContainer>("CaptionViewport");
         var captions = scope.Find<TabContainer>("CaptionPages");
         captions.ShowHeader = false;
         captions.ContentPadding = new Thickness(0);
@@ -55,6 +56,8 @@ public sealed class Instrument : Container
             throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
         if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("1.25"))
             throw new InvalidOperationException("The shipped stylesheet did not apply the unitless line height.");
+        if (captionViewport.Background is not LinearGradientBrush { GradientStops.Count: 2 })
+            throw new InvalidOperationException("The shipped stylesheet did not apply the scroll viewport gradient.");
         captions.CurrentTab = 1;
         if (captions.GetTemplateChild("PART_Frame") is null || captions.GetTabControl(0).Visible || !captions.GetTabControl(1).Visible)
             throw new InvalidOperationException("Packaged HTML must preserve tab selection with a custom chrome template.");
@@ -73,6 +76,8 @@ public sealed class Instrument : Container
             throw new InvalidOperationException($"The shipped compact layout or bound input event failed: canvas {canvas.Bounds}, SVG {image.Bounds}, row gap {grid.RowGap}, level {view._level.Text}.");
         if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("18px"))
             throw new InvalidOperationException("The shipped stylesheet did not apply the compact pixel line height.");
+        if (captionViewport.Background is not SolidColorBrush { Color: var color } || color != Color.Transparent)
+            throw new InvalidOperationException("The compact stylesheet did not override the viewport gradient.");
         DrawAndVerify(200, Active);
         Console.WriteLine("Compiled HTML, responsive layout, linked text style, Canvas 2D, input and ThorVG pixels verified.");
         MeasureRedraw();
