@@ -258,15 +258,16 @@ that task forward.
   Visual: maps maps-alternate
   Pass: All eight reviewed captures pass and the selected map, preview, and focus agree.
   Next: Rerun both selections against the final Trace Arena checkout and its Forma pin.
-- [~] Review the New Map form, preview, and controller focus.
+- [x] Review the New Map form, preview, and controller focus.
   Visual: create
   Pass: All four reviewed captures pass for form and preview geometry, focus, text, and paint on one clean integration checkpoint. Automated pointer and controller cases cover validation, editor entry, and save and reopen.
-  Forma: Viewport calc() and the adaptive style reentrancy fix are integrated. The compact game form and browser document have different scroll viewports. Both previews use the live draft data. No new renderer blocker is confirmed.
-  Next: Compare the compact preview after scrolling it fully into view, and run a real create, save, and reopen flow with pointer and controller input.
-- [ ] Review the full-width map editor workspace.
+  Forma: Viewport calc() and adaptive style reentrancy fixes are integrated. A matched scroll fixture passes on both toolkit peers. Both compact game captures scroll the whole preview into view.
+  Next: Rerun during local release acceptance. Clean Trace Arena `b737ed1` and Forma `aa8b033` passed four black-backdrop comparisons and 21 Headless checks, including controller scroll, validation, save, and reopening.
+- [~] Review the full-width map editor workspace.
   Visual: edit
   Pass: All four reviewed captures pass on one clean integration checkpoint, with the edge-to-edge canvas and working toolbar, inspector, and panel navigation.
-  Next: Confirm the four passing toolbar and canvas cases after the New Map and Forma integration changes.
+  Forma: The same 550-weight inspector heading renders at an intermediate weight in Chromium and is rejected by the current Forma compiler. Numeric variable-font weight support is under test.
+  Next: Recheck all four regions, visible captions, and real panel navigation with the black backdrop, then compare the selected-object inspector with matched map data.
 - [ ] Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
   Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.
