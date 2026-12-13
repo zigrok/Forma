@@ -1859,12 +1859,25 @@ public sealed class FormaHtmlConverter
 
     private string ResolveVar(string value, CssDeclaration at)
     {
-        var start = value.IndexOf("var(", StringComparison.Ordinal);
-        if (start < 0) return value;
-        var end = value.IndexOf(')', start);
-        var name = value.Substring(start + 4, end - start - 4).Trim();
-        if (_tokens.TryGetValue(name, out var resolved)) return value.Substring(0, start) + resolved.Value + value.Substring(end + 1);
-        Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Custom property '{name}' is not defined in a :root rule.", at);
+        var offset = 0;
+        int start;
+        while ((start = value.IndexOf("var(", offset, StringComparison.Ordinal)) >= 0)
+        {
+            var end = value.IndexOf(')', start);
+            if (end < 0)
+            {
+                Error(FormaHtmlDiagnosticCodes.InvalidValue, "Unclosed var() custom property reference.", at);
+                break;
+            }
+            var name = value[(start + 4)..end].Trim();
+            if (!_tokens.TryGetValue(name, out var resolved))
+            {
+                Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Custom property '{name}' is not defined in a :root rule.", at);
+                break;
+            }
+            value = value[..start] + resolved.Value + value[(end + 1)..];
+            offset = start + resolved.Value.Length;
+        }
         return value;
     }
 
