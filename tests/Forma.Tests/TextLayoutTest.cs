@@ -189,6 +189,87 @@ namespace Forma.Tests
             });
         }
 
+        [TestCase("A", 2.2f)]
+        [TestCase("ÁB", 2.2f)]
+        [TestCase("SPEED", 2.2f)]
+        [TestCase("SPEED", -1.25f)]
+        public void CssLetterSpacingAddsTerminalAdvanceWithoutMovingLeftAlignedGlyphs(string text, float spacing)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(face, 10, UIFontHinting.None),
+                Size = new Vector2(100, 20),
+                Padding = Thickness.Zero,
+                Text = text,
+                LetterSpacing = spacing,
+            };
+            var legacy = label.GetRenderedTextLayout();
+            var legacyIntrinsicWidth = label.GetMinimumSize().X;
+            label.UseCssLetterSpacing = true;
+            var css = label.GetRenderedTextLayout();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(css.Size.X, Is.EqualTo(legacy.Size.X + spacing).Within(.001f));
+                Assert.That(label.GetMinimumSize().X, Is.EqualTo(legacyIntrinsicWidth + spacing).Within(.001f));
+                Assert.That(css.GetCaretPosition(text.Length).X, Is.EqualTo(legacy.GetCaretPosition(text.Length).X + spacing).Within(.001f));
+                Assert.That(css.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position, glyph.Bounds)),
+                    Is.EqualTo(legacy.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position, glyph.Bounds))));
+                Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { text }));
+            });
+        }
+
+        [Test]
+        public void CssLetterSpacingUsesTrackedWidthForWrappingWithoutOffsettingTheNextLine()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 12, UIFontHinting.None);
+            const string text = "SPEED BRAKE";
+            const float spacing = 2;
+            var label = new Label
+            {
+                UIFont = font,
+                Size = new Vector2(TextMetrics.Measure(font, text).X + spacing * (text.Length - .5f), 60),
+                Padding = Thickness.Zero,
+                Text = text,
+                LetterSpacing = spacing,
+                AutowrapMode = LabelAutowrapMode.WordSmart,
+            };
+            Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { text }));
+
+            label.UseCssLetterSpacing = true;
+            var wrapped = label.GetRenderedTextLayout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(label.GetRenderedTextLines().Select(line => line.TrimEnd()), Is.EqualTo(new[] { "SPEED", "BRAKE" }));
+                Assert.That(wrapped.Lines.All(line => line.Size.X <= label.Size.X), Is.True);
+                Assert.That(wrapped.GetCaretPosition(wrapped.Lines[1].Start).X, Is.EqualTo(0).Within(.001f));
+            });
+        }
+
+        [Test]
+        public void CssLetterSpacingKeepsTheExistingShapedRightToLeftRun()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansArabic_Variable.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(face, 12, UIFontHinting.None),
+                Text = "مرحبا",
+                LetterSpacing = 2.2f,
+            };
+            var legacy = label.GetRenderedTextLayout();
+            Assert.That(legacy.Runs.Any(run => run.Direction == TextDirection.RightToLeft), Is.True);
+            label.UseCssLetterSpacing = true;
+            var css = label.GetRenderedTextLayout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(css.Size, Is.EqualTo(legacy.Size));
+                Assert.That(css.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position)),
+                    Is.EqualTo(legacy.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position))));
+            });
+        }
+
         [Test]
         public void TextBlock_AppliesAbsoluteLineHeightToPlainAndInlineContent()
         {
