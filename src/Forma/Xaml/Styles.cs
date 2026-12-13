@@ -50,6 +50,14 @@ namespace Forma.Xaml
         public IList<IStyleTransition> Transitions { get; } = new List<IStyleTransition>();
         public void AddSetter(IStyleSetter setter) => Setters.Add(setter ?? throw new ArgumentNullException(nameof(setter)));
         public void AddTransition(IStyleTransition transition) => Transitions.Add(transition ?? throw new ArgumentNullException(nameof(transition)));
+
+        internal IStyleTransitionRuntime FindTransition(IStyleSetter setter)
+        {
+            for (var index = 0; index < Transitions.Count; index++)
+                if (Transitions[index] is IStyleTransitionRuntime transition && transition.Matches(setter))
+                    return transition;
+            return null;
+        }
     }
 
     public sealed class AdaptiveCondition
@@ -434,6 +442,8 @@ namespace Forma.Xaml
             if (arms.Count == 0) throw new ArgumentException("A selector requires at least one arm.", nameof(arms));
             Arms = Array.AsReadOnly(arms.ToArray());
             Specificity = arms.Max(arm => arm.Specificity);
+            // The copied arms and their compounds are read-only for the selector lifetime.
+            HasAncestorDependencies = Arms.Any(arm => arm.Compounds.Count > 1);
         }
 
         public IReadOnlyList<StyleSelectorArm> Arms { get; }
@@ -473,13 +483,25 @@ namespace Forma.Xaml
             foreach (var negation in compound.Negations) text += ":not(" + FormatCompound(negation) + ")";
             return text;
         }
-        internal bool HasAncestorDependencies => Arms.Any(arm => arm.Compounds.Count > 1);
+        internal bool HasAncestorDependencies { get; }
 
-        internal bool CouldMatchSubject(Control control) =>
-            Arms.Any(arm => CouldMatchCompound(arm.Subject, control));
+        internal bool CouldMatchSubject(Control control)
+        {
+            for (var index = 0; index < Arms.Count; index++)
+                if (CouldMatchCompound(Arms[index].Subject, control)) return true;
+            return false;
+        }
 
-        internal bool CouldDependOnAncestor(Control control) => Arms.Any(arm =>
-            arm.Compounds.Take(arm.Compounds.Count - 1).Any(compound => CouldMatchCompound(compound, control)));
+        internal bool CouldDependOnAncestor(Control control)
+        {
+            for (var index = 0; index < Arms.Count; index++)
+            {
+                var compounds = Arms[index].Compounds;
+                for (var ancestor = 0; ancestor < compounds.Count - 1; ancestor++)
+                    if (CouldMatchCompound(compounds[ancestor], control)) return true;
+            }
+            return false;
+        }
 
         public static StyleSelector Parse(string selector) => new Parser(selector).Parse();
 
@@ -488,8 +510,11 @@ namespace Forma.Xaml
         internal bool TryMatch(Control control, Control scopeRoot, Func<Control, StyleControlState> stateFor, out int specificity)
         {
             specificity = -1;
-            foreach (var arm in Arms)
+            for (var index = 0; index < Arms.Count; index++)
+            {
+                var arm = Arms[index];
                 if (MatchesArm(arm, control, scopeRoot, stateFor)) specificity = Math.Max(specificity, arm.Specificity);
+            }
             return specificity >= 0;
         }
 
@@ -531,13 +556,14 @@ namespace Forma.Xaml
         {
             if (compound.TypeName != null && !MatchesType(control.GetType(), compound.TypeName)) return false;
             if (compound.Name != null && control.Name != compound.Name) return false;
-            foreach (var className in compound.Classes) if (!control.Classes.Contains(className)) return false;
-            foreach (var pseudoState in compound.PseudoStates)
-                if (!control.IsPseudoStateActive(pseudoState)) return false;
-            foreach (var predicate in compound.Predicates)
-                if (!predicate.Matches(control)) return false;
-            foreach (var negation in compound.Negations)
-                if (MatchesCompound(negation, control, state)) return false;
+            for (var index = 0; index < compound.Classes.Count; index++)
+                if (!control.Classes.Contains(compound.Classes[index])) return false;
+            for (var index = 0; index < compound.PseudoStates.Count; index++)
+                if (!control.IsPseudoStateActive(compound.PseudoStates[index])) return false;
+            for (var index = 0; index < compound.Predicates.Count; index++)
+                if (!compound.Predicates[index].Matches(control)) return false;
+            for (var index = 0; index < compound.Negations.Count; index++)
+                if (MatchesCompound(compound.Negations[index], control, state)) return false;
             return true;
         }
 
@@ -545,13 +571,14 @@ namespace Forma.Xaml
         {
             if (compound.TypeName != null && !MatchesType(control.GetType(), compound.TypeName)) return false;
             if (compound.Name != null && control.Name != compound.Name) return false;
-            foreach (var className in compound.Classes) if (!control.Classes.Contains(className)) return false;
-            foreach (var pseudoState in compound.PseudoStates)
-                if (!control.IsPseudoStateActive(pseudoState)) return false;
-            foreach (var predicate in compound.Predicates)
-                if (!predicate.Matches(control)) return false;
-            foreach (var negation in compound.Negations)
-                if (CouldMatchCompound(negation, control)) return false;
+            for (var index = 0; index < compound.Classes.Count; index++)
+                if (!control.Classes.Contains(compound.Classes[index])) return false;
+            for (var index = 0; index < compound.PseudoStates.Count; index++)
+                if (!control.IsPseudoStateActive(compound.PseudoStates[index])) return false;
+            for (var index = 0; index < compound.Predicates.Count; index++)
+                if (!compound.Predicates[index].Matches(control)) return false;
+            for (var index = 0; index < compound.Negations.Count; index++)
+                if (CouldMatchCompound(compound.Negations[index], control)) return false;
             return true;
         }
 
@@ -1167,9 +1194,7 @@ namespace Forma.Xaml
                     foreach (var setter in _styles[styleIndex].Setters)
                     {
                         if (!registration.IsAttached) break;
-                        var transition = _styles[styleIndex].Transitions
-                            .OfType<IStyleTransitionRuntime>()
-                            .FirstOrDefault(candidate => candidate.Matches(setter));
+                        var transition = _styles[styleIndex].FindTransition(setter);
                         applied.Add(transition == null
                             ? setter.Apply(control, priority)
                             : transition.Apply(control, setter, priority));
