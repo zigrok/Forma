@@ -734,7 +734,7 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
-    public void ImportedCssReportsWhenTextShadowBlurIsApproximated()
+    public void ImportedCssReportsWhenTextShadowExceedsTheBlurLimit()
     {
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -742,7 +742,7 @@ public sealed class StandardHtmlDocumentTest
             File.WriteAllText(Path.Combine(directory.FullName, "theme.css"), "@import 'effects.css';");
             File.WriteAllText(Path.Combine(directory.FullName, "effects.css"), """
                 .glow {
-                  text-shadow: 0px 2px 18px #57edff6b;
+                  text-shadow: 0px 2px 65px #57edff6b;
                 }
                 .sharp { text-shadow: 0px 2px 0px #57edff6b; }
                 .plain { text-shadow: 0px 2px #57edff6b; }
@@ -803,6 +803,53 @@ public sealed class StandardHtmlDocumentTest
             Assert.That(legacy.Diagnostics, Is.Empty);
             Assert.That(legacy.Xaml, Does.Not.Contain("TextShadowBlurRadius"));
         });
+    }
+
+    [Test]
+    public void StandardLabelShadowUsesTheSameBoundedSoftMaskWithAnOffset()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+              span.prompt { text-shadow: 0 2px 5px #000; }
+              span.prompt.shifted { text-shadow: -1.25px 2.5px 5px #8af8; }
+              span.prompt.sharp { text-shadow: 0 2px #000; }
+              span.prompt.reset { text-shadow: none; }
+            </style>
+            <main>
+              <span class="prompt">Slow</span>
+              <span class="prompt shifted">Turn</span>
+              <span class="prompt sharp">Select</span>
+              <span class="prompt reset">Back</span>
+            </main>
+            """, "hud-prompt-shadow.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(result.Xaml,
+                "Property=\"TextShadowBlurRadius\"\\s+Value=\"5\"").Count, Is.EqualTo(2));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(result.Xaml,
+                "Property=\"TextShadowBlurRadius\"\\s+Value=\"0\"").Count, Is.EqualTo(2));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowOffset\"\\s+Value=\"-1.25,2.5\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowOffset\"\\s+Value=\"0,0\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#FF000000\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#88495B88\""));
+        });
+    }
+
+    [TestCase("Infinitypx")]
+    [TestCase("1e200px")]
+    public void StandardLabelShadowRejectsNonfiniteOffsets(string offset)
+    {
+        var result = FormaHtmlConverter.Convert(
+            $"<!doctype html><span style=\"text-shadow: {offset} 2px 5px #000\">Back</span>",
+            "invalid-shadow.html");
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue && diagnostic.Message.Contains("finite offsets")));
     }
 
     [Test]

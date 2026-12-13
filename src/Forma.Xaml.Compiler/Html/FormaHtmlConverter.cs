@@ -1564,30 +1564,44 @@ public sealed class FormaHtmlConverter
                 case "text-shadow":
                     {
                         var standardLabelShadow = IsStandardStylesheet && type == "Label";
-                        if (standardLabelShadow && value == "none")
+                        if (standardLabelShadow && value.Equals("none", StringComparison.OrdinalIgnoreCase))
                         {
                             yield return ("TextShadowBlurRadius", "0", d);
                             yield return ("TextShadowOffset", "0,0", d);
                             break;
                         }
                         var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (parts.Length < 3 || !parts[^1].StartsWith('#')) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "text-shadow is 'x y [blur] #color'. Help: example text-shadow: 1px 1px #000000 (blur is not drawn).", d); break; }
+                        if (parts.Length < 3 || (standardLabelShadow && parts.Length > 4) || !parts[^1].StartsWith('#'))
+                        {
+                            Error(FormaHtmlDiagnosticCodes.InvalidValue, "text-shadow is 'x y [blur] #color'. Help: example text-shadow: 0 2px 5px #000000.", d);
+                            break;
+                        }
                         var x = Px(parts[0], d);
                         var y = Px(parts[1], d);
+                        if (standardLabelShadow && (!IsFiniteShadowOffset(x) || !IsFiniteShadowOffset(y)))
+                        {
+                            Error(FormaHtmlDiagnosticCodes.InvalidValue, "text-shadow requires finite offsets. Help: use two finite pixel lengths.", d);
+                            break;
+                        }
+
+                        var color = parts[^1];
+                        if (standardLabelShadow && color.Length is 4 or 5)
+                            color = "#" + string.Concat(color.Skip(1).Select(channel => new string(channel, 2)));
+
                         var soft = false;
                         if (IsStandardStylesheet && parts.Length == 4 && parts[2].EndsWith("px", StringComparison.OrdinalIgnoreCase) &&
                             double.TryParse(parts[2].AsSpan(0, parts[2].Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out var blur) &&
                             double.IsFinite(blur) && blur > 0)
                         {
-                            soft = standardLabelShadow && x == "0" && y == "0" && blur <= DrawingContextLimits.MaximumBlurRadius;
+                            soft = standardLabelShadow && blur <= DrawingContextLimits.MaximumBlurRadius;
                             if (soft) yield return ("TextShadowBlurRadius", FormatNumber(blur), d);
                             else _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.ApproximatedProperty, FormaDiagnosticSeverity.Warning,
-                                "Forma omits text-shadow blur and draws the shadow with a sharp edge. Help: use zero offsets on a label for a soft shadow, or remove the radius.",
+                                "Forma omits text-shadow blur and draws the shadow with a sharp edge. Help: use a label and a blur radius of no more than 64px, or remove the radius.",
                                 DeclarationLocation(d)));
                         }
                         if (standardLabelShadow && !soft) yield return ("TextShadowBlurRadius", "0", d);
                         yield return ("TextShadowOffset", $"{x},{y}", d);
-                        yield return ("TextShadowColor", soft ? CssPaintColor(parts[^1], d) : Color(parts[^1], d), d);
+                        yield return ("TextShadowColor", soft ? CssPaintColor(color, d) : Color(color, d), d);
                     }
                     break;
                 case "text-transform":
@@ -2272,6 +2286,9 @@ public sealed class FormaHtmlConverter
         if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"'{value}' is not a length.", d); return "0"; }
         return FormatNumber(number);
     }
+
+    private static bool IsFiniteShadowOffset(string value) =>
+        float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var offset) && float.IsFinite(offset);
 
     private string OutlineLength(string value, CssDeclaration declaration, bool positive)
     {
