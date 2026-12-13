@@ -161,8 +161,8 @@ The Phase 0 macOS proof separately exercises the rebuilt static archive.
 - [ ] Validate console-target build, input, rendering, suspend and resume, and device recovery
   with the authorized SDK and runner when available. Record platform evidence and any blocked
   target separately from public Native AOT results.
-- [ ] Run Forma CI on the self-hosted fleet at the exact revision Trace Arena will pin. Record the run and each platform result.
-  Record both run URLs and results, including any platform legs omitted by runner selection.
+- [ ] Run Forma CI on the self-hosted fleet at the exact revision Trace Arena will pin. Record the
+  run URL, each platform result, and any platform legs omitted by runner selection.
 
 ## Phase 5 — Ship the renderer in Trace Arena
 
