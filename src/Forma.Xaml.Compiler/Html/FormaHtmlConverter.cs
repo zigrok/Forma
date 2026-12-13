@@ -1801,18 +1801,20 @@ public sealed class FormaHtmlConverter
         foreach (var layer in SplitTopLevel(value, ','))
         {
             var lengths = new List<string>();
-            var color = "#FF000000";
+            var standard = IsStandardCssPaint(d);
+            var color = standard ? "currentColor" : "#FF000000";
             var inset = false;
             foreach (var part in layer.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 if (part == "inset") inset = true;
                 else if (part.StartsWith('#')) color = Color(part, d);
+                else if (standard && part.Equals("currentColor", StringComparison.OrdinalIgnoreCase)) color = "currentColor";
                 else lengths.Add(Px(part, d));
             }
 
             if (lengths.Count is < 2 or > 4) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "box-shadow is 'x y [blur [spread]] #color [inset]'.", d); continue; }
             while (lengths.Count < 4) lengths.Add("0");
-            var mode = inset ? ",inset" : IsStandardCssPaint(d) ? ",knockout" : string.Empty;
+            var mode = inset ? ",inset" : standard ? ",knockout" : string.Empty;
             entries.Add(string.Join(",", lengths) + "," + color + mode);
         }
 
@@ -2294,8 +2296,9 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
-    private string TextForegroundProperty(string type) =>
-        IsStandardStylesheet && type == "Button" ? "CssTextColor" : "FontColor";
+    private string TextForegroundProperty(string type) => IsStandardStylesheet
+        ? type switch { "Button" => "CssTextColor", "Border" => "Foreground", _ => "FontColor" }
+        : "FontColor";
 
     private bool IsTextForeground(string type, string property) =>
         property == "color" && (type is "Label" or "TextBlock" or "LineEdit" || (IsStandardStylesheet && type == "Button"));

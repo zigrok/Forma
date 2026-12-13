@@ -4,11 +4,14 @@
 
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
-- **Status** — Settings Controls passed on clean Trace Arena `dfcc697`
-  with Forma `aeeda4d`. All eight Controls cases, 460 crops, and both
-  pointer-state cases passed.
-- **Next** — Inventory the approved HUD regions and deterministic telemetry
-  samples. Calibrate and lock the visual policy before scoring the game.
+- **Status** — The live HUD inventory captured all four viewport and input
+  profiles at two speeds. Twelve fixed brake ticks changed the speed
+  from 38 to 36 and consumed 0.2 of the brake reserve in every profile.
+  Both renderers now draw the requested glows. The pinned browser
+  calibration for the revised HUD is locked as paint policy v3.
+- **Next** — Compare effect-only on/off captures, including live Heat and
+  zero-reserve transitions. Verify the desktop redraw budget and use the
+  locked regional comparison to resolve the remaining paint differences.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -677,11 +680,58 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   required HUD region and critical control. Every crop is evaluated.
   Bounds, readouts, telemetry and frame changes pass independent checks.
   The dial and reserves respond to matched telemetry during the live race.
-  Status: The prior aggregate captures and Phase 0 dial fixture provide
-  input evidence. A screen-specific regional policy is pending.
-  Next: Define required score, readout, reserve, canvas and chrome crops.
-  Capture Chromium repeat and held-out defect evidence before scoring live
-  game candidates.
+  Each visible scoreboard swatch keeps its player-colored outward glow.
+  Speed 2 and the filled Brake, Shield, and Heat indicators use restrained
+  glows tied to their displayed colors. Disabled or unfilled reserves emit
+  no glow. Glow checks measure each halo independently from foreground
+  paint, reject muted and missing glows, and verify that glow stays within
+  its intended region and preserves readable labels across all profiles.
+  Glow paint uses matched on/off captures at the same tick. Each required
+  halo has a minimum signal and a browser-derived maximum label and
+  outside-region spill. Use at least 95% stable RGB backdrop coverage for
+  the measured region. Exercise idle, partial, full, disabled and
+  positive-to-zero meters, plus a fresh empty meter.
+  Desktop glow budget per backend and profile: at most 0.15 ms incremental
+  median CPU and 0.30 ms incremental p95 CPU, with at least 300 warm redraws.
+  Allow zero extra warm managed bytes and no post-warm GPU resource growth.
+  Limit first-visible incremental CPU to 1.0 ms across five cold launches.
+  Compare matched glow-disabled and glow-enabled frames at stable and
+  changing telemetry. Report cold and warm timings separately.
+  Status: Four stock and four braking browser/game pairs are available as
+  unscored input to calibration. Brake input slowed the live player from
+  38 to 36 in exactly 12 ticks in all four profiles. The sample checks
+  the HUD’s raw speed against simulation speed within 0.001 game units,
+  and dial ratio against clamped normalization in the 2–120 speed range
+  within 0.00001.
+  Next: Prove the native glows independently of the crop gate with
+  matched on/off captures. Measure their redraw cost and fix the
+  remaining paint differences against the locked v3 policy.
+  Decision: On December 13 the user requested that Trace Arena retain the
+  scoreboard’s vertical player-color glow and extend the treatment to
+  Speed 2, Brake, Shield, and Heat in both the prototype and the game.
+  Prefer standard CSS shadow declarations for static chrome and gauges
+  and matching Canvas drawing for live dial artwork.
+  Forma: In the matched neutral border fixture, mixed-width rounded
+  border sides leave uncovered pixels in the corner while Chromium
+  assigns them to the accent. Reproduce and test the side partition
+  fix across MonoGame and FNA. Resolve CSS `box-shadow` `currentColor`
+  against the painted element after data binding and inheritance. Test
+  recoloring, clipping and recovery on both backends.
+  Evidence: Chromium HUD v3 locks 234 required crops across four profiles
+  with 1,404 positive controls and 52 independent held-out defects. Its
+  calibration is in
+  `artifacts/hud-paint-calibration/browser-policy-glow-v3/calibration-report.json`.
+  Evidence: Locked HUD v2 covers 234 required profile crops and 60 target
+  definitions. Pinned Chromium repeats and color controls passed 1,404
+  positives, rejected 234 training defects and 52 separate browser defects.
+  The independent needle-glow response requires at least 0.30.
+  The browser adapter preserves native world RGB and makes its alpha opaque,
+  as in the game's final blit. The repeated calibration preserved every v1
+  limit and rejected every held-out defect. See
+  `artifacts/hud-paint-calibration/browser-policy-opaque/calibration-report.json`.
+  Evidence: `artifacts/hud-paint-calibration/idle-inventory/review.html`
+  and `artifacts/hud-paint-calibration/braking-inventory/review.html`
+  contain the matched HUD and race world captures and bounds.
 - [ ] P5.14 — Review the opening countdown.
   Visual: hud-countdown
   Pass: All four captures pass with matching layout, paint, and timing. The glow stays within the agreed frame budget and the opening design is approved.
