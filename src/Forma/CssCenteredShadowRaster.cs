@@ -10,7 +10,7 @@ namespace Forma
     internal static class CssCenteredShadowRaster
     {
         public static ushort[] CreateMask(int width, int height, Vector2 origin, Vector2 size, CornerRadius corners,
-            float displayScale, float blur, ushort inside)
+            float displayScale, float blur, ushort inside, bool includeFillCoverage = false)
         {
             var count = width * height;
             var result = new ushort[count];
@@ -29,7 +29,10 @@ namespace Forma
                 {
                     var index = y * width + x;
                     coverage[index] = shape.PixelCoverage(x, y);
-                    if (shape.Contains(x + .5f, y + .5f)) result[index] = inside;
+                    if (includeFillCoverage)
+                        result[index] = EncodeFill(shape, x, y);
+                    else if (shape.Contains(x + .5f, y + .5f))
+                        result[index] = inside;
                 }
 
                 // CSS defines Gaussian-equivalent blur with sigma = blur radius / 2. Three normalized
@@ -47,8 +50,12 @@ namespace Forma
                     BoxLines(pass, coverage, width, height, 1, width, radius);
                 }
                 for (var index = 0; index < result.Length; index++)
-                    if (result[index] != inside)
-                        result[index] = (ushort)MathF.Round(Math.Clamp(coverage[index], 0, 1) * 255);
+                {
+                    if (includeFillCoverage)
+                        result[index] |= QuantizeCoverage(coverage[index]);
+                    else if (result[index] != inside)
+                        result[index] = QuantizeCoverage(coverage[index]);
+                }
                 return result;
             }
             finally
@@ -57,6 +64,27 @@ namespace Forma
                 ArrayPool<float>.Shared.Return(pass);
             }
         }
+
+        internal static ushort[] CreateFillMask(int width, int height, Vector2 origin, Vector2 size,
+            CornerRadius corners, float displayScale)
+        {
+            var result = new ushort[width * height];
+            var shape = new RoundedCoverage(origin, size, corners, displayScale);
+            var beginX = Math.Clamp((int)MathF.Floor(origin.X), 0, width);
+            var beginY = Math.Clamp((int)MathF.Floor(origin.Y), 0, height);
+            var endX = Math.Clamp((int)MathF.Ceiling(origin.X + size.X), 0, width);
+            var endY = Math.Clamp((int)MathF.Ceiling(origin.Y + size.Y), 0, height);
+            for (var y = beginY; y < endY; y++)
+            for (var x = beginX; x < endX; x++)
+                result[y * width + x] = EncodeFill(shape, x, y);
+            return result;
+        }
+
+        private static ushort EncodeFill(RoundedCoverage shape, int x, int y) =>
+            (ushort)(QuantizeCoverage(shape.PixelCoverage(x, y, 8)) << 8);
+
+        private static ushort QuantizeCoverage(float coverage) =>
+            (ushort)MathF.Round(Math.Clamp(coverage, 0, 1) * 255);
 
         private static void BoxLines(float[] source, float[] destination, int lines, int length,
             int lineStride, int step, int radius)
@@ -95,15 +123,15 @@ namespace Forma
                     Math.Clamp(corners.BottomRight * scale, 0, max), Math.Clamp(corners.BottomLeft * scale, 0, max));
             }
 
-            public float PixelCoverage(int px, int py)
+            public float PixelCoverage(int px, int py, int samples = 4)
             {
                 if (Contains(px, py) && Contains(px + 1, py) && Contains(px, py + 1) && Contains(px + 1, py + 1))
                     return 1;
                 var covered = 0;
-                for (var y = 0; y < 4; y++)
-                for (var x = 0; x < 4; x++)
-                    if (Contains(px + (x + .5f) / 4, py + (y + .5f) / 4)) covered++;
-                return covered / 16f;
+                for (var y = 0; y < samples; y++)
+                for (var x = 0; x < samples; x++)
+                    if (Contains(px + (x + .5f) / samples, py + (y + .5f) / samples)) covered++;
+                return covered / (float)(samples * samples);
             }
 
             public bool Contains(float positionX, float positionY)

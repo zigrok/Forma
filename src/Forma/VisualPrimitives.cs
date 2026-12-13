@@ -96,6 +96,10 @@ namespace Forma
         /// <summary>Whether rounded corners clip descendants as well as the box paint.</summary>
         public bool ClipRoundedContents { get; set; } = true;
         public IList<BoxShadow> Shadows => _shadows;
+        /// <summary>Paints outer shadows while retaining the style and foreground fill.</summary>
+        public bool PaintOuterShadows { get; set; } = true;
+        /// <summary>Optional precomputed coverage for a matching centered shadow and opaque background.</summary>
+        public CenteredBoxShadowMask CenteredBoxShadowMask { get; set; }
 
         /// <summary>
         /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout|css-centered]</c> entries separated by semicolons.
@@ -163,7 +167,8 @@ namespace Forma
         {
             if (_shadows.Count == 1 && Children.Count == 0 && BorderThickness == default &&
                 Background is SolidColorBrush solid && context.Drawing.HasDefaultPaintState &&
-                TryDrawCachedShadow(context, _shadows[0], ResolveShadowColor(_shadows[0]), solid.Color * solid.Opacity))
+                TryDrawCachedShadow(context, _shadows[0],
+                    PaintOuterShadows ? ResolveShadowColor(_shadows[0]) : Color.Transparent, solid.Color * solid.Opacity))
                 return;
 
             var transform = Matrix.CreateTranslation(GlobalPosition.X, GlobalPosition.Y, 0);
@@ -180,7 +185,7 @@ namespace Forma
                 MathF.Max(0, CornerRadius.BottomLeft - MathF.Max(left, bottom)));
             var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
             var outer = GeometryPaths.Rectangle(Size, CornerRadius);
-            for (var i = 0; i < _shadows.Count; i++)
+            for (var i = 0; PaintOuterShadows && i < _shadows.Count; i++)
             {
                 var shadow = _shadows[i];
                 if (shadow.Inset) continue;
@@ -217,7 +222,7 @@ namespace Forma
         private bool TryDrawCachedShadow(UIRenderContext context, BoxShadow shadow, Color color, Color? fill = null) =>
             shadow.ExcludeBorderBox && shadow.BlurRadius > 0 && shadow.SpreadRadius == 0 && shadow.Offset == Vector2.Zero &&
             context.TryDrawCachedOuterShadow(new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius),
-                shadow.BlurRadius, color, fill, shadow.UsesCenteredCssBlur);
+                shadow.BlurRadius, color, fill, shadow.UsesCenteredCssBlur, CenteredBoxShadowMask);
 
         private void DrawOuterShadow(UIRenderContext context, BoxShadow shadow, Color color, DrawingPath outer, Matrix transform)
         {

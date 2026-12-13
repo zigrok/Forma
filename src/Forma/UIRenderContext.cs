@@ -624,10 +624,27 @@ namespace Forma
         }
 
         internal bool TryDrawCachedOuterShadow(ShadowKnockoutBorder border, float blur, Color color, Color? fill,
-            bool useCenteredCssBlur = false)
+            bool useCenteredCssBlur = false, CenteredBoxShadowMask precomputedMask = null)
         {
-            if (color.A == 0) return !fill.HasValue;
             if (border.Size.X <= 0 || border.Size.Y <= 0) return false;
+
+            // The fused opaque box uses Chromium's physical box origin and independent fill edge coverage.
+            var smoothCenteredFill = useCenteredCssBlur && fill is { A: 255 } &&
+                _compositorDepth == 0 && _captureOrigin == Vector2.Zero;
+            var fillOnly = smoothCenteredFill && color.A == 0;
+            if (color.A == 0 && !fillOnly) return !fill.HasValue;
+            if (smoothCenteredFill)
+            {
+                var position = border.Position * DisplayScale;
+                var opposite = (border.Position + border.Size) * DisplayScale;
+                static float Snap(float value) => MathF.Floor(value + .5f);
+                var leftTop = new Vector2(Snap(position.X), Snap(position.Y));
+                var rightBottom = new Vector2(Snap(opposite.X), Snap(opposite.Y));
+                if (rightBottom.X <= leftTop.X || rightBottom.Y <= leftTop.Y)
+                    return false;
+                border = new ShadowKnockoutBorder(leftTop / DisplayScale,
+                    (rightBottom - leftTop) / DisplayScale, border.Radius);
+            }
 
             var padding = (int)MathF.Ceiling(useCenteredCssBlur ? blur * 1.5f : blur);
             var bounds = new Rectangle((int)MathF.Floor(border.Position.X) - padding,
@@ -651,8 +668,14 @@ namespace Forma
             var destination = GetCapturedDestination(physical, viewport.Location, _captureOrigin, DisplayScale);
             var localOrigin = border.Position - new Vector2(destination.X, destination.Y);
             var radius = (int)MathF.Ceiling(blur * DisplayScale);
-            var key = new OuterShadowMaskKey(new Point(physical.Width, physical.Height), border.Size, border.Radius,
-                localOrigin, DisplayScale, radius, useCenteredCssBlur ? blur : 0);
+            var physicalSize = new Point(physical.Width, physical.Height);
+            var shapeOrigin = localOrigin * DisplayScale;
+            var shapeSize = border.Size * DisplayScale;
+            var suppliedCoverage = smoothCenteredFill ? precomputedMask?.FindCoverage(new CenteredBoxShadowGeometry(
+                physicalSize, shapeOrigin, shapeSize, border.Radius, DisplayScale, blur)) : null;
+            var key = new OuterShadowMaskKey(physicalSize, border.Size, border.Radius,
+                localOrigin, DisplayScale, radius, useCenteredCssBlur ? blur : 0, smoothCenteredFill,
+                suppliedCoverage != null ? precomputedMask.Id : 0);
             Texture2D texture;
             if (cacheEligible)
             {
@@ -661,7 +684,7 @@ namespace Forma
                 {
                     var masks = _outerShadowMasks ??= new();
                     var hasMask = masks.TryGetValue(key, out var mask);
-                    if (tiles.Count == MaximumCachedOuterShadowTiles || (!hasMask && masks.Count == MaximumCachedOuterShadowMasks))
+                    if (tiles.Count == MaximumCachedOuterShadowTiles || (!hasMask && !fillOnly && masks.Count == MaximumCachedOuterShadowMasks))
                     {
                         // Submit queued sprites before disposing their source textures.
                         RestartBatch();
@@ -673,16 +696,18 @@ namespace Forma
                     {
                         mask = useCenteredCssBlur ? CreateCssMask() : CaptureOuterShadowMask(border, bounds, radius);
                         if (mask == null) return false;
-                        masks.Add(key, mask);
+                        // A fill-only mask has the same high byte and zero halo. Cache its colored tile,
+                        // but leave the shared mask cache for a complete halo if a later draw enables paint.
+                        if (!fillOnly) masks.Add(key, mask);
                     }
 
-                    texture = UploadOuterShadowTile(physical.Width, physical.Height, mask, color, fill);
+                    texture = UploadOuterShadowTile(physical.Width, physical.Height, mask, color, fill, smoothCenteredFill);
                     tiles.Add((key, color, fill), texture);
                 }
             }
             else
             {
-                texture = UploadOuterShadowTile(physical.Width, physical.Height, CreateCssMask(), color, fill);
+                texture = UploadOuterShadowTile(physical.Width, physical.Height, CreateCssMask(), color, fill, smoothCenteredFill);
                 _activeTransientTextures.Add(texture);
             }
 
@@ -690,16 +715,33 @@ namespace Forma
                 Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
             return true;
 
-            ushort[] CreateCssMask() => CssCenteredShadowRaster.CreateMask(physical.Width, physical.Height,
-                localOrigin * DisplayScale, border.Size * DisplayScale, border.Radius, DisplayScale, blur, InsideOuterShadowMask);
+            ushort[] CreateCssMask() => suppliedCoverage ?? (fillOnly
+                ? CssCenteredShadowRaster.CreateFillMask(physical.Width, physical.Height,
+                    shapeOrigin, shapeSize, border.Radius, DisplayScale)
+                : CssCenteredShadowRaster.CreateMask(physical.Width, physical.Height,
+                    shapeOrigin, shapeSize, border.Radius, DisplayScale, blur,
+                    InsideOuterShadowMask, smoothCenteredFill));
         }
 
-        private Texture2D UploadOuterShadowTile(int width, int height, ushort[] mask, Color color, Color? fill)
+        private Texture2D UploadOuterShadowTile(int width, int height, ushort[] mask, Color color, Color? fill,
+            bool smoothCenteredFill)
         {
             var pixels = new Color[mask.Length];
             for (var i = 0; i < pixels.Length; i++)
             {
-                if (mask[i] == InsideOuterShadowMask) pixels[i] = fill.GetValueOrDefault();
+                if (smoothCenteredFill)
+                {
+                    var fillColor = fill.GetValueOrDefault();
+                    var fillCoverage = mask[i] >> 8;
+                    const int combinedByteScale = 255 * 255;
+                    var shadowAlpha = ((mask[i] & 255) * color.A * (255 - fillCoverage) + combinedByteScale / 2) / combinedByteScale;
+                    pixels[i] = new Color(
+                        (fillColor.R * fillCoverage + color.R * shadowAlpha + 127) / 255,
+                        (fillColor.G * fillCoverage + color.G * shadowAlpha + 127) / 255,
+                        (fillColor.B * fillCoverage + color.B * shadowAlpha + 127) / 255,
+                        fillCoverage + shadowAlpha);
+                }
+                else if (mask[i] == InsideOuterShadowMask) pixels[i] = fill.GetValueOrDefault();
                 else
                 {
                     var alpha = mask[i] * color.A / 255;
@@ -732,7 +774,7 @@ namespace Forma
         }
 
         private readonly record struct OuterShadowMaskKey(Point PhysicalSize, Vector2 Size, CornerRadius CornerRadius,
-            Vector2 LocalOrigin, float Scale, int BlurRadius, float CssBlurRadius);
+            Vector2 LocalOrigin, float Scale, int BlurRadius, float CssBlurRadius, bool SmoothCenteredFill, long SourceId);
 
         private void ClearOuterShadowTiles()
         {
