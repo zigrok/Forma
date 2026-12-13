@@ -314,10 +314,21 @@ public sealed class FormaHtmlConverter
     {
         theme = null;
         if (rule.Selector == ":root" && rule.Media == null) return true;
-        if (rule.Selector == ":root" && rule.Media is { } media && media.Replace(" ", string.Empty).StartsWith("(prefers-color-scheme:", StringComparison.Ordinal))
+        if (rule.Selector == ":root" && rule.Media is { } media)
         {
-            theme = media.Replace(" ", string.Empty).Substring("(prefers-color-scheme:".Length).TrimEnd(')');
-            return theme is "dark" or "light";
+            if (IsStandardMediaSource(rule))
+            {
+                if (ReadSingleMediaFeature(NormalizeMedia(rule, media)) is ["prefers-color-scheme", var scheme] && scheme is "dark" or "light")
+                {
+                    theme = scheme;
+                    return true;
+                }
+            }
+            else if (media.Replace(" ", string.Empty).StartsWith("(prefers-color-scheme:", StringComparison.Ordinal))
+            {
+                theme = media.Replace(" ", string.Empty).Substring("(prefers-color-scheme:".Length).TrimEnd(')');
+                return theme is "dark" or "light";
+            }
         }
 
         var match = Regex.Match(rule.Selector, "^:root\\[data-theme=[\"']?([A-Za-z0-9_-]+)[\"']?\\]$");
@@ -2351,9 +2362,7 @@ public sealed class FormaHtmlConverter
     private void AddCondition(XNode style, CssRule rule)
     {
         var media = rule.Media!.Trim();
-        var contents = media.StartsWith('(') && media.EndsWith(')') ? media[1..^1] : string.Empty;
-        var inner = contents.Contains('(') || contents.Contains(')')
-            ? [] : contents.Split(':', 2, StringSplitOptions.TrimEntries);
+        var inner = ReadSingleMediaFeature(NormalizeMedia(rule, media));
         var condition = new XNode { Type = "Style.Condition", Line = rule.Line, Column = rule.Column };
         var adaptive = new XNode { Type = "AdaptiveCondition", Line = rule.Line, Column = rule.Column };
         if (inner is ["input-modality", var modality] && modality is "pointer" or "keyboard" or "gamepad" or "touch")
@@ -2371,6 +2380,22 @@ public sealed class FormaHtmlConverter
             Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or min/max viewport width and height in px. Standard CSS can join distinct viewport limits with and.", rule);
         condition.Children.Add(adaptive);
         style.PropertyElements.Add(("Style.Condition", adaptive));
+    }
+
+    private static bool IsStandardMediaSource(CssRule rule) =>
+        rule.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+        rule.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+
+    private static string NormalizeMedia(CssRule rule, string media) =>
+        IsStandardMediaSource(rule) && Ascii.IsValid(media) ? media.ToLowerInvariant() : media;
+
+    private static string[] ReadSingleMediaFeature(string media)
+    {
+        media = media.Trim();
+        if (!media.StartsWith('(') || !media.EndsWith(')')) return [];
+        var contents = media[1..^1];
+        return contents.Contains('(') || contents.Contains(')')
+            ? [] : contents.Split(':', 2, StringSplitOptions.TrimEntries);
     }
 
     private static bool TryAddViewportConjunction(XNode adaptive, string media, CssRule rule)
