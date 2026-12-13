@@ -6,6 +6,7 @@ using System.Reflection;
 using Forma;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using NUnit.Framework;
 
 namespace Forma.RenderTests
@@ -14,6 +15,62 @@ namespace Forma.RenderTests
     [Platform(Exclude = "MacOsX", Reason = "SDL graphics-device creation must run on the macOS main thread; compilation remains validated here.")]
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
+        [Test]
+        public void RangeAccentFollowsKeyboardValueAndMirrorsInRtl()
+        {
+            using var target = new RenderTarget2D(gd, 100, 24, false, SurfaceFormat.Color, DepthFormat.None);
+            using var context = new UIContext { ViewportSize = new Vector2(100, 24) };
+            var accent = new Color(69, 202, 221);
+            var slider = new HSlider { Size = context.ViewportSize, AccentColor = accent, Value = 25 };
+            context.Add(slider);
+            context.Layout();
+
+            var initial = Draw();
+            Assert.Multiple(() =>
+            {
+                Assert.That(At(initial, 18, 12), Is.EqualTo(accent));
+                Assert.That(At(initial, 70, 12), Is.Not.EqualTo(accent));
+                Assert.That(At(initial, 29, 7), Is.EqualTo(accent));
+            });
+            context.SetFocus(slider);
+            context.InjectKeyPress(Keys.End);
+            context.InjectKeyRelease(Keys.End);
+            var updated = Draw();
+            Assert.Multiple(() =>
+            {
+                Assert.That(slider.Value, Is.EqualTo(slider.MaxValue));
+                Assert.That(At(updated, 70, 12), Is.EqualTo(accent));
+                Assert.That(At(updated, 92, 7), Is.EqualTo(accent));
+            });
+
+            slider.LayoutDirection = LayoutDirection.RightToLeft;
+            slider.Value = 25;
+            context.Layout();
+            var mirrored = Draw();
+            Assert.Multiple(() =>
+            {
+                Assert.That(At(mirrored, 18, 12), Is.Not.EqualTo(accent));
+                Assert.That(At(mirrored, 89, 12), Is.EqualTo(accent));
+                Assert.That(At(mirrored, 71, 7), Is.EqualTo(accent));
+            });
+
+            Color[] Draw()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                var pixels = new Color[target.Width * target.Height];
+                target.GetData(pixels);
+                return pixels;
+            }
+
+            Color At(Color[] pixels, int x, int y) => pixels[y * target.Width + x];
+        }
+
         [Test]
         public void CanvasViewClipsDrawsAndIsolatesUnbalancedState()
         {

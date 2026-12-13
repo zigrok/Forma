@@ -8,6 +8,25 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [Test]
+    public void RangeInputHonorsTheStandardAccentColor()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>input[type=range].level { accent-color: #45cadd; }</style>
+            <input class="level" type="range" min="0" max="100" value="72">
+            """, "Level.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var slider = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Level.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(slider);
+        context.Layout();
+        Assert.That(slider.AccentColor, Is.EqualTo(new Color(69, 202, 221)));
+        Assert.That(slider.Value, Is.EqualTo(72));
+    }
+
     [TestCase("auto", false, "auto", ScrollBarVisibility.Auto)]
     [TestCase("stable", true, "scroll", ScrollBarVisibility.Always)]
     public void VerticalScrollbarPoliciesLowerToStyleableProperties(string gutter, bool reserve, string overflow, ScrollBarVisibility mode)

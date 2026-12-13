@@ -1571,6 +1571,8 @@ public sealed class FormaHtmlConverter
                     break;
                 case "accent-color" when type is "ProgressBar" or "RadialMeter":
                     yield return (type == "ProgressBar" ? "FillColor" : "ArcColor", Color(value, d), d); break;
+                case "accent-color" when IsStandardStylesheet && type is "HSlider" or "VSlider":
+                    yield return ("AccentColor", Color(value, d), d); break;
                 case "border-color" when type == "ProgressBar":
                     yield return ("TrackBorderColor", Color(value, d), d); break;
                 case "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color" when IsStandardStylesheet:

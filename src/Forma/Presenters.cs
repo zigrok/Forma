@@ -717,6 +717,14 @@ namespace Forma
         internal override void Draw(UIRenderContext context)
         {
             var rect = Bounds;
+            if (_owner.AccentColor is { } accent)
+            {
+                DrawAccent(context, rect, accent);
+                DrawTicks(context, rect);
+                base.Draw(context);
+                return;
+            }
+
             var track = _owner.Orientation == Orientation.Horizontal
                 ? new Rectangle(rect.X, rect.Center.Y - 2, rect.Width, 4)
                 : new Rectangle(rect.Center.X - 2, rect.Y, 4, rect.Height);
@@ -730,11 +738,47 @@ namespace Forma
                 var y = _owner.Orientation == Orientation.Vertical ? rect.Y + (int)MathF.Round(ratio * Math.Max(0, mainLength)) : rect.Center.Y - grabber.Value.LogicalSize.Y / 2;
                 context.Icon(grabber.Value, new Vector2(x, y), Color.White);
             }
+            DrawTicks(context, rect);
+            base.Draw(context);
+        }
+
+        private void DrawAccent(UIRenderContext context, Rectangle rect, Color accent)
+        {
+            const int thumbDiameter = 16;
+            const int trackThickness = 8;
+            const int fillInset = 2;
+            var horizontal = _owner.Orientation == Orientation.Horizontal;
+            var measuredLength = horizontal ? rect.Width : rect.Height;
+            var length = Math.Max(0, measuredLength - thumbDiameter);
+            var reversed = !horizontal || _owner.IsLayoutRtl();
+            var current = (int)MathF.Round(_owner.Ratio * length);
+            var center = thumbDiameter / 2 + (reversed ? length - current : current);
+            var trackStart = horizontal ? rect.X : rect.Y;
+            var trackCenter = horizontal ? rect.Center.Y : rect.Center.X;
+            Rectangle Segment(int start, int extent, int thickness) => horizontal
+                ? new Rectangle(trackStart + start, trackCenter - thickness / 2, extent, thickness)
+                : new Rectangle(trackCenter - thickness / 2, trackStart + start, thickness, extent);
+
+            context.FillRounded(Segment(1, measuredLength - 2, trackThickness), context.Theme.PanelBorderColor, trackThickness / 2);
+            context.FillRounded(Segment(fillInset, measuredLength - fillInset * 2, trackThickness - fillInset), context.Theme.PanelColor, (trackThickness - fillInset) / 2);
+            if (!_owner.Enabled || !_owner.Editable) accent = context.Theme.DisabledTextColor;
+            if (current > 0)
+            {
+                var fillStart = reversed ? center : fillInset;
+                var fillEnd = reversed ? measuredLength - fillInset : center;
+                context.FillRounded(Segment(fillStart, fillEnd - fillStart, trackThickness - fillInset), accent, (trackThickness - fillInset) / 2);
+            }
+            var thumbColor = _owner.Enabled && _owner.Editable && _owner.IsGrabberHighlighted
+                ? Color.Lerp(accent, Color.White, .12f) : accent;
+            context.FillRounded(Segment(center - thumbDiameter / 2, thumbDiameter, thumbDiameter), thumbColor, thumbDiameter / 2);
+        }
+
+        private void DrawTicks(UIRenderContext context, Rectangle rect)
+        {
             var tickIcon = _owner.GetSliderThemeIcon("tick");
             if (tickIcon.HasValue)
                 foreach (var tick in _owner.GetTickRectangles())
                     context.Icon(tickIcon.Value, new Vector2(rect.X + tick.Center.X - tickIcon.Value.LogicalSize.X / 2, rect.Y + tick.Center.Y - tickIcon.Value.LogicalSize.Y / 2), Color.White);
-            base.Draw(context);
         }
     }
 
