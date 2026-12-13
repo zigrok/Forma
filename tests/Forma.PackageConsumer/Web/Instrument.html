@@ -24,18 +24,20 @@
                     </f-scroll>
                 </div>
                 <div role="tabpanel" style="display: flex; flex-direction: column">
-                    <table id="PaletteTable" selectable="" data-bind-items="PaletteRows">
-                        <colgroup><col style="width: 25%"><col></colgroup>
-                        <thead><tr><th>Sample</th><th>Notes</th></tr></thead>
-                        <tbody>
-                            <template data-type="local:WebPaletteRow">
-                                <tr>
-                                    <td><span data-bind-text="Name"></span></td>
-                                    <td style="overflow: hidden"><div style="min-width: 240px"><span>Alternate instrument sample</span></div></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
+                    <f-border id="PaletteFrame">
+                        <table id="PaletteTable" selectable="" data-bind-items="PaletteRows">
+                            <colgroup><col style="width: 25%"><col></colgroup>
+                            <thead><tr><th>Sample</th><th>Notes</th></tr></thead>
+                            <tbody>
+                                <template data-type="local:WebPaletteRow">
+                                    <tr>
+                                        <td><span data-bind-text="Name"></span></td>
+                                        <td style="overflow: hidden"><div style="min-width: 240px"><span>Alternate instrument sample</span></div></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </f-border>
                 </div>
             </div>
         </div>

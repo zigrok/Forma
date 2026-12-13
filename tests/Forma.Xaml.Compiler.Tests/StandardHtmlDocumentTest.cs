@@ -8,6 +8,50 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [Test]
+    public void SolidBorderSidesUseTypedBrushesAndPreserveTheFallback()
+    {
+        const string html = """
+            <!doctype html>
+            <style>
+              :root { --edge-accent: #38DCEC; }
+              .frame { border-top-color: var(--edge-accent); border-bottom-color: transparent; }
+            </style>
+            <div class="frame" style="border-width: 3px 2px 1px; border-color: #334859; border-style: solid;
+              border-right-color: #092A44; border-left-color: #345678; border-radius: 6px">
+              <span>Instrument</span>
+            </div>
+            """;
+
+        var result = FormaHtmlConverter.Convert(html, "BorderSides.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var border = (Border)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "BorderSides.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(border);
+        context.Layout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(((SolidColorBrush)border.BorderBrush).Color, Is.EqualTo(new Color(51, 72, 89)));
+            Assert.That(((SolidColorBrush)border.BorderTopBrush).Color, Is.EqualTo(new Color(56, 220, 236)));
+            Assert.That(((SolidColorBrush)border.BorderRightBrush).Color, Is.EqualTo(new Color(9, 42, 68)));
+            Assert.That(((SolidColorBrush)border.BorderBottomBrush).Color, Is.EqualTo(Color.Transparent));
+            Assert.That(((SolidColorBrush)border.BorderLeftBrush).Color, Is.EqualTo(new Color(52, 86, 120)));
+            Assert.That(border.BorderThickness, Is.EqualTo(new Thickness(2, 3, 2, 1)));
+            Assert.That(border.CornerRadius, Is.EqualTo(new CornerRadius(6)));
+        });
+    }
+
+    [TestCase("border-color: #FF0000 #0000FF", "individual edges")]
+    [TestCase("border-style: dashed", "support solid borders")]
+    public void UnsupportedBorderShorthandAndStylesHaveExplicitDiagnostics(string declaration, string help)
+    {
+        var result = FormaHtmlConverter.Convert($"""<f-border style="{declaration}"></f-border>""", "BorderSides.html");
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Message), Has.Some.Contains(help));
+    }
+
     [TestCase("normal")]
     [TestCase("1.2")]
     [TestCase("20px")]

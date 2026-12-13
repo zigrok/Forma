@@ -487,7 +487,7 @@ public sealed class FormaHtmlConverter
         // CSS box semantics: padding, border and background on a flex or grid container belong to a box around it, so the container is
         // wrapped in a Border that takes the decoration, sizing and margin, and the inner container keeps the layout properties.
         if (declared.TryGetValue("display", out var layoutDisplay) && layoutDisplay.Value is "flex" or "grid" &&
-            declared.Keys.Any(k => k is "padding" or "border-width" or "border-radius" or "background-color" or "border-color" or "box-shadow" or "background"))
+            declared.Keys.Any(IsBoxDecoration))
         {
             var innerNames = new HashSet<string>(StringComparer.Ordinal) { "display", "flex-direction", "gap", "justify-content", "align-items", "flex-wrap", "grid-template-columns", "grid-template-rows" };
             var outer = new HtmlNode { Name = "div", Line = element.Line, Column = element.Column };
@@ -1096,7 +1096,7 @@ public sealed class FormaHtmlConverter
         if (name == "div" && !element.Children.Any(c => !c.IsText || !string.IsNullOrWhiteSpace(c.Text)) && declared.ContainsKey("background-color") &&
             declared.Keys.All(k => k is "background-color" or "min-width" or "min-height" or "opacity" or "vertical-align" or "align-self" or "flex-grow" or "pointer-events")) return "ColorRect";
         var display = declared.TryGetValue("display", out var d) ? d.Value : null;
-        var decorated = declared.Keys.Any(k => k is "padding" or "border-width" or "border-radius" or "background-color" or "border-color" or "box-shadow" or "background") && display is not ("flex" or "grid");
+        var decorated = declared.Keys.Any(IsBoxDecoration) && display is not ("flex" or "grid");
         if (decorated) return "Border";
         if (display == "flex")
         {
@@ -1111,6 +1111,19 @@ public sealed class FormaHtmlConverter
         var hasChildren = element.Children.Any(c => !c.IsText || !string.IsNullOrWhiteSpace(c.Text));
         return hasChildren ? "Container" : "Control";
     }
+
+    private static bool IsBoxDecoration(string property) =>
+        property is "padding" or "border-width" or "border-radius" or "background-color" or "border-color" or "box-shadow" or "background" ||
+        BorderSideBrush(property) != null;
+
+    private static string? BorderSideBrush(string property) => property switch
+    {
+        "border-top-color" => "BorderTopBrush",
+        "border-right-color" => "BorderRightBrush",
+        "border-bottom-color" => "BorderBottomBrush",
+        "border-left-color" => "BorderLeftBrush",
+        _ => null,
+    };
 
     private string Reject(HtmlNode element, string message, string code = FormaHtmlDiagnosticCodes.RejectedConstruct)
     {
@@ -1462,6 +1475,9 @@ public sealed class FormaHtmlConverter
                     break;
                 case "border-width": yield return ("BorderThickness", Thickness(value, d), d); break;
                 case "border-radius": yield return ("CornerRadius", Radius(value, d), d); break;
+                case "border-style" when IsStandardStylesheet && type == "Border":
+                    if (value != "solid") Invalid(d, "Boxes support solid borders. Help: use border-width: 0 to remove the border.");
+                    break;
                 case "box-shadow":
                     if (type is not ("Border" or "Control" or ""))
                     {
@@ -1541,13 +1557,24 @@ public sealed class FormaHtmlConverter
                     yield return (type == "ProgressBar" ? "FillColor" : "ArcColor", Color(value, d), d); break;
                 case "border-color" when type == "ProgressBar":
                     yield return ("TrackBorderColor", Color(value, d), d); break;
+                case "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color" when IsStandardStylesheet:
+                    if (type == "Border") yield return (BorderSideBrush(d.Name)!, Color(value, d), d);
+                    else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' requires a Border. Help: apply it to an f-border that wraps the control.", d);
+                    break;
                 case "background-color" when type is "ProgressBar" or "RadialMeter":
                     yield return ("TrackColor", Color(value, d), d); break;
                 case "fill" or "stroke" when type is "PathShape" or "EllipseShape" or "LineShape":
                     yield return (d.Name == "fill" ? "Fill" : "Stroke", Color(value, d), d); break;
                 case "stroke-width" when type is "PathShape" or "EllipseShape" or "LineShape":
                     yield return ("StrokeThickness", Px(value, d), d); break;
-                case "border-color": yield return ("BorderBrush", Color(value, d), d); break;
+                case "border-color":
+                    if (IsStandardStylesheet && value.Any(char.IsWhiteSpace))
+                    {
+                        Invalid(d, "border-color accepts one fallback color. Help: set individual edges with border-top-color, border-right-color, border-bottom-color or border-left-color.");
+                        break;
+                    }
+                    yield return ("BorderBrush", Color(value, d), d);
+                    break;
                 case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", Color(value, d), d); break;
                 case "color": yield return ("FontColor", Color(value, d), d); break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
@@ -1988,6 +2015,7 @@ public sealed class FormaHtmlConverter
             "background-color" => ("Background", "brush"),
             "border-color" when type == "ProgressBar" => ("TrackBorderColor", "color"),
             "border-color" => ("BorderBrush", "brush"),
+            _ when IsStandardStylesheet && type == "Border" && BorderSideBrush(d.Name) is { } side => (side, "brush"),
             "accent-color" when type == "ProgressBar" => ("FillColor", "color"),
             "accent-color" when type == "RadialMeter" => ("ArcColor", "color"),
             "fill" when type is "PathShape" or "EllipseShape" or "LineShape" => ("Fill", "brush"),
@@ -2127,7 +2155,8 @@ public sealed class FormaHtmlConverter
         {
             var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
                 rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows");
-            var selector = LowerSelector(rule, out var subjectType, responsiveGrid ? "GridPanel" : null);
+            var borderSideRule = IsStandardStylesheet && rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
+            var selector = LowerSelector(rule, out var subjectType, responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null);
             if (selector == null) continue;
             var style = new XNode { Type = "Style", Line = rule.Line, Column = rule.Column, Path = rule.Path };
             style.Attrs.Add(new Attr("x:Key", $"FormaHtmlStyle{index++}", rule.Line, rule.Column, rule.Path));
@@ -2283,11 +2312,15 @@ public sealed class FormaHtmlConverter
 
                 var compound = LowerCompound(host, rule, out last);
                 if (compound == null) return null;
-                if (requiredSubjectType != null && tokenIndex == tokens.Count - 1)
+                if (requiredSubjectType != null && tokenIndex == tokens.Count - 1 &&
+                    !(requiredSubjectType == "Border" && last == "Border" && partName == null))
                 {
                     if (last.Length != 0 || partName != null || compound.StartsWith('*'))
                     {
-                        Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "A responsive grid rule requires a class or ID as its subject.", rule);
+                        var message = requiredSubjectType == "Border"
+                            ? "Border side colors need a class, ID, or f-border as the selector subject."
+                            : "A responsive grid rule requires a class or ID as its subject.";
+                        Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, message, rule);
                         return null;
                     }
                     compound = requiredSubjectType + compound;
