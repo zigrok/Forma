@@ -430,11 +430,13 @@ public sealed class StandardHtmlDocumentTest
                 @media (max-width: 400px) {
                     .wide { max-width: 180px; max-height: 70px; }
                     .narrow { max-width: 155px; max-height: 85px; }
+                    .compact-only { max-width: 50vw; max-height: 20vh; }
                 }
             </style>
             <main class="layout">
                 <div id="Wide" class="wide" style="width: 280px; height: 150px; max-width: 200px"></div>
                 <div id="Narrow" class="narrow" style="width: 280px; height: 150px; max-height: 100px"></div>
+                <div id="CompactOnly" class="compact-only" style="width: 280px; height: 150px"></div>
             </main>
             """;
         var result = FormaHtmlConverter.Convert(document, "max-axes.html");
@@ -444,23 +446,53 @@ public sealed class StandardHtmlDocumentTest
         var scope = NameScope.GetNameScope(root)!;
         var wide = (Control)scope.Find("Wide")!;
         var narrow = (Control)scope.Find("Narrow")!;
+        var compactOnly = (Control)scope.Find("CompactOnly")!;
         using var context = new UIContext();
         context.Add(root);
 
         var sizes = new List<Vector2>();
-        foreach (var width in new[] { 480, 360, 480 })
+        foreach (var viewport in new[]
         {
-            context.ViewportSize = new Vector2(width, 320);
+            new Vector2(480, 540), new Vector2(360, 420), new Vector2(370, 460),
+            new Vector2(480, 540), new Vector2(360, 420),
+        })
+        {
+            context.ViewportSize = viewport;
             context.Layout();
             sizes.Add(wide.Size);
             sizes.Add(narrow.Size);
+            sizes.Add(compactOnly.Size);
         }
 
         Assert.That(sizes, Is.EqualTo(new[] {
-            new Vector2(200, 120), new Vector2(220, 100),
-            new Vector2(200, 70), new Vector2(155, 100),
-            new Vector2(200, 120), new Vector2(220, 100),
+            new Vector2(200, 120), new Vector2(220, 100), new Vector2(280, 150),
+            new Vector2(200, 70), new Vector2(155, 100), new Vector2(180, 84),
+            new Vector2(200, 70), new Vector2(155, 100), new Vector2(185, 92),
+            new Vector2(200, 120), new Vector2(220, 100), new Vector2(280, 150),
+            new Vector2(200, 70), new Vector2(155, 100), new Vector2(180, 84),
         }));
+    }
+
+    [Test]
+    public void LegacyFhtmlAndXamlRetainNativeMaximumSizeVectors()
+    {
+        var legacy = FormaHtmlConverter.Convert("""
+            <div style="width: 200px; height: 80px; max-width: 100px; max-height: 50px"></div>
+            """, "legacy-maximum.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        Assert.That(legacy.Xaml, Does.Not.Contain("CssMax"));
+        var compiler = FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests");
+        var legacyBox = (Control)compiler.CompileSre(legacy.Xaml, "legacy-maximum.xaml").Build(null);
+        Assert.That(legacyBox.CustomMaximumSize, Is.EqualTo(new Vector2(200, 80)));
+        Assert.That(legacyBox.GetBoundDesiredSize(), Is.EqualTo(new Vector2(200, 80)));
+
+        var nativeBox = (Control)compiler.CompileSre("""
+            <Control xmlns="https://forma.dev/xaml" CustomMaximumSize="40,-1" CustomMinimumSize="70,90" />
+            """, "native-maximum.xaml").Build(null);
+        Assert.That(nativeBox.CustomMaximumSize, Is.EqualTo(new Vector2(40, -1)));
+        Assert.That(nativeBox.GetBoundDesiredSize(), Is.EqualTo(new Vector2(40, 90)));
+        nativeBox.CustomMaximumSize = new Vector2(-1, 50);
+        Assert.That(nativeBox.GetBoundDesiredSize(), Is.EqualTo(new Vector2(70, 50)));
     }
 
     [Test]
