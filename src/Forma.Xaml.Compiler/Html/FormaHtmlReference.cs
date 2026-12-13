@@ -162,7 +162,7 @@ public static class FormaHtmlReference
             "- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Other pseudo-elements are rejected.",
         }) text.AppendLine(line);
         text.AppendLine().AppendLine("## At-rules").AppendLine();
-        text.AppendLine("- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width: Npx)`; `@keyframes`.");
+        text.AppendLine("- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and`.");
         text.AppendLine("- `@import`, `@font-face`, `@supports`, `@container` and `!important` are rejected.");
         text.AppendLine().AppendLine("## Behaviors worth knowing").AppendLine();
         foreach (var line in new[]

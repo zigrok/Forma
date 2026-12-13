@@ -161,7 +161,7 @@ These stay `f:` properties because they have no HTML or CSS counterpart: propert
 
 ## At-rules
 
-- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width: Npx)`; `@keyframes`.
+- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and`.
 - `@import`, `@font-face`, `@supports`, `@container` and `!important` are rejected.
 
 ## Behaviors worth knowing
