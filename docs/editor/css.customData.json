@@ -163,7 +163,7 @@
     },
     {
       "name": "transform",
-      "description": "translate(), scale(), rotate(). Example: transform: scale(1.1)"
+      "description": "translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY(). Example: transform: scale(1.1)"
     },
     {
       "name": "transform-origin",

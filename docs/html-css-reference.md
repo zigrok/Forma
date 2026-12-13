@@ -428,7 +428,7 @@ Lowers to `Container`.
 - `text-transform`: `text-transform: uppercase` (uppercase or none)
 - `text-overflow`: `text-overflow: ellipsis` (ellipsis or clip)
 - `white-space`: `white-space: nowrap` (nowrap or normal)
-- `transform`: `transform: scale(1.1)` (translate(), scale(), rotate())
+- `transform`: `transform: scale(1.1)` (translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY())
 - `transform-origin`: `transform-origin: 50% 50%` (keywords and percentages)
 - `pointer-events`: `pointer-events: none` (none (ignores the mouse) or auto (stops it, as a modal backdrop does))
 - `z-index`: `z-index: 10` (an integer; the higher value draws and hit-tests on top)

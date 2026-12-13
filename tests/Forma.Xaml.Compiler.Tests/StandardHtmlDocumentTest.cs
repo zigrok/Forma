@@ -3,6 +3,7 @@
 
 using Forma.Xaml.Compiler.Html;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace Forma.Xaml.Compiler.Tests;
 
@@ -606,6 +607,140 @@ public sealed class StandardHtmlDocumentTest
                 Assert.That(copy.FontWeight, Is.EqualTo(weight));
             });
         }
+    }
+
+    [Test]
+    public void StandardButtonTransformsUseActivePrecedenceAndRestoreTheNativeBase()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              button.sample { width: 160px; height: 48px; }
+              button.sample:hover:not(:disabled) { transform: translateX(2px); }
+              button.sample:active:not(:disabled) { transform: translateY(1px); }
+            </style>
+            <div style="display: flex; flex-direction: column">
+              <button id="Action" class="sample">Continue</button>
+            </div>
+            """, "active.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "active.xaml").Build(null);
+        var button = root.FindName<Button>("Action")!;
+        var original = new TranslateTransform { Y = 3 };
+        button.RenderTransform = original;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var allocated = button.Bounds;
+        var point = allocated.Center;
+        Assert.That(context.HitTest(point), Is.SameAs(button), $"allocated {allocated}, visual {button.VisualBounds}");
+
+        context.InjectPointerMove(point);
+        AssertOffset(new Point(2, 0));
+        context.InjectPointerPress(point);
+        AssertOffset(new Point(0, 1));
+        context.InjectPointerRelease(point);
+        AssertOffset(new Point(2, 0));
+        context.InjectPointerMove(new Point(300, 180));
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+
+        button.GrabFocus();
+        context.InjectKeyPress(Keys.Space);
+        AssertOffset(new Point(0, 1));
+        context.InjectKeyRelease(Keys.Space);
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+
+        context.InjectPointerMove(point);
+        context.InjectPointerPress(point);
+        button.Enabled = false;
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+        context.InjectPointerRelease(point);
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+        button.Enabled = true;
+        context.InjectPointerMove(point);
+        AssertOffset(new Point(2, 0));
+
+        void AssertOffset(Point offset)
+        {
+            Assert.That(button.Bounds, Is.EqualTo(allocated));
+            Assert.That(button.VisualBounds.Location - allocated.Location, Is.EqualTo(offset));
+        }
+    }
+
+    [Test]
+    public void StandardStylesheetComposesTransformsInCssOrderAndClearsOnResize()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              div.sample { transform-origin: 0% 0%; width: 24px; height: 20px; }
+              @media (max-width: 300px) { div.sample { transform: translateX(2px) scale(2); } }
+            </style>
+            <main><div id="Tile" class="sample"></div></main>
+            """, "transform.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "transform.xaml").Build(null);
+        var tile = root.FindName<Control>("Tile")!;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var allocated = tile.Bounds;
+        Assert.That(tile.RenderTransform, Is.Null);
+
+        context.ViewportSize = new Vector2(280, 200);
+        context.Layout();
+        Assert.That(tile.RenderTransform!.Value, Is.EqualTo(Matrix.CreateScale(2, 2, 1) * Matrix.CreateTranslation(2, 0, 0)));
+        Assert.That(tile.Bounds, Is.EqualTo(allocated));
+        Assert.That(tile.VisualBounds, Is.EqualTo(new Rectangle(allocated.X + 2, allocated.Y, allocated.Width * 2, allocated.Height * 2)));
+
+        context.ViewportSize = new Vector2(320, 200);
+        context.Layout();
+        Assert.That(tile.RenderTransform, Is.Null);
+        Assert.That(tile.VisualBounds, Is.EqualTo(allocated));
+    }
+
+    [Test]
+    public void SharedStylesKeepTheirTransformsWhenTheViewHasItsOwnTransformResources()
+    {
+        const string sharedHtml = """
+            <style>button.shared { transform: translateY(1px); }</style>
+            <main></main>
+            """;
+        const string viewHtml = """
+            <style>button.local { transform: translateX(9px); }</style>
+            <main><button id="Action" class="shared">Continue</button></main>
+            """;
+        var compiler = FormaXamlCompiler.CreateSre();
+        var shared = Build(sharedHtml, "shared.html");
+        var view = Build(viewHtml, "view.html");
+        var button = view.FindName<Button>("Action")!;
+        using var sharedStyles = StyleEngine.AttachFrom(view, shared);
+        using var context = new UIContext();
+        context.Add(view);
+        context.Layout();
+
+        Assert.That(button.RenderTransform!.Value.Translation, Is.EqualTo(new Vector3(0, 1, 0)));
+
+        Control Build(string html, string file)
+        {
+            var result = FormaHtmlConverter.Convert(html, file);
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            return (Control)compiler.CompileSre(result.Xaml, file + ".xaml").Build(null);
+        }
+    }
+
+    [TestCase("transform.html", "translateY(1px) junk", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("transform.html", "translateY(1px, 2px)", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("transform.html", "translateZ(1px)", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    [TestCase("transform.fhtml", "translate(1px, 0)", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    public void RejectedStylesheetTransformHasItsDeclarationLocation(string file, string value, string code)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <style>
+              button:active { transform: {{value}}; }
+            </style>
+            <button>Continue</button>
+            """, file);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == code && diagnostic.Location.Line == 2));
     }
 
     [Test]

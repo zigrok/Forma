@@ -264,10 +264,10 @@ that task forward.
   Forma: Viewport calc() and adaptive style reentrancy fixes are integrated. A matched scroll fixture passes on both toolkit peers. Both compact game captures scroll the whole preview into view.
   Next: Rerun during local release acceptance. Clean Trace Arena `b737ed1` and Forma `aa8b033` passed four black-backdrop comparisons and 21 Headless checks, including controller scroll, validation, save, and reopening.
 - [~] Review the full-width map editor workspace.
-  Visual: edit
-  Pass: All four reviewed captures pass on one clean integration checkpoint, with the edge-to-edge canvas and working toolbar, inspector, and panel navigation.
-  Forma: The inspector heading uses the new CSS 550 weight. A matched Exo2 fixture on MonoGame and FNA measured widths within 0.05 CSS pixels of Chromium. The conformance matrix records the supported 25-unit steps and remaining CSS Fonts gaps.
-  Next: Recheck the four default captures with the new Forma pin and compare the selected-wall inspector with matched map data. Clean Trace Arena `72ef783` and Forma `ff56afe` previously passed all four unselected black-backdrop cases, including independent paint limits and caption and focus-route checks.
+  Visual: edit edit-selected-wall
+  Pass: All four default and all four selected-wall captures pass on one clean integration checkpoint, with the edge-to-edge canvas, working toolbar and inspector navigation, and matching hold movement. Record approval for the selected-wall draft.
+  Forma: The inspector heading uses the new CSS 550 weight. A matched Exo2 fixture on MonoGame and FNA measured widths within 0.05 CSS pixels of Chromium. Standard stylesheets now compile the 1px press movement to a typed transform. The same-source fixture matches Chromium bounds and hit targets in eight pointer and keyboard states on MonoGame and FNA.
+  Next: Verify press movement and match selected-wall inspector paint. All four selected-wall cases now match the canvas, focus route and wall data after fixing a browser canvas sizing bug. Clean Trace Arena `5b79399` and Forma `2d4fefc` passed the four default cases and matched sampled hover and held colors.
 - [ ] Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
   Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.

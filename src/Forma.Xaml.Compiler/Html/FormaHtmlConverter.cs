@@ -1394,7 +1394,12 @@ public sealed class FormaHtmlConverter
         foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection, inline: true))
         {
             if (property == "Background.Gradient") { AddGradient(target, value, declaration); continue; }
-            if (property == "RenderTransform.Spec") { AddTransform(target, value, declaration); continue; }
+            if (property == "RenderTransform.Spec")
+            {
+                if (BuildTransform(value, declaration) is { } transform)
+                    target.PropertyElements.Add(("Control.RenderTransform", transform));
+                continue;
+            }
             target.Attrs.Add(new Attr(property, value, declaration.Line, declaration.Column));
         }
     }
@@ -1823,43 +1828,71 @@ public sealed class FormaHtmlConverter
         return $"{FormatNumber(x)},{FormatNumber(y)}";
     }
 
-    private void AddTransform(XNode target, string spec, CssDeclaration d)
+    private XNode? BuildTransform(string spec, CssDeclaration d, bool stylesheet = false)
     {
         var transforms = new List<XNode>();
-        foreach (Match m in Regex.Matches(spec, "([a-z]+)\\(([^)]*)\\)"))
+        var matches = Regex.Matches(spec, IsStandardStylesheet ? "([A-Za-z]+)\\(([^)]*)\\)" : "([a-z]+)\\(([^)]*)\\)");
+        var lastEnd = 0;
+        foreach (Match match in matches)
         {
-            var args = m.Groups[2].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            var node = new XNode { Line = d.Line, Column = d.Column };
-            switch (m.Groups[1].Value)
+            var name = match.Groups[1].Value;
+            if (IsStandardStylesheet) name = name.ToLowerInvariant();
+            var args = match.Groups[2].Value.Split(',', stylesheet
+                ? StringSplitOptions.TrimEntries
+                : StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+            if (stylesheet && (HasTransformJunk(spec, lastEnd, match.Index) ||
+                args.Any(string.IsNullOrEmpty) || args.Length > (name is "translate" or "scale" ? 2 : 1)))
+            {
+                Error(FormaHtmlDiagnosticCodes.InvalidValue, $"'{spec}' is not a supported transform list.", d);
+                return null;
+            }
+
+            var node = new XNode { Line = d.Line, Column = d.Column, Path = d.Path };
+            void Add(string property, string value) => node.Attrs.Add(new Attr(property, value, d.Line, d.Column, d.Path));
+            switch (name)
             {
                 case "translate":
                     node.Type = "TranslateTransform";
-                    node.Attrs.Add(new Attr("X", Px(args.ElementAtOrDefault(0) ?? "0", d), d.Line, d.Column));
-                    node.Attrs.Add(new Attr("Y", Px(args.ElementAtOrDefault(1) ?? "0", d), d.Line, d.Column));
+                    Add("X", Px(args.ElementAtOrDefault(0) ?? "0", d));
+                    Add("Y", Px(args.ElementAtOrDefault(1) ?? "0", d));
+                    break;
+                case "translatex" or "translatey" when IsStandardStylesheet:
+                    node.Type = "TranslateTransform";
+                    Add(name == "translatex" ? "X" : "Y", Px(args.ElementAtOrDefault(0) ?? "0", d));
                     break;
                 case "scale":
                     node.Type = "ScaleTransform";
-                    node.Attrs.Add(new Attr("ScaleX", Number(args.ElementAtOrDefault(0) ?? "1", d), d.Line, d.Column));
-                    node.Attrs.Add(new Attr("ScaleY", Number(args.ElementAtOrDefault(1) ?? args.ElementAtOrDefault(0) ?? "1", d), d.Line, d.Column));
+                    Add("ScaleX", Number(args.ElementAtOrDefault(0) ?? "1", d));
+                    Add("ScaleY", Number(args.ElementAtOrDefault(1) ?? args.ElementAtOrDefault(0) ?? "1", d));
                     break;
                 case "rotate":
                     node.Type = "RotateTransform";
-                    node.Attrs.Add(new Attr("Angle", Number((args.ElementAtOrDefault(0) ?? "0").Replace("deg", string.Empty, StringComparison.Ordinal), d), d.Line, d.Column));
+                    Add("Angle", Number((args.ElementAtOrDefault(0) ?? "0").Replace("deg", string.Empty, StringComparison.Ordinal), d));
                     break;
                 default:
-                    Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"transform function '{m.Groups[1].Value}' is not supported. Help: use translate(), scale() or rotate().", d);
+                    Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"transform function '{match.Groups[1].Value}' is not supported. Help: use translate(), scale() or rotate().", d);
+                    if (stylesheet) return null;
                     continue;
             }
-
             transforms.Add(node);
+            lastEnd = match.Index + match.Length;
         }
 
-        if (transforms.Count == 0) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"'{spec}' is not a transform. Help: example transform: translate(4px, 0) scale(1.1) rotate(10deg).", d); return; }
-        XNode value;
-        if (transforms.Count == 1) value = transforms[0];
-        else { value = new XNode { Type = "TransformGroup", Line = d.Line, Column = d.Column }; value.PropertyElements.Add(("TransformGroup.Children", new XNode { Type = "TransformGroup.Children", Children = transforms })); }
-        target.PropertyElements.Add(("Control.RenderTransform", value));
+        if (transforms.Count == 0 || stylesheet && HasTransformJunk(spec, lastEnd, spec.Length))
+        {
+            Error(FormaHtmlDiagnosticCodes.InvalidValue, $"'{spec}' is not a transform. Help: example transform: translate(4px, 0) scale(1.1) rotate(10deg).", d);
+            return null;
+        }
+        if (transforms.Count == 1) return transforms[0];
+        // CSS matrices compose right to left. TransformGroup uses row-vector matrices.
+        if (stylesheet) transforms.Reverse();
+        var group = new XNode { Type = "TransformGroup", Line = d.Line, Column = d.Column, Path = d.Path };
+        group.PropertyElements.Add(("TransformGroup.Children", new XNode { Type = "TransformGroup.Children", Children = transforms }));
+        return group;
     }
+
+    private static bool HasTransformJunk(string source, int start, int end) => !source.AsSpan(start, end - start).Trim().IsEmpty;
 
     private void AddGradient(XNode target, string spec, CssDeclaration d)
     {
@@ -2297,6 +2330,7 @@ public sealed class FormaHtmlConverter
 
         var index = 0;
         var gradientIndex = 0;
+        var transformIndex = 0;
         foreach (var rule in ExpandFocusVisible(rules).Where(r => !IsRootRule(r, out _) && r.Keyframes == null))
         {
             var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
@@ -2347,6 +2381,16 @@ public sealed class FormaHtmlConverter
                     brush.Attrs.Add(new Attr("x:Key", key, source.Line, source.Column, source.Path));
                     styles.Add(brush);
                     setterProperty = "Background";
+                    setterValue = $"{{StaticResource {key}}}";
+                }
+                else if (property == "RenderTransform.Spec" && IsStandardStylesheet)
+                {
+                    if (BuildTransform(value, source, stylesheet: true) is not { } transform) continue;
+                    // A shared style and its consumer can both have a transform at the same ordinal.
+                    var key = $"FormaHtmlTransform{transformIndex++}_{AuthoringSourceText.Revision(value)}";
+                    transform.Attrs.Add(new Attr("x:Key", key, source.Line, source.Column, source.Path));
+                    styles.Add(transform);
+                    setterProperty = "RenderTransform";
                     setterValue = $"{{StaticResource {key}}}";
                 }
                 else if (property is "Background.Gradient" or "RenderTransform.Spec")

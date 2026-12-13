@@ -65,7 +65,7 @@ public static class FormaHtmlReference
         new("text-transform", true, "text-transform: uppercase", "uppercase or none"),
         new("text-overflow", true, "text-overflow: ellipsis", "ellipsis or clip"),
         new("white-space", true, "white-space: nowrap", "nowrap or normal"),
-        new("transform", true, "transform: scale(1.1)", "translate(), scale(), rotate()"),
+        new("transform", true, "transform: scale(1.1)", "translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY()"),
         new("transform-origin", true, "transform-origin: 50% 50%", "keywords and percentages"),
         new("pointer-events", true, "pointer-events: none", "none (ignores the mouse) or auto (stops it, as a modal backdrop does)"),
         new("z-index", true, "z-index: 10", "an integer; the higher value draws and hit-tests on top"),
