@@ -1422,7 +1422,7 @@ public sealed class FormaHtmlConverter
                 case "background" or "background-image":
                     if (value.StartsWith("linear-gradient(", StringComparison.Ordinal) || value.StartsWith("radial-gradient(", StringComparison.Ordinal))
                     {
-                        if (type is not ("Border" or "ScrollContainer" or "Control" or "")) Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"A gradient background is drawn by boxes only, not by a {type}. Help: put the gradient on an element with padding, border or background (a div or f-border) that wraps it.", d);
+                        if (type is not ("Border" or "ScrollContainer" or "DataGrid" or "Control" or "")) Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"A gradient background is drawn by boxes only, not by a {type}. Help: put the gradient on an element with padding, border or background (a div or f-border) that wraps it.", d);
                         else yield return ("Background.Gradient", value, d);
                     }
                     else if (value.StartsWith('#') || IsTransparentCssColor(value))
@@ -1692,7 +1692,7 @@ public sealed class FormaHtmlConverter
     private void AddGradient(XNode target, string spec, CssDeclaration d)
     {
         if (BuildGradient(spec, d) is { } brush)
-            target.PropertyElements.Add((target.Type == "ScrollContainer" ? "ScrollContainer.Background" : "Border.Background", brush));
+            target.PropertyElements.Add((target.Type is "ScrollContainer" or "DataGrid" ? target.Type + ".Background" : "Border.Background", brush));
     }
 
     private XNode? BuildGradient(string spec, CssDeclaration d)

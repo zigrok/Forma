@@ -759,6 +759,15 @@ namespace Forma
             get => _alternatingRowBackground;
             set { if (_alternatingRowBackground == value) return; _alternatingRowBackground = value; OnPropertyChanged(nameof(AlternatingRowBackground)); }
         }
+        /// <summary>Paints the body under its headers and rows. A null brush inherits the theme background.</summary>
+        public Brush Background { get; set; }
+        /// <summary>Overrides the grid frame and rule color without changing the theme's focus color.</summary>
+        public Color? RuleColor { get; set; }
+        /// <summary>Overrides the resting header fill.</summary>
+        public Color? HeaderColor { get; set; }
+        /// <summary>Overrides the selected row fill in row selection mode.</summary>
+        public Color? SelectedRowColor { get; set; }
+
         public bool ShowHorizontalGridLines
         {
             get => _showHorizontalGridLines;
@@ -1082,9 +1091,9 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
-            context.Fill(Bounds, context.Theme.BackgroundColor);
+            context.DrawViewportBackground(this, Background, context.Theme.BackgroundColor);
             base.Draw(context);
-            context.Border(Bounds, Context?.FocusedControl == this ? context.Theme.FocusColor : context.Theme.PanelBorderColor);
+            context.Border(Bounds, Context?.FocusedControl == this ? context.Theme.FocusColor : RuleColor ?? context.Theme.PanelBorderColor);
             if (IsSorting) DrawSortingOverlay(context);
         }
 

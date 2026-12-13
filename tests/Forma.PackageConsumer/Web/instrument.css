@@ -12,6 +12,12 @@ f-border.instrument-face {
 f-scroll#CaptionViewport {
     background: linear-gradient(to right, #101b28, #203347);
 }
+table#PaletteTable {
+    background-color: #102032;
+    -f-HeaderColor: #223344;
+    -f-RuleColor: #38495A;
+    -f-SelectedRowColor: #183C4D;
+}
 output {
     color: #63e7d0;
     line-height: 1.25;

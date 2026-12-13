@@ -637,11 +637,12 @@ namespace Forma
         {
             var grid = Owner.Owner;
             var hovered = Owner.IsEffectivelyEnabled && Bounds.Contains(Owner.Context?.PointerPosition ?? Point.Zero);
-            context.Fill(Bounds, hovered ? context.Theme.HoverColor : context.Theme.PanelColor);
+            context.Fill(Bounds, hovered ? context.Theme.HoverColor : grid?.HeaderColor ?? context.Theme.PanelColor);
             base.Draw(context);
+            var ruleColor = grid?.RuleColor ?? context.Theme.PanelBorderColor;
             if (grid?.ShowVerticalGridLines != false)
-                context.Fill(new Rectangle(Bounds.Right - 1, Bounds.Y, 1, Bounds.Height), context.Theme.PanelBorderColor.WithAlpha(150));
-            context.Fill(new Rectangle(Bounds.X, Bounds.Bottom - 2, Bounds.Width, 2), context.Theme.PanelBorderColor);
+                context.Fill(new Rectangle(Bounds.Right - 1, Bounds.Y, 1, Bounds.Height), ruleColor.WithAlpha(150));
+            context.Fill(new Rectangle(Bounds.X, Bounds.Bottom - 2, Bounds.Width, 2), ruleColor);
             DrawSortIndicator(context, hovered);
         }
 
@@ -671,14 +672,14 @@ namespace Forma
         {
             var grid = Owner.Owner;
             if (Owner.IsSelected)
-                context.Fill(Bounds, context.Theme.AccentColor.WithAlpha(70));
+                context.Fill(Bounds, grid?.SelectedRowColor ?? context.Theme.AccentColor.WithAlpha(70));
             else if (Bounds.Contains(Owner.Context?.PointerPosition ?? Point.Zero))
                 context.Fill(Bounds, context.Theme.HoverColor.WithAlpha(105));
             else if (grid?.AlternatingRowBackground == true && Owner.RowIndex % 2 != 0)
                 context.Fill(Bounds, context.Theme.PanelColor.WithAlpha(72));
             base.Draw(context);
             if (grid?.ShowHorizontalGridLines != false)
-                context.Fill(new Rectangle(Bounds.X, Bounds.Bottom - 1, Bounds.Width, 1), context.Theme.PanelBorderColor.WithAlpha(105));
+                context.Fill(new Rectangle(Bounds.X, Bounds.Bottom - 1, Bounds.Width, 1), (grid?.RuleColor ?? context.Theme.PanelBorderColor).WithAlpha(105));
             if (Owner.IsCurrent)
                 context.Fill(new Rectangle(Bounds.X, Bounds.Y, 2, Bounds.Height), context.Theme.FocusColor);
         }
@@ -697,7 +698,7 @@ namespace Forma
                 context.Fill(Bounds, context.Theme.HoverColor.WithAlpha(80));
             base.Draw(context);
             if (Owner.Grid?.ShowVerticalGridLines != false)
-                context.Fill(new Rectangle(Bounds.Right - 1, Bounds.Y, 1, Bounds.Height), context.Theme.PanelBorderColor.WithAlpha(90));
+                context.Fill(new Rectangle(Bounds.Right - 1, Bounds.Y, 1, Bounds.Height), (Owner.Grid?.RuleColor ?? context.Theme.PanelBorderColor).WithAlpha(90));
             if (Owner.IsCurrent)
                 context.Border(Bounds, context.Theme.FocusColor);
         }
@@ -1787,23 +1788,10 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
-            if (_owner.Background is SolidColorBrush solid)
-            {
-                context.Fill(Bounds, solid.Color * solid.Opacity);
-            }
-            else if (_owner.Background is { } brush)
-            {
-                var transform = Matrix.CreateTranslation(GlobalPosition.X, GlobalPosition.Y, 0);
-                context.Drawing.FillPath(GeometryPaths.Rectangle(Size, default), brush, Bounds, transform);
-            }
-            else if (context.Theme.GetStyleBox("panel", nameof(ScrollContainer)) is { } panel)
-            {
+            if (_owner.Background is null && context.Theme.GetStyleBox("panel", nameof(ScrollContainer)) is { } panel)
                 panel.Draw(context, Bounds);
-            }
             else
-            {
-                context.Fill(Bounds, context.Theme.BackgroundColor);
-            }
+                context.DrawViewportBackground(this, _owner.Background, context.Theme.BackgroundColor);
             base.Draw(context);
             var hintColor = context.Theme.FocusColor;
             hintColor.A = 96;

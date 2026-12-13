@@ -37,6 +37,21 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void HostedGridBackgroundUsesTheSameBrushAsOtherBoxes()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>table.standings { background: linear-gradient(90deg, #102032, #091322); }</style>
+            <table class=standings><thead><tr><th>Name</th></tr></thead><tbody></tbody></table>
+            """, "Standings.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("DataGrid.standings"));
+        Assert.That(result.Xaml, Does.Contain("Property=\"Background\""));
+        Assert.That(result.Xaml, Does.Contain("LinearGradientBrush"));
+    }
+
+    [Test]
     public void BrowserMarkupKeepsBindingsAndDecodesNamedReferences()
     {
         var result = FormaHtmlConverter.Convert("""
