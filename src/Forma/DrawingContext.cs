@@ -24,6 +24,8 @@ namespace Forma
             _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
         }
 
+        internal int RemainingStateDepth => DrawingContextLimits.MaximumStateDepth - _states.Count;
+
         /// <summary>Fills a transformed simple path with a solid color.</summary>
         public void FillPath(DrawingPath path, Color color, Matrix transform, float tolerance = .25f)
         {
