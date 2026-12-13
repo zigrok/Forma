@@ -114,8 +114,9 @@ namespace Forma
         internal virtual UIFont ApplyVariationWeight(float weight) => this;
         internal virtual UIFontFaceMetrics? FaceMetrics => null;
         internal virtual UIFontHinting RasterHinting => UIFontHinting.Default;
-        internal virtual bool SupportsHorizontalRasterPhase => false;
-        internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false)
+        internal virtual bool SupportsGlyphRasterPhase => false;
+        internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0)
             => RasterizeGlyph(glyphId, displayScale);
         internal virtual long ShapeTicks => 0;
         internal virtual float? VariationWeight => null;

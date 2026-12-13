@@ -204,11 +204,13 @@ namespace Forma
         public UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction = TextDirection.Auto, string locale = null, string script = null, IReadOnlyList<UIFontOpenTypeFeature> features = null, IReadOnlyList<UIFontVariationCoordinate> variations = null)
             => _backend.Shape(text, logicalSize, direction, locale, script, features, variations);
 
-        internal bool SupportsHorizontalRasterPhase => _backend is IHorizontalGlyphRasterPhase;
+        internal bool SupportsGlyphRasterPhase => _backend is IGlyphRasterPhase;
         internal UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
-            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false)
-            => _backend is IHorizontalGlyphRasterPhase phased
-                ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase, normalizeRectangularOverlaps)
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0)
+            => _backend is IGlyphRasterPhase phased
+                ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase,
+                    normalizeRectangularOverlaps, verticalRasterOffset64)
                 : _backend.RasterizeGlyph(glyphId, size, scale, hinting, variations, synthesis);
 
         public void Dispose() => _backend.Dispose();
@@ -246,7 +248,7 @@ namespace Forma
         public IDynamicTextFaceBackend CreateFace(byte[] source, int faceIndex) => new FreeTypeHarfBuzzFaceBackend(source, faceIndex);
     }
 
-    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend, IHorizontalGlyphRasterPhase
+    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend, IGlyphRasterPhase
     {
         private static int _activePinnedMemories;
         private static int _activeFreeTypeLibraries;
@@ -407,7 +409,8 @@ namespace Forma
             => RasterizeGlyphAtPhase(glyphId, logicalSize, displayScale, hinting, variations, synthesis, 0);
 
         public UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float logicalSize, float displayScale, UIFontHinting hinting,
-            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false)
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0)
         {
             ValidateLogicalSize(logicalSize);
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
@@ -439,7 +442,8 @@ namespace Forma
                     // Change only the loaded outline. The next glyph load replaces it without persistent face state.
                     var outline = &Pointer->glyph->outline;
                     if (normalizeRectangularOverlaps) NormalizeRectangularOverlap(outline);
-                    if (phase != 0) FT_Outline_Translate(outline, phase * 16, 0);
+                    if (phase != 0 || verticalRasterOffset64 != 0)
+                        FT_Outline_Translate(outline, phase * 16, -verticalRasterOffset64);
                 }
                 ThrowNative(FT_Render_Glyph(Pointer->glyph, FT_Render_Mode_.FT_RENDER_MODE_NORMAL), $"render glyph {actualGlyphId}");
                 var bitmap = Pointer->glyph->bitmap;

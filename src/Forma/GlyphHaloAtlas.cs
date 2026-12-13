@@ -51,7 +51,7 @@ namespace Forma
                     var (anchor, phase) = UIRenderContext.GetHorizontalGlyphPhase(font, baseline.X, scale,
                         options);
                     var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, phase,
-                        normalize ? 1 : options.CoverageGamma, normalize);
+                        normalize ? 1 : options.CoverageGamma, normalize, options.VerticalRasterOffset64);
                     if (entry.PageIndex < 0) continue;
                     baseline.X = anchor;
                     var topLeft = UIRenderContext.GetDynamicGlyphPosition(baseline, entry.BearingX, entry.BearingY, scale) * scale;
