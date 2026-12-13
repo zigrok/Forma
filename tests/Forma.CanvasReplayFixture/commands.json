@@ -1,0 +1,31 @@
+{
+  "viewport": [116, 64],
+  "origin": [8, 8],
+  "canvas": [96, 48],
+  "paths": {
+    "mask": "M4 4 H32 V34 H4 Z M12 16 H18 V24 H12 Z",
+    "shade": "M0 0 H38 V38 H0 Z",
+    "stripe": "M5 19 H28 V22 H5 Z",
+    "stroke": "M8 10 H26 V30",
+    "restored": "M78 34 H91 V43 H78 Z"
+  },
+  "commands": [
+    { "op": "save" },
+    { "op": "setTransform", "matrix": "sample" },
+    { "op": "clip", "path": "mask", "rule": "evenodd" },
+    { "op": "fill", "path": "shade", "color": "#24445c" },
+    { "op": "save" },
+    { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 0] },
+    { "op": "fill", "path": "stripe", "color": "#7b62d7" },
+    { "op": "restore" },
+    { "op": "stroke", "path": "stroke", "color": "#ff5b22", "width": 4, "cap": "butt", "join": "miter" },
+    { "op": "restore" },
+    { "op": "fill", "path": "restored", "color": "#5fd6b2" }
+  ],
+  "cases": [
+    { "id": "identity", "matrix": [1, 0, 0, 1, 0, 0] },
+    { "id": "nonuniform", "matrix": [2, 0, 0, 0.5, 8, 8] },
+    { "id": "reflected", "matrix": [-2, 0, 0, 0.5, 72, 8] },
+    { "id": "collapsed", "matrix": [0, 0, 0, 0.5, 8, 8] }
+  ]
+}

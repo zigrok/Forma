@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <FormaXamlBuildAssembly Condition="'$(CanvasReplayPackageSource)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Xaml.Build/bin/$(FormaRuntime)/$(Configuration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <RestoreSources Condition="'$(CanvasReplayPackageSource)' != ''">$(CanvasReplayPackageSource);https://api.nuget.org/v3/index.json</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CanvasReplayPackageSource)' == ''">
+    <ProjectReference Include="../../src/Forma/Forma.csproj" />
+    <ProjectReference Include="../../src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CanvasReplayPackageSource)' != ''">
+    <PackageReference Include="Forma.$(FormaRuntime)" Version="$(FormaVersion)" />
+    <PackageReference Include="Forma.Xaml.Build.$(FormaRuntime)" Version="$(FormaVersion)" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA'" />
+    <PackageReference Include="FNA.NET.NativeAssets" Version="$(FnaNativeAssetsVersion)" Condition="'$(FormaRuntime)' == 'FNA'" />
+    <FormaWebView Include="ReplayView.html" />
+  </ItemGroup>
+  <Import Project="../../src/Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" Condition="'$(CanvasReplayPackageSource)' == ''" />
+</Project>

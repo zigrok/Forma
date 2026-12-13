@@ -31,6 +31,7 @@ pixel tolerances.
 ## Run the current evidence
 
 ```sh
+bash scripts/test-canvas-replay.sh
 dotnet test tests/Forma.Xaml.Compiler.Tests -m:1 -p:FormaHostPropsPath=
 dotnet test tests/Forma.Tests -m:1 -p:FormaHostPropsPath= --filter 'FullyQualifiedName~GameUiAuthoringTest'
 NATIVEAOT_PROFILE=web bash scripts/test-nativeaot-package-consumer.sh
