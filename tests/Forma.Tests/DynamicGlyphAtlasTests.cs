@@ -158,6 +158,70 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void IncrementalPageUploadsMatchFullCoverageInBothFormats()
+        {
+            const int side = 8;
+            var wholePage = new Rectangle(0, 0, side, side);
+            var store = new DynamicGlyphAtlasStore(new DynamicGlyphCacheOptions(side, side, 1, 1));
+            var alphaTexture = new byte[side * side];
+            var colorTexture = new Color[side * side];
+            Array.Fill(alphaTexture, (byte)93);
+            Array.Fill(colorTexture, Color.Magenta);
+
+            store.BeginFrame();
+            store.GetOrAdd(Key(1), () => Bitmap(1, 2, 2, 255));
+            store.EndFrame();
+            Upload(wholePage);
+
+            store.BeginFrame();
+            var a = store.GetOrAdd(Key(2), () => Bitmap(2, 2, 2, 41));
+            var b = store.GetOrAdd(Key(3), () => Bitmap(3, 2, 2, 254));
+            store.EndFrame();
+            var dirty = Rectangle.Union(a.Bounds, b.Bounds);
+            Assert.That(dirty, Is.Not.EqualTo(wholePage));
+            Upload(dirty);
+            Assert.That(store.GetDiagnostics().UploadBytes, Is.EqualTo(side * side + dirty.Width * dirty.Height));
+
+            store.MarkAllPagesDirty();
+            Array.Fill(alphaTexture, (byte)93);
+            Array.Fill(colorTexture, Color.Magenta);
+            Upload(wholePage);
+
+            // A page eviction must erase the old glyphs and transparent padding, not
+            // just update the new glyph's smaller content rectangle.
+            store.BeginFrame();
+            store.GetOrAdd(Key(4), () => Bitmap(4, 6, 6, 13));
+            store.EndFrame();
+            Assert.That(store.GetDiagnostics().Evictions, Is.EqualTo(3));
+            Upload(wholePage);
+
+            void Upload(Rectangle expected)
+            {
+                var region = store.GetDirtyBounds(0);
+                Assert.That(region, Is.EqualTo(expected));
+                var source = store.GetPagePixels(0).Span;
+                var packedAlpha = new byte[region.Width * region.Height];
+                var packedColor = new Color[packedAlpha.Length];
+                DynamicGlyphCache.PackAlpha(source, side, region, packedAlpha);
+                DynamicGlyphCache.PackColor(source, side, region, packedColor);
+                for (var y = 0; y < region.Height; y++)
+                {
+                    var offset = (region.Y + y) * side + region.X;
+                    Array.Copy(packedAlpha, y * region.Width, alphaTexture, offset, region.Width);
+                    Array.Copy(packedColor, y * region.Width, colorTexture, offset, region.Width);
+                }
+                for (var i = 0; i < source.Length; i++)
+                {
+                    var coverage = source[i] == 255 ? (byte)254 : source[i];
+                    Assert.That(alphaTexture[i], Is.EqualTo(coverage));
+                    Assert.That(colorTexture[i], Is.EqualTo(new Color(coverage, coverage, coverage, coverage)));
+                }
+                store.MarkPageUploaded(0);
+                Assert.That(store.GetDirtyBounds(0), Is.EqualTo(Rectangle.Empty));
+            }
+        }
+
+        [Test]
         public void StoreResetMarksUploadedPagesPendingWithoutRerasterizingGlyphs()
         {
             var store = new DynamicGlyphAtlasStore(new DynamicGlyphCacheOptions(8, 8, 1, 1));

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -120,6 +121,7 @@ namespace Forma
         public long Bytes { get; }
         public int PendingUploads { get; }
         public int QueuedGlyphs { get; }
+        /// <summary>Coverage texels uploaded, counted as one byte each regardless of GPU format.</summary>
         public long UploadBytes { get; }
         public TimeSpan RasterTime { get; }
     }
@@ -278,7 +280,7 @@ namespace Forma
             }
             var page = _pages[pageIndex];
             CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth, coverage.IsSeeded ? 1 : key.CoverageGamma);
-            page.Dirty = true;
+            page.MarkDirty(bounds);
             page.LastUsedFrame = _frame;
             var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX, coverage.IsSeeded) { LastUsedFrame = _frame };
             page.Keys.Add(key);
@@ -299,24 +301,25 @@ namespace Forma
 
         public ReadOnlyMemory<byte> GetPagePixels(int pageIndex) => _pages[pageIndex].Pixels;
 
-        public bool IsPageDirty(int pageIndex) => _pages[pageIndex].Dirty;
+        public Rectangle GetDirtyBounds(int pageIndex) => _pages[pageIndex].DirtyBounds;
 
         public void MarkPageUploaded(int pageIndex)
         {
             var page = _pages[pageIndex];
-            if (!page.Dirty) return;
-            page.Dirty = false;
+            var dirty = page.DirtyBounds;
+            if (dirty.IsEmpty) return;
+            page.DirtyBounds = Rectangle.Empty;
             foreach (var key in page.Keys)
                 if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = true;
             _uploads++;
-            _uploadBytes = checked(_uploadBytes + page.Pixels.Length);
+            _uploadBytes = checked(_uploadBytes + (long)dirty.Width * dirty.Height);
         }
 
         public void MarkAllPagesDirty()
         {
             foreach (var page in _pages)
             {
-                page.Dirty = true;
+                page.MarkWholePageDirty();
                 foreach (var key in page.Keys)
                     if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = false;
             }
@@ -330,7 +333,7 @@ namespace Forma
             foreach (var page in _pages)
             {
                 usedArea = checked(usedArea + page.Allocator.UsedArea);
-                if (page.Dirty) pending++;
+                if (!page.DirtyBounds.IsEmpty) pending++;
             }
             foreach (var entry in _entries.Values) if (!entry.Uploaded) queuedGlyphs++;
             return new DynamicGlyphCacheDiagnostics(
@@ -430,24 +433,35 @@ namespace Forma
 
         private sealed class AtlasPage
         {
+            private readonly Rectangle _fullBounds;
+
             public AtlasPage(int width, int height)
             {
                 Allocator = new GlyphRectangleAllocator(width, height);
                 Pixels = new byte[checked(width * height)];
+                _fullBounds = new Rectangle(0, 0, width, height);
+                MarkWholePageDirty();
             }
 
             public GlyphRectangleAllocator Allocator { get; }
             public byte[] Pixels { get; }
             public List<DynamicGlyphKey> Keys { get; } = new List<DynamicGlyphKey>();
-            public bool Dirty { get; set; }
+            public Rectangle DirtyBounds { get; set; }
             public long LastUsedFrame { get; set; }
+
+            public void MarkDirty(Rectangle bounds) =>
+                DirtyBounds = DirtyBounds.IsEmpty ? bounds : Rectangle.Union(DirtyBounds, bounds);
+
+            // A newly created or restored texture has no guaranteed blank padding. Eviction
+            // also has to erase any old glyphs that no longer have entries on the page.
+            public void MarkWholePageDirty() => DirtyBounds = _fullBounds;
 
             public void Reset()
             {
                 Allocator.Reset();
                 Array.Clear(Pixels, 0, Pixels.Length);
                 Keys.Clear();
-                Dirty = true;
+                MarkWholePageDirty();
                 LastUsedFrame = 0;
             }
         }
@@ -534,27 +548,64 @@ namespace Forma
                     _useColorTextures ? SurfaceFormat.Color : SurfaceFormat.Alpha8));
             for (var pageIndex = 0; pageIndex < _store.PageCount; pageIndex++)
             {
-                if (!_store.IsPageDirty(pageIndex)) continue;
-                var pixels = _store.GetPagePixels(pageIndex).ToArray();
-                for (var pixelIndex = 0; pixelIndex < pixels.Length; pixelIndex++)
-                    if (pixels[pixelIndex] == byte.MaxValue) pixels[pixelIndex]--;
+                var dirty = _store.GetDirtyBounds(pageIndex);
+                if (dirty.IsEmpty) continue;
+
+                var pixels = _store.GetPagePixels(pageIndex).Span;
+                var count = checked(dirty.Width * dirty.Height);
+                var texture = _textures[pageIndex];
                 if (_useColorTextures)
                 {
-                    var colors = new Color[pixels.Length];
-                    for (var pixelIndex = 0; pixelIndex < pixels.Length; pixelIndex++)
+                    var packed = ArrayPool<Color>.Shared.Rent(count);
+                    try
                     {
-                        var coverage = pixels[pixelIndex];
-                        colors[pixelIndex] = new Color(coverage, coverage, coverage, coverage);
+                        PackColor(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count));
+                        texture.SetData(0, dirty, packed, 0, count);
                     }
-                    _textures[pageIndex].SetData(colors);
+                    finally { ArrayPool<Color>.Shared.Return(packed); }
                 }
                 else
                 {
-                    _textures[pageIndex].SetData(pixels);
+                    var packed = ArrayPool<byte>.Shared.Rent(count);
+                    try
+                    {
+                        PackAlpha(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count));
+                        texture.SetData(0, dirty, packed, 0, count);
+                    }
+                    finally { ArrayPool<byte>.Shared.Return(packed); }
                 }
                 _store.MarkPageUploaded(pageIndex);
             }
         }
+
+        internal static void PackAlpha(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<byte> packed)
+        {
+            for (var row = 0; row < bounds.Height; row++)
+            {
+                var input = source.Slice((bounds.Y + row) * pageWidth + bounds.X, bounds.Width);
+                var output = packed.Slice(row * bounds.Width, bounds.Width);
+                for (var column = 0; column < input.Length; column++)
+                    output[column] = NormalizeCoverage(input[column]);
+            }
+        }
+
+        internal static void PackColor(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<Color> packed)
+        {
+            for (var row = 0; row < bounds.Height; row++)
+            {
+                var input = source.Slice((bounds.Y + row) * pageWidth + bounds.X, bounds.Width);
+                var output = packed.Slice(row * bounds.Width, bounds.Width);
+                for (var column = 0; column < input.Length; column++)
+                {
+                    var coverage = NormalizeCoverage(input[column]);
+                    output[column] = new Color(coverage, coverage, coverage, coverage);
+                }
+            }
+        }
+
+        // Preserve the coverage ramp used by both existing GPU sampling paths. The
+        // store retains the original value for CPU-side glyph and shadow processing.
+        private static byte NormalizeCoverage(byte coverage) => coverage == byte.MaxValue ? (byte)254 : coverage;
 
         public Texture2D GetTexture(DynamicGlyphAtlasEntry entry)
         {
