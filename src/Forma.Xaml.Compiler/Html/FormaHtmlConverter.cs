@@ -1448,7 +1448,13 @@ public sealed class FormaHtmlConverter
                     if (value != "border-box") Error(FormaHtmlDiagnosticCodes.InvalidValue, "Forma sizes include padding and border, so only box-sizing: border-box exists. Help: remove box-sizing or use border-box.", d);
                     break;
                 case "overflow":
-                    if (value == "hidden") yield return ("ClipContents", "True", d);
+                    if (IsStandardStylesheet && type == "Border" && value is "hidden" or "visible")
+                    {
+                        var clip = value == "hidden" ? "True" : "False";
+                        yield return ("ClipContents", clip, d);
+                        yield return ("ClipRoundedContents", clip, d);
+                    }
+                    else if (value == "hidden") yield return ("ClipContents", "True", d);
                     else if (value is "visible") { }
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"overflow: {value} is not supported. Help: wrap the content in <f-scroll> for scrolling, or use overflow: hidden to clip.", d);
                     break;

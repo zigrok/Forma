@@ -8,6 +8,31 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [TestCase("visible", false)]
+    [TestCase("hidden", true)]
+    public void ExplicitBorderOverflowControlsRoundedAndRectangularClipping(string overflow, bool clip)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <!doctype html>
+            <style>f-border.panel { border-radius: 11px; overflow: {{overflow}}; }</style>
+            <f-border class="panel"><span>Nested content</span></f-border>
+            """, "Overflow.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var border = (Border)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Overflow.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(border);
+        context.Layout();
+        Assert.Multiple(() =>
+        {
+            Assert.That(border.CornerRadius, Is.EqualTo(new CornerRadius(11)));
+            Assert.That(border.ClipContents, Is.EqualTo(clip));
+            Assert.That(border.ClipRoundedContents, Is.EqualTo(clip));
+            Assert.That(new Border().ClipRoundedContents, Is.True);
+        });
+    }
+
     [TestCase("#6b6b6b transparent", true)]
     [TestCase("var(--thumb) var(--track)", true)]
     [TestCase("auto", false)]
