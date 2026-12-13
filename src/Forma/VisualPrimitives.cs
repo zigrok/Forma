@@ -191,7 +191,9 @@ namespace Forma
                     new DropShadowEffect { Color = shadow.Color, Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
                     new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread), (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
                     () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform),
-                    shadow.ExcludeBorderBox ? outer : null, transform, excludeClip: shadow.ExcludeBorderBox);
+                    knockoutBorder: shadow.ExcludeBorderBox
+                        ? new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius)
+                        : null);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
             if ((BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))

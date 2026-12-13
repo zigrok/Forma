@@ -12,6 +12,7 @@ namespace Forma
     public sealed class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
+        private const int MaximumCachedShadowKnockouts = 32;
 
         private readonly SpriteBatch _spriteBatch;
         private readonly Texture2D _pixel;
@@ -36,6 +37,7 @@ namespace Forma
         private Vector2 _captureOrigin;
         private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
+        private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
         {
             GraphicsDevice = graphicsDevice;
@@ -531,7 +533,7 @@ namespace Forma
         }
 
         internal void DrawShadow(DropShadowEffect shadow, Rectangle contentBounds, Action drawMask,
-            DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false, bool excludeClip = false)
+            DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false, ShadowKnockoutBorder? knockoutBorder = null)
         {
             if (shadow == null) throw new ArgumentNullException(nameof(shadow));
             if (drawMask == null) throw new ArgumentNullException(nameof(drawMask));
@@ -552,10 +554,31 @@ namespace Forma
             var processed = new Texture2D(GraphicsDevice, target.Width, target.Height, false, SurfaceFormat.Color);
             processed.SetData(CreateShadow(filtered, target.Width, target.Height, shadow.Color,
                 (int)MathF.Round(shadow.Offset.X * DisplayScale), (int)MathF.Round(shadow.Offset.Y * DisplayScale)));
-            Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds),
-                ImageSamplingMode.Nearest, clipPath, clipTransform, excludeClip);
+            var destination = GetCapturedDestination(capturedBounds);
+            var knockoutMesh = knockoutBorder is { } border ? GetShadowKnockoutMesh(destination, border) : (DrawingMesh?)null;
+            Drawing.DrawImageUncomposited(processed, null, destination,
+                ImageSamplingMode.Nearest, clipPath, clipTransform, knockoutMesh);
             _activeTransientTextures.Add(processed);
         }
+
+        internal readonly record struct ShadowKnockoutBorder(Vector2 Position, Vector2 Size, CornerRadius Radius);
+
+        private DrawingMesh GetShadowKnockoutMesh(Vector4 destination, ShadowKnockoutBorder border)
+        {
+            // Keep only CPU geometry. Textures, color and opacity still follow the current draw.
+            var cache = _shadowKnockouts ??= new();
+            var key = (destination, border);
+            if (cache.TryGetValue(key, out var mesh)) return mesh;
+            mesh = DrawingPathTessellator.TessellateOutside(
+                GeometryPaths.Rectangle(new Vector2(destination.Z, destination.W), default),
+                Matrix.CreateTranslation(destination.X, destination.Y, 0),
+                GeometryPaths.Rectangle(border.Size, border.Radius),
+                Matrix.CreateTranslation(border.Position.X, border.Position.Y, 0));
+            if (cache.Count == MaximumCachedShadowKnockouts) cache.Clear();
+            cache.Add(key, mesh);
+            return mesh;
+        }
+
         private static Rectangle GetInsetShadowProcessingBounds(DropShadowEffect shadow, Rectangle contentBounds, Rectangle viewportBounds)
         {
             var horizontalPadding = (int)MathF.Ceiling(shadow.BlurRadius + MathF.Abs(shadow.Offset.X));
@@ -864,6 +887,7 @@ namespace Forma
         }
         private void OnDeviceReset(object sender, EventArgs args)
         {
+            _shadowKnockouts?.Clear();
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
             DisposeTextures(_canvasTargets);
@@ -1037,6 +1061,7 @@ namespace Forma
         }
         public void Dispose()
         {
+            _shadowKnockouts?.Clear();
             GraphicsDevice.DeviceReset -= OnDeviceReset;
             DisposeTextures(_canvasTargets);
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
