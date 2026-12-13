@@ -17,6 +17,24 @@ Forma owns the renderer, drawing API, compiled bindings, input integration, tool
 standalone Catalog example. Trace Arena owns its visual assets, copy and localization,
 gameplay data, controller mappings, and screen composition.
 
+## Milestone sequence
+
+Keep one checklist item marked `[~]` across the plan. The active item owns the
+next acceptance decision. Independent work can continue in support of it. Record a
+confirmed renderer dependency on the screen's `Forma:` line, with the reproducing
+fixture, fix, or verification still owed. Parallel work elsewhere remains queued in
+this view. When the active milestone passes its `Pass:` checks, record evidence, mark
+it `[x]`, and mark the next milestone `[~]`. Write a `Pass:` line before activating
+a task that does not yet have one.
+
+Phase 0 qualifies the rendering approach. The authoring, layout, and Canvas features
+needed by an individual screen from Phases 1–3 are prerequisites for that screen's
+local review. Use a same-markup Chromium/Forma fixture to resolve a toolkit gap before
+closing the affected screen milestone. Keep the remaining conformance target and
+desktop AOT and console verification as tracked work. A screen review uses a clean
+integration checkpoint. Local release acceptance reruns the required checks at the
+final revisions before final CI starts.
+
 ## Rendering architecture
 
 - **HTML and CSS paint.** Compile standard `.html` and `.css` on the build host. Resolve
@@ -96,15 +114,15 @@ the approach and rerun the same fixtures before selecting it.
 
 ## Phase 2 — Implement and verify rendering semantics
 
-- [~] Implement the reference screens’ layout requirements first. Cover block and inline flow,
+- [ ] Implement the reference screens’ layout requirements first. Cover block and inline flow,
   flex, grid including `minmax()`, intrinsic sizing, percentages and viewport units, sizing
   functions, positioning, aspect ratio, overflow, clipping, and scrolling.
-  Current work covers the zero default gap for standard CSS flex layout, with a shared
+  The current renderer candidate covers the zero default gap for standard CSS flex layout, with a shared
   Chromium and Forma fixture for explicit and responsive gaps.
-- [~] Match paint and typography using Forma vectors and its text pipeline. Cover border and
+- [ ] Match paint and typography using Forma vectors and its text pipeline. Cover border and
   corner geometry, stacking and paint order, backgrounds, gradients, shadows, transforms and
   animation, bundled `@font-face` assets, OpenType features, and localized text metrics and fallback.
-  Current work measures the race countdown text glow and first-use costs, and aligns the
+  The current renderer candidate measures the race countdown text glow and first-use costs, and aligns the
   countdown card and heading in Trace Arena.
 - [ ] Route SVG assets through the existing ThorVG cache. Verify bounds, aspect ratio, tint,
   and rendering at supported scales. Use the regular asset pipeline for bitmap images.
@@ -205,46 +223,108 @@ candidates.
   prototype’s licensed fonts. Replace the FHTML and FCSS views for the reviewed screens
   with the new HTML path. Update the game’s UI authoring rules and build tooling for both
   formats during migration.
-- [~] Port the map picker, new-map form, full editor workspace, Settings, and live race HUD.
+- [ ] Port the map picker, new-map form, full editor workspace, Settings, and live race HUD.
   Wire localized text, map data and camera, current settings, native input actions, and live
   telemetry. Keep the original input glyph pack. Use ThorVG for SVG artwork and cache SVG
   map previews. Render the live dial through Canvas 2D on Forma’s vector backend. Keep the
   real editor viewport and gameplay rendering.
-  Current work aligns the New Map preview and focus ring and verifies the reviewed editor tool strip.
-- [~] Automate mouse and keyboard and controller flows, including input switching, settings
+- [ ] Automate mouse and keyboard and controller flows, including input switching, settings
   changes and rebinding, map creation and save and reopen, and live HUD updates. Cover compact,
   wide, enlarged, localized, and split-screen layouts where applicable.
-  Current work validates New Map controller input and focus paint through real navigation.
-  Settings General and Sound passed both sizes and input modes at the integrated checkpoint.
-- [~] Expand the Phase 0 harness to the reviewed screens and run it against the browser
+- [ ] Expand the Phase 0 harness to the reviewed screens and run it against the browser
   prototype and the running game. Attach the comparison report and side-by-side captures
   to the review. Diagnose each material mismatch, fix it in Forma or Trace Arena according
   to ownership, and get user approval for any intentional departure before accepting the
   new game baselines.
-  Current work rechecks wide and compact New Map and the editor on one integrated revision.
-  The Settings Controls chooser decision is pending.
-- [~] Extend comparisons to the full player flow. Review designs for Game Start, the Play mode
+- [ ] Extend comparisons to the full player flow. Review designs for Game Start, the Play mode
   selector, Local Game setup, Round Settings, Pause, standings and results, online matchmaking
   and server browsers, and game-owned dialogs. Cover race phases and connection states with
   deterministic samples. Keep design drafts visible in the report and record approval before
   using them as release baselines. See the [Trace Arena screen inventory](https://github.com/zigrok/TraceArena/blob/codex/standards-html-css/tools/ui-prototype/README.md#screen-coverage).
-  Current work aligns Round Settings layout and scrollbar paint against the shared game CSS.
 - [ ] Complete the local release checks. Run Forma’s compiler, runtime, and published-consumer
   tests for the supported graphics peers. Run Trace Arena’s build, automated and headless
   flows, browser comparisons, and gallery. Review visual differences at the agreed thresholds.
 
+### Screen-by-screen visual review
+
+Trace Arena's `make ui-progress` reads the cases listed on each task's `Visual:` line.
+Each scenario expands to wide and compact captures in desktop and controller modes.
+The summary uses the newest result for each case and links to its paired screenshots.
+Drafts, missing cases, and results from older revisions do not close the release gate.
+Keep the `Next:` line current with the specific fix, decision, or verification that moves
+that task forward.
+
+- [ ] Review the grouped map picker and alternate map selection.
+  Visual: maps maps-alternate
+  Pass: All eight reviewed captures pass and the selected map, preview, and focus agree.
+  Next: Rerun both selections against the final Trace Arena checkout and its Forma pin.
+- [~] Review the New Map form, preview, and controller focus.
+  Visual: create
+  Pass: All four reviewed captures pass for form and preview geometry, focus, text, and paint on one clean integration checkpoint. Automated pointer and controller cases cover validation, editor entry, and save and reopen.
+  Forma: Viewport calc() and the adaptive style reentrancy fix are integrated. The compact game form and browser document have different scroll viewports. Both previews use the live draft data. No new renderer blocker is confirmed.
+  Next: Compare the compact preview after scrolling it fully into view, and run a real create, save, and reopen flow with pointer and controller input.
+- [ ] Review the full-width map editor workspace.
+  Visual: edit
+  Pass: All four reviewed captures pass on one clean integration checkpoint, with the edge-to-edge canvas and working toolbar, inspector, and panel navigation.
+  Next: Confirm the four passing toolbar and canvas cases after the New Map and Forma integration changes.
+- [ ] Review the editor Settings dialog and the map rename and delete dialogs.
+  Visual: edit-settings maps-rename maps-delete
+  Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.
+  Next: Verify the current dialogs and both input modes, then record approval for any draft.
+- [ ] Review Settings General and Sound.
+  Visual: settings-general settings-sound
+  Pass: All eight reviewed captures pass on one clean integration checkpoint, including compact controller focus. Changing and reopening settings preserves the expected values.
+  Next: Repeat the focus and paint checks at the final revisions, including compact controller input.
+- [ ] Review Settings Controls.
+  Visual: settings-controls
+  Pass: All four reviewed captures pass after the chooser decision. Controller and pointer input switching, rebinding, and reset checks pass.
+  Next: Resolve the reviewed selector presentation and rerun binding bounds and input checks in both modes.
+- [ ] Review the live race instruments and Speed 2 dial.
+  Visual: hud
+  Pass: All four reviewed captures pass the instrument and dial limits with matching telemetry. The dial updates during the live race.
+  Next: Recapture the live HUD on the integration revision and confirm the independent dial and panel limits.
+- [ ] Review the opening countdown.
+  Visual: hud-countdown
+  Pass: All four captures pass with matching layout, paint, and timing. The glow stays within the agreed frame budget and the opening design is approved.
+  Forma: Evaluate rounded-border rasterization and the typed text-shadow candidate against matched Chromium fixtures. Adopt a glow only after it meets the draw budget and reset checks.
+  Next: Compare fractional rounded borders with Chromium and measure the text glow before adopting it.
+- [ ] Review Game Start, Play, and Local Match Setup.
+  Visual: menu play local
+  Pass: All 12 captures pass, the first action is reachable in both input modes, and the draft designs are approved.
+  Next: Compare the shared theme and first-action focus, then record design approval for the draft screens.
+- [ ] Review Round Settings.
+  Visual: round
+  Pass: All four captures pass, both input modes can reach and edit the last option, and the draft design is approved.
+  Next: Align checkbox paint after the layout and scrollbar fix, then rerun all four draft captures.
+- [ ] Review Pause, standings, and match results.
+  Visual: pause scoreboard results
+  Pass: All 12 captures pass with matching race samples and working focus and return actions. The draft designs are approved.
+  Next: Review the overlays against the matching race sample and verify their focus and return actions.
+- [ ] Review Quick Match and the Community and LAN browser flows.
+  Visual: quick-match-finding quick-match-empty community community-dialog lan lan-dialog
+  Pass: All 24 captures pass with deterministic connection states. Both input modes can open and cancel the dialogs, and the draft designs are approved.
+  Next: Recheck connection states and dialogs with deterministic samples and review the draft screens.
+
+### Local release acceptance
+
+- [ ] Accept the local release candidate at the intended Trace Arena revision and Forma pin.
+  Pass: Reviewed browser cases and the game gallery are accepted, required builds and automated tests pass in both repositories, and the published desktop consumers pass on both graphics peers. Record console-only evidence and blocked checks separately.
+  Next: Record exact revisions and local results before starting final CI.
+
 ### Final CI verification
 
 Use local tests and comparison artifacts during implementation and visual review. Start
-this closing stage after the local release checks pass and the changes are ready for final
-verification.
+this closing stage after local release acceptance is checked off.
 
 - [ ] Run self-hosted Forma CI at the exact revision Trace Arena pins. Record the run link,
   platform outcomes, and any omitted or blocked checks.
+  Pass: The planned platforms are verified at the pinned Forma revision and the run link and outcomes are recorded.
 - [ ] Run self-hosted Trace Arena CI at the exact revision that pins the verified Forma build.
   Record the run link, platform outcomes, and any omitted or blocked checks.
+  Pass: The planned platforms are verified at the final Trace Arena revision and the run link and outcomes are recorded.
 - [ ] Reproduce and fix any CI failure locally where possible, then verify the corrected final
   revision. Report local evidence, exact CI results, and authorized console validation separately.
+  Pass: Final revisions, workflow run links, and the outcomes of required checks are reported for both repositories.
 
 ## Phase 6 — Consolidate the Trace Arena CSS theme
 
