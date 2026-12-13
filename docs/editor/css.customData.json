@@ -47,11 +47,11 @@
     },
     {
       "name": "width",
-      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: width: 120px"
+      "description": "fixed size; standard HTML/CSS supports vw, vh, pixel-bounded clamp() and viewport-plus-pixel calc(); inline % under f-overlay. Example: width: 120px"
     },
     {
       "name": "height",
-      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: height: 40px"
+      "description": "fixed size; standard HTML/CSS supports vw, vh, pixel-bounded clamp() and viewport-plus-pixel calc(); inline % under f-overlay. Example: height: 40px"
     },
     {
       "name": "min-width",

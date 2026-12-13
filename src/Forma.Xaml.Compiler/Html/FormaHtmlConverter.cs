@@ -1729,7 +1729,7 @@ public sealed class FormaHtmlConverter
             var pixels = Px(value, declaration) + "px";
             if (CssExtent.TryParse(pixels, out _)) return pixels;
         }
-        return Invalid(declaration, $"Use {(maximum ? "none" : "auto")}, a nonnegative px, rem, vw or vh length, or clamp(Npx, Nvw or Nvh, Npx).");
+        return Invalid(declaration, $"Use {(maximum ? "none" : "auto")}, a nonnegative px, rem, vw or vh length, clamp(Npx, Nvw or Nvh, Npx), or calc(Nvw or Nvh +/- Npx).");
     }
 
     private static string UnsupportedEffect(string property) => property switch
