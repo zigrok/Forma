@@ -282,10 +282,12 @@ namespace Forma
         {
             font = GlyphRasterTuning.Apply(font);
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
-            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale);
+            var options = Theme.DynamicGlyphRasterization;
+            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, options.SubpixelPositioning);
+            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase, options.CoverageGamma);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
             var texture = _dynamicGlyphCache.GetTexture(glyph);
-            var topLeft = GetDynamicGlyphPosition(baselinePosition, glyph.BearingX, glyph.BearingY, DisplayScale);
+            var topLeft = GetDynamicGlyphPosition(new Vector2(anchorX, baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
             _spriteBatch.Draw(texture, topLeft, glyph.Bounds, color, 0, Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
         }
         internal static float GetDynamicGlyphRasterScale(float displayScale, float fontSize)
@@ -299,11 +301,20 @@ namespace Forma
                 MathF.Round(baselinePosition.X * displayScale) / displayScale + bearingX / displayScale,
                 MathF.Round(baselinePosition.Y * displayScale) / displayScale - bearingY / displayScale);
         }
-        internal void BeginDynamicGlyphs(TextLayout layout)
+        private (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, bool subpixelPositioning)
+        {
+            if (!subpixelPositioning || !font.SupportsHorizontalRasterPhase) return (x, 0);
+            var quarter = MathF.Round(x * DisplayScale * 4) / 4;
+            var whole = MathF.Floor(quarter);
+            return (whole / DisplayScale, (byte)((quarter - whole) * 4));
+        }
+
+        internal void BeginDynamicGlyphs(TextLayout layout, Vector2 position)
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before drawing dynamic glyphs.");
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             _spriteBatch.End();
+            var options = Theme.DynamicGlyphRasterization;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
             {
                 var run = layout.Runs[runIndex];
@@ -313,7 +324,8 @@ namespace Forma
                     if (layout.IsVisible(glyph))
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size));
+                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, options.SubpixelPositioning).Phase;
+                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size), phase, options.CoverageGamma);
                     }
                 }
             }

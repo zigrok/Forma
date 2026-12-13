@@ -5,10 +5,10 @@
 - **Milestone** — P5.9, full-width map editor review.
 - **Started** — December 13, 2026 at 09:11 São Paulo time (UTC−03), when the plan
   first recorded P5.9 as active in Forma commit `ff56afe`.
-- **Status** — In progress. The caption patch passes 80 of 126 required crops,
-  with Duplicate passing all four cases. Seven controls still need paint fixes.
-- **Next** — Compare toolbar caption rendering with the same HTML, CSS and font in Chromium
-  and Forma. In parallel, isolate Frame Map, Map Settings and Duplicate styling in Trace Arena.
+- **Status** — The scoped glyph raster and Frame Map alignment pass all eight live
+  cases and all 126 required crops. The selected-wall inspector design is awaiting a decision.
+- **Next** — Repeat the passing capture matrix on clean commits while the selected-wall
+  design is under review. Record the outcome before closing P5.9.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -415,23 +415,34 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Next: Rerun during local release acceptance. Clean Trace Arena `b737ed1` and Forma `aa8b033` passed four black-backdrop comparisons and 21 Headless checks, including controller scroll, validation, save, and reopening.
 - [~] P5.9 — Review the full-width map editor workspace.
   Visual: edit edit-selected-wall
-  Status: Duplicate passes all four captures. Frame Map and Map Settings improved,
-  and the remaining seven controls still have paint failures.
+  Status: Eight live cases and all 126 crops pass. The selected-wall inspector design
+  is awaiting a decision.
   Pass: All eight clean captures pass the regional and per-control policy, navigation and
   1px press feedback match, and any intentional design departure is approved.
-  Next: Isolate toolbar text rendering with shared markup. Check the caption alignment and
-  glyph coverage for Frame Map, Map Settings and Duplicate against the same reference.
+  Next: Repeat the result on clean commits. Record the selected-wall inspector decision
+  before closing the milestone.
   Forma: CSS weight 550 and typed stylesheet transforms are verified on MonoGame and FNA. The Exo2
   heading match is within 0.05 CSS px, and the transform fixture matches Chromium bounds and hit
   targets in eight input states. The Mac literal HTML and Canvas fixtures reproduce the
   toolbar mask difference at the same font weight and shaped advance. Forma raw Auto
-  hinting matches the game mask. Default, Light and None do not close the coverage gap.
+  hinting matches the game mask. Hinting by itself does not close the coverage gap.
+  A portable replay using unhinted FreeType, quarter-pixel glyph positions and one coverage
+  curve passes the seven remaining controls offline. The opt-in is implemented in
+  Forma with the portable FreeType path. For the repeat fixture, require no misses, uploads or
+  additional managed allocations after warm-up, at most four horizontal variants per
+  otherwise identical key, and identical pixels after cache rebuild and device reset.
+  Both MonoGame and FNA met the warm-cache and recovery checks with unchanged
+  11,600 managed bytes per four-caption warm draw.
   Evidence: Trace Arena `c855eaf` and Forma `7562552` passed 42 focused Headless checks and the
   earlier regional comparison. The numerical replay evaluated all 126 required crops and passed
   76, including all 32 workspace regions. See Trace Arena's
   `artifacts/editor-paint-calibration/scored-editor/review.html`. The game caption patch
-  passes 80 of 126 crops under the same policy in
-  `artifacts/editor-paint-calibration/caption-alignment/review.html`. Gallery acceptance remains open.
+  passes 80 of 126 crops under the same policy at clean Trace Arena `32df4ef` and Forma
+  `1449acb`. See `artifacts/editor-paint-calibration/caption-checkpoint/review.html` and
+  `artifacts/editor-paint-calibration/portable-glyph-replay/README.md`.
+  The live raster and Frame Map trial passed 8/8 cases, 126/126 crops, and 16 pointer-state
+  color and movement samples at the same limits. See
+  `artifacts/editor-paint-calibration/portable-frame-alignment/review.html`.
 - [ ] P5.10 — Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
   Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.

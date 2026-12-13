@@ -23,6 +23,12 @@ namespace Forma
         UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction, string locale, string script, IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations);
     }
 
+    internal interface IHorizontalGlyphRasterPhase
+    {
+        UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase);
+    }
+
     internal interface IDynamicTextBackend
     {
         string Name { get; }
