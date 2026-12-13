@@ -322,12 +322,13 @@ namespace Forma
             font = GlyphRasterTuning.Apply(font);
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
             var options = Theme.DynamicGlyphRasterization;
-            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, DisplayScale, options);
-            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase,
-                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold);
+            var placement = GetHorizontalGlyphPlacement(font, baselinePosition.X, DisplayScale, options);
+            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, placement.OutlinePhase,
+                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
+                options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
             var texture = _dynamicGlyphCache.GetTexture(glyph);
-            var topLeft = GetDynamicGlyphPosition(new Vector2(anchorX, baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
+            var topLeft = GetDynamicGlyphPosition(new Vector2(placement.GetAnchor(glyph.UsesSeededCoverage), baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
             _spriteBatch.Draw(texture, topLeft, glyph.Bounds, color, 0, Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
         }
         internal static float GetDynamicGlyphRasterScale(float displayScale, float fontSize)
@@ -341,19 +342,45 @@ namespace Forma
                 MathF.Round(baselinePosition.X * displayScale) / displayScale + bearingX / displayScale,
                 MathF.Round(baselinePosition.Y * displayScale) / displayScale - bearingY / displayScale);
         }
-        internal static (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, float displayScale,
-            DynamicGlyphRasterOptions options)
+        internal readonly record struct HorizontalGlyphPlacement(float OutlineAnchor, byte OutlinePhase, float SeedAnchor, byte SeedPhase)
         {
-            if (!options.SubpixelPositioning || !font.SupportsGlyphRasterPhase) return (x, 0);
-            var (pixelAnchor, phase) = GetQuarterPixelPhase(x * displayScale, options.UseFixedPointSubpixelOrigin);
-            return (pixelAnchor / displayScale, phase);
+            internal float GetAnchor(bool seeded) => seeded ? SeedAnchor : OutlineAnchor;
         }
 
-        internal static (float PixelAnchor, byte Phase) GetQuarterPixelPhase(float physicalX, bool useFixedPointSubpixelOrigin)
+        internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
+            DynamicGlyphRasterOptions options) =>
+            GetHorizontalGlyphPlacement(font, x, displayScale, options.SubpixelPositioning,
+                options.UseFixedPointSubpixelOrigin, options.MaskSource != null);
+
+        internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
+            bool subpixelOutline, bool fixedPointOutline, bool hasSeed)
+        {
+            subpixelOutline &= font.SupportsGlyphRasterPhase;
+            if (!subpixelOutline && !hasSeed)
+                return new HorizontalGlyphPlacement(x, 0, x, 0);
+
+            var physicalX = x * displayScale;
+            var outlineAnchor = x;
+            byte outlinePhase = 0;
+            if (subpixelOutline)
+            {
+                var outline = GetQuarterPixelPhase(physicalX, fixedPointOutline);
+                outlineAnchor = outline.PixelAnchor / displayScale;
+                outlinePhase = outline.Phase;
+            }
+            if (!hasSeed) return new HorizontalGlyphPlacement(outlineAnchor, outlinePhase, x, 0);
+
+            var seed = GetQuarterPixelPhase(physicalX, useFixedPointSubpixelOrigin: false, roundHalfUp: true);
+            return new HorizontalGlyphPlacement(outlineAnchor, outlinePhase, seed.PixelAnchor / displayScale, seed.Phase);
+        }
+
+        internal static (float PixelAnchor, byte Phase) GetQuarterPixelPhase(float physicalX, bool useFixedPointSubpixelOrigin,
+            bool roundHalfUp = false)
         {
             if (useFixedPointSubpixelOrigin)
                 physicalX = MathF.Round(physicalX * 64) / 64;
-            var quarter = MathF.Round(physicalX * 4) / 4;
+            var steps = physicalX * 4;
+            var quarter = (roundHalfUp ? MathF.Floor(steps + .5f) : MathF.Round(steps)) / 4;
             var pixel = MathF.Floor(quarter);
             return (pixel, (byte)((quarter - pixel) * 4));
         }
@@ -374,9 +401,10 @@ namespace Forma
                     if (layout.IsVisible(glyph))
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
-                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, DisplayScale, options).Phase;
+                        var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
                         _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
-                            phase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold);
+                            placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
+                            options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
                     }
                 }
             }

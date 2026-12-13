@@ -48,12 +48,12 @@ namespace Forma
                     var glyph = run.Glyphs[i];
                     if (!layout.IsVisible(glyph)) continue;
                     var baseline = position + glyph.Position;
-                    var (anchor, phase) = UIRenderContext.GetHorizontalGlyphPhase(font, baseline.X, scale,
-                        options);
-                    var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, phase,
-                        normalize ? 1 : options.CoverageGamma, normalize, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold);
+                    var placement = UIRenderContext.GetHorizontalGlyphPlacement(font, baseline.X, scale, options);
+                    var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, placement.OutlinePhase,
+                        normalize ? 1 : options.CoverageGamma, normalize, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold,
+                        options.MaskSource, placement.SeedPhase);
                     if (entry.PageIndex < 0) continue;
-                    baseline.X = anchor;
+                    baseline.X = placement.GetAnchor(entry.UsesSeededCoverage);
                     var topLeft = UIRenderContext.GetDynamicGlyphPosition(baseline, entry.BearingX, entry.BearingY, scale) * scale;
                     var ink = new Rectangle((int)MathF.Round(topLeft.X), (int)MathF.Round(topLeft.Y),
                         entry.Bounds.Width, entry.Bounds.Height);

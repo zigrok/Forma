@@ -39,6 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../Forma.HtmlFidelity/fixtures/assets/Exo2-Variable.ttf" Link="Fonts/Exo2-Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Forma.HtmlFidelity/fixtures/assets/Orbitron-Regular.ttf" Link="Fonts/Orbitron-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/Inter_Regular.ttf" Link="Fonts/Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/OverlapProbe.ttf" Link="Fonts/OverlapProbe.ttf" CopyToOutputDirectory="PreserveNewest" />
