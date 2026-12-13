@@ -4,21 +4,20 @@
 
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
-- **Status** — HUD v9 passes 220/234 required crops, up from the
-  134/234 HUD v8 starting point. All prompt glyphs, captions, and groups
-  pass. A focused replay verifies that all compact player names now
-  pass, with only the scoreboard swatches still failing. Geometry and
-  text pass separately in all four profiles. The preceding candidate passed 140/140
-  signed glow probes and 20/20 live temporal regions.
+- **Status** — HUD v10 passes all 234 required crops and all four
+  wide/compact keyboard/controller profiles. The scoreboard swatches
+  score 0.917–1.033 mean error and 0% changed pixels against 3.0 and 6%.
+  The candidate passes 28/28 idle signed glow probes. The preceding
+  candidate passed 140/140 across all states and 20/20 live temporal regions.
   The standalone macOS arm64 Native AOT glyph
   mask proof passed 12/12 Chromium crops with each MonoGame and FNA host,
   including held-out captions. Both hosts exercised the outline fallback
   and produced identical screenshots after graphics-device recovery.
   The paint-only Metal cold probe still measures a median CPU increase
   of 14.084 ms wide and 13.194 ms compact on the first Countdown frame.
-- **Next** — Verify a swatch edge renderer with stable fill in both
-  glow states and rerun all four profiles. Then measure the cold-start
-  path against the 1 ms budget.
+- **Next** — Check that the optional precomputed swatch coverage leaves
+  the visuals identical. Rerun all signed and temporal checks, then
+  measure matched cold and warm timing and resource budgets.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -708,7 +707,14 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Limit first-visible incremental CPU to 1.0 ms across five cold launches.
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
-  Status: The current HUD v9 candidate passes 220/234 crops. All 18
+  Status: The HUD v10 swatch candidate passes 4/4 profiles and
+  234/234 crops. All 12 swatches score at most 1.033 mean error and
+  0% changed, preserving geometry. Idle passes 28/28 signed probes.
+  See `artifacts/hud-paint-calibration/integrated-masks/swatch-v10/review.html`.
+  The HUD v9 candidate passed 222/234 crops. Each
+  profile has only three remaining failures, one per scoreboard swatch.
+  See `artifacts/hud-paint-calibration/integrated-masks/local-checkpoint-v9/review.html`.
+  All 18
   prompt captions pass with high-precision intrinsic text widths.
   Score overflow passes in all four profiles with the pixel-aligned
   CSS baseline. HUD v9 measures the second score name over shared
@@ -823,11 +829,11 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   measured up to 1.453 ms additional warm median render-thread CPU in
   one pair, with a CPU burst in the opposite mode in another pair. These
   diagnostics do not satisfy the locked performance gate.
-  Forma: Recheck optional glyph masks, small SVG coverage, and preservation
-  of outline fallback in the combined candidate. Measure cold shadow
-  cost independently of ordinary HUD construction.
-  Next: Fix the last scoreboard swatch paint differences,
-  then verify the signed glow and cold start on the combined revision.
+  Forma: Check the exact-match precomputed centered mask, equivalent
+  fallback paint, and cold shadow cost independently of normal HUD
+  construction.
+  Next: Run the final local visual and effect checks with the seed, then
+  verify first-visible timing, warm redraws and resources.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
