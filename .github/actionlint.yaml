@@ -1,0 +1,5 @@
+self-hosted-runner:
+  labels:
+    - yiazmat-linux-x64-native
+    - yiazmat-linux-x64-emulated
+    - yiazmat-linux-arm64

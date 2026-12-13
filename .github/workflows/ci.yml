@@ -3,7 +3,7 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, "codex/ci-hosted/**", "codex/ci-self-hosted/**"]
+    branches: [main, "codex/ci-self-hosted/**"]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
@@ -29,7 +29,9 @@ jobs:
   # Cheap repository-wide checks run once, not once per matrix leg, and fail the run before any runner-heavy job starts.
   lint:
     name: compliance and icons
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    # Run reviewed fork contributions from a maintainer-owned branch.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,33 +44,23 @@ jobs:
       - name: Verify deterministic default theme icons
         run: dotnet run --project tools/Forma.IconPipeline/Forma.IconPipeline.csproj -- verify
 
-  # The Windows legs cannot run on the local fleet (no Windows runner exists here), but the branch ruleset requires those two
-  # contexts to succeed. Under the flag they are reported as successful with this placeholder instead of being left pending.
-  windows-legs-not-run:
-    name: ${{ matrix.runtime }} / windows-latest
-    if: ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64"]') || 'ubuntu-latest' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runtime: [MonoGame, FNA]
-    steps:
-      - name: Report that the Windows leg did not run
-        run: echo "No Windows runner exists on the local machine; the ${{ matrix.runtime }} Windows leg is skipped under TRACE_CI_RUNNERS=self-hosted."
-
   runtime:
     needs: lint
     name: ${{ matrix.runtime }} / ${{ matrix.os }}
+    # Job names are stable so existing required status checks still match.
     strategy:
       fail-fast: false
       matrix:
-        # Windows legs are skipped under TRACE_CI_RUNNERS=self-hosted: no Windows runner exists on the local machine.
-        os: ${{ fromJSON(((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
         runtime: [MonoGame, FNA]
-    # Under TRACE_CI_RUNNERS=self-hosted (docs/self-hosted-runners.md in Trace Arena) Linux legs run on the local x64 runner and
-    # macOS legs on the local macOS runner. The Linux steps that render through the Vulkan software renderer are skipped there: it
-    # crashes under x64 emulation ("rosetta error: mmap_anonymous_rw mmap failed"), and the native arm64 runner lacks the freetype native library.
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && (matrix.os == 'macos-latest' && fromJSON('["self-hosted","macOS","ARM64"]') || fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]')) || matrix.os }}
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            labels: [self-hosted, Linux, X64, yiazmat-linux-x64-native]
+          - os: windows-latest
+            labels: [self-hosted, Windows, X64]
+          - os: macos-latest
+            labels: [self-hosted, macOS, ARM64]
+    runs-on: ${{ matrix.labels }}
     env:
       FORMA_RUNTIME: ${{ matrix.runtime }}
     steps:
@@ -119,7 +111,6 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         env:
-          FORMA_SKIP_VULKAN_SMOKE: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && '1' || '' }}
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: ${{ matrix.runtime == 'FNA' && 'offscreen' || 'x11' }}
           FNA3D_FORCE_DRIVER: OpenGL
@@ -135,22 +126,9 @@ jobs:
             xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-quick-start.sh
             xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' dotnet test tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -p:FormaRuntime=MonoGame --no-build --nologo
             xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:SvgBackend=Skia
-            # MonoGame's DesktopVK backend aborts on llvmpipe over Xvfb on the self-hosted fleet, in both the catalog smoke and the
-            # swapchain smoke: "Fatal : VkResult is c4653214 in vulkan/MGG_Vulkan.cpp:2226" followed by SIGSEGV (the backend prints
-            # an uninitialized VkResult). A 1 GB /dev/shm did not change it, so the Vulkan probe and both smoke steps stay on
-            # hosted CI. Everything
-            # else of this leg (DesktopGL catalog smoke, quick start, render tests, SVG smoke) runs on the fleet, and the Vulkan
-            # coverage there is `thorvg-linux`, which builds the ThorVG adapter and runs its tests on the native x64 server.
-            if [[ -z "${FORMA_SKIP_VULKAN_SMOKE:-}" ]]; then
-              # Retry each command with a fresh display when its XCB connection fails.
-              export RETRY_EXTRA_PATTERN='XCB failed to connect to the X server|AppCreateXcbSurface failed to establish connection'
-              bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' vulkaninfo --summary
-              SvgBackend=Skia MonoGamePlatform=DesktopVK FormaNativeRuntime=true CatalogBackend=Vulkan bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-catalog-smoke.sh
-              MonoGamePlatform=DesktopVK FormaNativeRuntime=true bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=DesktopVK -p:FormaNativeRuntime=true -p:SvgBackend=Skia
-              unset RETRY_EXTRA_PATTERN
-            else
-              echo "Skipped on the self-hosted fleet: the Vulkan probe and MonoGame DesktopVK smoke (DesktopVK crashes in vulkan/MGG_Vulkan.cpp:2226 on llvmpipe over Xvfb, and vulkaninfo intermittently cannot open the same X display)."
-            fi
+            # DesktopVK aborts on the fleet's llvmpipe/Xvfb stack. thorvg-linux
+            # separately validates the ThorVG Vulkan adapter on native x64.
+            echo "::notice::MonoGame DesktopVK smoke requires a supported Vulkan display runner."
           fi
       - name: Validate Linux FNA video
         if: runner.os == 'Linux' && matrix.runtime == 'FNA'
@@ -224,67 +202,9 @@ jobs:
           FormaCatalogViewportWidth: 1024
           FormaCatalogViewportHeight: 646
         run: SvgBackend=Skia bash scripts/retry.sh bash scripts/check-catalog-render-parity.sh
-      # Under the self-hosted flag the Vulkan SDK of the machine is used (the manager sets VULKAN_SDK); the job cannot install one
-      # because the runner's user has no passwordless sudo. The steps that need premake (an x86_64 binary) and the Metal runtime build
-      # are skipped there too: this Apple Silicon machine has no Rosetta, so an x86_64 binary cannot run.
-      - name: Install macOS Metal build prerequisites
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        uses: humbletim/install-vulkan-sdk@v1.2
-        with:
-          version: 1.4.309.0
-          cache: false
-      - name: Set up Premake
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        shell: bash
-        run: |
-          premake_directory="$RUNNER_TEMP/premake-5.0.0-beta2"
-          premake_archive="$RUNNER_TEMP/premake-5.0.0-beta2-macosx.tar.gz"
-          curl --fail --location --silent --show-error \
-            --output "$premake_archive" \
-            https://github.com/premake/premake-core/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-macosx.tar.gz
-          printf '%s  %s\n' \
-            620778e24847d4f8e2380cd98922977afec77cc8e805a77edcae1c05e0f6d44a \
-            "$premake_archive" | shasum -a 256 --check
-          mkdir -p "$premake_directory"
-          tar -xzf "$premake_archive" -C "$premake_directory"
-          echo "$premake_directory" >> "$GITHUB_PATH"
-          "$premake_directory/premake5" --version
-      - name: Check out MonoGame Metal runtime source
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        uses: actions/checkout@v7
-        with:
-          repository: zigrok/MonoGame
-          ref: 99716f1b02ba9db2130c754606d6b0303d039d15
-          path: .native/MonoGame
-          submodules: false
-      - name: Initialize MonoGame Metal runtime submodules
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        working-directory: .native/MonoGame
-        shell: bash
-        run: |
-          git submodule sync --recursive
-          git config submodule.external/MonoGame.Templates.url https://github.com/MonoGame/MonoGame.Templates.git
-          git submodule update --init --recursive
-      - name: Build MonoGame Metal runtime
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        working-directory: .native/MonoGame
-        env:
-          NoWarn: "1591"
-        run: |
-          # Pin the fixed transitive dependency in the upstream build tool while retaining NuGet audit.
-          dotnet package add System.Security.Cryptography.Pkcs --version 10.0.13 --no-restore --project build/Build.csproj
-          ./build.sh --target='Build Native Metal'
-      - name: Validate MonoGame Metal catalog
-        if: runner.os == 'macOS' && matrix.runtime == 'MonoGame' && !((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/'))))
-        env:
-          MonoGamePlatform: DesktopVK
-          FormaNativeRuntime: true
-          CatalogBackend: Metal
-          NativeRuntimePath: ${{ github.workspace }}/.native/MonoGame/Artifacts/native/mgruntime/desktopmetal/macosx/Release/libmgruntime.dylib
-        run: SvgBackend=Skia bash scripts/check-catalog-smoke.sh
-
   parity:
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -300,8 +220,9 @@ jobs:
         run: bash scripts/check-release-api.sh
 
   package-consumers:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # Native x64 only: the committed font binaries are byte-exact on real x64 Linux, not on the emulated runner.
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-native]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -322,18 +243,13 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: x11
-          # The committed font bytes belong to the GitHub-hosted image's font stack (on native x64 Linux they already differ
-          # at the size field), so the fleet skips that one comparison and hosted CI keeps it.
-          FORMA_SKIP_FONT_XNB_CMP: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && '1' || '' }}
+          # The committed XNB bytes require the original font toolchain. Consumer and text tests still run.
+          FORMA_SKIP_FONT_XNB_CMP: "1"
         run: bash scripts/retry.sh env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/test-package-consumer.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: forma-peer-packages
-          path: Artifacts/packages/*/*.*nupkg
-          if-no-files-found: error
 
   nativeaot:
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -345,20 +261,20 @@ jobs:
         run: bash scripts/retry.sh make nativeaot
       - name: Validate packaged HTML, CSS, Canvas and ThorVG on both runtimes
         run: NATIVEAOT_PROFILE=web bash scripts/retry.sh make nativeaot
-      - name: Upload packaged web renderer evidence
+      - name: Summarize packaged web renderer diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: forma-web-nativeaot-evidence
-          path: |
-            Artifacts/nativeaot/logs/*-web-*.log
-            Artifacts/nativeaot/diagnostics/*-web-*.txt
-            Artifacts/nativeaot/native-manifests/*-web-*.txt
-          if-no-files-found: warn
+        shell: bash
+        run: |
+          for diagnostics in Artifacts/nativeaot/diagnostics/*-web-*.txt; do
+            [[ -f "$diagnostics" ]] || continue
+            echo "::group::$diagnostics"
+            cat "$diagnostics"
+            echo "::endgroup::"
+          done
 
   html-fidelity:
     needs: lint
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -371,42 +287,26 @@ jobs:
           node-version: 24
       - name: Compare pinned Chromium and the Native AOT Forma fixture host
         run: bash scripts/test-html-fidelity.sh
-      - name: Upload browser fidelity evidence
+      - name: Print fidelity results
         if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: forma-html-browser-fidelity
-          path: |
-            artifacts/html-fidelity-forma/**/*.png
-            artifacts/html-fidelity-forma/**/*.json
-            artifacts/html-fidelity-forma/publish.log
-            artifacts/html-fidelity-forma/executable.txt
-          if-no-files-found: warn
+        run: |
+          report=artifacts/html-fidelity-forma/report.json
+          if [[ -f "$report" ]]; then cat "$report"; fi
 
   thorvg-linux:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # The ThorVG adapter renders through Vulkan on the CPU: only real x64 Linux does that (the emulated runner was canceled there).
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-native"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-native]
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Validate Linux x64 ThorVG matrix
         run: bash scripts/retry.sh make thorvg-linux
-      - name: Upload ThorVG Linux evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: forma-thorvg-linux-x64-evidence
-          path: |
-            artifacts/native/thorvg/linux-x64/output/**
-            artifacts/svg-comparison/**
-            artifacts/svg-benchmarks/**
-            artifacts/thorvg-aot/**
-            artifacts/thorvg-static-host/**
-          if-no-files-found: warn
 
   thorvg-macos:
-    runs-on: ${{ ((startsWith(github.ref_name, 'codex/ci-self-hosted/')) || (vars.TRACE_CI_RUNNERS == 'self-hosted' && !(startsWith(github.ref_name, 'codex/ci-hosted/')))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest' }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -431,16 +331,3 @@ jobs:
         run: |
           bash scripts/retry.sh make thorvg-nativeaot
           bash scripts/retry.sh make thorvg-static-host
-      - name: Upload ThorVG macOS evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: forma-thorvg-macos-arm64-evidence
-          path: |
-            artifacts/native/thorvg/osx-arm64/output/**
-            artifacts/svg-comparison/**
-            artifacts/svg-benchmarks/**
-            artifacts/catalog/thorvg/**
-            artifacts/thorvg-aot/**
-            artifacts/thorvg-static-host/**
-          if-no-files-found: warn

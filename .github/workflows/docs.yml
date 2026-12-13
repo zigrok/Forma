@@ -48,11 +48,12 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     outputs:
       channel: ${{ steps.context.outputs.channel }}
       maturity: ${{ steps.context.outputs.maturity }}
       version: ${{ steps.context.outputs.version }}
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,7 +64,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-          cache: npm
       - name: Resolve documentation channel
         id: context
         shell: bash
@@ -91,7 +91,6 @@ jobs:
         with:
           args: >-
             --root-dir "${{ github.workspace }}"
-            --cache
             --max-retries 3
             --retry-wait-time 2
             --exclude '^https://github\.com/zigrok/Forma/(blob|tree)/main/'
@@ -101,29 +100,30 @@ jobs:
           failIfEmpty: true
           jobSummary: true
           token: ${{ github.token }}
-      - name: Upload review artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: forma-documentation-${{ github.sha }}
-          path: Artifacts/docs/site
-          if-no-files-found: error
   publish:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: build
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     permissions:
       contents: write
+      pages: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - uses: actions/download-artifact@v8
-        with:
-          name: forma-documentation-${{ github.sha }}
-          path: Artifacts/docs/site
+      - name: Build the site on the publishing runner
+        env:
+          FORMA_DOCS_BASE_URL: https://zigrok.github.io/Forma/${{ needs.build.outputs.channel }}/
+          FORMA_DOCS_MATURITY: ${{ needs.build.outputs.maturity }}
+          FORMA_DOCS_VERSION: ${{ needs.build.outputs.version }}
+        run: bash scripts/retry.sh make docs-check
       - name: Stage immutable Pages tree
         shell: bash
         run: |
@@ -152,14 +152,15 @@ jobs:
           fi
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload GitHub Pages artifact
+      # The GitHub Pages deployment API requires this site bundle.
+      - name: Upload GitHub Pages site
         uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/forma-pages
 
   deploy:
     needs: publish
-    runs-on: ${{ vars.TRACE_CI_RUNNERS == 'self-hosted' && fromJSON('["self-hosted","Linux","X64","yiazmat-linux-x64-emulated"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     permissions:
       pages: write
       id-token: write
