@@ -27,6 +27,8 @@ namespace Forma
         }
 
         internal int RemainingStateDepth => DrawingContextLimits.MaximumStateDepth - _states.Count;
+        internal bool HasDefaultPaintState =>
+            _state.Clip == null && _state.OpacityMask == null && _state.Effect == null && _state.Opacity == 1;
 
         /// <summary>Fills a solid axis-aligned rectangle in logical viewport coordinates.</summary>
         public void FillRectangle(Rectangle bounds, Color color)
@@ -114,6 +116,25 @@ namespace Forma
                 for (var index = 0; index < mesh.Indices.Length; index += 3)
                     (mesh.Indices[index + 1], mesh.Indices[index + 2]) = (mesh.Indices[index + 2], mesh.Indices[index + 1]);
             DrawBrush(mesh, brush, brushBounds);
+        }
+
+        /// <summary>Tries to submit a prepared triangle list in logical viewport coordinates.</summary>
+        /// <remarks>
+        /// Vertices use positive winding, zero depth, and premultiplied color. The renderer borrows the
+        /// array only during this call. Canvas bounds clipping and antialiasing still apply.
+        /// Returns false without drawing when a custom geometry clip, mask, effect, or opacity is active.
+        /// </remarks>
+        public bool TryDrawTriangles(VertexPositionColor[] vertices, int vertexCount)
+        {
+            ArgumentNullException.ThrowIfNull(vertices);
+            if (vertexCount < 0 || vertexCount > vertices.Length ||
+                vertexCount > DrawingContextLimits.MaximumMeshVertices || vertexCount % 3 != 0)
+                throw new ArgumentOutOfRangeException(nameof(vertexCount));
+            if (vertexCount == 0) return true;
+            if (!HasDefaultPaintState) return false;
+
+            _renderer.DrawTriangles(vertices, vertexCount);
+            return true;
         }
 
         /// <summary>Saves the current drawing state.</summary>

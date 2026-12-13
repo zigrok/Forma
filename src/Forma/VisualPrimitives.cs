@@ -159,6 +159,11 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
+            if (_shadows.Count == 1 && Children.Count == 0 && BorderThickness == default &&
+                Background is SolidColorBrush solid && context.Drawing.HasDefaultPaintState &&
+                TryDrawCachedShadow(context, _shadows[0], ResolveShadowColor(_shadows[0]), solid.Color * solid.Opacity))
+                return;
+
             var transform = Matrix.CreateTranslation(GlobalPosition.X, GlobalPosition.Y, 0);
             var left = UIRenderContext.GetVisibleHairlineThickness(BorderThickness.Left, context.DisplayScale);
             var top = UIRenderContext.GetVisibleHairlineThickness(BorderThickness.Top, context.DisplayScale);
@@ -173,31 +178,13 @@ namespace Forma
                 MathF.Max(0, CornerRadius.BottomLeft - MathF.Max(left, bottom)));
             var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
             var outer = GeometryPaths.Rectangle(Size, CornerRadius);
-            foreach (var shadow in Shadows)
+            for (var i = 0; i < _shadows.Count; i++)
             {
+                var shadow = _shadows[i];
                 if (shadow.Inset) continue;
-                var spread = shadow.SpreadRadius;
-                var shadowSize = new Vector2(MathF.Max(0, Size.X + spread * 2), MathF.Max(0, Size.Y + spread * 2));
-                var shadowRadius = new CornerRadius(
-                    MathF.Max(0, CornerRadius.TopLeft + spread),
-                    MathF.Max(0, CornerRadius.TopRight + spread),
-                    MathF.Max(0, CornerRadius.BottomRight + spread),
-                    MathF.Max(0, CornerRadius.BottomLeft + spread));
-                var shadowPath = GeometryPaths.Rectangle(shadowSize, shadowRadius);
-                var shadowTransform = Matrix.CreateTranslation(GlobalPosition.X - spread, GlobalPosition.Y - spread, 0);
-                if (shadow.ExcludeBorderBox && shadow.BlurRadius == 0)
-                {
-                    context.DrawSharpOuterShadow(ResolveShadowColor(shadow), shadowPath,
-                        shadowTransform * Matrix.CreateTranslation(shadow.Offset.X, shadow.Offset.Y, 0), outer, transform);
-                    continue;
-                }
-                context.DrawShadow(
-                    new DropShadowEffect { Color = ResolveShadowColor(shadow), Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
-                    new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread), (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
-                    () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform),
-                    knockoutBorder: shadow.ExcludeBorderBox
-                        ? new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius)
-                        : null);
+                var color = ResolveShadowColor(shadow);
+                if (!TryDrawCachedShadow(context, shadow, color))
+                    DrawOuterShadow(context, shadow, color, outer, transform);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
             if ((BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
@@ -215,24 +202,61 @@ namespace Forma
             {
                 context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
             }
-            foreach (var shadow in Shadows)
+            for (var i = 0; i < _shadows.Count; i++)
             {
-                if (!shadow.Inset) continue;
-                var spread = shadow.SpreadRadius;
-                var insetSize = new Vector2(MathF.Max(0, Size.X - spread * 2), MathF.Max(0, Size.Y - spread * 2));
-                var insetPath = GeometryPaths.Rectangle(insetSize, CornerRadius);
-                var insetTransform = Matrix.CreateTranslation(GlobalPosition.X + spread, GlobalPosition.Y + spread, 0);
-                context.DrawShadow(
-                    new DropShadowEffect { Color = ResolveShadowColor(shadow), Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
-                    Bounds,
-                    () => context.Drawing.FillPath(insetPath, Color.White, insetTransform),
-                    outer,
-                    transform,
-                    true);
+                var shadow = _shadows[i];
+                if (shadow.Inset) DrawInsetShadow(context, shadow, outer, transform);
             }
             if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default)
                 context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
+        }
+
+        private bool TryDrawCachedShadow(UIRenderContext context, BoxShadow shadow, Color color, Color? fill = null) =>
+            shadow.ExcludeBorderBox && shadow.BlurRadius > 0 && shadow.SpreadRadius == 0 && shadow.Offset == Vector2.Zero &&
+            context.TryDrawCachedOuterShadow(new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius),
+                shadow.BlurRadius, color, fill);
+
+        private void DrawOuterShadow(UIRenderContext context, BoxShadow shadow, Color color, DrawingPath outer, Matrix transform)
+        {
+            var spread = shadow.SpreadRadius;
+            var shadowSize = new Vector2(MathF.Max(0, Size.X + spread * 2), MathF.Max(0, Size.Y + spread * 2));
+            var shadowRadius = new CornerRadius(
+                MathF.Max(0, CornerRadius.TopLeft + spread),
+                MathF.Max(0, CornerRadius.TopRight + spread),
+                MathF.Max(0, CornerRadius.BottomRight + spread),
+                MathF.Max(0, CornerRadius.BottomLeft + spread));
+            var shadowPath = GeometryPaths.Rectangle(shadowSize, shadowRadius);
+            var shadowTransform = Matrix.CreateTranslation(GlobalPosition.X - spread, GlobalPosition.Y - spread, 0);
+            if (shadow.ExcludeBorderBox && shadow.BlurRadius == 0)
+            {
+                context.DrawSharpOuterShadow(color, shadowPath,
+                    shadowTransform * Matrix.CreateTranslation(shadow.Offset.X, shadow.Offset.Y, 0), outer, transform);
+                return;
+            }
+            context.DrawShadow(
+                new DropShadowEffect { Color = color, Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
+                new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread),
+                    (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
+                () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform),
+                knockoutBorder: shadow.ExcludeBorderBox
+                    ? new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius)
+                    : null);
+        }
+
+        private void DrawInsetShadow(UIRenderContext context, BoxShadow shadow, DrawingPath outer, Matrix transform)
+        {
+            var spread = shadow.SpreadRadius;
+            var insetSize = new Vector2(MathF.Max(0, Size.X - spread * 2), MathF.Max(0, Size.Y - spread * 2));
+            var insetPath = GeometryPaths.Rectangle(insetSize, CornerRadius);
+            var insetTransform = Matrix.CreateTranslation(GlobalPosition.X + spread, GlobalPosition.Y + spread, 0);
+            context.DrawShadow(
+                new DropShadowEffect { Color = ResolveShadowColor(shadow), Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
+                Bounds,
+                () => context.Drawing.FillPath(insetPath, Color.White, insetTransform),
+                outer,
+                transform,
+                true);
         }
 
         private Color ResolveShadowColor(BoxShadow shadow) =>
