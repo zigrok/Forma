@@ -1653,7 +1653,10 @@ public sealed class FormaHtmlConverter
                     break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
-                    yield return ("FontWeight", value switch { "normal" or "400" => "Normal", "bold" or "700" => "Bold", _ => Invalid(d, "font-weight supports normal, bold, 400 and 700.") }, d);
+                    if (IsStandardStylesheet)
+                        yield return ("CssFontWeight", CssFontWeight(value, d), d);
+                    else
+                        yield return ("FontWeight", value switch { "normal" or "400" => "Normal", "bold" or "700" => "Bold", _ => Invalid(d, "font-weight supports normal, bold, 400 and 700.") }, d);
                     break;
                 case "opacity": yield return ("Opacity", Number(value, d), d); break;
                 case "z-index":
@@ -1723,6 +1726,16 @@ public sealed class FormaHtmlConverter
         if (maxWidth != null || maxHeight != null || width != null || height != null)
             yield return ("CustomMaximumSize", $"{Len(width ?? maxWidth, "-1")},{Len(height ?? maxHeight, "-1")}", (width ?? height ?? maxWidth ?? maxHeight)!);
 
+    }
+
+    private string CssFontWeight(string value, CssDeclaration declaration)
+    {
+        if (value.Equals("normal", StringComparison.OrdinalIgnoreCase)) return "400";
+        if (value.Equals("bold", StringComparison.OrdinalIgnoreCase)) return "700";
+        if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var weight) &&
+            weight is >= 100 and <= 900 && weight % 25 == 0)
+            return weight.ToString(CultureInfo.InvariantCulture);
+        return Invalid(declaration, "Standard font-weight supports normal, bold, and weights 100 to 900 in multiples of 25.");
     }
 
     private string CssExtentValue(CssDeclaration declaration, bool maximum = false)
