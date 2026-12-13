@@ -6,12 +6,12 @@
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — Idle, partial boost, full, depleted, and disabled reserve
   captures each passed 28 signed glow checks with the centered shadow fix.
-  The approved HUD v5 capture evaluates all 234 crops and passes 51.
+  The current HUD v5 capture evaluates all 234 crops and passes 79.
   The four profiles pass all 94 independent text checks and the Speed caption
   paint checks. The updated Metal shadow passes
   9/20 cold pairs, 19/20 warm median pairs and 17/20 warm p95 pairs.
-- **Next** — Diagnose the remaining score and reserve numeral paint. Verify
-  the wide reserve label baseline against the existing compact captures.
+- **Next** — Verify the reserve text profile against all glow states. Diagnose
+  the remaining score numerals, reserve values and Shield text.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -703,11 +703,12 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
   viewport and input captures after the score row geometry changes.
-  Approved HUD v5 passes 51/234 required crops and evaluates all 234
+  HUD v5 passes 79/234 required crops and evaluates all 234
   across four profiles. Text and prompt geometry pass in all four profiles. The disabled
   Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Verify the reserve label baseline, then isolate the remaining score
-  and reserve text raster differences before retesting the complete HUD gate.
+  Next: Verify the updated reserve text under the existing five-state glow
+  checks. Isolate the remaining Shield, reserve value, and score numeral
+  paint differences before retesting the complete HUD gate.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -739,6 +740,11 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   A separate scoreboard numeral trial combined synthesized bold and fractional
   layout. It improved some wide numerals but worsened the compact comparison
   and was removed. See `artifacts/hud-paint-calibration/score-numeral-candidate/game-v5/report.json`.
+  Evidence: Unhinted quarter-pixel placement and the existing Settings
+  coverage profile now apply to reserve labels and limits. Pixel-aligned CSS
+  baselines apply only to the labels. All 234 crops are evaluated and 79 pass,
+  up from 51 with no prior passing crop lost. All four Speed captions still
+  pass. See `artifacts/hud-paint-calibration/reserve-text-profile-candidate/game-v5/review.html`.
   Forma: In the matched neutral border fixture, mixed-width rounded
   border sides leave uncovered pixels in the corner while Chromium
   assigns them to the accent. Reproduce and test the side partition
