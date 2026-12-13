@@ -7,6 +7,51 @@ namespace Forma.Tests
 {
     public class ScrollViewportControllerTest
     {
+        [TestCase(LayoutDirection.LeftToRight)]
+        [TestCase(LayoutDirection.RightToLeft)]
+        public void StableVerticalGutterDoesNotShowAnEmptyBar(LayoutDirection direction)
+        {
+            using var context = new UIContext();
+            var scroll = new ScrollContainer
+            {
+                Size = new Vector2(420, 60),
+                HorizontalScrollMode = ScrollBarVisibility.Disabled,
+                LayoutDirection = direction,
+                Content = new Control { CustomMinimumSize = new Vector2(0, 20) },
+            };
+            context.Add(scroll);
+            context.Layout();
+            Assert.That(scroll.Viewport.X, Is.EqualTo(420));
+
+            scroll.ReserveVerticalGutter = true;
+            context.Layout();
+            var barWidth = scroll.VerticalScrollBar.GetMinimumSize().X;
+            Assert.Multiple(() =>
+            {
+                Assert.That(scroll.Viewport.X, Is.EqualTo(420 - barWidth));
+                Assert.That(scroll.VerticalScrollBar.Visible, Is.False);
+                Assert.That(scroll.ScrollPresenterPosition.X, Is.EqualTo(direction == LayoutDirection.RightToLeft ? barWidth : 0));
+            });
+
+            scroll.Content = new Control { CustomMinimumSize = new Vector2(0, 100) };
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(scroll.Viewport.X, Is.EqualTo(420 - barWidth));
+                Assert.That(scroll.VerticalScrollBar.Visible, Is.True);
+                Assert.That(scroll.MaxScrollOffset.Y, Is.EqualTo(40));
+            });
+
+            scroll.Content = new Control { CustomMinimumSize = new Vector2(0, 20) };
+            scroll.VerticalScrollMode = ScrollBarVisibility.Reserve;
+            context.Layout();
+            Assert.That(scroll.VerticalScrollBar.Visible, Is.True, "Native Reserve keeps its existing behavior.");
+            scroll.VerticalScrollMode = ScrollBarVisibility.Auto;
+            scroll.ReserveVerticalGutter = false;
+            context.Layout();
+            Assert.That(scroll.Viewport.X, Is.EqualTo(420));
+        }
+
         [Test]
         public void Controller_ClampsMetricsAndRevealsBounds()
         {

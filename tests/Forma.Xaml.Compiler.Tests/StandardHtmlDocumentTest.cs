@@ -8,6 +8,37 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [TestCase("auto", false, "auto", ScrollBarVisibility.Auto)]
+    [TestCase("stable", true, "scroll", ScrollBarVisibility.Always)]
+    public void VerticalScrollbarPoliciesLowerToStyleableProperties(string gutter, bool reserve, string overflow, ScrollBarVisibility mode)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <!doctype html>
+            <style>f-scroll.results { overflow-y: {{overflow}}; scrollbar-gutter: {{gutter}}; }</style>
+            <f-scroll class="results"><span>Results</span></f-scroll>
+            """, "Results.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var scroll = (ScrollContainer)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Results.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(scroll);
+        context.Layout();
+        Assert.Multiple(() =>
+        {
+            Assert.That(scroll.ReserveVerticalGutter, Is.EqualTo(reserve));
+            Assert.That(scroll.VerticalScrollMode, Is.EqualTo(mode));
+        });
+    }
+
+    [Test]
+    public void TwoSidedScrollbarGutterHasAnExplicitDiagnostic()
+    {
+        var result = FormaHtmlConverter.Convert("""<f-scroll style="scrollbar-gutter: stable both-edges"></f-scroll>""", "Results.html");
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Message), Has.Some.Contains("auto and stable on the vertical axis"));
+    }
+
     [Test]
     public void SolidBorderSidesUseTypedBrushesAndPreserveTheFallback()
     {

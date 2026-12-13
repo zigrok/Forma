@@ -30,6 +30,8 @@ namespace Forma
         private ScrollPresenter _scrollPresenter;
         private ScrollBarVisibility _horizontalScrollMode = ScrollBarVisibility.Auto;
         private ScrollBarVisibility _verticalScrollMode = ScrollBarVisibility.Auto;
+        private bool _reserveVerticalGutter;
+        private Vector2 _scrollPresenterPosition;
         private Control _followedFocus;
         private Vector2 _focusScrollDiff;
 
@@ -138,6 +140,12 @@ namespace Forma
         public bool ScrollHorizontalByDefault { get; set; }
         public ScrollBarVisibility HorizontalScrollMode { get => _horizontalScrollMode; set { _horizontalScrollMode = value; UpdateControllerAxes(); QueueLayout(); } }
         public ScrollBarVisibility VerticalScrollMode { get => _verticalScrollMode; set { _verticalScrollMode = value; UpdateControllerAxes(); QueueLayout(); } }
+        /// <summary>Reserves the vertical bar's width while automatic scroll chrome is hidden.</summary>
+        public bool ReserveVerticalGutter
+        {
+            get => _reserveVerticalGutter;
+            set { if (_reserveVerticalGutter != value) { _reserveVerticalGutter = value; QueueLayout(); } }
+        }
         public HScrollBar HorizontalScrollBar => _horizontalScrollBar;
         public VScrollBar VerticalScrollBar => _verticalScrollBar;
         public Vector2 MaxScrollOffset
@@ -150,7 +158,7 @@ namespace Forma
         }
         public Vector2 Viewport => _viewportController.Viewport;
         public Vector2 Extent => _viewportController.Extent;
-        internal Vector2 ScrollPresenterPosition => IsLayoutRtl() && _verticalScrollBar.Visible ? new Vector2(_verticalScrollBarSize.X, 0) : Vector2.Zero;
+        internal Vector2 ScrollPresenterPosition => _scrollPresenterPosition;
         internal Vector2 ScrollPresenterSize => _viewportSize;
 
         // Where the scrollbars go, published for the chrome presenter rather than written onto the
@@ -344,7 +352,7 @@ namespace Forma
         }
         private Rectangle GetVisibleViewportRectangle()
         {
-            var x = Bounds.X + (IsLayoutRtl() && _verticalScrollBar.Visible ? _verticalScrollBar.Bounds.Width : 0);
+            var x = Bounds.X + (int)_scrollPresenterPosition.X;
             return new Rectangle(x, Bounds.Y, (int)_viewportSize.X, (int)_viewportSize.Y);
         }
         public override Vector2 GetMinimumSize()
@@ -495,7 +503,9 @@ namespace Forma
             var barWidth = _verticalScrollBar.GetMinimumSize().X;
             var barHeight = _horizontalScrollBar.GetMinimumSize().Y;
             var reserveHorizontal = HorizontalScrollMode == ScrollBarVisibility.Reserve;
-            var reserveVertical = VerticalScrollMode == ScrollBarVisibility.Reserve;
+            var stableVertical = VerticalScrollMode == ScrollBarVisibility.Reserve ||
+                (VerticalScrollMode == ScrollBarVisibility.Auto && ReserveVerticalGutter);
+            var reserveVertical = stableVertical;
             var showHorizontal = false; var showVertical = false;
             for (var i = 0; i < 2; i++)
             {
@@ -504,16 +514,16 @@ namespace Forma
                 showHorizontal = ShouldShow(HorizontalScrollMode, content.X, availableWidth);
                 showVertical = ShouldShow(VerticalScrollMode, content.Y, availableHeight);
                 reserveHorizontal = HorizontalScrollMode == ScrollBarVisibility.Reserve || showHorizontal;
-                reserveVertical = VerticalScrollMode == ScrollBarVisibility.Reserve || showVertical;
+                reserveVertical = stableVertical || showVertical;
             }
             _horizontalScrollBar.Visible = showHorizontal;
             _verticalScrollBar.Visible = showVertical;
             _viewportSize = Vector2.Max(Vector2.Zero, Size - new Vector2(reserveVertical ? barWidth : 0, reserveHorizontal ? barHeight : 0));
             UpdateControllerMetrics();
-            var contentOrigin = IsLayoutRtl() && reserveVertical ? new Vector2(barWidth, 0) : Vector2.Zero;
+            _scrollPresenterPosition = IsLayoutRtl() && reserveVertical ? new Vector2(barWidth, 0) : Vector2.Zero;
             if (TemplateRoot != null)
             {
-                TemplateRoot.Position = TemplateRoot == _scrollPresenter ? contentOrigin : Vector2.Zero;
+                TemplateRoot.Position = TemplateRoot == _scrollPresenter ? _scrollPresenterPosition : Vector2.Zero;
                 TemplateRoot.Size = TemplateRoot == _scrollPresenter ? _viewportSize : Size;
             }
             var max = MaxScrollOffset;
