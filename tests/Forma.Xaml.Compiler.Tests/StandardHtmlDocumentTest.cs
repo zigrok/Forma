@@ -9,12 +9,16 @@ namespace Forma.Xaml.Compiler.Tests;
 public sealed class StandardHtmlDocumentTest
 {
     [TestCase("#6b6b6b transparent", true)]
+    [TestCase("var(--thumb) var(--track)", true)]
     [TestCase("auto", false)]
     public void ScrollbarColorStylesBothNativeBars(string declaration, bool custom)
     {
         var result = FormaHtmlConverter.Convert($$"""
             <!doctype html>
-            <style>f-scroll.results { scrollbar-color: {{declaration}}; }</style>
+            <style>
+              :root { --thumb: #6b6b6b; --track: transparent; }
+              f-scroll.results { scrollbar-color: {{declaration}}; }
+            </style>
             <f-scroll class="results"><span>Results</span></f-scroll>
             """, "Results.html");
 
