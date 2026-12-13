@@ -63,18 +63,19 @@ namespace Forma.RenderTests
             });
         }
 
-        [Test]
-        public void CanvasReplayRestoresTransformAndClipBeforeLaterCommands()
+        [TestCase(1)]
+        [TestCase(2)] // WPT save/restore clip.2 uses repeated clips in one saved state.
+        public void CanvasReplayRestoresTransformAndClipBeforeLaterCommands(int clipCount)
         {
             const int width = 64;
             const int height = 48;
             var transform = Matrix.CreateScale(2, 1, 1) * Matrix.CreateTranslation(4, 3, 0);
             var callerMarker = DrawingPath.Parse("M45 20 H48 V25 H45 Z");
             var clip = DrawingPath.Parse("M1 1 H9 V9 H1 Z");
-            var commands = new CanvasCommandList(
+            var commands = new CanvasCommandList([
                 new CanvasCommand.Save(),
                 new CanvasCommand.SetTransform(transform),
-                new CanvasCommand.Clip(clip),
+                .. Enumerable.Repeat(new CanvasCommand.Clip(clip), clipCount),
                 new CanvasCommand.FillPath(DrawingPath.Parse("M0 0 H14 V14 H0 Z"), new SolidColorBrush(Color.Red)),
                 new CanvasCommand.Restore(),
                 new CanvasCommand.Save(),
@@ -83,7 +84,8 @@ namespace Forma.RenderTests
                 new CanvasCommand.SetTransform(Matrix.Identity),
                 new CanvasCommand.FillPath(DrawingPath.Parse("M16 12 H22 V18 H16 Z"), new SolidColorBrush(Color.Magenta)),
                 new CanvasCommand.Restore(),
-                new CanvasCommand.FillPath(DrawingPath.Parse("M24 21 H32 V28 H24 Z"), new SolidColorBrush(Color.Lime)));
+                new CanvasCommand.FillPath(DrawingPath.Parse("M24 21 H32 V28 H24 Z"), new SolidColorBrush(Color.Lime)),
+            ]);
             using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             using var context = new UIContext { ViewportSize = new Vector2(width, height) };
             var canvas = new CanvasView { Position = new Vector2(6, 4), Size = new Vector2(50, 30), Antialias = true };
