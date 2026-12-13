@@ -248,6 +248,43 @@ public sealed class StandardHtmlDocumentTest
         }
     }
 
+    [TestCase(true, 50, 150)]
+    [TestCase(false, 175, 25)]
+    public void FixedBoundTablePrefersColumnWidthOverHeaderWidth(bool explicitColumnWidth, int firstWidth, int secondWidth)
+    {
+        const string fixture = "FixedTableColumnPrecedence.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Wpt", fixture);
+        var source = File.ReadAllText(path);
+        if (!explicitColumnWidth)
+            source = source.Replace("<col style=\"width: 50px\">", "<col>", StringComparison.Ordinal);
+
+        var result = FormaHtmlConverter.Convert(source, fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        using var grid = (DataGrid)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        var viewport = new Vector2(200, 160);
+        grid.Size = viewport;
+        grid.DataContext = new ListModel();
+        using var context = new UIContext { ViewportSize = viewport };
+        context.Add(grid);
+        context.Layout();
+        context.Layout();
+
+        Assert.That(grid.RealizedCount, Is.GreaterThanOrEqualTo(1));
+        var widths = new[] { firstWidth, secondWidth };
+        var left = 0;
+        for (var column = 0; column < widths.Length; column++)
+        {
+            var header = grid.GetColumnHeader(column).VisualBounds;
+            var body = grid.GetCell(0, column).VisualBounds;
+            Assert.That(header.Left, Is.EqualTo(left), $"header {column} left");
+            Assert.That(body.Left, Is.EqualTo(left), $"body {column} left");
+            Assert.That(header.Width, Is.EqualTo(widths[column]), $"header {column} width");
+            Assert.That(body.Width, Is.EqualTo(widths[column]), $"body {column} width");
+            left += widths[column];
+        }
+    }
+
     [Test]
     public void BrowserMarkupKeepsBindingsAndDecodesNamedReferences()
     {

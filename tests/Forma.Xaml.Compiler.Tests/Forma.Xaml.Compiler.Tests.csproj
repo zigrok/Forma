@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Using Include="NUnit.Framework" />
+    <None Update="Fixtures/Wpt/FixedTableColumnPrecedence.html;Fixtures/Wpt/LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="RecordFormaXamlIntegrationAssembly" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">

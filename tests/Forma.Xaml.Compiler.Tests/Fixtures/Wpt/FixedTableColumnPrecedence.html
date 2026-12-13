@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Adapted from Web Platform Tests fixed-table-layout-012.xht, contributed by Microsoft.
+     Copyright © web-platform-tests contributors. See the adjacent BSD-3-Clause LICENSE.md. -->
+<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests">
+<style>
+  table.fixture { width: 200px; height: 160px; table-layout: fixed; border-spacing: 0; }
+</style>
+<table class="fixture" data-type="t:ListModel" data-bind-items="Rows">
+  <colgroup><col style="width: 50px"><col></colgroup>
+  <thead><tr><th style="width: 175px">Name</th><th>Mode</th></tr></thead>
+  <tbody><template data-type="t:RowModel"><tr>
+    <td><span data-bind-text="Name">X</span></td>
+    <td><span data-bind-text="Mode">Y</span></td>
+  </tr></template></tbody>
+</table>
