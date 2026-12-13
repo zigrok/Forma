@@ -1,3 +1,6 @@
+:root {
+    --instrument-edge-accent: #38DCEC;
+}
 .panel {
     display: grid;
     grid-template-columns: minmax(100px, 110px) minmax(0, 1fr);
@@ -11,6 +14,12 @@ f-border.instrument-face {
 }
 f-scroll#CaptionViewport {
     background: linear-gradient(to right, #101b28, #203347);
+}
+f-border#PaletteFrame {
+    border-width: 2px 1px 1px;
+    border-radius: 5px;
+    border-color: #334859;
+    border-top-color: var(--instrument-edge-accent);
 }
 table#PaletteTable {
     table-layout: fixed;

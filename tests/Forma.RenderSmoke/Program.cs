@@ -734,6 +734,52 @@ static void ValidateBorder(GraphicsDevice graphicsDevice)
     Require(pixels[70 + 16 * target.Width].B > 200 && pixels[70 + 16 * target.Width].R < 40, "Border outer shadows must render behind and beyond box content.");
     Require(pixels[77 + 16 * target.Width].B > 200 && pixels[77 + 16 * target.Width].R < 40, "Border inset shadows must render inside the rounded box clip.");
     Require(pixels[86 + 16 * target.Width].R > 200 && pixels[86 + 16 * target.Width].G > 200, "Border inset shadows must preserve unaffected background pixels.");
+    ValidateBorderSideColors(graphicsDevice, context);
+}
+
+static void ValidateBorderSideColors(GraphicsDevice graphicsDevice, UIRenderContext context)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 80, 36, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    var fallback = new Color(51, 72, 89);
+    var accent = new Color(56, 220, 236);
+    var border = new Border
+    {
+        Position = new Vector2(4, 4),
+        Size = new Vector2(42, 26),
+        BorderBrush = new SolidColorBrush(fallback),
+        BorderTopBrush = new SolidColorBrush(accent),
+        BorderLeftBrush = new SolidColorBrush(Color.Lime),
+        BorderBottomBrush = new SolidColorBrush(Color.Transparent),
+        BorderThickness = new Thickness(3, 4, 5, 2),
+        CornerRadius = new CornerRadius(7, 5, 6, 4),
+    };
+    var topOnly = new Border
+    {
+        Position = new Vector2(54, 4),
+        Size = new Vector2(22, 26),
+        BorderTopBrush = new SolidColorBrush(accent),
+        BorderLeftBrush = new SolidColorBrush(Color.Red),
+        BorderThickness = new Thickness(0, 2, 0, 0),
+        CornerRadius = new CornerRadius(4),
+    };
+    graphicsDevice.SetRenderTarget(target);
+    graphicsDevice.Clear(Color.Transparent);
+    context.Begin();
+    border.DrawTree(context);
+    topOnly.DrawTree(context);
+    context.End();
+    graphicsDevice.SetRenderTarget(null);
+
+    var pixels = ReadPixels(target);
+    Color Pixel(int x, int y) => pixels[x + y * target.Width];
+    Require(Pixel(22, 5) == accent, "The top edge must paint its accent brush.");
+    Require(Pixel(43, 17) == fallback, "An unspecified edge must use the fallback brush.");
+    Require(Pixel(6, 17) == Color.Lime, "The left edge must paint its own brush without tinting the other sides.");
+    Require(Pixel(22, 28) == Color.Transparent, "A transparent side override must suppress the fallback brush on that edge.");
+    Require(Pixel(22, 17) == Color.Transparent && Pixel(4, 4) == Color.Transparent,
+        "Mixed border brushes must respect the rounded outer corners and inner opening.");
+    Require(Pixel(64, 4) == accent && Pixel(54, 16) == Color.Transparent,
+        "A top edge can paint without a fallback and zero-width sides must not add visible pixels.");
 }
 
 static void ValidateFullyClippedComposition(GraphicsDevice graphicsDevice)

@@ -55,6 +55,7 @@ public sealed class Instrument : Container
         var caption = scope.Find<Label>("Caption");
         var captionViewport = scope.Find<ScrollContainer>("CaptionViewport");
         var captions = scope.Find<TabContainer>("CaptionPages");
+        var paletteFrame = scope.Find<Border>("PaletteFrame");
         var paletteTable = scope.Find<DataGrid>("PaletteTable")
             ?? throw new InvalidOperationException("The packaged HTML did not build the palette data grid.");
         captions.ShowHeader = false;
@@ -75,6 +76,10 @@ public sealed class Instrument : Container
             paletteTable.HeaderColor != new Color(34, 51, 68) || paletteTable.RuleColor != new Color(56, 73, 90) ||
             paletteTable.SelectedRowColor != new Color(24, 60, 77))
             throw new InvalidOperationException("The shipped stylesheet did not apply the data grid palette.");
+        if (paletteFrame.BorderTopBrush is not SolidColorBrush { Color: var accent } || accent != new Color(56, 220, 236) ||
+            paletteFrame.BorderBrush is not SolidColorBrush { Color: var outline } || outline != new Color(51, 72, 89) ||
+            paletteFrame.BorderLeftBrush != null || paletteFrame.BorderThickness != new Thickness(1, 2, 1, 1))
+            throw new InvalidOperationException("The packaged HTML did not resolve the per-side border brush or its fallback.");
         VerifyPaletteColumns();
         captions.CurrentTab = 0;
 

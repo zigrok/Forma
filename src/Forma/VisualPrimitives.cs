@@ -85,6 +85,10 @@ namespace Forma
         private readonly BoxShadowCollection _shadows = new BoxShadowCollection();
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
+        public Brush BorderTopBrush { get; set; }
+        public Brush BorderRightBrush { get; set; }
+        public Brush BorderBottomBrush { get; set; }
+        public Brush BorderLeftBrush { get; set; }
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
         public CornerRadius CornerRadius { get; set; }
@@ -177,12 +181,17 @@ namespace Forma
                     new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread), (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
                     () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform));
             }
-            if (BorderBrush != null && (left > 0 || top > 0 || right > 0 || bottom > 0))
+            var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
+            if ((BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
             {
                 var contours = new List<IReadOnlyList<Vector2>>();
                 contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
                 contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
-                context.Drawing.FillPath(GeometryPaths.FromContours(contours), BorderBrush, Bounds, transform, FillRule.EvenOdd);
+                var ring = GeometryPaths.FromContours(contours);
+                if (hasSideBrushes)
+                    DrawBorderSides(context.Drawing, ring, transform, new Thickness(left, top, right, bottom));
+                else
+                    context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
             }
             if (Background != null && width > 0 && height > 0)
             {
@@ -206,6 +215,41 @@ namespace Forma
             if (Children.Count > 0 && CornerRadius != default)
                 context.DrawClipped(GeometryPaths.Rectangle(Size, CornerRadius), transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
+        }
+
+        private void DrawBorderSides(DrawingContext drawing, DrawingPath ring, Matrix transform, Thickness thickness)
+        {
+            // The color seam follows the line from the outer box corner to the inner box corner.
+            // When edges meet, use the width ratio to keep the four sectors inside the outer box.
+            var innerLeft = thickness.Horizontal > Size.X ? Size.X * (thickness.Left / thickness.Horizontal) : thickness.Left;
+            var innerTop = thickness.Vertical > Size.Y ? Size.Y * (thickness.Top / thickness.Vertical) : thickness.Top;
+            var innerRight = Math.Max(innerLeft, Size.X - thickness.Right);
+            var innerBottom = Math.Max(innerTop, Size.Y - thickness.Bottom);
+            var topLeft = new Vector2(innerLeft, innerTop);
+            var topRight = new Vector2(innerRight, innerTop);
+            var bottomRight = new Vector2(innerRight, innerBottom);
+            var bottomLeft = new Vector2(innerLeft, innerBottom);
+            var outerRight = new Vector2(Size.X, 0);
+            var outerBottom = new Vector2(0, Size.Y);
+
+            drawing.Save();
+            try
+            {
+                drawing.Clip(ring, transform, FillRule.EvenOdd);
+                DrawSide(thickness.Top, BorderTopBrush, Vector2.Zero, outerRight, topRight, topLeft);
+                DrawSide(thickness.Right, BorderRightBrush, outerRight, Size, bottomRight, topRight);
+                DrawSide(thickness.Bottom, BorderBottomBrush, Size, outerBottom, bottomLeft, bottomRight);
+                DrawSide(thickness.Left, BorderLeftBrush, outerBottom, Vector2.Zero, topLeft, bottomLeft);
+            }
+            finally { drawing.Restore(); }
+
+            void DrawSide(float width, Brush side, Vector2 start, Vector2 end, Vector2 innerEnd, Vector2 innerStart)
+            {
+                var brush = side ?? BorderBrush;
+                if (width <= 0 || brush == null) return;
+                var sector = new DrawingPath().MoveTo(start).LineTo(end).LineTo(innerEnd).LineTo(innerStart).Close();
+                drawing.FillPath(sector, brush, Bounds, transform);
+            }
         }
     }
 
