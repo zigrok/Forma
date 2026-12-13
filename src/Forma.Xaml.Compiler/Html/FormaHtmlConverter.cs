@@ -1783,9 +1783,16 @@ public sealed class FormaHtmlConverter
     {
         var id = template.Attr("id");
         var target = template.Attr("for");
-        var targetType = target switch { "button" => "Button", "input" or "text" => "LineEdit", "checkbox" => "CheckBox", _ => string.Empty };
+        var targetType = target switch
+        {
+            "button" => "Button",
+            "input" or "text" => "LineEdit",
+            "checkbox" => "CheckBox",
+            "f-tab-container" => "TabContainer",
+            _ => string.Empty,
+        };
         if (string.IsNullOrWhiteSpace(id)) { Error(FormaHtmlDiagnosticCodes.Structure, "A control template needs an id. Help: <template for=\"button\" id=\"my-button\">.", template); return; }
-        if (targetType.Length == 0) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"<template for=\"{target}\"> names no templatable control. Help: use button, input or checkbox.", template); return; }
+        if (targetType.Length == 0) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"<template for=\"{target}\"> names no templatable control. Help: use button, input, checkbox or f-tab-container.", template); return; }
         var content = template.Children.Where(c => !c.IsText).ToList();
         if (content.Count != 1) { Error(FormaHtmlDiagnosticCodes.Structure, "A control template has exactly one root element.", template); return; }
         var node = new XNode { Type = "ControlTemplate", Line = template.Line, Column = template.Column };

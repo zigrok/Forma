@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <link rel="stylesheet" href="instrument.css">
     <title>Package instrument</title>
+    <template for="f-tab-container" id="CaptionTemplate">
+        <div part="frame" style="pointer-events: none"></div>
+    </template>
 </head>
 <body>
     <main data-class="Forma.PackageConsumer.Web.Instrument">
@@ -11,7 +14,10 @@
             <canvas id="Paint" data-on-render="DrawSample"></canvas>
             <img id="Blueprint" src="blueprint.svg" alt="Cyan blueprint">
             <button id="Level" data-on-click="ChangeSample">Medium</button>
-            <p id="Caption">Sample output</p>
+            <div id="CaptionPages" role="tablist" style="-f-Template: template(CaptionTemplate)">
+                <div role="tabpanel"><p id="Caption">Sample output</p></div>
+                <div role="tabpanel"><p>Alternate sample</p></div>
+            </div>
         </div>
     </main>
 </body>
