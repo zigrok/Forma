@@ -9,10 +9,12 @@ canvas, img, button {
 canvas {
     height: clamp(36px, 30vh, 70px);
 }
-p {
+output {
     color: #63e7d0;
+    line-height: 1.25;
 }
 @media (max-width: 240px) {
     .panel { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     canvas { height: 42px; }
+    output { line-height: 18px; }
 }

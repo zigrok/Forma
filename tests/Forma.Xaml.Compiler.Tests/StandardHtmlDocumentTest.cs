@@ -7,6 +7,18 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [TestCase("normal")]
+    [TestCase("1.2")]
+    [TestCase("20px")]
+    [TestCase("1.2em")]
+    [TestCase("120%")]
+    public void LineHeightLowersToOneTypedCssValue(string value)
+    {
+        var result = FormaHtmlConverter.Convert($"<span style=\"line-height: {value}\">Speed</span>", "LineHeight.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain($"CssLineHeight=\"{value}\""));
+    }
+
     [Test]
     public void BrowserMarkupKeepsBindingsAndDecodesNamedReferences()
     {

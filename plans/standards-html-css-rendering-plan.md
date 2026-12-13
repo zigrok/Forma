@@ -189,6 +189,11 @@ browser gate and the remaining CSS conformance work are still required for visua
   to the review. Diagnose each material mismatch, fix it in Forma or Trace Arena according
   to ownership, and get user approval for any intentional departure before accepting the
   new game baselines.
+- [ ] Extend comparisons to the full player flow. Review designs for Game Start, the Play mode
+  selector, Local Game setup, Round Settings, Pause, standings and results, online matchmaking
+  and server browsers, and game-owned dialogs. Cover race phases and connection states with
+  deterministic samples. Keep design drafts visible in the report and record approval before
+  using them as release baselines. See the [Trace Arena screen inventory](https://github.com/zigrok/TraceArena/blob/codex/standards-html-css/tools/ui-prototype/README.md#screen-coverage).
 - [ ] Run Trace Arena’s build, automated and headless tests, and gallery. Verify GitHub-hosted
   and self-hosted CI on the final game revision. Record links, results, open conformance items,
   and any unverified console targets separately.
@@ -219,6 +224,10 @@ when the theme exposes a conformance gap.
   Exercise wide and compact viewports, UI scaling, localized text, and both input modes.
   Verify with a fixture that changing one shared token updates multiple pages in both hosts
   without changing their markup or C# code.
+- [ ] Apply the same theme and component variants across launch, match setup, pause, results,
+  online screens and dialogs. Keep navigation, localization, prompt glyph mappings, screen
+  composition and gameplay state in Trace Arena. Run the extended screen comparison before
+  approving baselines for the additional screens.
 - [ ] Add targeted checks for shared component states, theme load order, and duplicate
   reusable styles in migrated markup. Re-run the browser comparison and game gallery.
   Review and approve intentional visual changes before replacing any baselines. Apply the

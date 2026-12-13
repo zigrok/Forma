@@ -90,6 +90,7 @@ namespace Forma
         private bool _tabularNumbers;
         private float _lineHeight;
         private float _lineHeightMultiplier = 1;
+        private CssLineHeight _cssLineHeight;
         private float _letterSpacing;
         private IReadOnlyList<object> _structuredTextBidiOverrideOptions = Array.Empty<object>();
         public string Text
@@ -211,6 +212,18 @@ namespace Forma
                 if (!float.IsFinite(value) || value <= 0) throw new ArgumentOutOfRangeException(nameof(value));
                 if (_lineHeightMultiplier == value) return;
                 _lineHeightMultiplier = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Explicit CSS line box height. Unitless values multiply the resolved font size.</summary>
+        public CssLineHeight CssLineHeight
+        {
+            get => _cssLineHeight;
+            set
+            {
+                if (_cssLineHeight == value) return;
+                _cssLineHeight = value;
                 QueueLayout();
             }
         }
@@ -394,7 +407,8 @@ namespace Forma
             if (dynamicLayout != null)
             {
                 var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
-                var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + GetDynamicVerticalOffset(dynamicLayout));
+                var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout.Font);
+                var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + verticalOffset);
                 foreach (var (offset, effectColor) in TextEffectPasses())
                     context.Text(dynamicLayout, dynamicPosition + offset, effectColor);
                 context.Text(dynamicLayout, dynamicPosition, color);
@@ -726,8 +740,16 @@ namespace Forma
             return _tabularFeatures;
         }
 
-        protected virtual float GetTextLineSpacing(UIFont font) =>
-            LineHeight > 0 && font != null ? LineHeight / TextMetrics.Layout(font, "Mg").Size.Y : LineHeightMultiplier;
+        protected virtual float GetTextLineSpacing(UIFont font)
+        {
+            if (font != null && CssLineHeight.Resolve(font.Size) is { } cssHeight)
+                return cssHeight / TextMetrics.Layout(font, "Mg").Size.Y;
+            return LineHeight > 0 && font != null ? LineHeight / TextMetrics.Layout(font, "Mg").Size.Y : LineHeightMultiplier;
+        }
+
+        private float GetCssLeadingOffset(UIFont font) => CssLineHeight.Resolve(font.Size) is { } height
+            ? (height - TextMetrics.Layout(font, "Mg").Size.Y) / 2
+            : 0;
 
         protected virtual TextLayout AdjustTextLayout(TextLayout layout) =>
             LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true);
