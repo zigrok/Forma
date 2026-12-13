@@ -119,12 +119,30 @@ namespace Forma
         public bool BalanceLines { get; set; }
         /// <summary>Offset of the drop shadow drawn behind the text, in logical pixels.</summary>
         public Vector2 TextShadowOffset { get; set; }
+        /// <summary>Uses cached individual shadows for runs with disjoint glyph rectangles. The individual masks compose with source-over.</summary>
+        public bool UseIndividualGlyphShadows { get; set; }
+
+        private float _textShadowBlurRadius;
+        /// <summary>Positive logical blur radius for a soft shadow drawn from dynamic glyph coverage.
+        /// Use a premultiplied <see cref="TextShadowColor"/> for native drawing.</summary>
+        public float TextShadowBlurRadius
+        {
+            get => _textShadowBlurRadius;
+            set
+            {
+                if (!float.IsFinite(value) || value < 0 || value > DrawingContextLimits.MaximumBlurRadius)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                _textShadowBlurRadius = value;
+            }
+        }
         /// <summary>A text outline's colour and width in pixels (Ren'Py's <c>what_outlines</c>). Null or zero draws none.</summary>
         public Color? TextOutlineColor { get; set; }
         /// <summary>Width in pixels of the outline drawn around the text when an outline color is set.</summary>
         public int TextOutlineWidth { get; set; }
         /// <summary>The shadow and outline passes, in draw order, before the fill.</summary>
-        protected IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses()
+        protected IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses() => TextEffectPasses(includeShadow: true);
+
+        private IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses(bool includeShadow)
         {
             if (TextOutlineColor is { } outline && TextOutlineWidth > 0)
                 for (var dy = -TextOutlineWidth; dy <= TextOutlineWidth; dy++)
@@ -134,7 +152,7 @@ namespace Forma
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != TextOutlineWidth) continue;
                         yield return (new Vector2(dx, dy), outline);
                     }
-            if (TextShadowColor is { } shadow && TextShadowOffset != Vector2.Zero)
+            if (includeShadow && TextShadowColor is { } shadow && TextShadowOffset != Vector2.Zero)
                 yield return (TextShadowOffset, shadow);
         }
         public new HorizontalAlignment HorizontalAlignment { get; set; }
@@ -431,7 +449,10 @@ namespace Forma
                 var color = ResolveLabelForeground() ?? (Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
                 var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout);
                 var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + verticalOffset);
-                foreach (var (offset, effectColor) in TextEffectPasses())
+                var drewBlur = TextShadowBlurRadius > 0 && TextShadowColor is { } shadow &&
+                    context.TryDrawTextShadow(dynamicLayout, dynamicPosition, TextShadowOffset, shadow, TextShadowBlurRadius,
+                        UseUnadjustedGlyphCoverage, UseIndividualGlyphShadows);
+                foreach (var (offset, effectColor) in TextEffectPasses(includeShadow: !drewBlur))
                     context.Text(dynamicLayout, dynamicPosition + offset, effectColor, UseUnadjustedGlyphCoverage);
                 context.Text(dynamicLayout, dynamicPosition, color, UseUnadjustedGlyphCoverage);
                 return;

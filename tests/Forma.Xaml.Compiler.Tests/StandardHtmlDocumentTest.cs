@@ -782,6 +782,30 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardZeroOffsetLabelShadowLowersRadiusAndPremultipliedColor()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>span.glow { text-shadow: 0 0 18px #57edff6b; }
+            span.glow.clear { text-shadow: none; }</style>
+            <main><span class="glow">38</span></main>
+            """, "readout.html");
+        var legacy = FormaHtmlConverter.Convert("""
+            <span style="text-shadow: 0 0 18px #57edff6b">38</span>
+            """, "readout.fhtml");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"18\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"0\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#6B25636B\""));
+            Assert.That(legacy.Diagnostics, Is.Empty);
+            Assert.That(legacy.Xaml, Does.Not.Contain("TextShadowBlurRadius"));
+        });
+    }
+
+    [Test]
     public void CanvasUsesTheTypedRenderingEventAndStyleableDimensions()
     {
         var result = FormaHtmlConverter.Convert("""

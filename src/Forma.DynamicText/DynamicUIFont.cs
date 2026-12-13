@@ -137,6 +137,7 @@ namespace Forma
                 if (!ReferenceEquals(FallbackFaces[index], font.FallbackFaces[index])) return false;
             return true;
         }
+        internal override bool SupportsGlyphRasterization => true;
         internal override UIFontGlyphBitmap RasterizeGlyph(uint glyphId, float displayScale) => Synthesis == UIFontSynthesis.None
             ? Face.RasterizeGlyph(glyphId, Size, displayScale, Hinting, VariationCoordinates)
             : Face.RasterizeGlyph(glyphId, Size, displayScale, Hinting, VariationCoordinates, Synthesis);

@@ -449,6 +449,11 @@ namespace Forma
             return AddCold(font, glyphId, displayScale, key);
         }
 
+        internal int CoveragePageWidth => _options.PageWidth;
+
+        // Entries requested during this frame pin their pages until EndFrame.
+        internal ReadOnlySpan<byte> GetPageCoverage(int pageIndex) => _store.GetPagePixels(pageIndex).Span;
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
             _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase, key.NormalizeRectangularOverlaps));
