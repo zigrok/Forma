@@ -628,9 +628,10 @@ namespace Forma
         {
             if (border.Size.X <= 0 || border.Size.Y <= 0) return false;
 
-            // The fused opaque box uses Chromium's physical box origin and independent fill edge coverage.
+            // A capture at the viewport origin uses the same physical grid.
+            // Keep the same fill coverage when the shadow is suppressed during compositing.
             var smoothCenteredFill = useCenteredCssBlur && fill is { A: 255 } &&
-                _compositorDepth == 0 && _captureOrigin == Vector2.Zero;
+                _captureOrigin == Vector2.Zero;
             var fillOnly = smoothCenteredFill && color.A == 0;
             if (color.A == 0 && !fillOnly) return !fill.HasValue;
             if (smoothCenteredFill)
