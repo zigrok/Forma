@@ -15,6 +15,104 @@ namespace Forma.RenderTests
     [Platform(Exclude = "MacOsX", Reason = "SDL graphics-device creation must run on the macOS main thread; compilation remains validated here.")]
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
+        [Test]
+        public void CanvasReplayWithInsufficientCallerSlotsRejectsBeforePainting()
+        {
+            const int width = 40;
+            const int height = 24;
+            var rejected = new CanvasCommandList(
+                new CanvasCommand.FillPath(DrawingPath.Parse("M2 2 H10 V10 H2 Z"), new SolidColorBrush(Color.Red)),
+                new CanvasCommand.Save(), new CanvasCommand.Save(), new CanvasCommand.Restore(), new CanvasCommand.Restore());
+            var accepted = new CanvasCommandList(
+                new CanvasCommand.Save(),
+                new CanvasCommand.FillPath(DrawingPath.Parse("M14 2 H22 V10 H14 Z"), new SolidColorBrush(Color.Lime)),
+                new CanvasCommand.Restore());
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            var canvas = new CanvasView { Size = context.ViewportSize, Antialias = true };
+            canvas.Rendering += (_, frame) =>
+            {
+                var callerDepth = DrawingContextLimits.MaximumStateDepth - 1;
+                for (var level = 0; level < callerDepth; level++) frame.Drawing.Save();
+                try
+                {
+                    Assert.Throws<InvalidOperationException>(() => rejected.Replay(frame.Drawing, frame.Origin));
+                    Assert.Throws<ArgumentOutOfRangeException>(() => accepted.Replay(frame.Drawing, new Vector2(float.NaN, 0)));
+                    accepted.Replay(frame.Drawing, frame.Origin);
+                }
+                finally
+                {
+                    for (var level = 0; level < callerDepth; level++) frame.Drawing.Restore();
+                }
+            };
+            context.Add(canvas);
+            context.Layout();
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            Assert.Multiple(() =>
+            {
+                Assert.That(pixels[5 * width + 5], Is.EqualTo(Color.Transparent));
+                Assert.That(pixels[5 * width + 17], Is.EqualTo(Color.Lime));
+            });
+        }
+
+        [Test]
+        public void CanvasReplayRestoresTransformAndClipBeforeLaterCommands()
+        {
+            const int width = 64;
+            const int height = 48;
+            var transform = Matrix.CreateScale(2, 1, 1) * Matrix.CreateTranslation(4, 3, 0);
+            var callerMarker = DrawingPath.Parse("M45 20 H48 V25 H45 Z");
+            var clip = DrawingPath.Parse("M1 1 H9 V9 H1 Z");
+            var commands = new CanvasCommandList(
+                new CanvasCommand.Save(),
+                new CanvasCommand.SetTransform(transform),
+                new CanvasCommand.Clip(clip),
+                new CanvasCommand.FillPath(DrawingPath.Parse("M0 0 H14 V14 H0 Z"), new SolidColorBrush(Color.Red)),
+                new CanvasCommand.Restore(),
+                new CanvasCommand.Save(),
+                new CanvasCommand.SetTransform(Matrix.CreateScale(0, 1, 1)),
+                new CanvasCommand.Clip(clip),
+                new CanvasCommand.SetTransform(Matrix.Identity),
+                new CanvasCommand.FillPath(DrawingPath.Parse("M16 12 H22 V18 H16 Z"), new SolidColorBrush(Color.Magenta)),
+                new CanvasCommand.Restore(),
+                new CanvasCommand.FillPath(DrawingPath.Parse("M24 21 H32 V28 H24 Z"), new SolidColorBrush(Color.Lime)));
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            var canvas = new CanvasView { Position = new Vector2(6, 4), Size = new Vector2(50, 30), Antialias = true };
+            canvas.Rendering += (_, frame) =>
+            {
+                commands.Replay(frame.Drawing, frame.Origin);
+                frame.Drawing.FillPath(callerMarker, Color.Blue, Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0));
+            };
+            context.Add(canvas);
+            context.Layout();
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            Assert.Multiple(() =>
+            {
+                Assert.That(pixels[9 * width + 13], Is.EqualTo(Color.Red));
+                Assert.That(pixels[9 * width + 11], Is.EqualTo(Color.Transparent));
+                Assert.That(pixels[19 * width + 25], Is.EqualTo(Color.Magenta), "A singular clip leaves the previous clip in place.");
+                Assert.That(pixels[28 * width + 34], Is.EqualTo(Color.Lime));
+                Assert.That(pixels[26 * width + 52], Is.EqualTo(Color.Blue));
+            });
+        }
+
         [TestCase(false, 1, 4, 4)]
         [TestCase(true, 1, 4, 4)]
         [TestCase(false, 2, 4, 4)]
