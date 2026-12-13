@@ -96,12 +96,16 @@ the approach and rerun the same fixtures before selecting it.
 
 ## Phase 2 — Implement and verify rendering semantics
 
-- [ ] Implement the reference screens’ layout requirements first. Cover block and inline flow,
+- [~] Implement the reference screens’ layout requirements first. Cover block and inline flow,
   flex, grid including `minmax()`, intrinsic sizing, percentages and viewport units, sizing
   functions, positioning, aspect ratio, overflow, clipping, and scrolling.
-- [ ] Match paint and typography using Forma vectors and its text pipeline. Cover border and
+  Current work covers the zero default gap for standard CSS flex layout, with a shared
+  Chromium and Forma fixture for explicit and responsive gaps.
+- [~] Match paint and typography using Forma vectors and its text pipeline. Cover border and
   corner geometry, stacking and paint order, backgrounds, gradients, shadows, transforms and
   animation, bundled `@font-face` assets, OpenType features, and localized text metrics and fallback.
+  Current work measures the race countdown text glow and first-use costs, and aligns the
+  countdown card and heading in Trace Arena.
 - [ ] Route SVG assets through the existing ThorVG cache. Verify bounds, aspect ratio, tint,
   and rendering at supported scales. Use the regular asset pipeline for bitmap images.
 - [ ] Map standard controls and document structure to Forma text input, focus, pointer hit
@@ -201,24 +205,30 @@ candidates.
   prototype’s licensed fonts. Replace the FHTML and FCSS views for the reviewed screens
   with the new HTML path. Update the game’s UI authoring rules and build tooling for both
   formats during migration.
-- [ ] Port the map picker, new-map form, full editor workspace, Settings, and live race HUD.
+- [~] Port the map picker, new-map form, full editor workspace, Settings, and live race HUD.
   Wire localized text, map data and camera, current settings, native input actions, and live
   telemetry. Keep the original input glyph pack. Use ThorVG for SVG artwork and cache SVG
   map previews. Render the live dial through Canvas 2D on Forma’s vector backend. Keep the
   real editor viewport and gameplay rendering.
-- [ ] Automate mouse and keyboard and controller flows, including input switching, settings
+  Current work aligns the New Map preview and focus ring and verifies the reviewed editor tool strip.
+- [~] Automate mouse and keyboard and controller flows, including input switching, settings
   changes and rebinding, map creation and save and reopen, and live HUD updates. Cover compact,
   wide, enlarged, localized, and split-screen layouts where applicable.
-- [ ] Expand the Phase 0 harness to the reviewed screens and run it against the browser
+  Current work validates New Map controller input and focus paint through real navigation.
+  Settings General and Sound passed both sizes and input modes at the integrated checkpoint.
+- [~] Expand the Phase 0 harness to the reviewed screens and run it against the browser
   prototype and the running game. Attach the comparison report and side-by-side captures
   to the review. Diagnose each material mismatch, fix it in Forma or Trace Arena according
   to ownership, and get user approval for any intentional departure before accepting the
   new game baselines.
-- [ ] Extend comparisons to the full player flow. Review designs for Game Start, the Play mode
+  Current work rechecks wide and compact New Map and the editor on one integrated revision.
+  The Settings Controls chooser decision is pending.
+- [~] Extend comparisons to the full player flow. Review designs for Game Start, the Play mode
   selector, Local Game setup, Round Settings, Pause, standings and results, online matchmaking
   and server browsers, and game-owned dialogs. Cover race phases and connection states with
   deterministic samples. Keep design drafts visible in the report and record approval before
   using them as release baselines. See the [Trace Arena screen inventory](https://github.com/zigrok/TraceArena/blob/codex/standards-html-css/tools/ui-prototype/README.md#screen-coverage).
+  Current work aligns Round Settings layout and scrollbar paint against the shared game CSS.
 - [ ] Complete the local release checks. Run Forma’s compiler, runtime, and published-consumer
   tests for the supported graphics peers. Run Trace Arena’s build, automated and headless
   flows, browser comparisons, and gallery. Review visual differences at the agreed thresholds.
