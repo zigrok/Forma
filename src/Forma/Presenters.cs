@@ -1787,9 +1787,23 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
-            var panel = context.Theme.GetStyleBox("panel", nameof(ScrollContainer));
-            if (panel != null) panel.Draw(context, Bounds);
-            else context.Fill(Bounds, context.Theme.BackgroundColor);
+            if (_owner.Background is SolidColorBrush solid)
+            {
+                context.Fill(Bounds, solid.Color * solid.Opacity);
+            }
+            else if (_owner.Background is { } brush)
+            {
+                var transform = Matrix.CreateTranslation(GlobalPosition.X, GlobalPosition.Y, 0);
+                context.Drawing.FillPath(GeometryPaths.Rectangle(Size, default), brush, Bounds, transform);
+            }
+            else if (context.Theme.GetStyleBox("panel", nameof(ScrollContainer)) is { } panel)
+            {
+                panel.Draw(context, Bounds);
+            }
+            else
+            {
+                context.Fill(Bounds, context.Theme.BackgroundColor);
+            }
             base.Draw(context);
             var hintColor = context.Theme.FocusColor;
             hintColor.A = 96;

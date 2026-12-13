@@ -9,6 +9,9 @@ img, button {
 f-border.instrument-face {
     height: clamp(36px, 30vh, 70px);
 }
+f-scroll#CaptionViewport {
+    background: linear-gradient(to right, #101b28, #203347);
+}
 output {
     color: #63e7d0;
     line-height: 1.25;
@@ -16,5 +19,6 @@ output {
 @media (max-width: 240px) {
     .panel { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     f-border.instrument-face { height: 42px; }
+    f-scroll#CaptionViewport { background-color: transparent; }
     output { line-height: 18px; }
 }
