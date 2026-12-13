@@ -32,6 +32,8 @@ namespace Forma
         private int _compositorDepth;
         private Rectangle? _currentClip;
         private Vector2 _captureOrigin;
+        private RenderTarget2D _canvasTarget;
+        private bool _capturingCanvas;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
         {
             GraphicsDevice = graphicsDevice;
@@ -368,6 +370,31 @@ namespace Forma
             if (sourceBounds.Width <= 0 || sourceBounds.Height <= 0 || destinationBounds.Z <= 0 || destinationBounds.W <= 0) return;
             if (!TryCaptureToTarget(draw, sourceBounds, out var target, out _)) return;
             Drawing.DrawImageUncomposited(target, new Rectangle(0, 0, target.Width, target.Height), destinationBounds, samplingMode);
+        }
+        internal void DrawAntialiasedCanvas(Rectangle bounds, Action draw)
+        {
+            var clippedBounds = Rectangle.Intersect(bounds, GetLogicalTargetBounds());
+            if (clippedBounds.Width <= 0 || clippedBounds.Height <= 0) return;
+            var physical = ToPhysicalRectangle(clippedBounds);
+            if (physical.Width <= 0 || physical.Height <= 0) return;
+            if (_capturingCanvas || _compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth ||
+                physical.Width > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
+                physical.Height > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
+                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CanvasTargetBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+            {
+                draw();
+                return;
+            }
+
+            _capturingCanvas = true;
+            try
+            {
+                if (TryCaptureToTarget(draw, clippedBounds, out var target, out var capturedBounds, supersample: true))
+                    Drawing.DrawImageUncomposited(target, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Linear);
+                else
+                    draw();
+            }
+            finally { _capturingCanvas = false; }
         }
         internal void DrawOpacity(float opacity, Rectangle bounds, Action draw)
         {
@@ -719,11 +746,12 @@ namespace Forma
         }
         private long GetTransientTextureBytes()
         {
-            long bytes = 0;
+            var bytes = CanvasTargetBytes;
             foreach (var texture in _activeTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             foreach (var texture in _retiredTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             return bytes;
         }
+        private long CanvasTargetBytes => _canvasTarget is { IsDisposed: false } target ? (long)target.Width * target.Height * 4 : 0;
         private bool TryValidateEffectCapture(Rectangle physicalBounds, out string diagnostic)
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before offscreen composition.");
@@ -763,9 +791,11 @@ namespace Forma
         {
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
+            _canvasTarget?.Dispose();
+            _canvasTarget = null;
         }
         private void OnGraphicsDeviceDisposing(object sender, EventArgs args) => Dispose();
-        private bool TryCaptureToTarget(Action draw, Rectangle bounds, out RenderTarget2D target, out Rectangle capturedBounds)
+        private bool TryCaptureToTarget(Action draw, Rectangle bounds, out RenderTarget2D target, out Rectangle capturedBounds, bool supersample = false)
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before offscreen composition.");
             if (_compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth)
@@ -778,17 +808,39 @@ namespace Forma
             }
             var viewport = GraphicsDevice.Viewport;
             var physicalBounds = ToPhysicalRectangle(capturedBounds);
-            var width = physicalBounds.Width;
-            var height = physicalBounds.Height;
+            var factor = supersample ? 2 : 1;
+            var width = physicalBounds.Width * factor;
+            var height = physicalBounds.Height * factor;
             if (width > DrawingContextLimits.MaximumRenderTargetDimension || height > DrawingContextLimits.MaximumRenderTargetDimension ||
                 (long)width * height > DrawingContextLimits.MaximumRenderTargetArea)
                 throw new InvalidOperationException("The active viewport exceeds the bounded compositor limits.");
-            EnsureTransientTargetBudget((long)width * height * 4);
-            target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             var previousTargets = GraphicsDevice.GetRenderTargets();
+            if (supersample)
+            {
+                foreach (var binding in previousTargets)
+                {
+                    if (binding.RenderTarget is RenderTarget2D { RenderTargetUsage: RenderTargetUsage.PreserveContents }) continue;
+                    target = null;
+                    return false;
+                }
+            }
+            if (!supersample) EnsureTransientTargetBudget((long)width * height * 4);
+            if (supersample && _canvasTarget is { IsDisposed: false } reusable && reusable.Width == width && reusable.Height == height)
+                target = reusable;
+            else
+            {
+                target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+                if (supersample)
+                {
+                    _canvasTarget?.Dispose();
+                    _canvasTarget = target;
+                }
+            }
             var previousBackBufferUsage = GraphicsDevice.PresentationParameters.RenderTargetUsage;
             var previousCaptureOrigin = _captureOrigin;
-            var captureOrigin = previousCaptureOrigin + new Vector2(physicalBounds.X / DisplayScale, physicalBounds.Y / DisplayScale);
+            var previousDisplayScale = DisplayScale;
+            var destination = GetCapturedDestination(physicalBounds, viewport.Bounds.Location, previousCaptureOrigin, DisplayScale);
+            var captureOrigin = new Vector2(destination.X, destination.Y);
             var completed = false;
             _compositorDepth++;
             _spriteBatch.End();
@@ -800,6 +852,7 @@ namespace Forma
                     GraphicsDevice.PresentationParameters.RenderTargetUsage = RenderTargetUsage.PreserveContents;
                 GraphicsDevice.SetRenderTarget(target);
                 _captureOrigin = captureOrigin;
+                DisplayScale = previousDisplayScale * factor;
                 GraphicsDevice.Clear(Color.Transparent);
                 BeginBatch();
                 draw();
@@ -811,8 +864,9 @@ namespace Forma
                 GraphicsDevice.PresentationParameters.RenderTargetUsage = previousBackBufferUsage;
                 GraphicsDevice.Viewport = viewport;
                 _captureOrigin = previousCaptureOrigin;
+                DisplayScale = previousDisplayScale;
                 BeginBatch();
-                _activeTransientTextures.Add(target);
+                if (!supersample) _activeTransientTextures.Add(target);
                 completed = true;
                 return true;
             }
@@ -828,8 +882,9 @@ namespace Forma
                     GraphicsDevice.PresentationParameters.RenderTargetUsage = previousBackBufferUsage;
                     GraphicsDevice.Viewport = viewport;
                     _captureOrigin = previousCaptureOrigin;
+                    DisplayScale = previousDisplayScale;
                     BeginBatch();
-                    target.Dispose();
+                    if (!supersample) target.Dispose();
                 }
             }
         }
@@ -914,6 +969,8 @@ namespace Forma
         public void Dispose()
         {
             GraphicsDevice.DeviceReset -= OnDeviceReset;
+            _canvasTarget?.Dispose();
+            _canvasTarget = null;
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);

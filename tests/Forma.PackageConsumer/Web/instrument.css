@@ -3,10 +3,10 @@
     grid-template-columns: minmax(100px, 110px) minmax(0, 1fr);
     gap: 6px;
 }
-canvas, img, button {
+img, button {
     min-height: 36px;
 }
-canvas {
+f-border.instrument-face {
     height: clamp(36px, 30vh, 70px);
 }
 output {
@@ -15,6 +15,6 @@ output {
 }
 @media (max-width: 240px) {
     .panel { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    canvas { height: 42px; }
+    f-border.instrument-face { height: 42px; }
     output { line-height: 18px; }
 }

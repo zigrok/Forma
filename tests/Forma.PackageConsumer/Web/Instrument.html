@@ -11,7 +11,9 @@
 <body>
     <main data-class="Forma.PackageConsumer.Web.Instrument">
         <div class="panel">
-            <canvas id="Paint" data-on-render="DrawSample"></canvas>
+            <f-border class="instrument-face" style="border-radius: 4px">
+                <canvas id="Paint" data-on-render="DrawSample" f:Antialias="True"></canvas>
+            </f-border>
             <img id="Blueprint" src="blueprint.svg" alt="Cyan blueprint">
             <button id="Level" data-on-click="ChangeSample">Medium</button>
             <div id="CaptionPages" role="tablist" style="-f-Template: template(CaptionTemplate)">

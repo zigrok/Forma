@@ -13,7 +13,7 @@ public sealed class Instrument : Container
 {
     protected override void ArrangeChildren() => FitChildInRect(Children[0], Vector2.Zero, Size, rtl: false);
 
-    private static readonly DrawingPath Sample = DrawingPath.Parse("M4 4 H30 V29 H4 Z");
+    private static readonly DrawingPath Sample = DrawingPath.Parse("M4.5 4 H30 V29 H4.5 Z");
     private static readonly Color Active = new(52, 221, 92);
     private readonly Button _level;
     private bool _active;
@@ -42,7 +42,7 @@ public sealed class Instrument : Container
         var view = new Instrument { Size = new Vector2(320, 180) };
         var scope = NameScope.GetNameScope(view);
         var canvas = scope.Find<CanvasView>("Paint");
-        var grid = (GridPanel)canvas.VisualParent!;
+        var grid = (GridPanel)canvas.VisualParent!.VisualParent!;
         var image = scope.Find<Image>("Blueprint");
         var caption = scope.Find<Label>("Caption");
         var captions = scope.Find<TabContainer>("CaptionPages");
@@ -79,7 +79,7 @@ public sealed class Instrument : Container
 
         void MeasureRedraw()
         {
-            using var target = new RenderTarget2D(device, 200, 180);
+            using var target = new RenderTarget2D(device, 200, 180, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             device.SetRenderTarget(target);
             try
             {
@@ -102,9 +102,10 @@ public sealed class Instrument : Container
 
         void DrawAndVerify(int width, Color expected)
         {
-            using var target = new RenderTarget2D(device, width, 180);
+            using var target = new RenderTarget2D(device, width, 180, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             var pixels = new Color[width * 180];
             var canvasProbe = canvas.Bounds.Location + new Point(10, 10);
+            var edgeProbe = canvas.Bounds.Location + new Point(4, 10);
             var blueprintInk = new Color(22, 74, 119);
             for (var attempt = 0; attempt < 10; attempt++)
             {
@@ -116,10 +117,12 @@ public sealed class Instrument : Container
                 }
                 finally { device.SetRenderTarget(null); }
                 target.GetData(pixels);
-                if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && pixels.Contains(blueprintInk))
+                var edgeCoverage = pixels[edgeProbe.Y * width + edgeProbe.X].A;
+                if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && edgeCoverage is >= 120 and <= 136 && pixels.Contains(blueprintInk))
                     return;
             }
             throw new InvalidOperationException($"Expected {expected} in the Canvas, got {pixels[canvasProbe.Y * width + canvasProbe.X]}. " +
+                $"Canvas edge alpha {pixels[edgeProbe.Y * width + edgeProbe.X].A}. " +
                 $"Expected SVG color present: {pixels.Contains(blueprintInk)}. Canvas {canvas.Bounds}, SVG {image.Bounds}.");
         }
     }
