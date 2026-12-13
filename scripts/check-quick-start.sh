@@ -15,13 +15,16 @@ esac
 export NUGET_PACKAGES="$stage_directory/packages"
 screenshot_directory="${FORMA_SCREENSHOT_OUTPUT:-$stage_directory/screenshots}"
 mkdir -p "$screenshot_directory"
+# The compiler and build task can both reach the vendored XamlX projects.
+# Serial dispatch keeps their shared output files under one writer.
+build_options=(--no-restore --nologo -m:1 -p:BuildInParallel=false)
 rm -rf \
   "$repository_root/samples/Forma.QuickStart/bin" \
   "$repository_root/samples/Forma.QuickStart/obj" \
   "$repository_root/samples/Forma.QuickStart.$runtime/bin" \
   "$repository_root/samples/Forma.QuickStart.$runtime/obj"
 dotnet restore "$project" -p:FormaRuntime="$runtime" -p:Configuration=Release --nologo
-dotnet build "$project" --configuration Release -p:FormaRuntime="$runtime" --no-restore --nologo
+dotnet build "$project" --configuration Release -p:FormaRuntime="$runtime" "${build_options[@]}"
 example_names=(
   csharp xaml settings-form responsive-hud inventory-list dialog-workflow data-grid theme-control
   dynamic-text runtime-svg
@@ -63,7 +66,7 @@ for forbidden in Forma.Xaml.HotReload.dll Forma.Xaml.Compiler.dll XamlX.dll Xaml
 done
 
 dotnet restore "$project" -p:FormaRuntime="$runtime" -p:Configuration=Debug --nologo
-dotnet build "$project" --configuration Debug -p:FormaRuntime="$runtime" --no-restore --nologo
+dotnet build "$project" --configuration Debug -p:FormaRuntime="$runtime" "${build_options[@]}"
 dotnet run --project "$project" --configuration Debug -p:FormaRuntime="$runtime" --no-build -- \
   --xaml --frames 3
 
