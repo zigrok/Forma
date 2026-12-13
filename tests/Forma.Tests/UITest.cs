@@ -8011,6 +8011,45 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void ScrollContainer_RepeatedBringIntoViewBeforeLayoutUsesPendingScroll()
+        {
+            var scroll = new ScrollContainer { Size = new Vector2(100, 134), HorizontalScrollMode = ScrollBarVisibility.Disabled };
+            var canvas = new Panel { CustomMinimumSize = new Vector2(80, 317) };
+            var target = new Button { Position = new Vector2(0, 73), Size = new Vector2(40, 90) };
+            canvas.AddChild(target); scroll.AddChild(canvas);
+            using var context = new UIContext();
+            context.Add(scroll); context.Layout();
+
+            target.BringIntoView();
+            Assert.That(scroll.VerticalScroll, Is.EqualTo(29));
+            target.BringIntoView();
+            Assert.That(scroll.VerticalScroll, Is.EqualTo(29));
+
+            context.Layout();
+            Assert.That(target.Bounds.Bottom, Is.EqualTo(scroll.Bounds.Top + (int)scroll.Viewport.Y));
+        }
+
+        [Test]
+        public void ScrollContainer_BringIntoViewCanReverseAPendingScroll()
+        {
+            var scroll = new ScrollContainer { Size = new Vector2(100, 134), HorizontalScrollMode = ScrollBarVisibility.Disabled };
+            var canvas = new Panel { CustomMinimumSize = new Vector2(80, 317) };
+            var first = new Button { Position = new Vector2(0, 10), Size = new Vector2(40, 20) };
+            var last = new Button { Position = new Vector2(0, 73), Size = new Vector2(40, 90) };
+            canvas.AddChild(first); canvas.AddChild(last); scroll.AddChild(canvas);
+            using var context = new UIContext();
+            context.Add(scroll); context.Layout();
+
+            last.BringIntoView();
+            Assert.That(scroll.VerticalScroll, Is.EqualTo(29));
+            first.BringIntoView();
+            Assert.That(scroll.VerticalScroll, Is.EqualTo(10));
+
+            context.Layout();
+            Assert.That(first.Bounds.Top, Is.EqualTo(scroll.Bounds.Top));
+        }
+
+        [Test]
         public void ScrollContainer_MapsNestedFocusVisibilityAndOversizedTargets()
         {
             var outer = new ScrollContainer { Size = new Vector2(100, 100), FollowFocus = true, HorizontalScrollMode = ScrollBarVisibility.Disabled };
@@ -8025,6 +8064,17 @@ namespace Forma.Tests
 
             Assert.That(inner.VerticalScroll, Is.EqualTo(144));
             Assert.That(outer.VerticalScroll, Is.EqualTo(180), "The outer container reveals only the target slice visible through the pending inner viewport scroll.");
+
+            inner.ScrollTo(Vector2.Zero);
+            outer.ScrollTo(Vector2.Zero);
+            context.Layout();
+            for (var request = 0; request < 2; request++)
+            {
+                inner.EnsureControlVisible(target);
+                outer.EnsureControlVisible(target);
+            }
+            Assert.That(inner.VerticalScroll, Is.EqualTo(144));
+            Assert.That(outer.VerticalScroll, Is.EqualTo(180), "Each nested presenter projects its pending offset only once.");
 
             var oversized = new ScrollContainer { Size = new Vector2(100, 80), HorizontalScrollMode = ScrollBarVisibility.Disabled };
             var canvas = new Panel { CustomMinimumSize = new Vector2(80, 300) };
