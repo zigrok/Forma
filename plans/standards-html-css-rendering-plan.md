@@ -6,9 +6,9 @@
 - **Started** — December 13, 2026 at 09:11 São Paulo time (UTC−03), when the plan
   first recorded P5.9 as active in Forma commit `ff56afe`.
 - **Status** — The scoped glyph raster and Frame Map alignment pass all eight live
-  cases and all 126 required crops. The selected-wall inspector design is awaiting a decision.
-- **Next** — Repeat the passing capture matrix on clean commits while the selected-wall
-  design is under review. Record the outcome before closing P5.9.
+  cases and all 126 required crops. The selected-wall inspector design is approved.
+- **Next** — Capture the eight reviewed cases on clean commits and record the result
+  before moving to P5.10.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -415,12 +415,12 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Next: Rerun during local release acceptance. Clean Trace Arena `b737ed1` and Forma `aa8b033` passed four black-backdrop comparisons and 21 Headless checks, including controller scroll, validation, save, and reopening.
 - [~] P5.9 — Review the full-width map editor workspace.
   Visual: edit edit-selected-wall
-  Status: Eight live cases and all 126 crops pass. The selected-wall inspector design
-  is awaiting a decision.
+  Status: Eight live cases and all 126 crops pass. The user approved the selected-wall
+  inspector on December 13, 2026 at 10:40 São Paulo time.
   Pass: All eight clean captures pass the regional and per-control policy, navigation and
   1px press feedback match, and any intentional design departure is approved.
-  Next: Repeat the result on clean commits. Record the selected-wall inspector decision
-  before closing the milestone.
+  Next: Capture all eight cases with the approved reference on clean commits before
+  closing the milestone.
   Forma: CSS weight 550 and typed stylesheet transforms are verified on MonoGame and FNA. The Exo2
   heading match is within 0.05 CSS px, and the transform fixture matches Chromium bounds and hit
   targets in eight input states. The Mac literal HTML and Canvas fixtures reproduce the
