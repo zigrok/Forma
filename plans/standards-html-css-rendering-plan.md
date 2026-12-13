@@ -5,9 +5,9 @@
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — The four idle and four live-boost captures pass all
-  56 signed glow checks. HUD v3 is now at 32/234 passing crops and
-  0/4 complete profiles after the first typography pass. Work now runs
-  from the primary checkout.
+  56 signed glow checks. HUD v4 is at 38/234 passing crops and
+  0/4 complete profiles. The canvas, aperture, and needle checks
+  pass in all four profiles.
 - **Next** — Align HUD text and crop geometry to Chromium, then
   verify the combined glow redraw budget and remaining reserve states.
 
@@ -696,9 +696,9 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
-  viewport and input captures. The first typography pass moved the
-  HUD v3 gate from 30/234 to 32/234 passing crops with no passing crop
-  regressed. It evaluated 128/234, up from 114/234.
+  viewport and input captures. HUD v4 passes 38/234 required crops
+  and evaluates 132/234 across four profiles. The prior v3 typography
+  checkpoint passed 32/234 and evaluated 128/234.
   Next: Align text and crop geometry in all four HUD profiles. Verify the
   combined redraw, cold-display and recovery budgets and capture the
   remaining high, disabled and depleted live states before acceptance.
@@ -713,15 +713,27 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   fix across MonoGame and FNA. Resolve CSS `box-shadow` `currentColor`
   against the painted element after data binding and inheritance. Test
   recoloring, clipping and recovery on both backends.
+  The Speed numeral reference uses an 18 px CSS `text-shadow`. Compare
+  a bounded reusable glyph-mask blur with the same Orbitron run in
+  Chromium. Verify stable and changing telemetry costs before using it
+  in the live HUD.
   Evidence: Signed on/off reports in `artifacts/hud-paint-calibration/`
-  under `optimized-glow-idle` and `optimized-glow-boost` each pass 28/28
-  checks. Boost at 30 ticks produces 0.5 of 3 Heat, compared with zero
+  under `score-anchor-glow-idle` and `score-anchor-glow-boost`
+  each pass 28/28 checks. Boost at 30 ticks produces 0.5 of 3 Heat, compared with zero
   at idle. Chromium's independent v1 glow calibration accepted 340
   repeated positives, rejected 476 deliberate defects, and passed 24
   zero-state controls. See `glow-browser-integrated-audit`.
-  Evidence: Full v3 gate and overlays in
-  `artifacts/hud-paint-calibration/regional-style-plus-prompts-v3/review.html`.
-  The earlier HUD gate is archived under `optimized-glow-paint-v3`.
+  Evidence: Full v4 gate and overlays in
+  `artifacts/hud-paint-calibration/primary-hud-v4/review.html`. Its backing
+  pixel origin check keeps geometry independent and rejects a one-pixel
+  shift in all four Chromium profiles. Independent v4 calibration accepted
+  1,404 positives and rejected 56 deliberate defects. The aperture keeps its
+  mean limit of 5 and tightens changed share from .040 to .035. Other
+  paint limits and reference inputs are identical to v3. See
+  `artifacts/hud-dial-aperture-origin/browser-v4/calibration-report.json`.
+  The v3 gate remains in `score-anchor-confirmation-v3`.
+  The earlier typography pass and initial optimized gate are archived under
+  `regional-style-plus-prompts-v3` and `optimized-glow-paint-v3`.
   The small solid shadow cache is pixel-exact against the prior paint on
   both Linux graphics peers. The prepared Speed 2 halo uses one draw
   and adds zero warm managed allocations in the isolated Linux MonoGame
