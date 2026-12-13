@@ -275,6 +275,7 @@ Every error has a stable code, a source location and a help line.
 - `FHTML2004` unsupported selector
 - `FHTML2005` rejected property
 - `FHTML3001` an f: property has an HTML or CSS spelling (hint, not an error)
+- `FHTML3002` a CSS property uses a rendering fallback (warning)
 
 # HTML and CSS dialect reference
 
