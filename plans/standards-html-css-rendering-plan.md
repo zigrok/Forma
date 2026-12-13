@@ -266,8 +266,8 @@ that task forward.
 - [~] Review the full-width map editor workspace.
   Visual: edit
   Pass: All four reviewed captures pass on one clean integration checkpoint, with the edge-to-edge canvas and working toolbar, inspector, and panel navigation.
-  Forma: The same 550-weight inspector heading renders at an intermediate weight in Chromium and is rejected by the current Forma compiler. Numeric variable-font weight support is under test.
-  Next: Recheck all four regions, visible captions, and real panel navigation with the black backdrop, then compare the selected-object inspector with matched map data.
+  Forma: The inspector heading uses the new CSS 550 weight. A matched Exo2 fixture on MonoGame and FNA measured widths within 0.05 CSS pixels of Chromium. The conformance matrix records the supported 25-unit steps and remaining CSS Fonts gaps.
+  Next: Recheck the four default captures with the new Forma pin and compare the selected-wall inspector with matched map data. Clean Trace Arena `72ef783` and Forma `ff56afe` previously passed all four unselected black-backdrop cases, including independent paint limits and caption and focus-route checks.
 - [ ] Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
   Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.
