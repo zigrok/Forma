@@ -16,6 +16,84 @@ namespace Forma.RenderTests
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
         [Test]
+        public void DifferentlySizedAntialiasedCanvasesReuseTargetsAcrossFrames()
+        {
+            using var host = new RenderTarget2D(gd, 120, 66, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            var firstTargets = new List<RenderTarget2D>();
+            var secondTargets = new List<RenderTarget2D>();
+            var first = new CanvasView { Position = new Vector2(4, 4), Size = new Vector2(24, 16), Antialias = true };
+            var second = new CanvasView { Position = new Vector2(32, 4), Size = new Vector2(36, 20), Antialias = true };
+            var root = new Control { Size = new Vector2(80, 44) };
+            root.AddChild(first);
+            root.AddChild(second);
+            var shape = DrawingPath.Parse("M0 0 H1 V1 H0 Z");
+            var paint = true;
+            first.Rendering += (_, frame) => Observe(frame, firstTargets, Color.Lime);
+            second.Rendering += (_, frame) => Observe(frame, secondTargets, Color.Yellow);
+            var pixels = new Color[host.Width * host.Height];
+
+            using (var ui = new UIContext { DisplayScale = 1.5f, ViewportSize = root.Size })
+            {
+                ui.Add(root);
+                for (var frame = 0; frame < 4; frame++)
+                {
+                    paint = frame % 2 == 0;
+                    DrawFrame(ui);
+                    Assert.That(pixels[8 * host.Width + 8], Is.EqualTo(paint ? Color.Lime : Color.Blue));
+                    Assert.That(pixels[8 * host.Width + 50], Is.EqualTo(paint ? Color.Yellow : Color.Blue));
+                }
+
+                var distinct = new HashSet<RenderTarget2D>(firstTargets, ReferenceEqualityComparer.Instance);
+                distinct.UnionWith(secondTargets);
+                TestContext.Out.WriteLine($"Frames: 4; canvas callbacks: {firstTargets.Count + secondTargets.Count}; distinct capture targets: {distinct.Count}.");
+                Assert.Multiple(() =>
+                {
+                    Assert.That(firstTargets, Has.Count.EqualTo(4));
+                    Assert.That(secondTargets, Has.Count.EqualTo(4));
+                    Assert.That((firstTargets[0].Width, firstTargets[0].Height), Is.EqualTo((72, 48)));
+                    Assert.That((secondTargets[0].Width, secondTargets[0].Height), Is.EqualTo((108, 60)));
+                    Assert.That(distinct, Has.Count.EqualTo(2));
+                });
+
+                first.Size = new Vector2(28, 18);
+                DrawFrame(ui);
+                Assert.That(firstTargets[0].IsDisposed, Is.True);
+                Assert.That((firstTargets[4].Width, firstTargets[4].Height), Is.EqualTo((84, 54)));
+                Assert.That(secondTargets[4], Is.SameAs(secondTargets[0]));
+                Assert.That(firstTargets[4].IsDisposed, Is.False);
+                Assert.That(secondTargets[0].IsDisposed, Is.False);
+            }
+
+            Assert.That(firstTargets[4].IsDisposed, Is.True);
+            Assert.That(secondTargets[0].IsDisposed, Is.True);
+
+            void Observe(CanvasDrawEventArgs frame, List<RenderTarget2D> targets, Color color)
+            {
+                var bindings = gd.GetRenderTargets();
+                Assert.That(bindings, Has.Length.EqualTo(1));
+                var capture = (RenderTarget2D)bindings[0].RenderTarget;
+                Assert.That(capture, Is.Not.SameAs(host));
+                targets.Add(capture);
+                if (!paint) return;
+                var transform = Matrix.CreateScale(frame.Size.X, frame.Size.Y, 1) *
+                    Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0);
+                frame.Drawing.FillPath(shape, color, transform);
+            }
+
+            void DrawFrame(UIContext ui)
+            {
+                gd.SetRenderTarget(host);
+                try
+                {
+                    gd.Clear(Color.Blue);
+                    ui.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                host.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void RoundedOutlinePaintsOutsideTheControlsUnchangedHitBounds()
         {
             using var target = new RenderTarget2D(gd, 80, 60, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
