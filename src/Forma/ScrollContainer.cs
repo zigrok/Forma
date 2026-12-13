@@ -33,7 +33,6 @@ namespace Forma
         private bool _reserveVerticalGutter;
         private Vector2 _scrollPresenterPosition;
         private Control _followedFocus;
-        private Vector2 _focusScrollDiff;
 
         public ScrollContainer()
         {
@@ -305,21 +304,27 @@ namespace Forma
         {
             if (control == null) throw new ArgumentNullException(nameof(control));
             if (control != this && !ContainsDescendant(control)) throw new ArgumentException("The control must be a descendant of this ScrollContainer.", nameof(control));
-            _focusScrollDiff = Vector2.Zero;
             if (control == this) return;
             var viewport = GetVisibleViewportRectangle();
             var target = control.Bounds;
             for (var ancestor = control.VisualParent; ancestor != null && ancestor != this; ancestor = ancestor.VisualParent)
             {
                 if (!(ancestor is ScrollContainer inner)) continue;
-                target.Offset(-(int)MathF.Round(inner._focusScrollDiff.X), -(int)MathF.Round(inner._focusScrollDiff.Y));
-                target = Rectangle.Intersect(target, inner.GetVisibleViewportRectangle());
+                target = Rectangle.Intersect(inner.ProjectPendingScroll(target), inner.GetVisibleViewportRectangle());
                 if (target.Width <= 0 || target.Height <= 0) return;
             }
-            var before = ScrollOffset;
-            _viewportController.BringIntoView(viewport, target);
+            _viewportController.BringIntoView(viewport, ProjectPendingScroll(target));
             SynchronizeControllerOffset();
-            _focusScrollDiff = ScrollOffset - before;
+        }
+
+        private Rectangle ProjectPendingScroll(Rectangle bounds)
+        {
+            // Offset changes take effect in the presenter on its next layout pass. Interpret
+            // the last arranged bounds in the requested viewport even when requests arrive back-to-back.
+            var offset = ScrollOffset;
+            var pending = offset - (_scrollPresenter?.Offset ?? offset);
+            bounds.Offset(-(int)MathF.Round(pending.X), -(int)MathF.Round(pending.Y));
+            return bounds;
         }
 
         public bool BringIndexIntoView(int index)
@@ -541,7 +546,6 @@ namespace Forma
             _verticalScrollBarPosition = new Vector2(IsLayoutRtl() ? 0 : _viewportSize.X, 0);
             _verticalScrollBarSize = new Vector2(barWidth, _viewportSize.Y);
             _verticalScrollBar.MinValue = 0; _verticalScrollBar.MaxValue = Math.Max(0, max.Y + _viewportSize.Y); _verticalScrollBar.Page = _viewportSize.Y; _verticalScrollBar.Value = ScrollOffset.Y;
-            _focusScrollDiff = Vector2.Zero;
             // Deliberately does not queue another layout pass. Everything the presenter reads is
             // already covered: Position and Size queue on change, and the ScrollOffset setter
             // queues the presenter directly. Queuing unconditionally here marked this control and
