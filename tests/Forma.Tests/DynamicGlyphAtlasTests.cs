@@ -264,6 +264,84 @@ namespace Forma.Tests
             });
         }
 
+        [TestCase(0)]
+        [TestCase(-0.5f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void RasterOptionsRejectNonPositiveAndNonfiniteGamma(float gamma)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DynamicGlyphRasterOptions(coverageGamma: gamma));
+        }
+
+        [Test]
+        public void ExplicitLegacyRasterOptionsOverrideTheInheritedProfile()
+        {
+            var legacy = default(DynamicGlyphRasterOptions);
+            var alternate = new DynamicGlyphRasterOptions(subpixelPositioning: true, coverageGamma: 0.4f);
+            var parent = new Theme { DynamicGlyphRasterization = alternate };
+            var child = new Theme { Parent = parent };
+            Assert.That(legacy.CoverageGamma, Is.EqualTo(1));
+            Assert.That(legacy.SubpixelPositioning, Is.False);
+            Assert.That(new DynamicGlyphRasterOptions(coverageGamma: 1), Is.EqualTo(legacy));
+            Assert.That(child.DynamicGlyphRasterization, Is.EqualTo(alternate));
+
+            child.DynamicGlyphRasterization = legacy;
+            Assert.That(child.DynamicGlyphRasterization, Is.EqualTo(legacy));
+            Assert.That(parent.DynamicGlyphRasterization, Is.EqualTo(alternate));
+        }
+
+        [Test]
+        public void AtlasSeparatesRasterPhasesAndGammaWithoutChangingTheSourceBitmap()
+        {
+            const int size = 18 * 64;
+            var face = new UIFontIdentity("test", "face");
+            var store = new DynamicGlyphAtlasStore(new DynamicGlyphCacheOptions(16, 16, 1, 1));
+            var bitmap = new UIFontGlyphBitmap(1, 3, 1, 0, 1, 3, new byte[] { 0, 64, 255 });
+            store.BeginFrame();
+            var identityKey = new DynamicGlyphKey(face, 1, size, UIFontHinting.Default);
+            var gammaKey = new DynamicGlyphKey(face, 1, size, UIFontHinting.Default, coverageGamma: 0.5f);
+            var phaseKey = new DynamicGlyphKey(face, 1, size, UIFontHinting.Default, phase: 2, coverageGamma: 0.5f);
+            var plain = store.GetOrAdd(identityKey, () => bitmap);
+            var adjusted = store.GetOrAdd(gammaKey, () => bitmap);
+            var phased = store.GetOrAdd(phaseKey, () => bitmap);
+
+            Assert.That(store.GetOrAdd(gammaKey, () => throw new InvalidOperationException("Cache miss")), Is.SameAs(adjusted));
+            store.EndFrame();
+            Assert.Multiple(() =>
+            {
+                Assert.That(plain.Bounds, Is.Not.EqualTo(adjusted.Bounds));
+                Assert.That(adjusted.Bounds, Is.Not.EqualTo(phased.Bounds));
+                Assert.That(Read(plain), Is.EqualTo(new byte[] { 0, 64, 255 }));
+                Assert.That(Read(adjusted), Is.EqualTo(new byte[] { 0, 128, 255 }));
+                Assert.That(Read(phased), Is.EqualTo(new byte[] { 0, 128, 255 }));
+                Assert.That(bitmap.Pixels.ToArray(), Is.EqualTo(new byte[] { 0, 64, 255 }));
+            });
+
+            byte[] Read(DynamicGlyphAtlasEntry entry) =>
+                store.GetPagePixels(entry.PageIndex).Span.Slice(entry.Bounds.Y * 16 + entry.Bounds.X, 3).ToArray();
+        }
+
+        [Test]
+        public void RasterizingAFractionalOutlineLeavesTheNextWholePixelRasterUnchanged()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 18);
+            var glyph = face.GetGlyphId('A');
+            var direct = face.RasterizeGlyph(glyph, 18);
+            var zero = font.RasterizeGlyphAtPhase(glyph, 1, 0);
+            var half = font.RasterizeGlyphAtPhase(glyph, 1, 2);
+            var repeated = face.RasterizeGlyph(glyph, 18);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(zero.Pixels.ToArray(), Is.EqualTo(direct.Pixels.ToArray()));
+                Assert.That(half.Pixels.ToArray(), Is.Not.EqualTo(direct.Pixels.ToArray()));
+                Assert.That(half.AdvanceX, Is.EqualTo(direct.AdvanceX));
+                Assert.That(repeated.Pixels.ToArray(), Is.EqualTo(direct.Pixels.ToArray()));
+                Assert.That(repeated.BearingX, Is.EqualTo(direct.BearingX));
+            });
+        }
+
         private static DynamicGlyphKey Key(uint glyphId) => new DynamicGlyphKey(new UIFontIdentity("test", "face"), glyphId, 1024, UIFontHinting.Default);
 
         private static UIFontGlyphBitmap Bitmap(uint glyphId, int width, int height, byte value)

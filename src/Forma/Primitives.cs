@@ -144,6 +144,7 @@ namespace Forma
         private float? _fontSize;
         private IReadOnlyList<UIFontOpenTypeFeature> _fontOpenTypeFeatures;
         private UIFontHinting? _fontHinting;
+        private DynamicGlyphRasterOptions? _dynamicGlyphRasterization;
         private Theme _parent;
         public event EventHandler Changed;
         public long Version { get; private set; }
@@ -196,6 +197,12 @@ namespace Forma
         public IReadOnlyList<UIFontOpenTypeFeature> FontOpenTypeFeatures { get => _fontOpenTypeFeatures ?? Parent?.FontOpenTypeFeatures ?? Array.Empty<UIFontOpenTypeFeature>(); set { _fontOpenTypeFeatures = value == null ? null : new List<UIFontOpenTypeFeature>(value).AsReadOnly(); OnChanged(); } }
         /// <summary>Inherited dynamic glyph hinting policy.</summary>
         public UIFontHinting FontHinting { get => _fontHinting ?? Parent?.FontHinting ?? UIFontHinting.Default; set { if (!Enum.IsDefined(typeof(UIFontHinting), value)) throw new ArgumentOutOfRangeException(nameof(value)); if (_fontHinting == value) return; _fontHinting = value; OnChanged(); } }
+        /// <summary>Inherited rendering options for dynamic glyphs. This does not change text measurement or shaping.</summary>
+        public DynamicGlyphRasterOptions DynamicGlyphRasterization
+        {
+            get => _dynamicGlyphRasterization ?? Parent?.DynamicGlyphRasterization ?? default;
+            set => SetThemeValue(ref _dynamicGlyphRasterization, value);
+        }
         internal void SetInheritedParent(Theme parent) => SetParent(parent, false);
         private void SetParent(Theme value, bool notify)
         {

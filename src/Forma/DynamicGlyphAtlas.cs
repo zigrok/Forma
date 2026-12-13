@@ -11,6 +11,26 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
+    /// <summary>Device-scale glyph placement and coverage options for the retained dynamic text renderer.</summary>
+    public readonly record struct DynamicGlyphRasterOptions
+    {
+        private readonly float _coverageGamma;
+
+        public DynamicGlyphRasterOptions(bool subpixelPositioning = false, float coverageGamma = 1)
+        {
+            if (!float.IsFinite(coverageGamma) || coverageGamma <= 0)
+                throw new ArgumentOutOfRangeException(nameof(coverageGamma));
+            SubpixelPositioning = subpixelPositioning;
+            _coverageGamma = coverageGamma == 1 ? 0 : coverageGamma;
+        }
+
+        /// <summary>Uses quarter-physical-pixel horizontal outline placement where the font backend supports it.</summary>
+        public bool SubpixelPositioning { get; }
+
+        /// <summary>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</summary>
+        public float CoverageGamma => _coverageGamma == 0 ? 1 : _coverageGamma;
+    }
+
     public sealed class DynamicGlyphCacheOptions
     {
         public const int MaximumPageDimension = 2048;
@@ -93,8 +113,10 @@ namespace Forma
 
     internal readonly struct DynamicGlyphKey : IEquatable<DynamicGlyphKey>
     {
-        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting)
+        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0, float coverageGamma = 1)
         {
+            Phase = phase;
+            CoverageGamma = coverageGamma;
             FaceIdentity = faceIdentity;
             GlyphId = glyphId;
             PhysicalSize = physicalSize;
@@ -105,9 +127,12 @@ namespace Forma
         public uint GlyphId { get; }
         public int PhysicalSize { get; }
         public UIFontHinting Hinting { get; }
-        public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId && PhysicalSize == other.PhysicalSize && Hinting == other.Hinting;
+        public byte Phase { get; }
+        public float CoverageGamma { get; }
+        public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId &&
+            PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma;
         public override bool Equals(object obj) => obj is DynamicGlyphKey other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting);
+        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma);
     }
 
     internal sealed class DynamicGlyphAtlasEntry
@@ -199,7 +224,7 @@ namespace Forma
                 return new DynamicGlyphAtlasEntry(key, -1, Rectangle.Empty, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame, Uploaded = true };
             }
             var page = _pages[pageIndex];
-            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth);
+            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth, key.CoverageGamma);
             page.Dirty = true;
             page.LastUsedFrame = _frame;
             var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame };
@@ -329,11 +354,25 @@ namespace Forma
             if (entry.PageIndex >= 0) _pages[entry.PageIndex].LastUsedFrame = _frame;
         }
 
-        private static void CopyBitmap(UIFontGlyphBitmap bitmap, byte[] destination, Rectangle bounds, int destinationWidth)
+        private static void CopyBitmap(UIFontGlyphBitmap bitmap, byte[] destination, Rectangle bounds, int destinationWidth, float coverageGamma)
         {
             var source = bitmap.Pixels.Span;
             for (var row = 0; row < bounds.Height; row++)
-                source.Slice(row * bounds.Width, bounds.Width).CopyTo(destination.AsSpan((bounds.Y + row) * destinationWidth + bounds.X, bounds.Width));
+            {
+                var input = source.Slice(row * bounds.Width, bounds.Width);
+                var output = destination.AsSpan((bounds.Y + row) * destinationWidth + bounds.X, bounds.Width);
+                if (coverageGamma == 1)
+                {
+                    input.CopyTo(output);
+                    continue;
+                }
+                for (var column = 0; column < input.Length; column++)
+                {
+                    var alpha = input[column];
+                    output[column] = alpha is 0 or 255 ? alpha
+                        : (byte)MathF.Round(MathF.Pow(alpha / 255f, coverageGamma) * 255);
+                }
+            }
         }
 
         private sealed class AtlasPage
@@ -391,20 +430,20 @@ namespace Forma
             _store.BeginFrame();
         }
 
-        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale)
+        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1)
         {
             ThrowIfDisposed();
             if (font == null) throw new ArgumentNullException(nameof(font));
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
             var physicalSize = checked((int)MathF.Round(font.Size * displayScale * 64));
-            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting);
+            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma);
             if (_store.TryGet(key, out var existing)) return existing;
             return AddCold(font, glyphId, displayScale, key);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
-            _store.GetOrAdd(key, () => font.RasterizeGlyph(glyphId, displayScale));
+            _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase));
 
         public void EndFrame()
         {

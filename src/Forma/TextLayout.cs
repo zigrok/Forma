@@ -113,6 +113,9 @@ namespace Forma
         internal virtual UIFont ApplyThemeDefaults(float size, UIFontHinting hinting, IReadOnlyList<UIFontOpenTypeFeature> features) => Resize(size);
         internal virtual UIFont ApplyVariationWeight(float weight) => this;
         internal virtual UIFontHinting RasterHinting => UIFontHinting.Default;
+        internal virtual bool SupportsHorizontalRasterPhase => false;
+        internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase)
+            => RasterizeGlyph(glyphId, displayScale);
         internal virtual long ShapeTicks => 0;
         internal virtual float? VariationWeight => null;
         internal virtual bool SharesLayoutResources(UIFont other) => true;

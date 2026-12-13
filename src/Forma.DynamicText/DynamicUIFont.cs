@@ -115,6 +115,9 @@ namespace Forma
             return font;
         }
         internal override UIFontHinting RasterHinting => Hinting;
+        internal override bool SupportsHorizontalRasterPhase => Face.SupportsHorizontalRasterPhase;
+        internal override UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase)
+            => Face.RasterizeGlyphAtPhase(glyphId, Size, displayScale, Hinting, VariationCoordinates, Synthesis, phase);
         internal override float? VariationWeight
         {
             get
@@ -224,7 +227,7 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context, TextLayout layout, Vector2 position, Color color)
         {
-            context.BeginDynamicGlyphs(layout);
+            context.BeginDynamicGlyphs(layout, position);
             try
             {
                 for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
