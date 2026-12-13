@@ -83,6 +83,7 @@ namespace Forma
     public sealed class Border : Container
     {
         private readonly BoxShadowCollection _shadows = new BoxShadowCollection();
+        private FractionalBorderPaint _fractionalPaint;
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
         public Brush BorderTopBrush { get; set; }
@@ -92,6 +93,8 @@ namespace Forma
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
         public CornerRadius CornerRadius { get; set; }
+        /// <summary>Uses physical pixel coverage for a small solid rounded border and its fill.</summary>
+        public bool AntialiasChrome { get; set; }
         internal override CornerRadius OutlineRadius => CornerRadius;
         /// <summary>Whether rounded corners clip descendants as well as the box paint.</summary>
         public bool ClipRoundedContents { get; set; } = true;
@@ -194,7 +197,13 @@ namespace Forma
                     DrawOuterShadow(context, shadow, color, outer, transform);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
-            if ((BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
+            var hasCoveragePaint = AntialiasChrome && !hasSideBrushes && left > 0 &&
+                left == top && left == right && left == bottom && width > 0 && height > 0 &&
+                CornerRadius != default && BorderBrush is SolidColorBrush edge && Background is SolidColorBrush fill &&
+                edge.Color.A == 255 && edge.Opacity == 1 && context.Drawing.HasDefaultPaintState &&
+                (_fractionalPaint ??= new FractionalBorderPaint()).TryDraw(context, GlobalPosition, Size,
+                    left, CornerRadius, innerRadius, edge.Color, fill.Color * fill.Opacity);
+            if (!hasCoveragePaint && (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
             {
                 var contours = new List<IReadOnlyList<Vector2>>();
                 contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
@@ -205,7 +214,7 @@ namespace Forma
                 else
                     context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
             }
-            if (Background != null && width > 0 && height > 0)
+            if (!hasCoveragePaint && Background != null && width > 0 && height > 0)
             {
                 context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
             }
