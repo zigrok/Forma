@@ -839,6 +839,41 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardCalcAppliesViewportOffsetsAndCapsOnResize()
+    {
+        const string fixture = "ViewportCalc.html";
+        var source = File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture));
+        var result = FormaHtmlConverter.Convert(source, fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var panel = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "viewport-calc.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(panel);
+        foreach (var (width, height, expectedWidth, expectedHeight) in new[]
+        {
+            (720, 720, 633, 370),
+            (1280, 720, 1137, 370),
+            (1600, 900, 1260, 460),
+            (10, 300, 0, 160),
+            (720, 720, 633, 370),
+        })
+        {
+            context.ViewportSize = new Vector2(width, height);
+            context.Layout();
+            Assert.That(panel.GetBoundDesiredSize(), Is.EqualTo(new Vector2(expectedWidth, expectedHeight)));
+        }
+    }
+
+    [TestCase("calc(90vw-15px)")]
+    [TestCase("calc(90vw + 15vh)")]
+    [TestCase("calc(90vw / 2)")]
+    public void UnsupportedViewportCalcReportsASizingDiagnostic(string width)
+    {
+        var result = FormaHtmlConverter.Convert($"<div style='width: {width}'></div>", "InvalidCalc.html");
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.InvalidValue));
+    }
+
+    [Test]
     public void StandardMinimumWidthsAndHeightsCascadeIndependently()
     {
         var result = FormaHtmlConverter.Convert("""
