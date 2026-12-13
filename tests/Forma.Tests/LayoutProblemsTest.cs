@@ -28,6 +28,29 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void CssMinimumAxesComposeAndFollowTheViewport()
+        {
+            using var context = new UIContext { ViewportSize = new Vector2(400, 300) };
+            var row = new HBoxContainer { Size = context.ViewportSize };
+            var control = new Control { CustomMinimumSize = new Vector2(48, 20) };
+            row.AddChild(control);
+            context.Add(row);
+            Assert.That(CssExtent.TryParse("50vw", out var minimumWidth), Is.True);
+            Assert.That(CssExtent.TryParse("38px", out var minimumHeight), Is.True);
+
+            control.CssMinWidth = minimumWidth;
+            context.Layout();
+            Assert.That(control.Size.X, Is.EqualTo(200));
+            Assert.That(control.GetMinimumSize().Y, Is.EqualTo(20));
+
+            control.CssMinHeight = minimumHeight;
+            context.ViewportSize = new Vector2(480, 300);
+            context.Layout();
+            Assert.That(control.Size.X, Is.EqualTo(240));
+            Assert.That(control.GetMinimumSize().Y, Is.EqualTo(38));
+        }
+
+        [Test]
         public void AViewThatFits_HasNoProblems()
         {
             using var face = Face();

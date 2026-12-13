@@ -295,6 +295,30 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(result.Xaml, Does.Contain("<CanvasView"));
         Assert.That(result.Xaml, Does.Contain("Rendering=\"DrawDial\""));
-        Assert.That(result.Xaml, Does.Contain("CustomMinimumSize=\"100,50\""));
+        Assert.That(result.Xaml, Does.Contain("CssMinWidth=\"100px\"").And.Contain("CssMinHeight=\"50px\""));
+    }
+
+    [Test]
+    public void StandardMinimumWidthsAndHeightsCascadeIndependently()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+                input[type=range] { min-height: 38px; }
+                @media (max-width: 960px) { input[type=range] { min-height: 40px; } }
+            </style>
+            <input type=range style="min-width: 218px">
+            """, "range-sizing.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var slider = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "range-sizing.xaml").Build(null);
+        using var context = new UIContext { ViewportSize = new Vector2(1280, 720) };
+        context.Add(slider);
+        context.Layout();
+        Assert.That(slider.GetMinimumSize(), Is.EqualTo(new Vector2(218, 38)));
+
+        context.ViewportSize = new Vector2(900, 720);
+        context.Layout();
+        Assert.That(slider.GetMinimumSize(), Is.EqualTo(new Vector2(218, 40)));
     }
 }
