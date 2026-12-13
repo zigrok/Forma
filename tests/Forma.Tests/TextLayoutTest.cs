@@ -218,6 +218,36 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void LineEditMeasuresWithInheritedAndLocalFontProperties()
+        {
+            var regular = new SpriteFontAdapter(CreateTestFont(), 16, UIFontWeight.Normal);
+            var semibold = new SpriteFontAdapter(CreateTestFont(), 16, UIFontWeight.SemiBold);
+            var edit = new LineEdit { Text = "ABC" };
+            var parent = new Control
+            {
+                FontFamily = new UIFontFamily(new UIFont[] { regular, semibold }),
+                FontSize = 16,
+                FontWeight = UIFontWeight.SemiBold,
+            };
+            parent.AddChild(edit);
+            using var context = new UIContext { Theme = new Theme { FontSize = 24 } };
+            context.Add(parent);
+            context.Layout();
+
+            Assert.That(edit.EffectiveUIFont.Size, Is.EqualTo(16));
+            Assert.That(edit.EffectiveUIFont.Weight, Is.EqualTo(UIFontWeight.SemiBold));
+            var inheritedWidth = edit.MeasureTextWidth(edit.Text);
+
+            edit.FontSize = 24;
+            edit.FontWeight = UIFontWeight.Normal;
+            context.Layout();
+
+            Assert.That(edit.EffectiveUIFont.Size, Is.EqualTo(24));
+            Assert.That(edit.EffectiveUIFont.Weight, Is.EqualTo(UIFontWeight.Normal));
+            Assert.That(edit.MeasureTextWidth(edit.Text), Is.EqualTo(inheritedWidth * 1.5f).Within(.1f));
+        }
+
+        [Test]
         public void DynamicFont_PreservesExplicitWeightWhenFamilyResizesIt()
         {
             using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
