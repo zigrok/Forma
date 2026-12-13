@@ -268,19 +268,17 @@ namespace Forma
             => DrawImageUncomposited(source, sourceRectangle, new Vector4(bounds.X, bounds.Y, bounds.Width, bounds.Height), samplingMode, clipPath, clipTransform);
 
         internal void DrawImageUncomposited(Texture2D source, Rectangle? sourceRectangle, Vector4 bounds, ImageSamplingMode samplingMode,
-            DrawingPath clipPath = null, Matrix clipTransform = default, bool excludeClip = false)
+            DrawingPath clipPath = null, Matrix clipTransform = default, DrawingMesh? preparedMesh = null)
         {
             var savedState = _state;
             _state = DrawingState.Default;
             try
             {
-                if (clipPath != null && !excludeClip) Clip(clipPath, clipTransform);
+                if (clipPath != null) Clip(clipPath, clipTransform);
                 if (source == null || bounds.Z <= 0 || bounds.W <= 0) return;
-                var path = new DrawingPath().MoveTo(Vector2.Zero).LineTo(new Vector2(bounds.Z, 0)).LineTo(new Vector2(bounds.Z, bounds.W)).LineTo(new Vector2(0, bounds.W)).Close();
                 var transform = Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
-                var mesh = clipPath != null && excludeClip
-                    ? DrawingPathTessellator.TessellateOutside(path, transform, clipPath, clipTransform)
-                    : DrawingPathTessellator.TessellateFill(path, transform, .25f);
+                var mesh = preparedMesh ?? DrawingPathTessellator.TessellateFill(
+                    GeometryPaths.Rectangle(new Vector2(bounds.Z, bounds.W), default), transform, .25f);
                 if (_state.Clip != null) mesh = DrawingPathClipper.Clip(mesh, _state.Clip);
                 var inverse = Matrix.Invert(transform);
                 var sourceBounds = sourceRectangle ?? new Rectangle(0, 0, source.Width, source.Height);
