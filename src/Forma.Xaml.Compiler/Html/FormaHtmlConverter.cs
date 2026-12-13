@@ -1767,7 +1767,8 @@ public sealed class FormaHtmlConverter
 
             if (lengths.Count is < 2 or > 4) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "box-shadow is 'x y [blur [spread]] #color [inset]'.", d); continue; }
             while (lengths.Count < 4) lengths.Add("0");
-            entries.Add(string.Join(",", lengths) + "," + color + (inset ? ",inset" : string.Empty));
+            var mode = inset ? ",inset" : IsStandardCssPaint(d) ? ",knockout" : string.Empty;
+            entries.Add(string.Join(",", lengths) + "," + color + mode);
         }
 
         return string.Join(";", entries);

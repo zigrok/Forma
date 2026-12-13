@@ -423,7 +423,7 @@ Lowers to `Container`.
 - `font-style`: `font-style: italic` (normal, italic, oblique)
 - `opacity`: `opacity: 0.5` (0 to 1)
 - `overflow`: `overflow: hidden` (hidden clips; wrap in f-scroll to scroll)
-- `box-shadow`: `box-shadow: 0 2px 4px #80000000` (x y [blur [spread]] color [inset])
+- `box-shadow`: `box-shadow: 0 2px 4px #00000080` (x y [blur [spread]] color [inset]; in standard CSS, outer shadow paint excludes the rounded border box)
 - `text-shadow`: `text-shadow: 1px 1px #000000` (x y color (blur is not drawn))
 - `text-transform`: `text-transform: uppercase` (uppercase or none)
 - `text-overflow`: `text-overflow: ellipsis` (ellipsis or clip)

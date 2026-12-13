@@ -47,7 +47,7 @@ ARIA tabs: each tabpanel becomes a tab titled by its id.
 A bordered surface with a gradient, shadow and rounded corners.
 
 ```html
-<f-border style="border-width: 1px; border-radius: 4px; padding: 8px; box-shadow: 0 2px 6px #80000000; background: linear-gradient(180deg, #112233, #223344)"><span>Card</span></f-border>
+<f-border style="border-width: 1px; border-radius: 4px; padding: 8px; box-shadow: 0 2px 6px #00000080; background: linear-gradient(180deg, #112233, #223344)"><span>Card</span></f-border>
 ```
 
 ## Stacked full-width buttons

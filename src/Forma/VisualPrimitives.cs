@@ -98,7 +98,7 @@ namespace Forma
         public IList<BoxShadow> Shadows => _shadows;
 
         /// <summary>
-        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset]</c> entries separated by semicolons. Setting replaces
+        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout]</c> entries separated by semicolons. Setting replaces
         /// <see cref="Shadows"/>; the HTML and CSS dialect lowers <c>box-shadow</c> to it.
         /// </summary>
         public string ShadowsText
@@ -108,19 +108,21 @@ namespace Forma
                 shadow.Offset.X.ToString(System.Globalization.CultureInfo.InvariantCulture), shadow.Offset.Y.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 shadow.BlurRadius.ToString(System.Globalization.CultureInfo.InvariantCulture), shadow.SpreadRadius.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "#" + shadow.Color.A.ToString("X2") + shadow.Color.R.ToString("X2") + shadow.Color.G.ToString("X2") + shadow.Color.B.ToString("X2"),
-            }) + (shadow.Inset ? ",inset" : string.Empty)));
+            }) + (shadow.Inset ? ",inset" : shadow.ExcludeBorderBox ? ",knockout" : string.Empty)));
             set
             {
                 _shadows.Clear();
                 foreach (var entry in (value ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var parts = entry.Split(',');
-                    if (parts.Length < 5) throw new FormatException($"Shadow '{entry}' must be x,y,blur,spread,#AARRGGBB[,inset].");
+                    if (parts.Length < 5) throw new FormatException($"Shadow '{entry}' must be x,y,blur,spread,#AARRGGBB[,inset|knockout].");
                     float Number(string text) => float.Parse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
                     var hex = parts[4].Trim().TrimStart('#');
                     var packed = uint.Parse(hex, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
                     var color = new Color((int)((packed >> 16) & 0xFF), (int)((packed >> 8) & 0xFF), (int)(packed & 0xFF), (int)((packed >> 24) & 0xFF));
-                    _shadows.Add(new BoxShadow(color, new Vector2(Number(parts[0]), Number(parts[1])), Number(parts[2]), Number(parts[3]), parts.Length > 5 && parts[5].Trim() == "inset"));
+                    var mode = parts.Length > 5 ? parts[5].Trim() : string.Empty;
+                    _shadows.Add(new BoxShadow(color, new Vector2(Number(parts[0]), Number(parts[1])),
+                        Number(parts[2]), Number(parts[3]), mode == "inset", mode == "knockout"));
                 }
             }
         }
@@ -179,10 +181,17 @@ namespace Forma
                     MathF.Max(0, CornerRadius.BottomLeft + spread));
                 var shadowPath = GeometryPaths.Rectangle(shadowSize, shadowRadius);
                 var shadowTransform = Matrix.CreateTranslation(GlobalPosition.X - spread, GlobalPosition.Y - spread, 0);
+                if (shadow.ExcludeBorderBox && shadow.BlurRadius == 0)
+                {
+                    context.DrawSharpOuterShadow(shadow.Color, shadowPath,
+                        shadowTransform * Matrix.CreateTranslation(shadow.Offset.X, shadow.Offset.Y, 0), outer, transform);
+                    continue;
+                }
                 context.DrawShadow(
                     new DropShadowEffect { Color = shadow.Color, Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
                     new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread), (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
-                    () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform));
+                    () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform),
+                    shadow.ExcludeBorderBox ? outer : null, transform, excludeClip: shadow.ExcludeBorderBox);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
             if ((BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
@@ -1770,6 +1779,9 @@ namespace Forma
     public readonly struct BoxShadow
     {
         public BoxShadow(Color color, Vector2 offset, float blurRadius = 0, float spreadRadius = 0, bool inset = false)
+            : this(color, offset, blurRadius, spreadRadius, inset, false) { }
+
+        public BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset, bool excludeBorderBox)
         {
             if (!float.IsFinite(blurRadius) || blurRadius < 0 || blurRadius > DrawingContextLimits.MaximumBlurRadius)
                 throw new ArgumentOutOfRangeException(nameof(blurRadius));
@@ -1780,12 +1792,15 @@ namespace Forma
             BlurRadius = blurRadius;
             SpreadRadius = spreadRadius;
             Inset = inset;
+            ExcludeBorderBox = excludeBorderBox && !inset;
         }
         public Color Color { get; }
         public Vector2 Offset { get; }
         public float BlurRadius { get; }
         public float SpreadRadius { get; }
         public bool Inset { get; }
+        /// <summary>Whether an outer shadow paints only outside the rounded border box.</summary>
+        public bool ExcludeBorderBox { get; }
     }
 
     public sealed class BoxShadowCollection : Collection<BoxShadow>
