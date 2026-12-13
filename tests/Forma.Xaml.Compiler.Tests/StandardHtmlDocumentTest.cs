@@ -8,6 +8,48 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [Test]
+    public void FocusVisibleOutlineUsesInputModalityWithoutChangingLayout()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+              :root { --focus: #24d4ff; }
+              input[type=text].field:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+            </style>
+            <input type="text" class="field" value="Sample">
+            """, "Outline.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var field = (LineEdit)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Outline.xaml").Build(null);
+        field.Size = new Vector2(174, 44);
+        using var context = new UIContext { InputModality = InputModality.Keyboard };
+        context.Add(field);
+        context.Layout();
+        var minimum = field.GetMinimumSize();
+        var bounds = field.Bounds;
+
+        context.SetFocus(field);
+        context.Layout();
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.FocusedControl, Is.SameAs(field));
+            Assert.That(field.OutlineWidth, Is.EqualTo(2));
+            Assert.That(field.OutlineOffset, Is.EqualTo(3));
+            Assert.That(((SolidColorBrush)field.OutlineBrush).Color, Is.EqualTo(new Color(36, 212, 255)));
+            Assert.That(field.GetMinimumSize(), Is.EqualTo(minimum));
+            Assert.That(field.Bounds, Is.EqualTo(bounds));
+        });
+
+        context.InputModality = InputModality.Gamepad;
+        context.Layout();
+        Assert.That(field.OutlineWidth, Is.EqualTo(2));
+        context.InputModality = InputModality.Pointer;
+        context.Layout();
+        Assert.That(field.OutlineWidth, Is.Zero);
+    }
+
     [TestCase("visible", false)]
     [TestCase("hidden", true)]
     public void ExplicitBorderOverflowControlsRoundedAndRectangularClipping(string overflow, bool clip)

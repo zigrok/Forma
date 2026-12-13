@@ -1578,6 +1578,20 @@ public sealed class FormaHtmlConverter
                 case "font-family":
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, "font-family is not supported: faces come from the theme. Help: set -f-FontFamily: resource(Key) to a registered face, or leave the theme font.", d);
                     break;
+                case "outline" when IsStandardStylesheet:
+                    if (value == "none") { yield return ("OutlineWidth", "0", d); break; }
+                    var outline = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    if (outline.Length != 3 || outline[1] != "solid")
+                    {
+                        Invalid(d, "outline supports none or a width followed by solid and a hexadecimal color.");
+                        break;
+                    }
+                    yield return ("OutlineWidth", OutlineLength(outline[0], d, positive: true), d);
+                    yield return ("OutlineBrush", Color(outline[2], d), d);
+                    break;
+                case "outline-offset" when IsStandardStylesheet:
+                    yield return ("OutlineOffset", OutlineLength(value, d, positive: false), d);
+                    break;
                 case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' is not supported: {UnsupportedEffect(d.Name)}", d);
                     break;
@@ -1697,7 +1711,7 @@ public sealed class FormaHtmlConverter
 
     private static string UnsupportedEffect(string property) => property switch
     {
-        "outline" or "outline-offset" or "outline-width" or "outline-color" => "the renderer has no outline. Help: use border-width and border-color; focus rings are drawn by the :focus style.",
+        "outline" or "outline-offset" or "outline-width" or "outline-color" => "only the solid outline shorthand and outline-offset are supported in standard .html views. Help: use outline: 2px solid #24d4ff in a .html view.",
         "mix-blend-mode" or "clip-path" or "mask" => "the renderer has no blending or masking. Help: use opacity, or overflow: hidden to clip to the box.",
         "line-height" or "letter-spacing" or "word-spacing" or "text-decoration" => "the text engine has no such control. Help: size the box with min-height and font-size instead.",
         "cursor" => "cursors are set by the control. Help: remove cursor.",
@@ -2113,6 +2127,16 @@ public sealed class FormaHtmlConverter
 
         if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) { Error(FormaHtmlDiagnosticCodes.InvalidValue, $"'{value}' is not a length.", d); return "0"; }
         return FormatNumber(number);
+    }
+
+    private string OutlineLength(string value, CssDeclaration declaration, bool positive)
+    {
+        if (value == "0") return value;
+        if (!value.EndsWith("px", StringComparison.Ordinal) ||
+            !float.TryParse(value[..^2], NumberStyles.Float, CultureInfo.InvariantCulture, out var pixels) ||
+            !float.IsFinite(pixels) || (positive && pixels < 0))
+            return Invalid(declaration, "Use a pixel length for the outline. Outline width must be nonnegative.");
+        return FormatNumber(pixels);
     }
 
     private string Number(string value, CssDeclaration d)

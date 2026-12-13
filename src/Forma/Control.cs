@@ -331,6 +331,11 @@ namespace Forma
         /// <summary>Optional directional focus neighbor.</summary>
         public Control FocusNeighborBottom { get => _focusNeighborBottom; set => SetValue(ref _focusNeighborBottom, value, nameof(FocusNeighborBottom)); }
         public bool ClipContents { get => _clipContents; set => SetValue(ref _clipContents, value, nameof(ClipContents)); }
+        /// <summary>Brush for an outline that does not participate in layout or input.</summary>
+        public Brush OutlineBrush { get; set; }
+        public float OutlineWidth { get; set; }
+        public float OutlineOffset { get; set; }
+        internal virtual CornerRadius OutlineRadius => default;
         public bool ClipToBounds { get => _clipToBounds; set => SetValue(ref _clipToBounds, value, nameof(ClipToBounds)); }
         public Geometry Clip { get => _clip; set => SetValue(ref _clip, value, nameof(Clip)); }
         public Brush OpacityMask { get => _opacityMask; set => SetValue(ref _opacityMask, value, nameof(OpacityMask)); }
@@ -1658,30 +1663,71 @@ namespace Forma
                         finally { context.PopClip(); }
                     };
                 }
+                var outlineOutset = 0;
+                if (OutlineBrush != null && OutlineWidth > 0 && float.IsFinite(OutlineWidth) && float.IsFinite(OutlineOffset))
+                {
+                    var outerExtent = OutlineWidth + OutlineOffset;
+                    if (MathF.Abs(outerExtent) <= DrawingContextLimits.MaximumRenderTargetDimension)
+                    {
+                        outlineOutset = (int)MathF.Max(0, MathF.Ceiling(outerExtent));
+                        var content = draw;
+                        draw = () => { content(); DrawOutline(context, outerExtent); };
+                    }
+                }
                 if (OpacityMask != null)
                 {
                     var content = draw;
-                    draw = () => context.DrawOpacityMask(OpacityMask, Bounds, content);
+                    draw = () => context.DrawOpacityMask(OpacityMask, GetPaintBounds(outlineOutset), content);
                 }
                 if (Effect != null)
                 {
                     var content = draw;
-                    draw = () => context.DrawEffect(Effect, Bounds, content);
+                    draw = () => context.DrawEffect(Effect, GetPaintBounds(outlineOutset), content);
                 }
                 if (Opacity < 1)
                 {
                     var content = draw;
-                    draw = () => context.DrawOpacity(Opacity, Bounds, content);
+                    draw = () => context.DrawOpacity(Opacity, GetPaintBounds(outlineOutset), content);
                 }
                 if (RenderTransform != null)
                 {
                     var content = draw;
-                    draw = () => context.DrawTransformed(GetRenderTransformMatrix(), Bounds, content);
+                    draw = () => context.DrawTransformed(GetRenderTransformMatrix(), GetPaintBounds(outlineOutset), content);
                 }
                 draw();
             }
             finally { context.PopTheme(); }
         }
+
+        private Rectangle GetPaintBounds(int outlineOutset)
+        {
+            var bounds = Bounds;
+            if (outlineOutset > 0) bounds.Inflate(outlineOutset, outlineOutset);
+            return bounds;
+        }
+
+        private void DrawOutline(UIRenderContext context, float outerExtent)
+        {
+            var outerSize = Size + new Vector2(2 * outerExtent);
+            if (outerSize.X <= 0 || outerSize.Y <= 0) return;
+            var radius = OutlineRadius;
+            var outerPath = GeometryPaths.Rectangle(outerSize, ExpandCornerRadii(outerExtent));
+            var innerSize = Size + new Vector2(2 * OutlineOffset);
+            if (innerSize.X > 0 && innerSize.Y > 0)
+            {
+                var innerPath = GeometryPaths.Rectangle(innerSize, ExpandCornerRadii(OutlineOffset));
+                var contours = new List<IReadOnlyList<Vector2>>(DrawingPathFlattener.Flatten(outerPath, Matrix.Identity, .25f));
+                contours.AddRange(DrawingPathFlattener.Flatten(innerPath, Matrix.CreateTranslation(OutlineWidth, OutlineWidth, 0), .25f));
+                outerPath = GeometryPaths.FromContours(contours);
+            }
+            var origin = GlobalPosition - new Vector2(outerExtent);
+            context.Drawing.FillPath(outerPath, OutlineBrush, Bounds, Matrix.CreateTranslation(origin.X, origin.Y, 0), FillRule.EvenOdd);
+
+            CornerRadius ExpandCornerRadii(float extent) => radius == default ? radius : new CornerRadius(
+                MathF.Max(0, radius.TopLeft + extent), MathF.Max(0, radius.TopRight + extent),
+                MathF.Max(0, radius.BottomRight + extent), MathF.Max(0, radius.BottomLeft + extent));
+        }
+
         internal virtual void Draw(UIRenderContext context)
         {
             if (ClipContents) context.PushClip(Bounds);
