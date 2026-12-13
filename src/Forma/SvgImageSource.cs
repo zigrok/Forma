@@ -121,6 +121,23 @@ namespace Forma
             ContentIdentity = Convert.ToHexString(SHA256.HashData(source));
         }
 
+        private SvgImageSource(SvgImageSource source)
+        {
+            _source = source._source;
+            IntrinsicSize = source.IntrinsicSize;
+            ViewBox = source.ViewBox;
+            PreserveAspectRatio = source.PreserveAspectRatio;
+            ElementCount = source.ElementCount;
+            LocalReferenceCount = source.LocalReferenceCount;
+            ContentIdentity = source.ContentIdentity;
+            UsesSmallIconCoverage = true;
+        }
+
+        /// <summary>Requests size-aware edge coverage for supported small path icons.</summary>
+        /// <remarks>The regular SVG rasterizer handles sizes and SVG structures outside this profile.</remarks>
+        public SvgImageSource WithSmallIconCoverage() => UsesSmallIconCoverage ? this : new SvgImageSource(this);
+
+        internal bool UsesSmallIconCoverage { get; }
         public override Vector2 IntrinsicSize { get; }
         public RectangleF? ViewBox { get; }
         public string PreserveAspectRatio { get; }
@@ -170,9 +187,9 @@ namespace Forma
         public Stream OpenStream() => new MemoryStream(_source, writable: false);
         internal byte[] CopySource() => (byte[])_source.Clone();
 
-        public bool Equals(SvgImageSource other) => other != null && StringComparer.Ordinal.Equals(ContentIdentity, other.ContentIdentity);
+        public bool Equals(SvgImageSource other) => other != null && UsesSmallIconCoverage == other.UsesSmallIconCoverage && StringComparer.Ordinal.Equals(ContentIdentity, other.ContentIdentity);
         public override bool Equals(object obj) => obj is SvgImageSource other && Equals(other);
-        public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(ContentIdentity);
+        public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(ContentIdentity), UsesSmallIconCoverage);
 
         private static SvgImageSource Create(byte[] source, SvgLoadLimits limits)
         {
