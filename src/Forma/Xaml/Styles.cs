@@ -906,6 +906,8 @@ namespace Forma.Xaml
             public readonly StyleControlState State = new StyleControlState();
             public readonly Dictionary<int, AppliedStyle> Applied = new Dictionary<int, AppliedStyle>();
             public readonly List<Action> Unsubscribe = new List<Action>();
+            public bool IsAttached = true;
+            public bool EvaluationQueued;
         }
 
         private sealed class AppliedStyle
@@ -924,6 +926,9 @@ namespace Forma.Xaml
         private readonly Control _root;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
         private UIContext _context;
+        private List<Control> _childSnapshots;
+        private Queue<(Control Control, ControlRegistration Registration)> _pendingEvaluations;
+        private bool _evaluating;
         private bool _disposed;
 
         public StyleAttachment(Control root, Style[] styles)
@@ -946,12 +951,18 @@ namespace Forma.Xaml
 
         private void AttachTree(Control control)
         {
-            if (_controls.ContainsKey(control)) return;
+            if (_disposed || _controls.ContainsKey(control)) return;
             var registration = new ControlRegistration();
             _controls.Add(control, registration);
             Subscribe(control, registration);
             Evaluate(control, registration);
-            foreach (var child in control.VisualChildren) AttachTree(child);
+            if (!registration.IsAttached) return;
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) AttachTree(child);
+            }
         }
 
         private void DetachTree(Control control)
@@ -963,22 +974,27 @@ namespace Forma.Xaml
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
             }
             if (!_controls.Remove(control, out var registration)) return;
+            registration.IsAttached = false;
             foreach (var unsubscribe in registration.Unsubscribe)
             {
                 try { unsubscribe(); }
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
             }
-            foreach (var applied in registration.Applied.Values)
-                for (var index = applied.Values.Count - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        if (applied.Values[index] is IStyleAttachmentValue attachmentValue) attachmentValue.DisposeImmediately();
-                        else applied.Values[index].Dispose();
-                    }
-                    catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
-                }
+            foreach (var applied in registration.Applied.Values) DisposeStyleImmediately(applied.Values, ref failure);
             failure?.Throw();
+        }
+
+        private static void DisposeStyleImmediately(List<IDisposable> values, ref ExceptionDispatchInfo failure)
+        {
+            for (var index = values.Count - 1; index >= 0; index--)
+            {
+                try
+                {
+                    if (values[index] is IStyleAttachmentValue attachmentValue) attachmentValue.DisposeImmediately();
+                    else values[index].Dispose();
+                }
+                catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
+            }
         }
 
         private void Subscribe(Control control, ControlRegistration registration)
@@ -1023,25 +1039,106 @@ namespace Forma.Xaml
         private void EvaluateChangedControl(Control control, ControlRegistration registration)
         {
             Evaluate(control, registration, false);
-            foreach (var child in control.VisualChildren) EvaluateAncestorDependents(child, control);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, control);
+            }
         }
 
         private void EvaluateAncestorDependents(Control control, Control changedAncestor)
         {
             if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, true, changedAncestor);
-            foreach (var child in control.VisualChildren) EvaluateAncestorDependents(child, changedAncestor);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, changedAncestor);
+            }
         }
 
         private void EvaluateTree(Control control)
         {
             if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, false);
-            foreach (var child in control.VisualChildren) EvaluateTree(child);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateTree(child);
+            }
+        }
+
+        private ChildSnapshot SnapshotChildren(Control control)
+        {
+            var children = control.VisualChildren;
+            var count = children.Count;
+            if (count == 0) return default;
+            // Each active traversal owns a suffix. Nested traversals return their suffix first.
+            var items = _childSnapshots ??= new List<Control>();
+            var start = items.Count;
+            for (var index = 0; index < count; index++) items.Add(children[index]);
+            return new ChildSnapshot(items, start, count);
+        }
+
+        private readonly struct ChildSnapshot : IDisposable
+        {
+            private readonly List<Control> _items;
+            private readonly int _start;
+            public int Count { get; }
+
+            public ChildSnapshot(List<Control> items, int start, int count)
+            {
+                _items = items;
+                _start = start;
+                Count = count;
+            }
+
+            public Control this[int index] => _items[_start + index];
+
+            public void Dispose()
+            {
+                if (Count > 0) _items.RemoveRange(_start, Count);
+            }
         }
 
         private void Evaluate(Control control, ControlRegistration registration, bool ancestorOnly = false, Control changedAncestor = null)
         {
-            if (_disposed) return;
-            for (var styleIndex = 0; styleIndex < _styles.Length; styleIndex++)
+            if (_disposed || !registration.IsAttached) return;
+            if (_evaluating)
+            {
+                // Setters can synchronously change visibility, pseudo state, classes and ancestry.
+                // Recheck the current state only after the in-flight style contribution is registered.
+                if (!registration.EvaluationQueued)
+                {
+                    registration.EvaluationQueued = true;
+                    (_pendingEvaluations ??= new Queue<(Control, ControlRegistration)>()).Enqueue((control, registration));
+                }
+                return;
+            }
+
+            _evaluating = true;
+            try
+            {
+                EvaluateCore(control, registration, ancestorOnly, changedAncestor);
+                while (!_disposed && _pendingEvaluations != null && _pendingEvaluations.TryDequeue(out var pending))
+                {
+                    pending.Registration.EvaluationQueued = false;
+                    EvaluateCore(pending.Control, pending.Registration, ancestorOnly: false, changedAncestor: null);
+                }
+            }
+            finally
+            {
+                _evaluating = false;
+                // An exception aborts this evaluation. Do not leave registrations marked as queued.
+                while (_pendingEvaluations != null && _pendingEvaluations.TryDequeue(out var pending))
+                    pending.Registration.EvaluationQueued = false;
+            }
+        }
+
+        private void EvaluateCore(Control control, ControlRegistration registration, bool ancestorOnly, Control changedAncestor)
+        {
+            for (var styleIndex = 0; registration.IsAttached && styleIndex < _styles.Length; styleIndex++)
             {
                 if (ancestorOnly && !_styles[styleIndex].Selector.HasAncestorDependencies) continue;
                 if (ancestorOnly && changedAncestor != null &&
@@ -1061,6 +1158,7 @@ namespace Forma.Xaml
                 }
                 if (registration.Applied.Remove(styleIndex, out var previous))
                     for (var index = previous.Values.Count - 1; index >= 0; index--) previous.Values[index].Dispose();
+                if (!registration.IsAttached) return;
                 var priority = (long)specificity * (_styles.Length + 1L) + styleIndex;
                 var applied = new List<IDisposable>();
                 using var scope = StyleApplicationScope.Enter(_root);
@@ -1068,6 +1166,7 @@ namespace Forma.Xaml
                 {
                     foreach (var setter in _styles[styleIndex].Setters)
                     {
+                        if (!registration.IsAttached) break;
                         var transition = _styles[styleIndex].Transitions
                             .OfType<IStyleTransitionRuntime>()
                             .FirstOrDefault(candidate => candidate.Matches(setter));
@@ -1084,6 +1183,14 @@ namespace Forma.Xaml
                         catch { }
                     }
                     throw;
+                }
+                if (!registration.IsAttached)
+                {
+                    // Detachment can happen before these contributions have been added to Applied.
+                    ExceptionDispatchInfo failure = null;
+                    DisposeStyleImmediately(applied, ref failure);
+                    failure?.Throw();
+                    return;
                 }
                 registration.Applied.Add(styleIndex, new AppliedStyle(specificity, applied));
             }
