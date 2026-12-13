@@ -5,8 +5,9 @@
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — The four idle and four live-boost captures pass all
-  56 signed glow checks. The full HUD v3 gate has 30/234 passing crops
-  and 0/4 complete profiles. Work now runs from the primary checkout.
+  56 signed glow checks. HUD v3 is now at 32/234 passing crops and
+  0/4 complete profiles after the first typography pass. Work now runs
+  from the primary checkout.
 - **Next** — Align HUD text and crop geometry to Chromium, then
   verify the combined glow redraw budget and remaining reserve states.
 
@@ -695,8 +696,9 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
-  viewport and input captures. The full HUD v3 gate passes 30/234
-  required crops, with 114 evaluated and 120 unmatched crop dimensions.
+  viewport and input captures. The first typography pass moved the
+  HUD v3 gate from 30/234 to 32/234 passing crops with no passing crop
+  regressed. It evaluated 128/234, up from 114/234.
   Next: Align text and crop geometry in all four HUD profiles. Verify the
   combined redraw, cold-display and recovery budgets and capture the
   remaining high, disabled and depleted live states before acceptance.
@@ -718,7 +720,8 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   repeated positives, rejected 476 deliberate defects, and passed 24
   zero-state controls. See `glow-browser-integrated-audit`.
   Evidence: Full v3 gate and overlays in
-  `artifacts/hud-paint-calibration/optimized-glow-paint-v3/review.html`.
+  `artifacts/hud-paint-calibration/regional-style-plus-prompts-v3/review.html`.
+  The earlier HUD gate is archived under `optimized-glow-paint-v3`.
   The small solid shadow cache is pixel-exact against the prior paint on
   both Linux graphics peers. The prepared Speed 2 halo uses one draw
   and adds zero warm managed allocations in the isolated Linux MonoGame
