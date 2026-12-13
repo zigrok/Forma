@@ -111,13 +111,19 @@ namespace Forma.RenderTests
         private void DrawFrame(UIRenderContext context, RenderTarget2D target, TextLayout layout)
         {
             gd.SetRenderTarget(target);
-            gd.Clear(Color.Transparent);
-            context.Begin();
-            context.PushClip(new Rectangle(0, 0, target.Width, target.Height));
-            context.Text(layout, new Vector2(4, 4), Color.White);
-            context.PopClip();
-            context.End();
-            gd.SetRenderTarget(null);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Begin();
+                context.PushClip(new Rectangle(0, 0, target.Width, target.Height));
+                context.Text(layout, new Vector2(4, 4), Color.White);
+                context.PopClip();
+                context.End();
+            }
+            finally
+            {
+                gd.SetRenderTarget(null);
+            }
         }
 
         private static Color[] ReadPixels(RenderTarget2D target)
@@ -130,9 +136,15 @@ namespace Forma.RenderTests
         private void DrawUiFrame(UIContext ui, RenderTarget2D target)
         {
             gd.SetRenderTarget(target);
-            gd.Clear(Color.Transparent);
-            ui.Draw(gd);
-            gd.SetRenderTarget(null);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                ui.Draw(gd);
+            }
+            finally
+            {
+                gd.SetRenderTarget(null);
+            }
         }
 
         private static DynamicGlyphAtlasEntry Prepare(DynamicGlyphCache cache, UIFontFace face)
