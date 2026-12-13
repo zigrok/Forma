@@ -1674,7 +1674,7 @@ public sealed class FormaHtmlConverter
                     break;
                 case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d); break;
                 case "color":
-                    yield return ("FontColor", IsTextForeground(type, d.Name) ? CssPaintColor(value, d) : Color(value, d), d);
+                    yield return (TextForegroundProperty(type), IsTextForeground(type, d.Name) ? CssPaintColor(value, d) : Color(value, d), d);
                     break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
@@ -2185,7 +2185,7 @@ public sealed class FormaHtmlConverter
     {
         (string Property, string Kind)? target = d.Name switch
         {
-            "color" => ("FontColor", "color"),
+            "color" => (TextForegroundProperty(type), "color"),
             "background-color" when selectionBackground => ("SelectionBackgroundColor", "color"),
             "background-color" when type is "ProgressBar" or "RadialMeter" => ("TrackColor", "color"),
             "background-color" when type == "ColorRect" => ("Color", "color"),
@@ -2294,8 +2294,11 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
-    private static bool IsTextForeground(string type, string property) =>
-        property == "color" && type is "Label" or "TextBlock" or "LineEdit";
+    private string TextForegroundProperty(string type) =>
+        IsStandardStylesheet && type == "Button" ? "CssTextColor" : "FontColor";
+
+    private bool IsTextForeground(string type, string property) =>
+        property == "color" && (type is "Label" or "TextBlock" or "LineEdit" || (IsStandardStylesheet && type == "Button"));
 
     private string CssPaintColor(string value, CssDeclaration declaration) =>
         CssPaintColorFromHex(Color(value, declaration), declaration);

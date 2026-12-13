@@ -927,6 +927,57 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardButtonColorAppliesToHoverActiveAndDisabledStates()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+              :root { --disabled: #ff777780; }
+              button.action { width: 160px; height: 48px; color: #44ccff; }
+              button.action:hover:not(:disabled) { color: #88ee33; }
+              button.action:active:not(:disabled) { color: #ffee44; }
+              button.action:disabled { color: var(--disabled); }
+            </style>
+            <main style="display: flex; flex-direction: column">
+              <button id="Action" class="action">Delete</button>
+              <button id="Literal" disabled style="color: #ff777780">Disabled</button>
+              <button id="Default">Default</button>
+            </main>
+            """, "ButtonColor.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "ButtonColor.xaml").Build(null);
+        var button = root.FindName<Button>("Action")!;
+        var literal = root.FindName<Button>("Literal")!;
+        var defaultButton = root.FindName<Button>("Default")!;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var bounds = button.Bounds;
+        var point = bounds.Center;
+        var normal = new Color(68, 204, 255);
+        var hover = new Color(136, 238, 51);
+        var disabled = new Color(128, 60, 60, 128);
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        Assert.That(literal.CssTextColor, Is.EqualTo(disabled));
+        Assert.That(defaultButton.CssTextColor, Is.Null);
+
+        Assert.That(context.HitTest(point), Is.SameAs(button));
+        context.InjectPointerMove(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(hover));
+        context.InjectPointerPress(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(new Color(255, 238, 68)));
+        context.InjectPointerRelease(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(hover));
+        context.InjectPointerMove(new Point(319, 199));
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        button.Enabled = false;
+        Assert.That(button.CssTextColor, Is.EqualTo(disabled));
+        button.Enabled = true;
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        Assert.That(button.Bounds, Is.EqualTo(bounds));
+    }
+
+    [Test]
     public void StandardButtonTransformsUseActivePrecedenceAndRestoreTheNativeBase()
     {
         var result = FormaHtmlConverter.Convert("""

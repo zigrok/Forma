@@ -232,7 +232,8 @@ namespace Forma
         /// Applies to single lines drawn with one dynamic font run.</summary>
         public bool UsePixelAlignedCssBaseline { get; set; }
 
-        /// <summary>Draws the dynamic glyph masks with their original coverage, preserving the theme's positioning and hinting.</summary>
+        /// <summary>Draws dynamic glyph masks without adjusting coverage gamma, preserving the theme's positioning and hinting.
+        /// Resolves supported overlapping rectangular outline contours before rasterization.</summary>
         public bool UseUnadjustedGlyphCoverage { get; set; }
 
         /// <summary>Additional spacing in logical pixels between displayed text clusters.</summary>
@@ -413,7 +414,7 @@ namespace Forma
             var dynamicLayout = GetDynamicLayout();
             if (dynamicLayout != null)
             {
-                var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
+                var color = ResolveLabelForeground() ?? (Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
                 var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout);
                 var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + verticalOffset);
                 foreach (var (offset, effectColor) in TextEffectPasses())
@@ -427,7 +428,7 @@ namespace Forma
                 var lines = new List<string>(); foreach (var layout in layouts) lines.Add(layout.Text);
                 var lineOffsets = GetLineOffsets(layouts);
                 var content = Size - new Vector2(Padding.Horizontal, Padding.Vertical);
-                var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
+                var color = ResolveLabelForeground() ?? (Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
                 for (var lineIndex = 0; lineIndex < lines.Count; lineIndex++)
                 {
                     var line = lines[lineIndex];

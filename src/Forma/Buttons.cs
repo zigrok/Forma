@@ -36,6 +36,7 @@ namespace Forma
         private Keys? _activeKey;
         private ButtonGroup _buttonGroup;
         private string _text = string.Empty;
+        private Color? _cssTextColor;
         public BaseButton()
         {
             FocusMode = FocusMode.All;
@@ -58,6 +59,17 @@ namespace Forma
         }
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
+        /// <summary>Explicit text paint for a standard HTML button. A null value uses the native theme's normal or disabled color.</summary>
+        public Color? CssTextColor
+        {
+            get => _cssTextColor;
+            set
+            {
+                if (_cssTextColor == value) return;
+                _cssTextColor = value;
+                OnPropertyChanged(nameof(CssTextColor));
+            }
+        }
         internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
         public Thickness Padding { get; set; }
         /// <summary>Horizontal text placement for text-bearing buttons.</summary>

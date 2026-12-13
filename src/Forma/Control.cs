@@ -391,6 +391,21 @@ namespace Forma
         public virtual Cursor GetCursorAt(Point position) => EffectiveCursor;
         public object ToolTip { get => _toolTip; set => SetValue(ref _toolTip, value, nameof(ToolTip)); }
         public Color? Foreground { get => _foreground ?? InheritanceParent?.Foreground; set { if (_foreground == value) return; var previous = CaptureInheritedValues(control => control.Foreground); _foreground = value; QueueLayout(); NotifyInheritedValueChanges(previous, control => control.Foreground, nameof(Foreground)); } }
+
+        internal Color? ResolveLabelForeground()
+        {
+            // Explicit CSS paint on a button also applies to its template labels when disabled.
+            // A caption's authored color, or a color nearer than the button, still takes precedence.
+            Color? foreground = null;
+            for (var control = this; control != null; control = control.InheritanceParent)
+            {
+                if (control is BaseButton { CssTextColor: { } buttonColor }) return foreground ?? buttonColor;
+                foreground ??= control._foreground;
+                if (Enabled && foreground.HasValue) return foreground;
+            }
+            return null;
+        }
+
         public UIFontFamily FontFamily { get => _fontFamily ?? InheritanceParent?.FontFamily; set { if (ReferenceEquals(_fontFamily, value)) return; var previous = CaptureInheritedValues(control => control.FontFamily); _fontFamily = value; QueueLayout(); NotifyInheritedValueChanges(previous, control => control.FontFamily, nameof(FontFamily)); } }
         public float FontSize
         {

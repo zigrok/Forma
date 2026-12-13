@@ -123,7 +123,8 @@ internal sealed class DynamicGlyphRasterOptionsRenderTest : GraphicsDeviceTestFi
             Assert.That(warm, Is.EqualTo(raw));
             Assert.That(warmDiagnostics.Misses, Is.EqualTo(rawDiagnostics.Misses));
             Assert.That(warmDiagnostics.Uploads, Is.EqualTo(rawDiagnostics.Uploads));
-            Assert.That(themeDiagnostics.Misses, Is.EqualTo(rawDiagnostics.Misses));
+            Assert.That(themeDiagnostics.Misses, Is.GreaterThan(rawDiagnostics.Misses),
+                "Theme gamma 1 keeps the default outline policy, with its own cache entries.");
             Assert.That(restoredLayout, Is.SameAs(layout));
             Assert.That(restoredBounds, Is.EqualTo(bounds));
             Assert.That(label.UsePixelAlignedCssBaseline, Is.True);
@@ -131,6 +132,68 @@ internal sealed class DynamicGlyphRasterOptionsRenderTest : GraphicsDeviceTestFi
 
         Color[] Draw()
         {
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[width * height];
+            target.GetData(pixels);
+            return pixels;
+        }
+    }
+
+    [Test]
+    public void PreciseCoverageFlattensTheCrossbarAndRestoresBothVariantsAfterReset()
+    {
+        const int width = 112;
+        const int height = 52;
+        using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/OverlapProbe.ttf");
+        using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+        context.Theme.FontFamily = new UIFontFamily(new[] { new DynamicUIFont(face, 34, UIFontHinting.None) });
+        context.Theme.FontHinting = UIFontHinting.None;
+        context.Theme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions(subpixelPositioning: true);
+        var label = new Label
+        {
+            Text = "TI",
+            Padding = Thickness.Zero,
+            Position = new Vector2(8, 4),
+            Size = new Vector2(72, 42),
+        };
+        context.Add(label);
+        context.Layout();
+        var layout = label.GetRenderedTextLayout();
+        var original = Draw();
+        label.UseUnadjustedGlyphCoverage = true;
+        var corrected = Draw();
+        var preciseDiagnostics = context.DynamicGlyphDiagnostics;
+        Assert.That(Draw(), Is.EqualTo(corrected));
+        Assert.That(context.DynamicGlyphDiagnostics.Misses, Is.EqualTo(preciseDiagnostics.Misses));
+        Assert.That(context.DynamicGlyphDiagnostics.Uploads, Is.EqualTo(preciseDiagnostics.Uploads));
+
+        label.UseUnadjustedGlyphCoverage = false;
+        Assert.That(Draw(), Is.EqualTo(original));
+        gd.Reset(gd.PresentationParameters);
+        Assert.That(Draw(), Is.EqualTo(original));
+        label.UseUnadjustedGlyphCoverage = true;
+        Assert.That(Draw(), Is.EqualTo(corrected));
+
+        var changed = Enumerable.Range(0, original.Length).Where(i => original[i] != corrected[i]).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(label.GetRenderedTextLayout(), Is.SameAs(layout));
+            Assert.That(changed, Is.Not.Empty);
+            Assert.That(changed.All(i => i % width < 8 + 22), Is.True, "The nonoverlapping I is pixel-identical.");
+        });
+        var top = changed.Min() / width * width;
+        Assert.That(corrected[top + 18].A, Is.EqualTo(corrected[top + 12].A), "The T cap has uniform coverage across its middle and shoulder.");
+        Assert.That(original[top + 18].A, Is.GreaterThan(original[top + 12].A + 50));
+
+        Color[] Draw()
+        {
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             gd.SetRenderTarget(target);
             try
             {

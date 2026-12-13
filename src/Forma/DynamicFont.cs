@@ -12,6 +12,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 #if !FORMA_EXTERNAL_DYNAMIC_TEXT_BACKEND
+using Clipper2Lib;
 using FreeTypeSharp;
 using HarfBuzzSharp;
 using Microsoft.Win32.SafeHandles;
@@ -205,9 +206,9 @@ namespace Forma
 
         internal bool SupportsHorizontalRasterPhase => _backend is IHorizontalGlyphRasterPhase;
         internal UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
-            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase)
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false)
             => _backend is IHorizontalGlyphRasterPhase phased
-                ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase)
+                ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase, normalizeRectangularOverlaps)
                 : _backend.RasterizeGlyph(glyphId, size, scale, hinting, variations, synthesis);
 
         public void Dispose() => _backend.Dispose();
@@ -406,7 +407,7 @@ namespace Forma
             => RasterizeGlyphAtPhase(glyphId, logicalSize, displayScale, hinting, variations, synthesis, 0);
 
         public UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float logicalSize, float displayScale, UIFontHinting hinting,
-            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase)
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false)
         {
             ValidateLogicalSize(logicalSize);
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
@@ -433,9 +434,13 @@ namespace Forma
                 var actualGlyphId = LoadGlyphOrNotdef(glyphId, flags);
                 if ((synthesis & UIFontSynthesis.Bold) != 0) FreeTypeVariations.Embolden(Pointer->glyph);
                 if ((synthesis & UIFontSynthesis.Oblique) != 0) FreeTypeVariations.Oblique(Pointer->glyph);
-                // Shift only the loaded outline. The next glyph load replaces it without persistent face state.
-                if (phase != 0 && Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE)
-                    FT_Outline_Translate(&Pointer->glyph->outline, phase * 16, 0);
+                if (Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE)
+                {
+                    // Change only the loaded outline. The next glyph load replaces it without persistent face state.
+                    var outline = &Pointer->glyph->outline;
+                    if (normalizeRectangularOverlaps) NormalizeRectangularOverlap(outline);
+                    if (phase != 0) FT_Outline_Translate(outline, phase * 16, 0);
+                }
                 ThrowNative(FT_Render_Glyph(Pointer->glyph, FT_Render_Mode_.FT_RENDER_MODE_NORMAL), $"render glyph {actualGlyphId}");
                 var bitmap = Pointer->glyph->bitmap;
                 var width = checked((int)bitmap.width);
@@ -571,6 +576,66 @@ namespace Forma
         }
 
         private FT_FaceRec_* Pointer => (FT_FaceRec_*)_face.DangerousGetHandle();
+
+        private static void NormalizeRectangularOverlap(FT_Outline_* outline)
+        {
+            // Same-winding, overlapping rectangles can double the partial coverage along a shared
+            // edge. Remove that interior overlap at the existing 26.6 outline precision.
+            if (outline->n_contours != 2 || outline->n_points != 8 ||
+                outline->contours[0] != 3 || outline->contours[1] != 7)
+                return;
+            for (var i = 0; i < 8; i++)
+                if ((outline->tags[i] & 3) != 1) return;
+            if (!TryReadRectangle(outline->points, out var first, out var positive) ||
+                !TryReadRectangle(outline->points + 4, out var second, out var positiveSecond) ||
+                positive != positiveSecond ||
+                Math.Max(first.left, second.left) >= Math.Min(first.right, second.right) ||
+                Math.Max(first.top, second.top) >= Math.Min(first.bottom, second.bottom))
+                return;
+
+            Path64 ReadPath(int start)
+            {
+                var result = new Path64(4);
+                for (var i = start; i < start + 4; i++)
+                    result.Add(new Point64(outline->points[i].x, outline->points[i].y));
+                return result;
+            }
+
+            var paths = Clipper.Union(new Paths64 { ReadPath(0), ReadPath(4) }, Clipper2Lib.FillRule.NonZero);
+            if (paths.Count != 1) return;
+            var path = Clipper.TrimCollinear(paths[0]);
+            if (path.Count > outline->n_points)
+            {
+                // A crossing can need more vertices than the slot owns. FreeType can still
+                // oversample this proven overlap without allocating a replacement outline.
+                outline->flags |= 0x40; // FT_OUTLINE_OVERLAP
+                return;
+            }
+            if (Clipper.IsPositive(path) != positive) path.Reverse();
+            for (var i = 0; i < path.Count; i++)
+            {
+                outline->points[i].x = (nint)path[i].X;
+                outline->points[i].y = (nint)path[i].Y;
+                outline->tags[i] = 1;
+            }
+            outline->n_points = checked((short)path.Count);
+            outline->n_contours = 1;
+            outline->contours[0] = checked((short)(path.Count - 1));
+        }
+
+        private static bool TryReadRectangle(FT_Vector_* points, out Rect64 bounds, out bool positive)
+        {
+            var a = points[0];
+            var b = points[1];
+            var c = points[2];
+            var d = points[3];
+            var horizontalFirst = a.y == b.y && b.x == c.x && c.y == d.y && d.x == a.x;
+            var verticalFirst = a.x == b.x && b.y == c.y && c.x == d.x && d.y == a.y;
+            var valid = (horizontalFirst || verticalFirst) && a.x != c.x && a.y != c.y;
+            bounds = new Rect64(Math.Min(a.x, c.x), Math.Min(a.y, c.y), Math.Max(a.x, c.x), Math.Max(a.y, c.y));
+            positive = horizontalFirst ? (b.x > a.x) == (c.y > b.y) : (b.y > a.y) != (c.x > b.x);
+            return valid;
+        }
 
         private static class FreeTypeVariations
         {
