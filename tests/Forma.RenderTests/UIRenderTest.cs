@@ -16,6 +16,66 @@ namespace Forma.RenderTests
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
         [Test]
+        public void DeepRoundedBordersWithVisibleOverflowPaintWithoutOffscreenClips()
+        {
+            using var target = new RenderTarget2D(gd, 48, 48, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            var fill = new Color(45, 156, 176);
+            var leaf = new Color(248, 10, 36);
+            var pixels = new Color[target.Width * target.Height];
+
+            Render(6, clipRoundedContents: false);
+            Assert.Multiple(() =>
+            {
+                Assert.That(At(1, 1), Is.EqualTo(leaf), "The child still paints in the outer corner.");
+                Assert.That(At(34, 1), Is.EqualTo(Color.Transparent), "Rounded paint still leaves the opposite corner clear.");
+                Assert.That(At(20, 20), Is.EqualTo(fill));
+            });
+
+            Render(1, clipRoundedContents: true);
+            Assert.Multiple(() =>
+            {
+                Assert.That(At(1, 1), Is.EqualTo(Color.Transparent), "An opted-in clip still masks the child's corner.");
+                Assert.That(At(9, 9), Is.EqualTo(leaf));
+            });
+
+            Color At(int x, int y) => pixels[y * target.Width + x];
+
+            void Render(int depth, bool clipRoundedContents)
+            {
+                using var context = new UIContext { ViewportSize = new Vector2(target.Width, target.Height) };
+                Control child = new ColorRect
+                {
+                    Color = leaf,
+                    CustomMinimumSize = new Vector2(12, 12),
+                    HorizontalSizeFlags = SizeFlags.ShrinkBegin,
+                    VerticalSizeFlags = SizeFlags.ShrinkBegin,
+                };
+                for (var i = 0; i < depth; i++)
+                {
+                    var border = new Border
+                    {
+                        Size = new Vector2(36, 36),
+                        CornerRadius = new CornerRadius(11),
+                        Background = new SolidColorBrush(fill),
+                        ClipRoundedContents = clipRoundedContents,
+                    };
+                    border.AddChild(child);
+                    child = border;
+                }
+                context.Add(child);
+                context.Layout();
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                target.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void ScrollbarColorsDrawTransparentTrackAndMoveTheThumb()
         {
             const int width = 80;

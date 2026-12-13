@@ -92,6 +92,8 @@ namespace Forma
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
         public CornerRadius CornerRadius { get; set; }
+        /// <summary>Whether rounded corners clip descendants as well as the box paint.</summary>
+        public bool ClipRoundedContents { get; set; } = true;
         public IList<BoxShadow> Shadows => _shadows;
 
         /// <summary>
@@ -212,8 +214,8 @@ namespace Forma
                     transform,
                     true);
             }
-            if (Children.Count > 0 && CornerRadius != default)
-                context.DrawClipped(GeometryPaths.Rectangle(Size, CornerRadius), transform, Bounds, () => base.Draw(context));
+            if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default)
+                context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
         }
 
