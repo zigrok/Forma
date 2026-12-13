@@ -5,12 +5,12 @@
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — Idle, partial boost, full, depleted, and disabled reserve
-  captures each passed 28 signed glow checks. HUD v4 evaluates 216/234
-  crops and passes 46.
+  captures each passed 28 signed glow checks. The fixed-seed HUD v4
+  capture evaluates 216/234 crops and passes 43.
   The four profiles pass all 94 independent text checks. Dial caption
   paint still fails in each profile.
-- **Next** — Fix the confirmed scoreboard and dial caption color differences.
-  Instrument the combined glow redraw budget on the desktop paths.
+- **Next** — Measure the combined glow redraw budget on desktop and use the
+  matched halo fixture to isolate the remaining local scoreboard highlight.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -395,6 +395,10 @@ candidates.
   flows, browser comparisons, and gallery. Review visual differences at the agreed thresholds.
   Pass: The checklist links passing compiler, runtime, consumer, game, headless, browser and gallery
   results at the same candidate revisions.
+  Evidence: The standard letter-spacing checkpoint reran 40 map, editor and Settings captures
+  without failures, including all 460 Controls paint crops. The eight English game gallery frames
+  still differ from their checked-in baselines. Those overlays and the gallery report are under
+  `artifacts/hud-paint-calibration/css-terminal-letter-spacing/gallery-smoke/`.
 
 ### Screen-by-screen visual review
 
@@ -698,12 +702,11 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
   viewport and input captures after the score row geometry changes.
-  HUD v4 passes 46/234 required crops and evaluates 216/234 across
-  four profiles. Text and prompt geometry pass in all four profiles. The disabled
+  Fixed-seed HUD v4 passes 43/234 required crops and evaluates 216/234
+  across four profiles. Text and prompt geometry pass in all four profiles. The disabled
   Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Fix verified scoreboard and caption color differences. Isolate the
-  remaining paint differences and measure combined redraw, cold-display
-  and recovery costs before acceptance.
+  Next: Run the desktop combined-effect benchmark. Isolate the swatch
+  shadow profile and remaining reserve crop geometry before acceptance.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -770,6 +773,28 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   retaining their full DOM values in the report. The pinned browser test
   checks the compact results against pixel-exact literal witnesses. The
   fresh game capture passes all 94 text checks and 46/234 paint checks.
+  Evidence: The approved caption font and unrounded positions agree within
+  0.02 px in the standalone text fixture. The Chromium capture's default
+  mask coverage changes with ink color. Portable supersampling did not
+  close that difference. See `artifacts/hud-caption-paint-probe/cap-mechanisms.json`.
+  A separate Headless proof measures the full combined-effect toggle on
+  300 warm frames and a matched first frame. It verifies unchanged telemetry,
+  text and geometry, and reports 74 vs 70 draws for glow on vs off. See
+  `hud-perf-instrumentation/combined-headless-proof.json`. Desktop timings,
+  allocation deltas and GPU resource growth remain open.
+  Evidence: The fixed-seed native text-color comparison in
+  `native-text-colors/seeded-comparison.json` improved the dial caption to
+  9.69 wide and 10.38 compact from 12.35 and 12.88 against the limit of 3.
+  Scoreboard heading paint improved. The same 43 crops pass before and after
+  the change. The palette-driven local highlight measures 4.816 in all
+  four profiles both before and after. Earlier unseeded results mixed different
+  swatch colors across runs. The halo audit finds zero error in the highlight
+  crop with the local swatch shadow disabled in both renderers.
+  Evidence: An archived geometry audit found that rounding absolute crop
+  edges would make 16 currently unequal crops the same size and would
+  produce 40 new unequal crops. Keep the global crop policy. Any scoped
+  reserve raster sensor needs independent validation against fixed geometry
+  and clipped, shifted and missing-control defects before scoring the game.
   Evidence: Full v4 gate and overlays in
   `artifacts/hud-paint-calibration/primary-hud-v4/review.html`. Its backing
   pixel origin check keeps geometry independent and rejects a one-pixel
@@ -806,6 +831,10 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Pass: All four captures pass with matching layout, paint, and timing. The glow stays within the agreed frame budget and the opening design is approved.
   Forma: Evaluate rounded-border rasterization and the typed text-shadow candidate against matched Chromium fixtures. Adopt a glow only after it meets the draw budget and reset checks.
   Next: Compare fractional rounded borders with Chromium and measure the text glow before adopting it.
+  Evidence: All four layouts pass the current geometry and font checks.
+  Paint is 6.34–6.35 mean RGBA error at wide and 10.53–10.55 at compact
+  against the limit of 6. See
+  `artifacts/hud-paint-calibration/css-terminal-letter-spacing/previous-screens/review.html`.
 - [ ] P5.15 — Review Game Start, Play, and Local Match Setup.
   Visual: menu play local
   Pass: All 12 captures pass, the first action is reachable in both input modes, and the draft designs are approved.
