@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using System.ComponentModel;
 using Forma.Xaml.Compiler.Html;
 using Microsoft.Xna.Framework;
 
@@ -44,4 +45,58 @@ public sealed class CssBoxShadowTest
             Assert.That(roundTrip.ShadowsText, Is.EqualTo(inline.ShadowsText));
         });
     }
+
+    [Test]
+    public void StandardShadowPaintUsesLiveTypedColorAndOmittedColorWhileLegacyDefaultsToBlack()
+    {
+        const string markup = """
+            <meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests">
+            <style>
+                f-border.swatch { box-shadow: 0 0 0 2px CURRENTcolor, 0 0 0 4px; }
+            </style>
+            <f-border data-type="t:ShadowTintModel" style="color: #223344">
+                <f-border id="Swatch" class="swatch" data-bind-foreground="Tint"></f-border>
+            </f-border>
+            """;
+        var result = FormaHtmlConverter.Convert(markup, "swatch.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Border)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "swatch.xaml").Build(null);
+        var swatch = root.FindName<Border>("Swatch")!;
+        var model = new ShadowTintModel { Tint = Color.Cyan };
+        root.DataContext = model;
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.Foreground, Is.EqualTo(new Color(34, 51, 68)));
+            Assert.That(swatch.Foreground, Is.EqualTo(Color.Cyan));
+            Assert.That(swatch.Shadows.Select(shadow => shadow.UsesCurrentColor), Is.All.True);
+            Assert.That(new Border { ShadowsText = swatch.ShadowsText }.ShadowsText, Is.EqualTo(swatch.ShadowsText));
+        });
+        model.Tint = Color.Orange;
+        Assert.That(swatch.Foreground, Is.EqualTo(Color.Orange));
+
+        var legacy = FormaHtmlConverter.Convert("""<f-border style="box-shadow: 0 0 6px"></f-border>""", "swatch.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        var legacyBorder = (Border)FormaXamlCompiler.CreateSre().CompileSre(legacy.Xaml, "legacy.xaml").Build(null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(legacyBorder.Shadows.Single().UsesCurrentColor, Is.False);
+            Assert.That(legacyBorder.Shadows.Single().Color, Is.EqualTo(Color.Black));
+        });
+    }
+}
+
+public sealed class ShadowTintModel : INotifyPropertyChanged
+{
+    private Color? _tint;
+    public Color? Tint
+    {
+        get => _tint;
+        set
+        {
+            if (_tint == value) return;
+            _tint = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tint)));
+        }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

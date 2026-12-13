@@ -117,6 +117,49 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         }
     }
 
+    [TestCase(0, false)]
+    [TestCase(5, false)]
+    [TestCase(5, true)]
+    public void CurrentColorShadowsRespectInheritanceLocalTintAndFallbackDuringLiveRecolor(int blur, bool inset)
+    {
+        const int width = 65;
+        const int height = 52;
+        var fill = new Color(33, 37, 54);
+        var inherited = new Color(110, 195, 237, 128);
+        var local = new Color(240, 105, 52, 195);
+        var parent = new Container { Size = new Vector2(width, height), Foreground = inherited };
+        var box = new Border
+        {
+            Background = new SolidColorBrush(fill),
+            Position = new Vector2(18, 17),
+            Size = new Vector2(26, 18),
+        };
+        parent.AddChild(box);
+        using var context = new UIContext();
+        context.Add(parent);
+        var plain = Draw(context, gd, width, height, 1);
+        var mode = inset ? "inset" : "knockout";
+        var offset = new Vector2(1, 2);
+        var descriptor = $"1,2,{blur},2,currentColor,{mode}";
+
+        Verify(inherited, "inherits straight RGBA tint");
+        box.Foreground = local;
+        Verify(local, "uses its changed local tint");
+        box.Foreground = null;
+        parent.Foreground = null;
+        Verify(Color.Black, "falls back to black");
+
+        void Verify(Color tint, string message)
+        {
+            box.ShadowsText = descriptor;
+            var resolved = Draw(context, gd, width, height, 1);
+            box.Shadows[0] = new BoxShadow(tint, offset, blur, 2, inset, !inset);
+            var explicitColor = Draw(context, gd, width, height, 1);
+            Assert.That(resolved, Is.EqualTo(explicitColor), message);
+            Assert.That(resolved, Is.Not.EqualTo(plain), "The shadow is visible.");
+        }
+    }
+
     private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale)
     {
         ui.DisplayScale = scale;

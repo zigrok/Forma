@@ -291,6 +291,63 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void RoundedBorderSideSectorsCoverTheEntireRingWithoutChangingStraightEdges()
+        {
+            const int width = 41;
+            const int height = 27;
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            var fill = new Color(9, 21, 36);
+            var edge = new Color(83, 103, 138);
+            var accent = new Color(82, 230, 243);
+            var widths = new Thickness(1, 2, 1, 1);
+            var uniform = Paint(widths, null);
+            var sameColor = Paint(widths, edge);
+            var mixed = Paint(widths, accent);
+            var equalWidths = Paint(new Thickness(1), null);
+            var equalWidthsWithSide = Paint(new Thickness(1), edge);
+            var absentTop = Paint(new Thickness(1, 0, 1, 1), null);
+            var absentTopWithSide = Paint(new Thickness(1, 0, 1, 1), accent);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(sameColor, Is.EqualTo(uniform), "An explicit side brush cannot leave holes in a uniformly colored ring.");
+                Assert.That(equalWidthsWithSide, Is.EqualTo(equalWidths), "All equal-width sides cover the same corner shape.");
+                Assert.That(absentTopWithSide, Is.EqualTo(absentTop), "A zero-width side leaves its rounded neighbors intact.");
+                Assert.That(mixed[0], Is.EqualTo(Color.Transparent));
+                Assert.That(mixed[2 * width + 2], Is.EqualTo(accent), "The corner ring continues inside the straight top strip.");
+                Assert.That(mixed[width + 12], Is.EqualTo(accent), "The top owns the straight 2 px accent.");
+                Assert.That(mixed[8 * width], Is.EqualTo(edge), "The left edge retains its own fallback brush.");
+                Assert.That(mixed[8 * width + 8], Is.EqualTo(fill), "The interior is untouched.");
+            });
+
+            Color[] Paint(Thickness thickness, Color? top)
+            {
+                using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+                context.Add(new Border
+                {
+                    Size = new Vector2(width, height),
+                    Background = new SolidColorBrush(fill),
+                    BorderBrush = new SolidColorBrush(edge),
+                    BorderTopBrush = top is { } color ? new SolidColorBrush(color) : null,
+                    BorderThickness = thickness,
+                    CornerRadius = new CornerRadius(6),
+                });
+                context.Layout();
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+
+                var pixels = new Color[width * height];
+                target.GetData(pixels);
+                return pixels;
+            }
+        }
+
+        [Test]
         public void DeepRoundedBordersWithVisibleOverflowPaintWithoutOffscreenClips()
         {
             using var target = new RenderTarget2D(gd, 48, 48, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
@@ -555,8 +612,9 @@ namespace Forma.RenderTests
             Color At(Color[] pixels, int x, int y) => pixels[y * target.Width + x];
         }
 
-        [Test]
-        public void CanvasViewClipsDrawsAndIsolatesUnbalancedState()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CanvasViewClipsDrawsAndIsolatesUnbalancedState(bool fastRectangle)
         {
             using var target = new RenderTarget2D(gd, 32, 16);
             using var ui = new UIContext { ViewportSize = new Vector2(32, 16) };
@@ -567,10 +625,19 @@ namespace Forma.RenderTests
             {
                 frame.Drawing.Save();
                 frame.Drawing.MultiplyOpacity(.5f);
-                frame.Drawing.FillPath(shape, sample);
+                if (fastRectangle)
+                {
+                    frame.Drawing.Clip(DrawingPath.Parse("M0 0 H6 V8 H0 Z"), Matrix.Identity);
+                    frame.Drawing.FillRectangle(new Rectangle(0, 0, 32, 16), sample);
+                }
+                else frame.Drawing.FillPath(shape, sample);
             };
             var second = new CanvasView { Position = new Vector2(16, 0), Size = new Vector2(8, 8) };
-            second.Rendering += (_, frame) => frame.Drawing.FillPath(shape, Color.Blue);
+            second.Rendering += (_, frame) =>
+            {
+                if (fastRectangle) frame.Drawing.FillRectangle(new Rectangle(0, 0, 32, 16), Color.Blue);
+                else frame.Drawing.FillPath(shape, Color.Blue);
+            };
             ui.Add(first);
             ui.Add(second);
 
@@ -578,6 +645,7 @@ namespace Forma.RenderTests
             DrawFrame();
             Assert.That(pixels[4 + 4 * 32].R, Is.InRange(125, 130));
             Assert.That(pixels[12 + 4 * 32], Is.EqualTo(Color.Transparent));
+            if (fastRectangle) Assert.That(pixels[7 + 4 * 32], Is.EqualTo(Color.Transparent));
             Assert.That(pixels[20 + 4 * 32], Is.EqualTo(Color.Blue));
             sample = Color.Lime;
             DrawFrame();

@@ -98,7 +98,8 @@ namespace Forma
         public IList<BoxShadow> Shadows => _shadows;
 
         /// <summary>
-        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout]</c> entries separated by semicolons. Setting replaces
+        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout]</c> entries separated by semicolons.
+        /// <c>currentColor</c> in place of the hex color follows the box's resolved foreground. Setting replaces
         /// <see cref="Shadows"/>; the HTML and CSS dialect lowers <c>box-shadow</c> to it.
         /// </summary>
         public string ShadowsText
@@ -107,7 +108,8 @@ namespace Forma
             {
                 shadow.Offset.X.ToString(System.Globalization.CultureInfo.InvariantCulture), shadow.Offset.Y.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 shadow.BlurRadius.ToString(System.Globalization.CultureInfo.InvariantCulture), shadow.SpreadRadius.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                "#" + shadow.Color.A.ToString("X2") + shadow.Color.R.ToString("X2") + shadow.Color.G.ToString("X2") + shadow.Color.B.ToString("X2"),
+                shadow.UsesCurrentColor ? "currentColor" :
+                    "#" + shadow.Color.A.ToString("X2") + shadow.Color.R.ToString("X2") + shadow.Color.G.ToString("X2") + shadow.Color.B.ToString("X2"),
             }) + (shadow.Inset ? ",inset" : shadow.ExcludeBorderBox ? ",knockout" : string.Empty)));
             set
             {
@@ -117,12 +119,14 @@ namespace Forma
                     var parts = entry.Split(',');
                     if (parts.Length < 5) throw new FormatException($"Shadow '{entry}' must be x,y,blur,spread,#AARRGGBB[,inset|knockout].");
                     float Number(string text) => float.Parse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
-                    var hex = parts[4].Trim().TrimStart('#');
-                    var packed = uint.Parse(hex, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+                    var colorToken = parts[4].Trim();
+                    var current = colorToken.Equals("currentColor", StringComparison.OrdinalIgnoreCase);
+                    var packed = current ? 0xFF000000u : uint.Parse(colorToken.TrimStart('#'),
+                        System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
                     var color = new Color((int)((packed >> 16) & 0xFF), (int)((packed >> 8) & 0xFF), (int)(packed & 0xFF), (int)((packed >> 24) & 0xFF));
                     var mode = parts.Length > 5 ? parts[5].Trim() : string.Empty;
                     _shadows.Add(new BoxShadow(color, new Vector2(Number(parts[0]), Number(parts[1])),
-                        Number(parts[2]), Number(parts[3]), mode == "inset", mode == "knockout"));
+                        Number(parts[2]), Number(parts[3]), mode == "inset", mode == "knockout", current));
                 }
             }
         }
@@ -183,12 +187,12 @@ namespace Forma
                 var shadowTransform = Matrix.CreateTranslation(GlobalPosition.X - spread, GlobalPosition.Y - spread, 0);
                 if (shadow.ExcludeBorderBox && shadow.BlurRadius == 0)
                 {
-                    context.DrawSharpOuterShadow(shadow.Color, shadowPath,
+                    context.DrawSharpOuterShadow(ResolveShadowColor(shadow), shadowPath,
                         shadowTransform * Matrix.CreateTranslation(shadow.Offset.X, shadow.Offset.Y, 0), outer, transform);
                     continue;
                 }
                 context.DrawShadow(
-                    new DropShadowEffect { Color = shadow.Color, Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
+                    new DropShadowEffect { Color = ResolveShadowColor(shadow), Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
                     new Rectangle((int)MathF.Floor(GlobalPosition.X - spread), (int)MathF.Floor(GlobalPosition.Y - spread), (int)MathF.Ceiling(shadowSize.X), (int)MathF.Ceiling(shadowSize.Y)),
                     () => context.Drawing.FillPath(shadowPath, Color.White, shadowTransform),
                     knockoutBorder: shadow.ExcludeBorderBox
@@ -219,7 +223,7 @@ namespace Forma
                 var insetPath = GeometryPaths.Rectangle(insetSize, CornerRadius);
                 var insetTransform = Matrix.CreateTranslation(GlobalPosition.X + spread, GlobalPosition.Y + spread, 0);
                 context.DrawShadow(
-                    new DropShadowEffect { Color = shadow.Color, Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
+                    new DropShadowEffect { Color = ResolveShadowColor(shadow), Offset = shadow.Offset, BlurRadius = shadow.BlurRadius },
                     Bounds,
                     () => context.Drawing.FillPath(insetPath, Color.White, insetTransform),
                     outer,
@@ -231,36 +235,43 @@ namespace Forma
             else base.Draw(context);
         }
 
+        private Color ResolveShadowColor(BoxShadow shadow) =>
+            shadow.UsesCurrentColor ? Foreground ?? Color.Black : shadow.Color;
+
         private void DrawBorderSides(DrawingContext drawing, DrawingPath ring, Matrix transform, Thickness thickness)
         {
-            // The color seam follows the line from the outer box corner to the inner box corner.
-            // When edges meet, use the width ratio to keep the four sectors inside the outer box.
-            var innerLeft = thickness.Horizontal > Size.X ? Size.X * (thickness.Left / thickness.Horizontal) : thickness.Left;
-            var innerTop = thickness.Vertical > Size.Y ? Size.Y * (thickness.Top / thickness.Vertical) : thickness.Top;
-            var innerRight = Math.Max(innerLeft, Size.X - thickness.Right);
-            var innerBottom = Math.Max(innerTop, Size.Y - thickness.Bottom);
-            var topLeft = new Vector2(innerLeft, innerTop);
-            var topRight = new Vector2(innerRight, innerTop);
-            var bottomRight = new Vector2(innerRight, innerBottom);
-            var bottomLeft = new Vector2(innerLeft, innerBottom);
+            if (Size.X <= 0 || Size.Y <= 0) return;
+
             var outerRight = new Vector2(Size.X, 0);
             var outerBottom = new Vector2(0, Size.Y);
-
             drawing.Save();
             try
             {
                 drawing.Clip(ring, transform, FillRule.EvenOdd);
-                DrawSide(thickness.Top, BorderTopBrush, Vector2.Zero, outerRight, topRight, topLeft);
-                DrawSide(thickness.Right, BorderRightBrush, outerRight, Size, bottomRight, topRight);
-                DrawSide(thickness.Bottom, BorderBottomBrush, Size, outerBottom, bottomLeft, bottomRight);
-                DrawSide(thickness.Left, BorderLeftBrush, outerBottom, Vector2.Zero, topLeft, bottomLeft);
+                DrawSide(BorderTopBrush, Vector2.Zero, Vector2.UnitX, Size.X, Size.Y,
+                    thickness.Top, thickness.Bottom, thickness.Left, thickness.Right);
+                DrawSide(BorderRightBrush, outerRight, Vector2.UnitY, Size.Y, Size.X,
+                    thickness.Right, thickness.Left, thickness.Top, thickness.Bottom);
+                DrawSide(BorderBottomBrush, Size, -Vector2.UnitX, Size.X, Size.Y,
+                    thickness.Bottom, thickness.Top, thickness.Right, thickness.Left);
+                DrawSide(BorderLeftBrush, outerBottom, -Vector2.UnitY, Size.Y, Size.X,
+                    thickness.Left, thickness.Right, thickness.Bottom, thickness.Top);
             }
             finally { drawing.Restore(); }
 
-            void DrawSide(float width, Brush side, Vector2 start, Vector2 end, Vector2 innerEnd, Vector2 innerStart)
+            void DrawSide(Brush side, Vector2 start, Vector2 direction, float length, float depth,
+                float width, float opposite, float previous, float next)
             {
                 var brush = side ?? BorderBrush;
                 if (width <= 0 || brush == null) return;
+
+                // Continue each width-weighted seam past the rectangular padding edge. The
+                // sectors partition the box, including the part of a rounded ring inside that edge.
+                var scale = MathF.Min(depth / (width + opposite), length / (previous + next));
+                var inward = new Vector2(-direction.Y, direction.X) * (width * scale);
+                var end = start + direction * length;
+                var innerStart = start + inward + direction * (previous * scale);
+                var innerEnd = end + inward - direction * (next * scale);
                 var sector = new DrawingPath().MoveTo(start).LineTo(end).LineTo(innerEnd).LineTo(innerStart).Close();
                 drawing.FillPath(sector, brush, Bounds, transform);
             }
@@ -1784,6 +1795,10 @@ namespace Forma
             : this(color, offset, blurRadius, spreadRadius, inset, false) { }
 
         public BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset, bool excludeBorderBox)
+            : this(color, offset, blurRadius, spreadRadius, inset, excludeBorderBox, false) { }
+
+        internal BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset,
+            bool excludeBorderBox, bool usesCurrentColor)
         {
             if (!float.IsFinite(blurRadius) || blurRadius < 0 || blurRadius > DrawingContextLimits.MaximumBlurRadius)
                 throw new ArgumentOutOfRangeException(nameof(blurRadius));
@@ -1795,8 +1810,11 @@ namespace Forma
             SpreadRadius = spreadRadius;
             Inset = inset;
             ExcludeBorderBox = excludeBorderBox && !inset;
+            UsesCurrentColor = usesCurrentColor;
         }
         public Color Color { get; }
+        /// <summary>Whether the shadow uses the owning box's resolved foreground.</summary>
+        public bool UsesCurrentColor { get; }
         public Vector2 Offset { get; }
         public float BlurRadius { get; }
         public float SpreadRadius { get; }

@@ -14,6 +14,8 @@ namespace Forma
     /// <summary>Backend-neutral retained drawing operations exposed by the active UI renderer.</summary>
     public sealed class DrawingContext
     {
+        private static readonly DrawingPath UnitRectangle = new DrawingPath()
+            .MoveTo(Vector2.Zero).LineTo(Vector2.UnitX).LineTo(Vector2.One).LineTo(Vector2.UnitY).Close();
         private readonly UIRenderContext _renderer;
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
         private DrawingState _state = DrawingState.Default;
@@ -25,6 +27,21 @@ namespace Forma
         }
 
         internal int RemainingStateDepth => DrawingContextLimits.MaximumStateDepth - _states.Count;
+
+        /// <summary>Fills a solid axis-aligned rectangle in logical viewport coordinates.</summary>
+        public void FillRectangle(Rectangle bounds, Color color)
+        {
+            if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            if (_state.OpacityMask == null && _state.Clip == null && _state.Effect == null)
+            {
+                _renderer.Fill(bounds, color * _state.Opacity);
+                return;
+            }
+
+            var transform = Matrix.CreateScale(bounds.Width, bounds.Height, 1) *
+                Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
+            FillPath(UnitRectangle, color, transform);
+        }
 
         /// <summary>Fills a transformed simple path with a solid color.</summary>
         public void FillPath(DrawingPath path, Color color, Matrix transform, float tolerance = .25f)
