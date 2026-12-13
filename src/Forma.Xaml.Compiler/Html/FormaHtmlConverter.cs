@@ -524,6 +524,9 @@ public sealed class FormaHtmlConverter
         target.Column = element.Column;
 
         foreach (var attr in element.Attributes) ApplyAttribute(element, attr, target, type);
+        if (IsStandardDocument && element.Name == "input" && type == "HSlider" &&
+            !target.Attrs.Any(attribute => attribute.Name == "UseThumbTravelForPointerInput"))
+            target.Attrs.Add(new Attr("UseThumbTravelForPointerInput", "True", element.Line, element.Column));
         if (element.Name == "slot" && _templateFor == "Button")
         {
             target.Attrs.Insert(0, new Attr("x:Name", "PART_ButtonText", element.Line, element.Column));
@@ -1177,6 +1180,10 @@ public sealed class FormaHtmlConverter
             case "disabled": Add("Enabled", "False"); return;
             case "aria-label": Add("AccessibilityLabel", Escape(value)); return;
             case "data-automation-id": Add("AutomationId", value); return;
+            case "data-css-baseline" when IsStandardDocument:
+                if (type == "Label" && value == "pixel") Add("UsePixelAlignedCssBaseline", "True");
+                else Error(FormaHtmlDiagnosticCodes.InvalidValue, "Use data-css-baseline=\"pixel\" on a text label.", attribute);
+                return;
             case "data-class": Add("x:Class", value); return;
             case "data-type": Add("x:DataType", value); return;
             case "tabindex":
@@ -1571,6 +1578,19 @@ public sealed class FormaHtmlConverter
                 case "text-transform":
                     if (value == "uppercase") yield return ("Uppercase", "True", d);
                     else if (value != "none") Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"text-transform: {value} is not supported. Help: only uppercase and none exist; write the text in the wanted case.", d);
+                    break;
+                case "text-rendering" when IsStandardStylesheet:
+                    if (type != "Label")
+                    {
+                        Error(FormaHtmlDiagnosticCodes.RejectedProperty, "text-rendering supports text elements. Help: target the label, span, paragraph, or heading directly.", d);
+                        break;
+                    }
+                    yield return ("UseUnadjustedGlyphCoverage", value.ToLowerInvariant() switch
+                    {
+                        "auto" => "False",
+                        "geometricprecision" => "True",
+                        _ => Invalid(d, "text-rendering supports auto and geometricPrecision on a text element."),
+                    }, d);
                     break;
                 case "text-overflow":
                     if (value == "ellipsis") yield return ("TextOverrunBehavior", "Ellipsis", d);
@@ -2356,8 +2376,9 @@ public sealed class FormaHtmlConverter
             var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
                 rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows");
             var borderSideRule = IsStandardStylesheet && rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
+            var textRendering = IsStandardStylesheet && rule.Declarations.Any(declaration => declaration.Name == "text-rendering");
             var selector = LowerSelector(rule, out var subjectType,
-                inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null, inputSelection);
+                inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null, inputSelection, textRendering);
             if (selector == null) continue;
             var style = new XNode { Type = "Style", Line = rule.Line, Column = rule.Column, Path = rule.Path };
             style.Attrs.Add(new Attr("x:Key", $"FormaHtmlStyle{index++}", rule.Line, rule.Column, rule.Path));
@@ -2552,7 +2573,8 @@ public sealed class FormaHtmlConverter
         }
     }
 
-    private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null, bool inputSelection = false)
+    private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null, bool inputSelection = false,
+        bool textRendering = false)
     {
         subjectType = "Control";
         var arms = new List<string>();
@@ -2635,6 +2657,12 @@ public sealed class FormaHtmlConverter
             if (inputSelection && (last != "LineEdit" || tokens[^1].Contains("::part(", StringComparison.Ordinal)))
             {
                 Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "::selection supports single-line text input selectors.", rule);
+                return null;
+            }
+            if (textRendering && last != "Label")
+            {
+                Error(FormaHtmlDiagnosticCodes.UnsupportedSelector,
+                    "text-rendering requires a text element in every selector. Help: write span.title or label.title.", rule);
                 return null;
             }
             if (last.Length > 0) subjectType = last;

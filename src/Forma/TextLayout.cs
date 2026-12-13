@@ -112,6 +112,7 @@ namespace Forma
         internal virtual bool HasThemeDefaults(float size, UIFontHinting hinting, IReadOnlyList<UIFontOpenTypeFeature> features) => Math.Abs(size - Size) < .0001f;
         internal virtual UIFont ApplyThemeDefaults(float size, UIFontHinting hinting, IReadOnlyList<UIFontOpenTypeFeature> features) => Resize(size);
         internal virtual UIFont ApplyVariationWeight(float weight) => this;
+        internal virtual UIFontFaceMetrics? FaceMetrics => null;
         internal virtual UIFontHinting RasterHinting => UIFontHinting.Default;
         internal virtual bool SupportsHorizontalRasterPhase => false;
         internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase)

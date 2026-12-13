@@ -729,32 +729,25 @@ namespace Forma
                 ? new Rectangle(rect.X, rect.Center.Y - 2, rect.Width, 4)
                 : new Rectangle(rect.Center.X - 2, rect.Y, 4, rect.Height);
             context.Fill(track, context.Theme.PanelBorderColor);
-            var grabber = _owner.GetSliderThemeIcon(!_owner.Enabled || !_owner.Editable ? "grabber_disabled" : _owner.IsGrabberHighlighted ? "grabber_highlight" : "grabber");
-            if (grabber.HasValue)
-            {
-                var mainLength = _owner.Orientation == Orientation.Horizontal ? rect.Width - grabber.Value.LogicalSize.X : rect.Height - grabber.Value.LogicalSize.Y;
-                var ratio = _owner.Orientation == Orientation.Horizontal && _owner.IsLayoutRtl() ? 1 - _owner.Ratio : _owner.Orientation == Orientation.Vertical ? 1 - _owner.Ratio : _owner.Ratio;
-                var x = _owner.Orientation == Orientation.Horizontal ? rect.X + (int)MathF.Round(ratio * Math.Max(0, mainLength)) : rect.Center.X - grabber.Value.LogicalSize.X / 2;
-                var y = _owner.Orientation == Orientation.Vertical ? rect.Y + (int)MathF.Round(ratio * Math.Max(0, mainLength)) : rect.Center.Y - grabber.Value.LogicalSize.Y / 2;
-                context.Icon(grabber.Value, new Vector2(x, y), Color.White);
-            }
+            if (_owner.GetGrabberIcon() is { } grabber)
+                context.Icon(grabber, _owner.GetThumbBounds(rect, grabber.LogicalSize), Color.White);
             DrawTicks(context, rect);
             base.Draw(context);
         }
 
         private void DrawAccent(UIRenderContext context, Rectangle rect, Color accent)
         {
-            const int thumbDiameter = 16;
+            const int thumbDiameter = Slider.AccentThumbDiameter;
             const int trackThickness = 8;
             const int fillInset = 2;
             var horizontal = _owner.Orientation == Orientation.Horizontal;
             var measuredLength = horizontal ? rect.Width : rect.Height;
-            var length = Math.Max(0, measuredLength - thumbDiameter);
-            var reversed = !horizontal || _owner.IsLayoutRtl();
-            var current = (int)MathF.Round(_owner.Ratio * length);
-            var center = thumbDiameter / 2 + (reversed ? length - current : current);
+            var reversed = _owner.IsThumbTravelReversed;
+            var thumb = _owner.GetThumbBounds(rect, new Point(thumbDiameter, thumbDiameter));
             var trackStart = horizontal ? rect.X : rect.Y;
             var trackCenter = horizontal ? rect.Center.Y : rect.Center.X;
+            var center = (horizontal ? thumb.Center.X : thumb.Center.Y) - trackStart;
+            var startCenter = reversed ? measuredLength - thumbDiameter / 2 : thumbDiameter / 2;
             Rectangle Segment(int start, int extent, int thickness) => horizontal
                 ? new Rectangle(trackStart + start, trackCenter - thickness / 2, extent, thickness)
                 : new Rectangle(trackCenter - thickness / 2, trackStart + start, thickness, extent);
@@ -762,7 +755,7 @@ namespace Forma
             context.FillRounded(Segment(1, measuredLength - 2, trackThickness), context.Theme.PanelBorderColor, trackThickness / 2);
             context.FillRounded(Segment(fillInset, measuredLength - fillInset * 2, trackThickness - fillInset), context.Theme.PanelColor, (trackThickness - fillInset) / 2);
             if (!_owner.Enabled || !_owner.Editable) accent = context.Theme.DisabledTextColor;
-            if (current > 0)
+            if (reversed ? center < startCenter : center > startCenter)
             {
                 var fillStart = reversed ? center : fillInset;
                 var fillEnd = reversed ? measuredLength - fillInset : center;
@@ -770,7 +763,7 @@ namespace Forma
             }
             var thumbColor = _owner.Enabled && _owner.Editable && _owner.IsGrabberHighlighted
                 ? Color.Lerp(accent, Color.White, .12f) : accent;
-            context.FillRounded(Segment(center - thumbDiameter / 2, thumbDiameter, thumbDiameter), thumbColor, thumbDiameter / 2);
+            context.FillRounded(thumb, thumbColor, thumbDiameter / 2);
         }
 
         private void DrawTicks(UIRenderContext context, Rectangle rect)

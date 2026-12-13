@@ -217,6 +217,88 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(slider.Value, Is.EqualTo(72));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void StandardRangePointerUsesTheDrawnThumbTravel(bool rtl)
+    {
+        // Click and drag values measured in Chromium from this same fixture at a 218x36 viewport.
+        var fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RangePointerTravel.html");
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(fixture), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var slider = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "RangePointerTravel.g.xaml").Build(null);
+        slider.LayoutDirection = rtl ? LayoutDirection.RightToLeft : LayoutDirection.LeftToRight;
+        using var context = new UIContext { ViewportSize = new Vector2(218, 36) };
+        context.Add(slider);
+        context.Layout();
+
+        Point Position(int x, int y = 18) => new Point(rtl ? 218 - x : x, y);
+        void Press(int x, int y = 18)
+        {
+            var position = Position(x, y);
+            context.InjectPointerMove(position);
+            context.InjectPointerPress(position);
+        }
+
+        Assert.That(slider.Bounds, Is.EqualTo(new Rectangle(0, 0, 218, 36)));
+        var clickValues = new List<float>();
+        foreach (var x in new[] { 8, 14, 54, 164, 204, 210 })
+        {
+            slider.Value = 50;
+            Press(x);
+            context.InjectPointerRelease(Position(x));
+            clickValues.Add(slider.Value);
+        }
+        Assert.That(clickValues, Is.EqualTo(new[] { 0f, 3f, 23f, 77f, 97f, 100f }));
+
+        foreach (var (start, y, xs, expected) in new[]
+        {
+            (54, 18, new[] { 55, 56, 60, 110, 210, 217 }, new[] { 23f, 23f, 24f, 26f, 50f, 100f, 100f }),
+            (114, 18, new[] { 115, 116, 130, 166, 216 }, new[] { 50f, 53f, 53f, 60f, 78f, 100f }),
+            (114, 9, Array.Empty<int>(), new[] { 52f }),
+            (114, 26, Array.Empty<int>(), new[] { 52f }),
+        })
+        {
+            slider.Value = 50;
+            Press(start, y);
+            var measured = new List<float> { slider.Value };
+            foreach (var x in xs)
+            {
+                context.InjectPointerMove(Position(x, y));
+                measured.Add(slider.Value);
+            }
+            context.InjectPointerRelease(Position(xs.LastOrDefault(start), y));
+            Assert.That(measured, Is.EqualTo(expected));
+        }
+    }
+
+    [Test]
+    public void LegacyFhtmlAndNativeSlidersKeepFullBoundsPointerTravel()
+    {
+        var legacy = FormaHtmlConverter.Convert("""
+            <input type="range" style="min-width: 218px; min-height: 36px" f:AccentColor="#52e6f3">
+            """, "LegacyRange.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        var compiled = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(legacy.Xaml, "LegacyRange.g.xaml").Build(null);
+        var native = new HSlider { AccentColor = new Color(82, 230, 243) };
+        foreach (var slider in new[] { compiled, native })
+        {
+            slider.Size = new Vector2(218, 36);
+            slider.Value = 50;
+            using var context = new UIContext { ViewportSize = slider.Size };
+            context.Add(slider);
+            context.Layout();
+            var start = new Point(54, 18);
+            context.InjectPointerMove(start);
+            context.InjectPointerPress(start);
+            Assert.That(slider.Value, Is.EqualTo(25));
+            context.InjectPointerMove(new Point(164, 18));
+            Assert.That(slider.Value, Is.EqualTo(75));
+            context.InjectPointerRelease(new Point(164, 18));
+        }
+    }
+
     [TestCase("auto", false, "auto", ScrollBarVisibility.Auto)]
     [TestCase("stable", true, "scroll", ScrollBarVisibility.Always)]
     public void VerticalScrollbarPoliciesLowerToStyleableProperties(string gutter, bool reserve, string overflow, ScrollBarVisibility mode)
@@ -290,6 +372,92 @@ public sealed class StandardHtmlDocumentTest
         var result = FormaHtmlConverter.Convert($"""<f-border style="{declaration}"></f-border>""", "BorderSides.html");
         Assert.That(result.Succeeded, Is.False);
         Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Message), Has.Some.Contains(help));
+    }
+
+    [TestCase("Baseline.html", true)]
+    [TestCase("Baseline.fhtml", false)]
+    public void PixelBaselineRequiresStandardHtmlOptIn(string path, bool expected)
+    {
+        const string html = """
+            <main>
+                <span id="OptedIn" data-css-baseline="pixel">Caption</span>
+                <span id="Default">Caption</span>
+            </main>
+            """;
+        var result = FormaHtmlConverter.Convert(html, path);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Baseline.xaml").Build(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.FindName<Label>("OptedIn")!.UsePixelAlignedCssBaseline, Is.EqualTo(expected));
+            Assert.That(root.FindName<Label>("Default")!.UsePixelAlignedCssBaseline, Is.False);
+        });
+    }
+
+    [TestCase("<span data-css-baseline='smooth'>Caption</span>")]
+    [TestCase("<button data-css-baseline='pixel'>Action</button>")]
+    public void PixelBaselineRejectsUnsupportedOptIns(string html)
+    {
+        var result = FormaHtmlConverter.Convert(html, "Baseline.html");
+
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.InvalidValue));
+    }
+
+    [Test]
+    public void TextRenderingStyleSelectsRawCoverageAndClearsAtTheBreakpoint()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+                span.precise, label.precise { text-rendering: geometricPrecision; }
+                @media (max-width: 640px) {
+                    span.precise { text-rendering: auto; }
+                }
+            </style>
+            <main>
+                <span id="First" class="precise" data-css-baseline="pixel">Title</span>
+                <label id="Second" class="precise">Caption</label>
+                <span id="Other">Normal</span>
+                <h1 id="Inline" style="text-rendering: geometricprecision">Heading</h1>
+            </main>
+            """, "TextRendering.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "TextRendering.xaml").Build(null);
+        var first = root.FindName<Label>("First")!;
+        using var context = new UIContext { ViewportSize = new Vector2(720, 480) };
+        context.Add(root);
+        context.Layout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.UseUnadjustedGlyphCoverage, Is.True);
+            Assert.That(first.UsePixelAlignedCssBaseline, Is.True);
+            Assert.That(root.FindName<Label>("Second")!.UseUnadjustedGlyphCoverage, Is.True);
+            Assert.That(root.FindName<Label>("Other")!.UseUnadjustedGlyphCoverage, Is.False);
+            Assert.That(root.FindName<Label>("Inline")!.UseUnadjustedGlyphCoverage, Is.True);
+        });
+
+        context.ViewportSize = new Vector2(640, 480);
+        context.Layout();
+        Assert.That(first.UseUnadjustedGlyphCoverage, Is.False);
+        Assert.That(first.UsePixelAlignedCssBaseline, Is.True);
+        context.ViewportSize = new Vector2(720, 480);
+        context.Layout();
+        Assert.That(first.UseUnadjustedGlyphCoverage, Is.True);
+    }
+
+    [TestCase("TextRendering.html", "label { text-rendering: optimizeLegibility; }", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("TextRendering.html", "button, label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("TextRendering.html", "div { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("TextRendering.fhtml", "label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnknownProperty)]
+    public void TextRenderingMaintainsExplicitDiagnostics(string path, string styles, string expectedCode)
+    {
+        var result = FormaHtmlConverter.Convert($"<style>{styles}</style><label>Caption</label>", path);
+
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(expectedCode));
     }
 
     [TestCase("normal")]

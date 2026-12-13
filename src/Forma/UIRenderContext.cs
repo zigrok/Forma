@@ -31,6 +31,7 @@ namespace Forma
         private readonly List<string> _compositorDiagnostics = new List<string>();
         private readonly HashSet<string> _reportedCompositorDiagnostics = new HashSet<string>(StringComparer.Ordinal);
         private TextLayoutEngine _textLayoutEngine = new TextLayoutEngine();
+        private bool _useUnadjustedGlyphCoverage;
         private bool _begun;
         private int _compositorDepth;
         private Rectangle? _currentClip;
@@ -266,6 +267,18 @@ namespace Forma
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             layout.Font.Draw(this, layout, position, color);
         }
+        internal void Text(TextLayout layout, Vector2 position, Color color, bool useUnadjustedGlyphCoverage)
+        {
+            if (!useUnadjustedGlyphCoverage)
+            {
+                Text(layout, position, color);
+                return;
+            }
+            var previous = _useUnadjustedGlyphCoverage;
+            _useUnadjustedGlyphCoverage = true;
+            try { Text(layout, position, color); }
+            finally { _useUnadjustedGlyphCoverage = previous; }
+        }
         internal void DrawSpriteFont(SpriteFont font, string text, Vector2 position, Color color, float scale)
         {
             if (font == null || string.IsNullOrEmpty(text) || scale <= 0) return;
@@ -284,7 +297,8 @@ namespace Forma
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
             var options = Theme.DynamicGlyphRasterization;
             var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, options.SubpixelPositioning);
-            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase, options.CoverageGamma);
+            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase,
+                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
             var texture = _dynamicGlyphCache.GetTexture(glyph);
             var topLeft = GetDynamicGlyphPosition(new Vector2(anchorX, baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
@@ -315,6 +329,7 @@ namespace Forma
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             _spriteBatch.End();
             var options = Theme.DynamicGlyphRasterization;
+            var coverageGamma = _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
             {
                 var run = layout.Runs[runIndex];
@@ -325,7 +340,7 @@ namespace Forma
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
                         var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, options.SubpixelPositioning).Phase;
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size), phase, options.CoverageGamma);
+                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size), phase, coverageGamma);
                     }
                 }
             }

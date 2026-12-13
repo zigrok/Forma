@@ -427,6 +427,7 @@ Lowers to `Container`.
 - `text-shadow`: `text-shadow: 1px 1px #000000` (x y color (blur is not drawn))
 - `text-transform`: `text-transform: uppercase` (uppercase or none)
 - `text-overflow`: `text-overflow: ellipsis` (ellipsis or clip)
+- `text-rendering`: `text-rendering: geometricPrecision` (standard HTML text elements support geometricPrecision for original glyph coverage, and auto for the theme's coverage)
 - `white-space`: `white-space: nowrap` (nowrap or normal)
 - `transform`: `transform: scale(1.1)` (translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY())
 - `transform-origin`: `transform-origin: 50% 50%` (keywords and percentages)
