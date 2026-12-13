@@ -161,7 +161,7 @@ The Phase 0 macOS proof separately exercises the rebuilt static archive.
 - [ ] Validate console-target build, input, rendering, suspend and resume, and device recovery
   with the authorized SDK and runner when available. Record platform evidence and any blocked
   target separately from public Native AOT results.
-- [ ] Run Forma’s GitHub-hosted and self-hosted CI on the exact revision Trace Arena will pin.
+- [ ] Run Forma CI on the self-hosted fleet at the exact revision Trace Arena will pin. Record the run and each platform result.
   Record both run URLs and results, including any platform legs omitted by runner selection.
 
 ## Phase 5 — Ship the renderer in Trace Arena
@@ -194,8 +194,7 @@ browser gate and the remaining CSS conformance work are still required for visua
   and server browsers, and game-owned dialogs. Cover race phases and connection states with
   deterministic samples. Keep design drafts visible in the report and record approval before
   using them as release baselines. See the [Trace Arena screen inventory](https://github.com/zigrok/TraceArena/blob/codex/standards-html-css/tools/ui-prototype/README.md#screen-coverage).
-- [ ] Run Trace Arena’s build, automated and headless tests, and gallery. Verify GitHub-hosted
-  and self-hosted CI on the final game revision. Record links, results, open conformance items,
+- [ ] Run Trace Arena’s build, automated and headless tests, and gallery. Verify self-hosted CI on the final game revision. Record links, results, open conformance items,
   and any unverified console targets separately.
 
 ## Phase 6 — Consolidate the Trace Arena CSS theme
