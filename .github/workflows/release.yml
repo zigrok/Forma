@@ -35,7 +35,10 @@ jobs:
         run: |
           set -euo pipefail
           if state="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft')"; then
-            [[ "$state" == true ]]
+            if [[ "$state" != true ]]; then
+              echo "::error::Release $GITHUB_REF_NAME is already published."
+              exit 1
+            fi
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes --title "Forma ${GITHUB_REF_NAME#v}"
           fi
@@ -97,7 +100,10 @@ jobs:
           CHECKSUM: ${{ needs.thorvg-macos-native.outputs.checksum }}
         run: |
           set -euo pipefail
-          test -n "$ASSET" && test -n "$CHECKSUM"
+          if [[ -z "$ASSET" || -z "$CHECKSUM" ]]; then
+            echo "::error::The macOS ThorVG job did not stage a verified library."
+            exit 1
+          fi
           gh release download "$GITHUB_REF_NAME" --pattern "$ASSET" --dir "$RUNNER_TEMP"
           printf '%s  %s\n' "$CHECKSUM" "$RUNNER_TEMP/$ASSET" | sha256sum --check
           install -Dm644 "$RUNNER_TEMP/$ASSET" artifacts/native/thorvg/osx-arm64/output/libforma_thorvg.dylib
