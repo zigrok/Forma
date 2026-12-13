@@ -53,6 +53,8 @@ public sealed class Instrument : Container
         ui.Layout();
         if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || canvas.Bounds.Height != 54 || caption.FontColor != new Color(99, 231, 208))
             throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
+        if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("1.25"))
+            throw new InvalidOperationException("The shipped stylesheet did not apply the unitless line height.");
         captions.CurrentTab = 1;
         if (captions.GetTemplateChild("PART_Frame") is null || captions.GetTabControl(0).Visible || !captions.GetTabControl(1).Visible)
             throw new InvalidOperationException("Packaged HTML must preserve tab selection with a custom chrome template.");
@@ -69,6 +71,8 @@ public sealed class Instrument : Container
         if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.Bounds.Top <= canvas.Bounds.Top || grid.RowGap != 4 || canvas.Bounds.Height != 42 ||
             view._level.Text != "High" || ui.FocusedControl != view._level)
             throw new InvalidOperationException($"The shipped compact layout or bound input event failed: canvas {canvas.Bounds}, SVG {image.Bounds}, row gap {grid.RowGap}, level {view._level.Text}.");
+        if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("18px"))
+            throw new InvalidOperationException("The shipped stylesheet did not apply the compact pixel line height.");
         DrawAndVerify(200, Active);
         Console.WriteLine("Compiled HTML, responsive layout, linked text style, Canvas 2D, input and ThorVG pixels verified.");
         MeasureRedraw();

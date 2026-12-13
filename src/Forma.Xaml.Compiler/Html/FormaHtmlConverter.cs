@@ -175,7 +175,7 @@ public sealed class FormaHtmlConverter
 
     private static readonly Dictionary<string, string> TextElements = new(StringComparer.Ordinal)
     {
-        ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label", ["h4"] = "Label", ["h5"] = "Label", ["h6"] = "Label",
+        ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label", ["h4"] = "Label", ["h5"] = "Label", ["h6"] = "Label", ["output"] = "Label",
     };
 
     private static readonly HashSet<string> BoxElements = new(StringComparer.Ordinal) { "body", "div", "section", "nav", "main", "header", "footer", "ul", "ol", "li" };
@@ -183,7 +183,7 @@ public sealed class FormaHtmlConverter
     // Type selectors that may appear in a style rule, and the Forma type each stands for.
     private static readonly Dictionary<string, string> SelectorTypes = new(StringComparer.Ordinal)
     {
-        ["button"] = "Button", ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label",
+        ["button"] = "Button", ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label", ["output"] = "Label",
         ["input"] = "LineEdit", ["img"] = "Image", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
         ["select"] = "OptionButton", ["li"] = "ListBoxItem", ["tr"] = "DataGridRow", ["textarea"] = "TextEdit", ["ul"] = "ItemsControl", ["ol"] = "ItemsControl", ["table"] = "DataGrid",
         ["f-path"] = "PathShape", ["f-ellipse"] = "EllipseShape", ["f-line"] = "LineShape",
@@ -554,7 +554,7 @@ public sealed class FormaHtmlConverter
         }
 
         var children = element.Children.Where(c => !(c.IsText && string.IsNullOrWhiteSpace(c.Text))).ToList();
-        if (element.Name is "button" or "span" or "p" or "label" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6")
+        if (element.Name == "button" || TextElements.ContainsKey(element.Name))
         {
             var text = string.Join(" ", children.Where(c => c.IsText).Select(c => c.Text));
             if (text.Length == 0 && element.Attr("data-i18n") is { } i18nKey) text = i18nKey;
@@ -1458,7 +1458,12 @@ public sealed class FormaHtmlConverter
                     yield return ("LetterSpacing", value == "normal" ? "0" : Px(value, d), d);
                     break;
                 case "line-height" when type is "" or "Label" or "TextBlock":
-                    if (value == "normal")
+                    if (IsStandardStylesheet && type != "TextBlock")
+                    {
+                        yield return ("CssLineHeight", CssLineHeight.TryParse(value, out _) ? value : Invalid(d,
+                            "line-height supports normal and positive unitless, px, em or percentage values."), d);
+                    }
+                    else if (value == "normal")
                     {
                         yield return ("LineHeight", "0", d);
                         yield return ("LineHeightMultiplier", "1", d);

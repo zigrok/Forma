@@ -31,6 +31,24 @@ namespace Forma.Tests
             Assert.That(label.TextFit.Measured.Y, Is.EqualTo(natural.Y * 1.5f).Within(.01f));
         }
 
+        [TestCase("1.25", 20, 30)]
+        [TestCase("1.25em", 20, 30)]
+        [TestCase("125%", 20, 30)]
+        [TestCase("20px", 20, 20)]
+        public void ExplicitCssLineHeightUsesTheResolvedFontSizeOrAnExactLength(string css, float firstHeight, float secondHeight)
+        {
+            using var face = Face();
+            var label = CreateLabel(face, "First\nSecond", new Vector2(300, 100));
+            Assert.That(CssLineHeight.TryParse(css, out var height), Is.True);
+            label.CssLineHeight = height;
+
+            Assert.That(label.TextFit.Measured.Y, Is.EqualTo(firstHeight * 2).Within(.01f));
+            Assert.That(label.GetCharacterBounds(6).Top, Is.EqualTo(firstHeight).Within(1));
+            label.UIFont = new DynamicUIFont(face, 24);
+            Assert.That(label.GetMinimumSize().Y, Is.EqualTo(secondHeight * 2).Within(.01f));
+            Assert.That(label.GetCharacterBounds(6).Top, Is.EqualTo(secondHeight).Within(1));
+        }
+
         [Test]
         public void TabularNumbersRequestEqualDigitAdvancesWithoutLosingOtherFeatures()
         {
