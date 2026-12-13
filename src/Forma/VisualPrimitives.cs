@@ -98,7 +98,7 @@ namespace Forma
         public IList<BoxShadow> Shadows => _shadows;
 
         /// <summary>
-        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout]</c> entries separated by semicolons.
+        /// Shadows as markup text: <c>x,y,blur,spread,#AARRGGBB[,inset|knockout|css-centered]</c> entries separated by semicolons.
         /// <c>currentColor</c> in place of the hex color follows the box's resolved foreground. Setting replaces
         /// <see cref="Shadows"/>; the HTML and CSS dialect lowers <c>box-shadow</c> to it.
         /// </summary>
@@ -110,14 +110,15 @@ namespace Forma
                 shadow.BlurRadius.ToString(System.Globalization.CultureInfo.InvariantCulture), shadow.SpreadRadius.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 shadow.UsesCurrentColor ? "currentColor" :
                     "#" + shadow.Color.A.ToString("X2") + shadow.Color.R.ToString("X2") + shadow.Color.G.ToString("X2") + shadow.Color.B.ToString("X2"),
-            }) + (shadow.Inset ? ",inset" : shadow.ExcludeBorderBox ? ",knockout" : string.Empty)));
+            }) + (shadow.Inset ? ",inset" : shadow.UsesCenteredCssBlur ? ",css-centered" :
+                shadow.ExcludeBorderBox ? ",knockout" : string.Empty)));
             set
             {
                 _shadows.Clear();
                 foreach (var entry in (value ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var parts = entry.Split(',');
-                    if (parts.Length < 5) throw new FormatException($"Shadow '{entry}' must be x,y,blur,spread,#AARRGGBB[,inset|knockout].");
+                    if (parts.Length < 5) throw new FormatException($"Shadow '{entry}' must be x,y,blur,spread,#AARRGGBB[,inset|knockout|css-centered].");
                     float Number(string text) => float.Parse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
                     var colorToken = parts[4].Trim();
                     var current = colorToken.Equals("currentColor", StringComparison.OrdinalIgnoreCase);
@@ -126,7 +127,8 @@ namespace Forma
                     var color = new Color((int)((packed >> 16) & 0xFF), (int)((packed >> 8) & 0xFF), (int)(packed & 0xFF), (int)((packed >> 24) & 0xFF));
                     var mode = parts.Length > 5 ? parts[5].Trim() : string.Empty;
                     _shadows.Add(new BoxShadow(color, new Vector2(Number(parts[0]), Number(parts[1])),
-                        Number(parts[2]), Number(parts[3]), mode == "inset", mode == "knockout", current));
+                        Number(parts[2]), Number(parts[3]), mode == "inset", mode is "knockout" or "css-centered", current,
+                        mode == "css-centered"));
                 }
             }
         }
@@ -215,7 +217,7 @@ namespace Forma
         private bool TryDrawCachedShadow(UIRenderContext context, BoxShadow shadow, Color color, Color? fill = null) =>
             shadow.ExcludeBorderBox && shadow.BlurRadius > 0 && shadow.SpreadRadius == 0 && shadow.Offset == Vector2.Zero &&
             context.TryDrawCachedOuterShadow(new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius),
-                shadow.BlurRadius, color, fill);
+                shadow.BlurRadius, color, fill, shadow.UsesCenteredCssBlur);
 
         private void DrawOuterShadow(UIRenderContext context, BoxShadow shadow, Color color, DrawingPath outer, Matrix transform)
         {
@@ -1822,7 +1824,7 @@ namespace Forma
             : this(color, offset, blurRadius, spreadRadius, inset, excludeBorderBox, false) { }
 
         internal BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset,
-            bool excludeBorderBox, bool usesCurrentColor)
+            bool excludeBorderBox, bool usesCurrentColor, bool usesCenteredCssBlur = false)
         {
             if (!float.IsFinite(blurRadius) || blurRadius < 0 || blurRadius > DrawingContextLimits.MaximumBlurRadius)
                 throw new ArgumentOutOfRangeException(nameof(blurRadius));
@@ -1835,7 +1837,10 @@ namespace Forma
             Inset = inset;
             ExcludeBorderBox = excludeBorderBox && !inset;
             UsesCurrentColor = usesCurrentColor;
+            UsesCenteredCssBlur = usesCenteredCssBlur && ExcludeBorderBox && blurRadius > 0 &&
+                spreadRadius == 0 && offset == Vector2.Zero;
         }
+        internal bool UsesCenteredCssBlur { get; }
         public Color Color { get; }
         /// <summary>Whether the shadow uses the owning box's resolved foreground.</summary>
         public bool UsesCurrentColor { get; }

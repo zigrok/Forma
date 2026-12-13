@@ -46,6 +46,28 @@ public sealed class CssBoxShadowTest
         });
     }
 
+    [TestCase("halo.html", "0 0 7px currentColor", "css-centered")]
+    [TestCase("halo.html", "1px 0 7px #123456", "knockout")]
+    [TestCase("halo.html", "0 0 7px 1px #123456", "knockout")]
+    [TestCase("halo.html", "0 0 7px #123456 inset", "inset")]
+    [TestCase("halo.html", "0 0 0 #123456", "knockout")]
+    [TestCase("halo.fhtml", "0 0 7px #123456", null)]
+    public void CenteredStandardOuterBlurUsesItsOwnPaintMode(string path, string css, string? expectedMode)
+    {
+        var result = FormaHtmlConverter.Convert($"<f-border style=\"box-shadow: {css}\"></f-border>", path);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var border = (Border)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, path + ".xaml").Build(null);
+        var roundTrip = new Border { ShadowsText = border.ShadowsText };
+        Assert.Multiple(() =>
+        {
+            if (expectedMode == null)
+                Assert.That(border.ShadowsText.Split(','), Has.Length.EqualTo(5));
+            else
+                Assert.That(border.ShadowsText, Does.EndWith("," + expectedMode));
+            Assert.That(roundTrip.ShadowsText, Is.EqualTo(border.ShadowsText));
+        });
+    }
+
     [Test]
     public void StandardShadowPaintUsesLiveTypedColorAndOmittedColorWhileLegacyDefaultsToBlack()
     {

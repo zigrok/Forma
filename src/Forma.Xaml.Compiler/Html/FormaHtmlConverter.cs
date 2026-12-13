@@ -1815,11 +1815,16 @@ public sealed class FormaHtmlConverter
 
             if (lengths.Count is < 2 or > 4) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "box-shadow is 'x y [blur [spread]] #color [inset]'.", d); continue; }
             while (lengths.Count < 4) lengths.Add("0");
-            var mode = inset ? ",inset" : standard ? ",knockout" : string.Empty;
+            var centeredBlur = standard && !inset && IsZero(lengths[0]) && IsZero(lengths[1]) &&
+                !IsZero(lengths[2]) && IsZero(lengths[3]);
+            var mode = inset ? ",inset" : centeredBlur ? ",css-centered" : standard ? ",knockout" : string.Empty;
             entries.Add(string.Join(",", lengths) + "," + color + mode);
         }
 
         return string.Join(";", entries);
+
+        static bool IsZero(string value) =>
+            double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var length) && length == 0;
     }
 
     private static IEnumerable<string> SplitTopLevel(string value, char separator)
