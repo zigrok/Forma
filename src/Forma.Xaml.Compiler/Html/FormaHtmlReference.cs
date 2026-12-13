@@ -192,6 +192,7 @@ public static class FormaHtmlReference
         (FormaHtmlDiagnosticCodes.UnsupportedSelector, "unsupported selector"),
         (FormaHtmlDiagnosticCodes.RejectedProperty, "rejected property"),
         (FormaHtmlDiagnosticCodes.PreferHtmlSpelling, "an f: property has an HTML or CSS spelling (hint, not an error)"),
+        (FormaHtmlDiagnosticCodes.ApproximatedProperty, "a CSS property uses a rendering fallback (warning)"),
     ];
 
     /// <summary>The reference: each catalog entry with its example view and the Forma type it becomes.</summary>
