@@ -41,6 +41,71 @@ namespace Forma.RenderTests
             });
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DirtyRegionAndRecoveredTextureMatchFullPageCoverage(bool useColorTextures)
+        {
+            const int pageSize = 64;
+            const int pageArea = pageSize * pageSize;
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 18);
+            using var cache = new DynamicGlyphCache(gd, new DynamicGlyphCacheOptions(pageSize, pageSize, 1, 1),
+                useColorTextures);
+            var first = Add('A');
+            cache.FlushUploads();
+            var before = cache.GetTexture(first);
+            AssertPixels(first);
+            Assert.That(cache.Diagnostics.UploadBytes, Is.EqualTo(pageArea));
+
+            var second = Add('g');
+            Assert.That(second.PageIndex, Is.EqualTo(first.PageIndex));
+            cache.FlushUploads();
+            Assert.That(cache.GetTexture(second), Is.SameAs(before));
+            AssertPixels(second);
+            var dirtyBytes = cache.Diagnostics.UploadBytes - pageArea;
+            Assert.That(dirtyBytes, Is.EqualTo(second.Bounds.Width * second.Bounds.Height));
+            Assert.That(dirtyBytes, Is.LessThan(pageArea));
+
+            gd.Reset(gd.PresentationParameters);
+            Assert.That(before.IsDisposed, Is.True);
+            Assert.That(cache.Diagnostics.PendingUploads, Is.EqualTo(1));
+            cache.FlushUploads();
+            Assert.That(cache.GetTexture(first), Is.Not.SameAs(before));
+            Assert.That(cache.GetTexture(first), Is.SameAs(cache.GetTexture(second)));
+            Assert.That(cache.Diagnostics.UploadBytes, Is.EqualTo(2 * pageArea + dirtyBytes));
+            Assert.That(cache.Diagnostics.Misses, Is.EqualTo(2));
+            Assert.That(cache.Diagnostics.PendingUploads, Is.Zero);
+            AssertPixels(first);
+
+            DynamicGlyphAtlasEntry Add(char letter)
+            {
+                cache.BeginFrame();
+                try { return cache.GetOrAdd(font, face.GetGlyphId(letter), 1); }
+                finally { cache.EndFrame(); }
+            }
+
+            void AssertPixels(DynamicGlyphAtlasEntry entry)
+            {
+                var texture = cache.GetTexture(entry);
+                var raw = cache.GetDebugPages()[0].Pixels.ToArray();
+                var expected = raw.Select(alpha => alpha == 255 ? (byte)254 : alpha);
+                if (useColorTextures)
+                {
+                    Assert.That(texture.Format, Is.EqualTo(SurfaceFormat.Color));
+                    var actual = new Color[pageArea];
+                    texture.GetData(actual);
+                    Assert.That(actual, Is.EqualTo(expected.Select(alpha => new Color(alpha, alpha, alpha, alpha))));
+                }
+                else
+                {
+                    Assert.That(texture.Format, Is.EqualTo(SurfaceFormat.Alpha8));
+                    var actual = new byte[pageArea];
+                    texture.GetData(actual);
+                    Assert.That(actual, Is.EqualTo(expected));
+                }
+            }
+        }
+
         [Test]
         public void IndependentGraphicsDevicesOwnIndependentTextures()
         {
