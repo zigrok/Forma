@@ -45,11 +45,18 @@ public sealed class Instrument : Container
         var grid = (GridPanel)canvas.VisualParent!;
         var image = scope.Find<Image>("Blueprint");
         var caption = scope.Find<Label>("Caption");
+        var captions = scope.Find<TabContainer>("CaptionPages");
+        captions.ShowHeader = false;
+        captions.ContentPadding = new Thickness(0);
         using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
         ui.Add(view);
         ui.Layout();
         if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || canvas.Bounds.Height != 54 || caption.FontColor != new Color(99, 231, 208))
             throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
+        captions.CurrentTab = 1;
+        if (captions.GetTemplateChild("PART_Frame") is null || captions.GetTabControl(0).Visible || !captions.GetTabControl(1).Visible)
+            throw new InvalidOperationException("Packaged HTML must preserve tab selection with a custom chrome template.");
+        captions.CurrentTab = 0;
 
         DrawAndVerify(320, Color.Red);
         ui.ViewportSize = new Vector2(200, 180);

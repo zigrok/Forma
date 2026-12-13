@@ -122,6 +122,42 @@ public sealed class FormaHtmlConverterTest
     }
 
     [Test]
+    public void TabContainerTemplate_ReplacesChromeAndPreservesPageSelection()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <html>
+            <head>
+              <template for="f-tab-container" id="page-chrome">
+                <f-border part="frame"></f-border>
+              </template>
+            </head>
+            <body>
+              <div>
+                <div id="Pages" role="tablist" style="-f-Template: template(page-chrome)">
+                  <div role="tabpanel" id="First"></div>
+                  <div role="tabpanel" id="Second"></div>
+                </div>
+              </div>
+            </body>
+            </html>
+            """, "tab-template.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "tab-template.html.xaml").Build(null);
+        var tabs = (TabContainer)NameScope.GetNameScope(root)!.Find("Pages")!;
+        using var context = new UIContext();
+        context.Add(root);
+        context.Layout();
+
+        Assert.That(tabs.GetTemplateChild("PART_Frame"), Is.TypeOf<Border>());
+        Assert.That(tabs.GetTabControl(0).Visible, Is.True);
+        Assert.That(tabs.GetTabControl(1).Visible, Is.False);
+        tabs.CurrentTab = 1;
+        Assert.That(tabs.GetTabControl(0).Visible, Is.False);
+        Assert.That(tabs.GetTabControl(1).Visible, Is.True);
+    }
+
+    [Test]
     public void CssColors_AreConvertedFromRrggbbaaToForma()
     {
         var result = Convert("""<div style="background-color: #33CDFF80; padding: 4px"><span>x</span></div>""");
