@@ -1,0 +1,13 @@
+<!doctype html>
+<style>
+  label.control:not(#excluded) { opacity: 0.25; }
+  label.control:not(.locked) { opacity: 0.5; }
+
+  .row label.readout:not(.heading):not(.detail) { opacity: 0.75; }
+  .row label.readout.active { opacity: 0.5; }
+</style>
+<main>
+  <label id="Ranked" class="control">Ranked</label>
+  <label id="excluded" class="control">Excluded</label>
+  <div class="row"><label id="Readout" class="readout active">Readout</label></div>
+</main>

@@ -386,6 +386,39 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void SimpleNegationsContributeSpecificityAndRestyleChangedClasses()
+    {
+        const string fixture = "NegationSpecificity.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(root);
+        context.Layout();
+        var names = NameScope.GetNameScope(root)!;
+        var ranked = names.Find<Label>("Ranked");
+        var excluded = names.Find<Label>("excluded");
+        var readout = names.Find<Label>("Readout");
+
+        // A matching ID negation wins against the later class negation.
+        Assert.That(ranked.Opacity, Is.EqualTo(0.25f));
+        Assert.That(excluded.Opacity, Is.EqualTo(0.5f));
+
+        // Both matching negations contribute specificity even when neither argument matches.
+        Assert.That(readout.Opacity, Is.EqualTo(0.75f));
+        foreach (var exclusion in new[] { "heading", "detail" })
+        {
+            readout.Classes.Add(exclusion);
+            Assert.That(readout.Opacity, Is.EqualTo(0.5f));
+            readout.Classes.Remove(exclusion);
+            Assert.That(readout.Opacity, Is.EqualTo(0.75f));
+        }
+    }
+
+    [Test]
     public void StandardMinimumWidthsAndHeightsCascadeIndependently()
     {
         var result = FormaHtmlConverter.Convert("""
