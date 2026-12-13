@@ -8,9 +8,10 @@
   captures each passed 28 signed glow checks. The fixed-seed HUD v4
   capture evaluates 216/234 crops and passes 43.
   The four profiles pass all 94 independent text checks. Dial caption
-  paint still fails in each profile.
-- **Next** — Measure the combined glow redraw budget on desktop and use the
-  matched halo fixture to isolate the remaining local scoreboard highlight.
+  paint still fails in each profile. Twenty Metal benchmark pairs passed
+  the warm budgets. Only three passed the cold limit.
+- **Next** — Isolate the cold swatch, dial, and meter costs. Reproduce the local
+  scoreboard halo profile in a matched Forma and Chromium fixture.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -705,8 +706,8 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Fixed-seed HUD v4 passes 43/234 required crops and evaluates 216/234
   across four profiles. Text and prompt geometry pass in all four profiles. The disabled
   Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Run the desktop combined-effect benchmark. Isolate the swatch
-  shadow profile and remaining reserve crop geometry before acceptance.
+  Next: Isolate cold swatch, dial, and meter costs and compare the swatch
+  shadow profile against Chromium. Resolve the remaining reserve crop geometry.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -780,8 +781,25 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   A separate Headless proof measures the full combined-effect toggle on
   300 warm frames and a matched first frame. It verifies unchanged telemetry,
   text and geometry, and reports 74 vs 70 draws for glow on vs off. See
-  `hud-perf-instrumentation/combined-headless-proof.json`. Desktop timings,
-  allocation deltas and GPU resource growth remain open.
+  `hud-perf-instrumentation/combined-headless-proof.json`. The separate
+  Headless moving and steady schedules each match all 300 paired warm
+  frames at 1280×720 and 720×720. Metal moving tests pass both warm CPU
+  limits and have zero extra managed bytes in 3,000 matched frames across
+  ten pairs. First-visible cost passes one of ten pairs. Median added cost
+  is 17.35 ms wide and 18.30 ms compact against a 1.0 ms limit. See
+  `hud-perf-instrumentation/desktop-metal-moving-repeats/summary.json`.
+  The matching steady Metal runs also pass both warm CPU limits and have zero
+  extra managed bytes in 3,000 matched frames across ten pairs. First-visible
+  cost passes two of ten. Median added cost is 32.95 ms wide and 13.25 ms
+  compact. See `hud-perf-instrumentation/desktop-metal-steady/summary.json`.
+  Cold-cost attribution and GPU growth remain open.
+  The Draw stage is slower in all ten cold moving pairs and accounts for a
+  median increase of 13.07 ms wide and 12.39 ms compact. The source confirms
+  that a first-use shadow mask can require internal render-target readback.
+  The timed stage includes that synchronization. The current measurements
+  do not isolate it from other first-use work.
+  The hardware command and exact matching checks are in
+  `hud-perf-instrumentation/DESKTOP-METAL.md`.
   Evidence: The fixed-seed native text-color comparison in
   `native-text-colors/seeded-comparison.json` improved the dial caption to
   9.69 wide and 10.38 compact from 12.35 and 12.88 against the limit of 3.
@@ -795,6 +813,11 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   produce 40 new unequal crops. Keep the global crop policy. Any scoped
   reserve raster sensor needs independent validation against fixed geometry
   and clipped, shifted and missing-control defects before scoring the game.
+  The native capture retains fractional layout bounds separately from the
+  physical paint bounds as a diagnostic.
+  The scratch Forma.Testing glyph-quad probe passes five CPU tests and
+  three pixel-containment checks on each graphics peer. It supplies a
+  separate diagnostic and leaves the crop policy untouched.
   Evidence: Full v4 gate and overlays in
   `artifacts/hud-paint-calibration/primary-hud-v4/review.html`. Its backing
   pixel origin check keeps geometry independent and rejects a one-pixel
