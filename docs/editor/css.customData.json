@@ -143,7 +143,7 @@
     },
     {
       "name": "box-shadow",
-      "description": "x y [blur [spread]] color [inset]. Example: box-shadow: 0 2px 4px #80000000"
+      "description": "x y [blur [spread]] color [inset]; in standard CSS, outer shadow paint excludes the rounded border box. Example: box-shadow: 0 2px 4px #00000080"
     },
     {
       "name": "text-shadow",

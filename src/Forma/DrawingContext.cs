@@ -50,6 +50,12 @@ namespace Forma
             DrawBrush(mesh, brush, brushBounds);
         }
 
+        internal void FillPathOutside(DrawingPath path, Matrix transform, Color color, DrawingPath exclusion, Matrix exclusionTransform)
+        {
+            var mesh = DrawingPathTessellator.TessellateOutside(path, transform, exclusion, exclusionTransform);
+            Draw(mesh, _ => color);
+        }
+
         /// <summary>Fills a simple path with a solid color.</summary>
         public void FillPath(DrawingPath path, Color color, float tolerance = .25f) =>
             FillPath(path, color, Matrix.Identity, tolerance);
@@ -261,17 +267,20 @@ namespace Forma
         internal void DrawImageUncomposited(Texture2D source, Rectangle? sourceRectangle, Rectangle bounds, ImageSamplingMode samplingMode, DrawingPath clipPath = null, Matrix clipTransform = default)
             => DrawImageUncomposited(source, sourceRectangle, new Vector4(bounds.X, bounds.Y, bounds.Width, bounds.Height), samplingMode, clipPath, clipTransform);
 
-        internal void DrawImageUncomposited(Texture2D source, Rectangle? sourceRectangle, Vector4 bounds, ImageSamplingMode samplingMode, DrawingPath clipPath = null, Matrix clipTransform = default)
+        internal void DrawImageUncomposited(Texture2D source, Rectangle? sourceRectangle, Vector4 bounds, ImageSamplingMode samplingMode,
+            DrawingPath clipPath = null, Matrix clipTransform = default, bool excludeClip = false)
         {
             var savedState = _state;
             _state = DrawingState.Default;
             try
             {
-                if (clipPath != null) Clip(clipPath, clipTransform);
+                if (clipPath != null && !excludeClip) Clip(clipPath, clipTransform);
                 if (source == null || bounds.Z <= 0 || bounds.W <= 0) return;
                 var path = new DrawingPath().MoveTo(Vector2.Zero).LineTo(new Vector2(bounds.Z, 0)).LineTo(new Vector2(bounds.Z, bounds.W)).LineTo(new Vector2(0, bounds.W)).Close();
                 var transform = Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
-                var mesh = DrawingPathTessellator.TessellateFill(path, transform, .25f);
+                var mesh = clipPath != null && excludeClip
+                    ? DrawingPathTessellator.TessellateOutside(path, transform, clipPath, clipTransform)
+                    : DrawingPathTessellator.TessellateFill(path, transform, .25f);
                 if (_state.Clip != null) mesh = DrawingPathClipper.Clip(mesh, _state.Clip);
                 var inverse = Matrix.Invert(transform);
                 var sourceBounds = sourceRectangle ?? new Rectangle(0, 0, source.Width, source.Height);
@@ -1052,8 +1061,20 @@ namespace Forma
         {
             var paths = GeometryClipper.ToPaths(contours);
             if (paths.Count == 0) return new DrawingMesh(Array.Empty<Vector2>(), Array.Empty<int>());
-            var normalized = Clipper.Union(paths, fillRule == FillRule.EvenOdd ? ClipperFillRule.EvenOdd : ClipperFillRule.NonZero);
-            var result = Clipper.Triangulate(normalized, GeometryClipper.DecimalPrecision, out var triangles, false);
+            return TessellatePaths(Clipper.Union(paths, fillRule == FillRule.EvenOdd ? ClipperFillRule.EvenOdd : ClipperFillRule.NonZero));
+        }
+
+        internal static DrawingMesh TessellateOutside(DrawingPath path, Matrix transform, DrawingPath exclusion, Matrix exclusionTransform)
+        {
+            // Subtract the border contour before triangulating instead of clipping every output triangle.
+            var subject = GeometryClipper.ToPaths(DrawingPathFlattener.Flatten(path, transform, .25f));
+            var excluded = GeometryClipper.ToPaths(DrawingPathFlattener.Flatten(exclusion, exclusionTransform, .25f));
+            return TessellatePaths(Clipper.Difference(subject, excluded, ClipperFillRule.NonZero, GeometryClipper.DecimalPrecision));
+        }
+
+        private static DrawingMesh TessellatePaths(PathsD paths)
+        {
+            var result = Clipper.Triangulate(paths, GeometryClipper.DecimalPrecision, out var triangles, false);
             if (result == TriangulateResult.noPolygons) return new DrawingMesh(Array.Empty<Vector2>(), Array.Empty<int>());
             if (result != TriangulateResult.success) throw new InvalidOperationException($"The path could not be triangulated ({result}).");
             var vertices = new Vector2[triangles.Count * 3];

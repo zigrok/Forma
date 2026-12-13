@@ -523,7 +523,15 @@ namespace Forma
             Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest);
             _activeTransientTextures.Add(processed);
         }
-        internal void DrawShadow(DropShadowEffect shadow, Rectangle contentBounds, Action drawMask, DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false)
+        internal void DrawSharpOuterShadow(Color color, DrawingPath path, Matrix transform, DrawingPath border, Matrix borderTransform)
+        {
+            if (color.A == 0) return;
+            Drawing.FillPathOutside(path, transform,
+                Color.FromNonPremultiplied(color.R, color.G, color.B, color.A), border, borderTransform);
+        }
+
+        internal void DrawShadow(DropShadowEffect shadow, Rectangle contentBounds, Action drawMask,
+            DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false, bool excludeClip = false)
         {
             if (shadow == null) throw new ArgumentNullException(nameof(shadow));
             if (drawMask == null) throw new ArgumentNullException(nameof(drawMask));
@@ -544,11 +552,8 @@ namespace Forma
             var processed = new Texture2D(GraphicsDevice, target.Width, target.Height, false, SurfaceFormat.Color);
             processed.SetData(CreateShadow(filtered, target.Width, target.Height, shadow.Color,
                 (int)MathF.Round(shadow.Offset.X * DisplayScale), (int)MathF.Round(shadow.Offset.Y * DisplayScale)));
-            if (clipPath != null)
-            {
-                Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest, clipPath, clipTransform);
-            }
-            else Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest);
+            Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds),
+                ImageSamplingMode.Nearest, clipPath, clipTransform, excludeClip);
             _activeTransientTextures.Add(processed);
         }
         private static Rectangle GetInsetShadowProcessingBounds(DropShadowEffect shadow, Rectangle contentBounds, Rectangle viewportBounds)
