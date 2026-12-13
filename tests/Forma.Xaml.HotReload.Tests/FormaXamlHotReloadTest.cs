@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using System.Diagnostics;
 using Forma.Xaml.HotReload;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -564,10 +565,64 @@ public class FormaXamlHotReloadTest
 
         await File.WriteAllTextAsync(file, "<Control xmlns='https://forma.dev/xaml' Name='First' />");
         await File.WriteAllTextAsync(file, "<Control xmlns='https://forma.dev/xaml' Name='Latest' />");
-        await compiled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var timeout = TimeSpan.FromSeconds(5);
+        var started = Stopwatch.GetTimestamp();
+        await compiled.Task.WaitAsync(timeout);
         Assert.That(current.Name, Is.EqualTo("Old"));
-        context.Update(new GameTime(), new MouseState(), new KeyboardState());
+        // A watcher notification can supersede a prepared reload before the first frame.
+        while (current.Name != "Latest" && Stopwatch.GetElapsedTime(started) < timeout)
+        {
+            context.Update(new GameTime(), new MouseState(), new KeyboardState());
+            if (current.Name != "Latest") await Task.Delay(10);
+        }
         Assert.That(current.Name, Is.EqualTo("Latest"));
+    }
+
+    [Test]
+    public async Task QueuedReloadIsDiscardedWhenLatestPreparationIsStillRunning()
+    {
+        const string source = "View.xaml";
+        var file = Path.Combine(_directory, source);
+        await File.WriteAllTextAsync(file, "First");
+        using var context = new UIContext();
+        using var service = new FormaXamlHotReloadService(context, _directory, watchFiles: false);
+        var current = new ArtifactValue("Old");
+        var startedLatest = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var finishLatest = new ManualResetEventSlim();
+        var timeout = TimeSpan.FromSeconds(5);
+        using var registration = service.RegisterArtifact(
+            new FormaXamlArtifactId(source, "value", FormaXamlArtifactKind.Primitive),
+            () => current,
+            (text, _) =>
+            {
+                if (text == "Latest")
+                {
+                    startedLatest.SetResult();
+                    if (!finishLatest.Wait(timeout)) throw new TimeoutException("The test did not release the latest preparation.");
+                }
+                return new ArtifactValue(text);
+            },
+            (_, replacement) => current = replacement);
+
+        await service.RequestReloadAsync(source);
+        await File.WriteAllTextAsync(file, "Latest");
+        var latestReload = Task.Run(() => service.RequestReloadAsync(source));
+
+        try
+        {
+            await startedLatest.Task.WaitAsync(timeout);
+            context.Update(new GameTime(), new MouseState(), new KeyboardState());
+            Assert.That(current.Value, Is.EqualTo("Old"));
+        }
+        finally
+        {
+            finishLatest.Set();
+            await latestReload;
+        }
+
+        Assert.That(current.Value, Is.EqualTo("Old"));
+        context.Update(new GameTime(), new MouseState(), new KeyboardState());
+        Assert.That(current.Value, Is.EqualTo("Latest"));
     }
 
     private sealed record ArtifactValue(string Value);
