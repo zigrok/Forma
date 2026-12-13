@@ -2,12 +2,13 @@
 
 ## Current focus
 
-- **Milestone** — P5.12, Settings Controls.
-- **Started** — December 13, 2026 at 12:33 São Paulo time (UTC−03).
-- **Status** — Locked Controls policy v2 passed all eight resting cases and
-  all 460 required crops. Device switching passed all six input cases.
-- **Next** — Repeat the passing resting and pointer gates on the clean
-  Trace Arena checkpoint and exact Forma pin.
+- **Milestone** — P5.13, live race instruments and Speed 2 dial.
+- **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
+- **Status** — Settings Controls passed on clean Trace Arena `dfcc697`
+  with Forma `aeeda4d`. All eight Controls cases, 460 crops, and both
+  pointer-state cases passed.
+- **Next** — Inventory the approved HUD regions and deterministic telemetry
+  samples. Calibrate and lock the visual policy before scoring the game.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -545,10 +546,10 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   the prototype to follow the game's existing arrow stepper presentation.
   The user also approved the geometricPrecision sample for the Settings
   title’s edge rendering after reviewing the matched-font comparison.
-- [~] P5.12 — Review Settings Controls.
+- [x] P5.12 — Review Settings Controls.
   Visual: settings-controls
-  Status: Locked v2 passes 460/460 resting crops and 8/8 stock and custom
-  cases. Rebind hover and held press are under separate verification.
+  Status: Locked v2 passed 460/460 resting crops and 8/8 stock and custom
+  cases. Both paired Rebind pointer cases passed on the same clean revision.
   Pass: All four wide and compact, desktop and controller profiles pass
   the locked paint and geometry policy for both built-in and saved custom
   layouts. Scroll through the entire binding list. Every binding row and
@@ -565,8 +566,10 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   match rest, hover, and held RGB samples exactly. The held action and both
   visible border edges move down 1 px, and releasing outside preserves the
   binding. Repeat calibration and held-out defects are recorded separately.
-  Next: Verify the complete local acceptance on the clean checkpoint and
-  exact Forma pin.
+  Evidence: Verified on clean Trace Arena `dfcc6972d1e40a4a3e7b9baa724acbeecb851aa4`
+  pinning Forma `aeeda4de9bb67701328ef771869340a2fc2d4cf1`. See
+  `artifacts/settings-controls/verified-dfcc697/settings/review.html`
+  and `artifacts/settings-controls/verified-dfcc697/rebind-pointer/rebind-pointer-states.json`.
   Forma: The user’s capture exactly matches the raw MCP PNG. Exo 2’s T
   cap and stem share an outline edge. FreeType doubles fractional
   coverage there without the overlap flag, making a darker or brighter
@@ -660,17 +663,25 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   show that the native Rebind press dims its caption while the browser moves
   the whole action down 1 px with unchanged opacity. The targeted game
   gallery recorded nine differences against its saved frames, which remain
-  unchanged. The Controls numerical gate is still pending.
+  unchanged for the P5.19 local release gallery review.
   Decision: On December 13 the user delegated the Rebind caption rendering
   choice. Use geometricPrecision only for that caption, based on the clearer
   edges at the same font, weight, size, and color in the paired fixture.
   The browser comparison uses the same numeric limits.
   Decision: On December 13 the user requested full scrolled binding
   comparisons and assigned-input glyphs in place of the plain key names.
-- [ ] P5.13 — Review the live race instruments and Speed 2 dial.
+- [~] P5.13 — Review the live race instruments and Speed 2 dial.
   Visual: hud
-  Pass: All four reviewed captures pass the instrument and dial limits with matching telemetry. The dial updates during the live race.
-  Next: Recapture the live HUD on the integration revision and confirm the independent dial and panel limits.
+  Pass: All four wide/compact and mouse/keyboard/controller profiles pass
+  the locked mean RGBA error and changed-pixel-share limits for every
+  required HUD region and critical control. Every crop is evaluated.
+  Bounds, readouts, telemetry and frame changes pass independent checks.
+  The dial and reserves respond to matched telemetry during the live race.
+  Status: The prior aggregate captures and Phase 0 dial fixture provide
+  input evidence. A screen-specific regional policy is pending.
+  Next: Define required score, readout, reserve, canvas and chrome crops.
+  Capture Chromium repeat and held-out defect evidence before scoring live
+  game candidates.
 - [ ] P5.14 — Review the opening countdown.
   Visual: hud-countdown
   Pass: All four captures pass with matching layout, paint, and timing. The glow stays within the agreed frame budget and the opening design is approved.
