@@ -207,10 +207,10 @@ namespace Forma
         internal bool SupportsGlyphRasterPhase => _backend is IGlyphRasterPhase;
         internal UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
             IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
-            sbyte verticalRasterOffset64 = 0)
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
             => _backend is IGlyphRasterPhase phased
                 ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase,
-                    normalizeRectangularOverlaps, verticalRasterOffset64)
+                    normalizeRectangularOverlaps, verticalRasterOffset64, filteredSyntheticBold)
                 : _backend.RasterizeGlyph(glyphId, size, scale, hinting, variations, synthesis);
 
         public void Dispose() => _backend.Dispose();
@@ -410,7 +410,7 @@ namespace Forma
 
         public UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float logicalSize, float displayScale, UIFontHinting hinting,
             IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
-            sbyte verticalRasterOffset64 = 0)
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
         {
             ValidateLogicalSize(logicalSize);
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
@@ -435,6 +435,22 @@ namespace Forma
                     _ => FT_LOAD.FT_LOAD_DEFAULT
                 };
                 var actualGlyphId = LoadGlyphOrNotdef(glyphId, flags);
+                if (filteredSyntheticBold && (synthesis & UIFontSynthesis.Bold) != 0 &&
+                    Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE && physicalSize <= MaximumFilteredBoldSize)
+                {
+                    // Match the existing synthetic bold bitmap advance and preserve the shaped advance.
+                    FreeTypeVariations.Embolden(Pointer->glyph);
+                    var advance = checked((long)Pointer->glyph->advance.x) / 64f / displayScale;
+                    if (TryRasterizeFilteredBold(actualGlyphId, charHeight, advance, synthesis, phase,
+                        normalizeRectangularOverlaps, verticalRasterOffset64) is { } filtered)
+                    {
+                        EnsureRasterBudget(started);
+                        return filtered;
+                    }
+
+                    ThrowNative(FT_Set_Char_Size(Pointer, 0, charHeight, 72, 72), "restore font size");
+                    actualGlyphId = LoadGlyphOrNotdef(glyphId, flags);
+                }
                 if ((synthesis & UIFontSynthesis.Bold) != 0) FreeTypeVariations.Embolden(Pointer->glyph);
                 if ((synthesis & UIFontSynthesis.Oblique) != 0) FreeTypeVariations.Oblique(Pointer->glyph);
                 if (Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE)
@@ -460,9 +476,7 @@ namespace Forma
                         new ReadOnlySpan<byte>(bitmap.buffer + checked(sourceRow * pitch), width).CopyTo(pixels.AsSpan(row * width, width));
                     }
                 }
-                var elapsed = Stopwatch.GetElapsedTime(started);
-                if (elapsed.Ticks > MaximumRasterTicks)
-                    throw Error(FontLoadErrorCode.RasterTimeout, "Glyph rasterization exceeded the 100 ms budget.");
+                EnsureRasterBudget(started);
                 return new UIFontGlyphBitmap(
                     actualGlyphId,
                     width,
@@ -472,6 +486,12 @@ namespace Forma
                     checked((long)Pointer->glyph->advance.x) / 64f / displayScale,
                     pixels);
             }
+        }
+
+        private static void EnsureRasterBudget(long started)
+        {
+            if (Stopwatch.GetElapsedTime(started).Ticks > MaximumRasterTicks)
+                throw Error(FontLoadErrorCode.RasterTimeout, "Glyph rasterization exceeded the 100 ms budget.");
         }
 
         public UIFontShapedRun Shape(

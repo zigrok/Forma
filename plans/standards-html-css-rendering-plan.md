@@ -9,15 +9,15 @@
   The current HUD v5 capture evaluates all 234 crops and passes 79.
   The four profiles pass all 94 independent text checks and the Speed caption
   paint checks. Trace `e84f17b` pins Forma `d7d0dbe` for the numeral shadow.
-  The latest HUD v6 trial passes 91/234 crops. The large numeral passes all
+  The latest HUD v6 trial passes 99/234 crops. The large numeral passes all
   four profiles at 2.05 mean error and 3.09% changed wide, and 2.52 and 3.77%
   compact, against limits of 3.0 and 6%. Its 20 live temporal regions and
   28 signed idle glow probes also pass.
   The updated Metal shadow passes 9/20 cold pairs, 19/20 warm median pairs
   and 17/20 warm p95 pairs.
-- **Next** — Verify and pin the signed raster trial, then evaluate the
-  filtered synthetic bold scoreboard numerals in the running game.
-  Prompt captions and finer Metal draw timing are independent investigations.
+- **Next** — Verify the live filtered scoreboard numerals and calibrate
+  their crop origins. The gameplay prompt CSS port and the finer Metal
+  draw timing probe are running in parallel.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -707,9 +707,10 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Limit first-visible incremental CPU to 1.0 ms across five cold launches.
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
-  Status: The signed vertical raster trial brings HUD v6 to 91/234 crops,
-  adding all four large speed numeral profiles. All 20 live temporal
-  regions and 28 signed idle probes pass. The HUD v5 run at Trace
+  Status: The filtered scoreboard trial brings HUD v6 to 99/234 crops,
+  adding eight required passes. The large speed numeral already passes
+  all four profiles. All 20 live temporal regions and 28 signed idle
+  probes passed on the preceding signed raster trial. The HUD v5 run at Trace
   `2832d47` and Forma `0098e46` passes 79 crops, all 94 text checks, and all
   140 signed glow probes across the four profiles and five reserve states.
   The unpinned text-shadow trial passes 81/234 crops. Wide numeral mean
@@ -755,6 +756,13 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   pass at 2.049 mean error and 3.094% wide, and 2.519 and 3.768% compact.
   See `vertical-speed-raster-trial/live-v6/review.html`, `temporal-report.json`
   and `glow-idle-report.json`.
+  The integrated scoreboard filter passes all four first-row points crops
+  and both compact second-row points crops. Both compact local rows also pass.
+  Wide row 2 still measures 23.986 and 30.0% with separately rounded crops.
+  Both renderers report raw row 2 top of 82.5 px. The browser quantizes it
+  to 83 and Forma reports integer bounds at 82. A shared-crop diagnostic
+  measures 2.994 and 5.0% on the same images. The third-row point crops
+  remain outside tolerance. See `score-numeral-isolation/filtered-live-v6/`.
   The pinned Metal probe on the earlier `2832d47` / `0098e46` baseline
   measured up to 1.453 ms additional warm median render-thread CPU in
   one pair, with a CPU burst in the opposite mode in another pair. These
@@ -762,9 +770,9 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Forma: Validate the bounded text-shadow cache for the changing speed
   numeral. Use matched Orbitron markup to isolate scoreboard synthetic
   bold and half-pixel row placement from the Trace Arena overlay geometry.
-  Next: Finish the signed raster checks on both runtimes and pin that
-  change. Integrate the standalone synthetic bold recipe and replay the
-  locked geometry, paint, telemetry and glow checks.
+  Next: Calibrate common physical scoreboard point extents against archived
+  Chromium repeats and held-out faults, then score all four live profiles
+  under the new version. Wire the proven offset shadow to the prompt captions.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.

@@ -44,7 +44,7 @@ namespace Forma
             var physical = position * scale;
             var anchor = new Vector2(MathF.Floor(physical.X / 2) * 2, MathF.Floor(physical.Y / 2) * 2);
             var key = new MaskKey(layout, physical - anchor, scale, blur, options.SubpixelPositioning, options.UseFixedPointSubpixelOrigin,
-                normalizeOverlaps ? 1 : options.CoverageGamma, normalizeOverlaps, options.VerticalRasterOffset64,
+                normalizeOverlaps ? 1 : options.CoverageGamma, normalizeOverlaps, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold,
                 GlyphRasterTuning.PixelSizeOffset, GlyphRasterTuning.WeightOffset);
             if (GetOrCreate(key) is not { } mask) return false;
             texture = mask.Texture;
@@ -124,7 +124,7 @@ namespace Forma
                         (x, phase) = UIRenderContext.GetQuarterPixelPhase(point.X, key.FixedPointSubpixelOrigin);
                     }
                     var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, phase, key.Gamma, key.NormalizeOverlaps,
-                        key.VerticalRasterOffset64);
+                        key.VerticalRasterOffset64, key.FilteredSyntheticBold);
                     if (entry.PageIndex < 0) continue;
                     var position = new Point((int)x + entry.BearingX, (int)MathF.Round(point.Y) - entry.BearingY);
                     var bounds = new Rectangle(position.X, position.Y, entry.Bounds.Width, entry.Bounds.Height);
@@ -254,6 +254,6 @@ namespace Forma
         }
 
         private readonly record struct MaskKey(TextLayout Layout, Vector2 Phase, float Scale, float Blur, bool Subpixel,
-            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, int RasterPixels, float RasterWeight);
+            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, bool FilteredSyntheticBold, int RasterPixels, float RasterWeight);
     }
 }

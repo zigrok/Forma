@@ -46,6 +46,10 @@ namespace Forma
 
         internal sbyte VerticalRasterOffset64 => _verticalRasterOffset64;
 
+        /// <summary>Uses filtered, centered outline strokes for synthetic bold where the font backend supports them.</summary>
+        /// <remarks>Logical font metrics are unchanged. Other faces and the default renderer retain their existing masks.</remarks>
+        public bool UseFilteredSyntheticBold { get; init; }
+
         /// <summary>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</summary>
         public float CoverageGamma => _coverageGamma == 0 ? 1 : _coverageGamma;
     }
@@ -133,12 +137,13 @@ namespace Forma
     internal readonly struct DynamicGlyphKey : IEquatable<DynamicGlyphKey>
     {
         public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0,
-            float coverageGamma = 1, bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0)
+            float coverageGamma = 1, bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
         {
             Phase = phase;
             VerticalRasterOffset64 = verticalRasterOffset64;
             CoverageGamma = coverageGamma;
             NormalizeRectangularOverlaps = normalizeRectangularOverlaps;
+            FilteredSyntheticBold = filteredSyntheticBold;
             FaceIdentity = faceIdentity;
             GlyphId = glyphId;
             PhysicalSize = physicalSize;
@@ -153,12 +158,14 @@ namespace Forma
         public sbyte VerticalRasterOffset64 { get; }
         public float CoverageGamma { get; }
         public bool NormalizeRectangularOverlaps { get; }
+        public bool FilteredSyntheticBold { get; }
         public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId &&
             PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma &&
-            NormalizeRectangularOverlaps == other.NormalizeRectangularOverlaps && VerticalRasterOffset64 == other.VerticalRasterOffset64;
+            NormalizeRectangularOverlaps == other.NormalizeRectangularOverlaps && VerticalRasterOffset64 == other.VerticalRasterOffset64 &&
+            FilteredSyntheticBold == other.FilteredSyntheticBold;
         public override bool Equals(object obj) => obj is DynamicGlyphKey other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma,
-            NormalizeRectangularOverlaps, VerticalRasterOffset64);
+            HashCode.Combine(NormalizeRectangularOverlaps, VerticalRasterOffset64, FilteredSyntheticBold));
     }
 
     internal sealed class DynamicGlyphAtlasEntry
@@ -457,14 +464,15 @@ namespace Forma
         }
 
         public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1,
-            bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0)
+            bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
         {
             ThrowIfDisposed();
             if (font == null) throw new ArgumentNullException(nameof(font));
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
             var physicalSize = checked((int)MathF.Round(font.Size * displayScale * 64));
             var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma,
-                normalizeRectangularOverlaps, font.SupportsGlyphRasterPhase ? verticalRasterOffset64 : (sbyte)0);
+                normalizeRectangularOverlaps, font.SupportsGlyphRasterPhase ? verticalRasterOffset64 : (sbyte)0,
+                filteredSyntheticBold && font.SupportsFilteredSyntheticBold);
             if (_store.TryGet(key, out var existing)) return existing;
             return AddCold(font, glyphId, displayScale, key);
         }
@@ -477,7 +485,7 @@ namespace Forma
         [MethodImpl(MethodImplOptions.NoInlining)]
         private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
             _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase, key.NormalizeRectangularOverlaps,
-                key.VerticalRasterOffset64));
+                key.VerticalRasterOffset64, key.FilteredSyntheticBold));
 
         public void EndFrame()
         {
