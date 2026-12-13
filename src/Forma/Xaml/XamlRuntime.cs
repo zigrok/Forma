@@ -209,7 +209,7 @@ namespace Forma.Xaml
                 return GridTrackSize.Star(weight);
             }
             if (value.EndsWith("%", StringComparison.Ordinal))
-                return GridTrackSize.Percent(float.Parse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture));
+                return GridTrackSize.Percent(float.Parse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture) / 100f);
             return GridTrackSize.Pixels(float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture));
         }
 

@@ -75,6 +75,7 @@ public sealed class Instrument : Container
             paletteTable.HeaderColor != new Color(34, 51, 68) || paletteTable.RuleColor != new Color(56, 73, 90) ||
             paletteTable.SelectedRowColor != new Color(24, 60, 77))
             throw new InvalidOperationException("The shipped stylesheet did not apply the data grid palette.");
+        VerifyPaletteColumns();
         captions.CurrentTab = 0;
 
         DrawAndVerify(320, Color.Red);
@@ -93,8 +94,31 @@ public sealed class Instrument : Container
         if (captionViewport.Background is not SolidColorBrush { Color: var color } || color != Color.Transparent)
             throw new InvalidOperationException("The compact stylesheet did not override the viewport gradient.");
         DrawAndVerify(200, Active);
-        Console.WriteLine("Compiled HTML, responsive layout, linked text style, Canvas 2D, input and ThorVG pixels verified.");
+        captions.CurrentTab = 1;
+        VerifyPaletteColumns();
+        captions.CurrentTab = 0;
+        Console.WriteLine("Compiled HTML, responsive layout, fixed table columns, linked text style, Canvas 2D, input and ThorVG pixels verified.");
         MeasureRedraw();
+
+        void VerifyPaletteColumns()
+        {
+            ui.Layout();
+            ui.Layout();
+            var firstHeader = paletteTable.GetColumnHeader(0).VisualBounds;
+            var nextHeader = paletteTable.GetColumnHeader(1).VisualBounds;
+            var firstCell = paletteTable.GetCell(0, 0);
+            var nextCell = paletteTable.GetCell(0, 1);
+            var widths = firstHeader.Width + nextHeader.Width;
+            if (!paletteTable.UseFixedColumnLayout || widths <= 0 ||
+                MathF.Abs(firstHeader.Width - widths * 0.25f) > 1 ||
+                firstHeader.Left != firstCell.VisualBounds.Left || firstHeader.Width != firstCell.VisualBounds.Width ||
+                nextHeader.Left != nextCell.VisualBounds.Left || nextHeader.Width != nextCell.VisualBounds.Width ||
+                !nextCell.ClipToBounds)
+                throw new InvalidOperationException(
+                    $"The shipped fixed table did not align its header and cells. " +
+                    $"Fixed {paletteTable.UseFixedColumnLayout}, table {paletteTable.Bounds}, viewport {paletteTable.Viewport}, " +
+                    $"headers {firstHeader}, {nextHeader}, cells {firstCell.VisualBounds}, {nextCell.VisualBounds}, clip {nextCell.ClipToBounds}.");
+        }
 
         void MeasureRedraw()
         {

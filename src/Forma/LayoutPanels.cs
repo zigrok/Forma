@@ -903,6 +903,7 @@ namespace Forma
         private float _columnGap;
         private float _rowGap;
         private bool _useCssTrackSizing;
+        private bool _useFixedColumnLayout;
         private bool _autoPlaceChildren;
         private string _columnTemplateOverride = string.Empty;
         private GridTrackSize[] _overriddenColumns = [];
@@ -919,6 +920,11 @@ namespace Forma
         public Collection<RowDefinition> RowDefinitions { get; }
         public float ColumnGap { get => _columnGap; set { ValidateGap(value, nameof(value)); if (_columnGap == value) return; _columnGap = value; QueueLayout(); } }
         public float RowGap { get => _rowGap; set { ValidateGap(value, nameof(value)); if (_rowGap == value) return; _rowGap = value; QueueLayout(); } }
+        internal bool UseFixedColumnLayout
+        {
+            get => _useFixedColumnLayout;
+            set { if (_useFixedColumnLayout == value) return; _useFixedColumnLayout = value; QueueLayout(); }
+        }
         /// <summary>Grows bounded tracks before distributing space to fractional CSS tracks.</summary>
         public bool UseCssTrackSizing
         {
@@ -1048,7 +1054,7 @@ namespace Forma
                     : _overriddenRows.Length > 0 ? _overriddenRows[index] : RowDefinitions[index].Height;
             var columnContent = new float[columnCount];
             var rowContent = new float[rowCount];
-            for (var span = 1; span <= columnCount; span++)
+            for (var span = 1; !UseFixedColumnLayout && span <= columnCount; span++)
             {
                 foreach (var (child, placement) in children)
                 {

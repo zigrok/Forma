@@ -598,6 +598,7 @@ namespace Forma
                     ColumnIndex = index,
                     Grid = owner,
                     RowPath = IndexPath,
+                    ClipToBounds = owner.UseFixedColumnLayout,
                 };
                 columns[index].PrepareCell(cell, item);
                 cell.SetSelectionState(owner.IsCellSelected(cell.RowPath, index), owner.CurrentCell == new CellIndex(cell.RowPath, index));
@@ -677,6 +678,7 @@ namespace Forma
         private DataGridMode _mode;
         private bool _canUserResizeColumns = true;
         private bool _canUserSortColumns = true;
+        private bool _useFixedColumnLayout;
         private IEnumerable _rootItemsSource;
         private DataGridSource<object> _projectedSource;
         private Predicate<object> _filter;
@@ -719,6 +721,18 @@ namespace Forma
         public ObservableCollection<DataGridColumn> Columns { get; }
         public ObservableCollection<DataGridSortDescription> SortDescriptions { get; }
         public int RealizedCellCount => RealizedCount * GetDisplayColumns().Count;
+        /// <summary>Sizes each column from its declared track, independently of its header and row content.</summary>
+        public bool UseFixedColumnLayout
+        {
+            get => _useFixedColumnLayout;
+            set
+            {
+                if (_useFixedColumnLayout == value) return;
+                _useFixedColumnLayout = value;
+                RefreshColumns(rebuildHierarchy: false);
+                OnPropertyChanged(nameof(UseFixedColumnLayout));
+            }
+        }
         public int AsynchronousSortThreshold { get; set; } = DefaultAsynchronousSortThreshold;
         public ScrollBarVisibility HorizontalScrollMode
         {
@@ -1221,8 +1235,13 @@ namespace Forma
 
         internal void ConfigureColumns(GridPanel panel, IReadOnlyList<DataGridColumn> columns)
         {
+            panel.UseFixedColumnLayout = UseFixedColumnLayout;
             panel.ColumnDefinitions.Clear();
-            foreach (var column in columns) panel.ColumnDefinitions.Add(new ColumnDefinition { Width = column.Width });
+            foreach (var column in columns)
+            {
+                var width = UseFixedColumnLayout && column.Width.Unit == GridTrackUnit.Auto ? GridTrackSize.Star() : column.Width;
+                panel.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            }
         }
 
         private void ColumnsChanged(object sender, NotifyCollectionChangedEventArgs args)
@@ -1247,9 +1266,9 @@ namespace Forma
 
         private void ColumnChanged(object sender, EventArgs args) => RefreshColumns();
 
-        private void RefreshColumns()
+        private void RefreshColumns(bool rebuildHierarchy = true)
         {
-            if (Mode == DataGridMode.Hierarchical) RebuildItemsProjection();
+            if (rebuildHierarchy && Mode == DataGridMode.Hierarchical) RebuildItemsProjection();
             RebuildHeaders();
             for (var index = 0; index < ItemCount; index++)
                 if (TryGetRealizedContainer(index, out var container) && container is DataGridRow row)
@@ -1530,6 +1549,7 @@ namespace Forma
                     ColumnIndex = index,
                     Content = column.Header,
                     ContentTemplate = column.HeaderTemplate,
+                    ClipToBounds = UseFixedColumnLayout,
                     CustomMinimumSize = new Vector2(column.MinimumWidth, DefaultColumnHeaderHeight),
                     CustomMaximumSize = new Vector2(float.IsPositiveInfinity(column.MaximumWidth) ? -1 : column.MaximumWidth, -1),
                 };
