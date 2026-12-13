@@ -11,6 +11,8 @@ namespace Forma
     /// <summary>SpriteBatch-backed drawing surface used by controls. Applications can subclass controls to draw custom content.</summary>
     public sealed class UIRenderContext : IDisposable
     {
+        private const int MaximumCachedCanvasTargets = 2;
+
         private readonly SpriteBatch _spriteBatch;
         private readonly Texture2D _pixel;
         private readonly BasicEffect _basicEffect;
@@ -32,7 +34,7 @@ namespace Forma
         private int _compositorDepth;
         private Rectangle? _currentClip;
         private Vector2 _captureOrigin;
-        private RenderTarget2D _canvasTarget;
+        private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
         {
@@ -398,7 +400,7 @@ namespace Forma
             if (_capturingCanvas || _compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth ||
                 physical.Width > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
                 physical.Height > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
-                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CanvasTargetBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CachedCanvasTargetBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
             {
                 draw();
                 return;
@@ -758,18 +760,63 @@ namespace Forma
         }
         private void EnsureTransientTargetBudget(long additionalBytes)
         {
-            var bytes = GetTransientTextureBytes() + additionalBytes;
-            if (bytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+            if (!TryMakeRoomForTransientTarget(additionalBytes))
                 throw new InvalidOperationException("The transient compositor target budget has been exceeded.");
+        }
+        private bool TryMakeRoomForTransientTarget(long additionalBytes)
+        {
+            var bytes = GetTransientTextureBytes() + additionalBytes;
+            if (bytes <= DrawingContextLimits.MaximumDeviceCacheBytes) return true;
+            // The newest canvas target may be bound. The older slot can yield to other compositor work.
+            if (_canvasTargets.Count <= 1 || bytes - CanvasTargetBytes(_canvasTargets[0]) > DrawingContextLimits.MaximumDeviceCacheBytes)
+                return false;
+            EvictOldestCanvasTarget();
+            return true;
         }
         private long GetTransientTextureBytes()
         {
-            var bytes = CanvasTargetBytes;
+            var bytes = CachedCanvasTargetBytes;
             foreach (var texture in _activeTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             foreach (var texture in _retiredTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             return bytes;
         }
-        private long CanvasTargetBytes => _canvasTarget is { IsDisposed: false } target ? (long)target.Width * target.Height * 4 : 0;
+        private long CachedCanvasTargetBytes
+        {
+            get
+            {
+                var bytes = 0L;
+                foreach (var target in _canvasTargets) bytes += CanvasTargetBytes(target);
+                return bytes;
+            }
+        }
+        private static long CanvasTargetBytes(RenderTarget2D target) => target.IsDisposed ? 0 : (long)target.Width * target.Height * 4;
+        private RenderTarget2D GetCanvasTarget(int width, int height)
+        {
+            for (var index = _canvasTargets.Count - 1; index >= 0; index--)
+            {
+                var reusable = _canvasTargets[index];
+                if (reusable.IsDisposed || reusable.Width != width || reusable.Height != height) continue;
+                if (index != _canvasTargets.Count - 1)
+                {
+                    _canvasTargets.RemoveAt(index);
+                    _canvasTargets.Add(reusable);
+                }
+                return reusable;
+            }
+
+            var requiredBytes = (long)width * height * 4;
+            while (_canvasTargets.Count >= MaximumCachedCanvasTargets ||
+                (_canvasTargets.Count > 0 && GetTransientTextureBytes() + requiredBytes > DrawingContextLimits.MaximumDeviceCacheBytes))
+                EvictOldestCanvasTarget();
+            var target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            _canvasTargets.Add(target);
+            return target;
+        }
+        private void EvictOldestCanvasTarget()
+        {
+            _canvasTargets[0].Dispose();
+            _canvasTargets.RemoveAt(0);
+        }
         private bool TryValidateEffectCapture(Rectangle physicalBounds, out string diagnostic)
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before offscreen composition.");
@@ -785,7 +832,7 @@ namespace Forma
                 return false;
             }
             var requiredBytes = (long)physicalBounds.Width * physicalBounds.Height * 8;
-            if (GetTransientTextureBytes() + requiredBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+            if (!TryMakeRoomForTransientTarget(requiredBytes))
             {
                 diagnostic = "Effect disabled: the transient compositor byte budget would be exceeded.";
                 return false;
@@ -809,8 +856,7 @@ namespace Forma
         {
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
-            _canvasTarget?.Dispose();
-            _canvasTarget = null;
+            DisposeTextures(_canvasTargets);
         }
         private void OnGraphicsDeviceDisposing(object sender, EventArgs args) => Dispose();
         private bool TryCaptureToTarget(Action draw, Rectangle bounds, out RenderTarget2D target, out Rectangle capturedBounds, bool supersample = false)
@@ -842,17 +888,12 @@ namespace Forma
                     return false;
                 }
             }
-            if (!supersample) EnsureTransientTargetBudget((long)width * height * 4);
-            if (supersample && _canvasTarget is { IsDisposed: false } reusable && reusable.Width == width && reusable.Height == height)
-                target = reusable;
+            if (supersample)
+                target = GetCanvasTarget(width, height);
             else
             {
+                EnsureTransientTargetBudget((long)width * height * 4);
                 target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
-                if (supersample)
-                {
-                    _canvasTarget?.Dispose();
-                    _canvasTarget = target;
-                }
             }
             var previousBackBufferUsage = GraphicsDevice.PresentationParameters.RenderTargetUsage;
             var previousCaptureOrigin = _captureOrigin;
@@ -972,7 +1013,7 @@ namespace Forma
             red -= color.R; green -= color.G; blue -= color.B; alpha -= color.A;
         }
         private static Color Average(long red, long green, long blue, long alpha, int count) => new Color((int)(red / count), (int)(green / count), (int)(blue / count), (int)(alpha / count));
-        private static void DisposeTextures(List<Texture2D> textures)
+        private static void DisposeTextures<T>(List<T> textures) where T : Texture2D
         {
             foreach (var texture in textures) texture.Dispose();
             textures.Clear();
@@ -987,8 +1028,7 @@ namespace Forma
         public void Dispose()
         {
             GraphicsDevice.DeviceReset -= OnDeviceReset;
-            _canvasTarget?.Dispose();
-            _canvasTarget = null;
+            DisposeTextures(_canvasTargets);
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
