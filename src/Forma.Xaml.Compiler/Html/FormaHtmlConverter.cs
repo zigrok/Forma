@@ -1656,8 +1656,12 @@ public sealed class FormaHtmlConverter
         {
             if (width != null) yield return ("CssWidth", CssExtentValue(width), width);
             if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
+            if (minWidth != null) yield return ("CssMinWidth", CssExtentValue(minWidth), minWidth);
+            if (minHeight != null) yield return ("CssMinHeight", CssExtentValue(minHeight), minHeight);
             width = null;
             height = null;
+            minWidth = null;
+            minHeight = null;
         }
         if (minWidth != null || minHeight != null || width != null || height != null)
             yield return ("CustomMinimumSize", $"{Len(width ?? minWidth, "0")},{Len(height ?? minHeight, "0")}", (width ?? height ?? minWidth ?? minHeight)!);

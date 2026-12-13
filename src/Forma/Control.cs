@@ -40,6 +40,8 @@ namespace Forma
         private Vector2 _customMinimumSize;
         private CssExtent _cssWidth;
         private CssExtent _cssHeight;
+        private CssExtent _cssMinWidth;
+        private CssExtent _cssMinHeight;
         private Vector2 _customMaximumSize = new Vector2(-1, -1);
         private float _width = float.NaN;
         private float _height = float.NaN;
@@ -492,14 +494,14 @@ namespace Forma
         }
         public Vector2 CustomMinimumSize
         {
-            get => new Vector2(_cssWidth.IsAuto ? _customMinimumSize.X : ResolveCssExtent(_cssWidth, _customMinimumSize.X, _customMaximumSize.X),
-                _cssHeight.IsAuto ? _customMinimumSize.Y : ResolveCssExtent(_cssHeight, _customMinimumSize.Y, _customMaximumSize.Y));
+            get => new Vector2(ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, _customMaximumSize.X),
+                ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, _customMaximumSize.Y));
             set => SetValue(ref _customMinimumSize, Vector2.Max(Vector2.Zero, value), nameof(CustomMinimumSize), true);
         }
         public Vector2 CustomMaximumSize
         {
-            get => new Vector2(_cssWidth.IsAuto ? _customMaximumSize.X : ResolveCssExtent(_cssWidth, _customMinimumSize.X, _customMaximumSize.X),
-                _cssHeight.IsAuto ? _customMaximumSize.Y : ResolveCssExtent(_cssHeight, _customMinimumSize.Y, _customMaximumSize.Y));
+            get => new Vector2(_cssWidth.IsAuto ? _customMaximumSize.X : ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, _customMaximumSize.X),
+                _cssHeight.IsAuto ? _customMaximumSize.Y : ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, _customMaximumSize.Y));
             set
             {
                 if (!float.IsFinite(value.X) || !float.IsFinite(value.Y)) return;
@@ -508,12 +510,18 @@ namespace Forma
         }
         public CssExtent CssWidth { get => _cssWidth; set => SetCssExtent(ref _cssWidth, value, nameof(CssWidth)); }
         public CssExtent CssHeight { get => _cssHeight; set => SetCssExtent(ref _cssHeight, value, nameof(CssHeight)); }
+        public CssExtent CssMinWidth { get => _cssMinWidth; set => SetCssExtent(ref _cssMinWidth, value, nameof(CssMinWidth)); }
+        public CssExtent CssMinHeight { get => _cssMinHeight; set => SetCssExtent(ref _cssMinHeight, value, nameof(CssMinHeight)); }
 
-        private bool UsesViewportExtent => _cssWidth.IsViewportRelative || _cssHeight.IsViewportRelative;
+        private bool UsesViewportExtent => _cssWidth.IsViewportRelative || _cssHeight.IsViewportRelative ||
+            _cssMinWidth.IsViewportRelative || _cssMinHeight.IsViewportRelative;
 
-        private float ResolveCssExtent(CssExtent extent, float minimum, float maximum)
+        private float ResolveCssMinimum(CssExtent extent, CssExtent cssMinimum, float minimum, float maximum)
         {
-            var value = extent.Resolve(Context?.ViewportSize ?? Vector2.Zero);
+            var viewport = Context?.ViewportSize ?? Vector2.Zero;
+            if (!cssMinimum.IsAuto) minimum = cssMinimum.Resolve(viewport);
+            if (extent.IsAuto) return minimum;
+            var value = extent.Resolve(viewport);
             return MathF.Max(minimum, maximum < 0 ? value : MathF.Min(maximum, value));
         }
 
