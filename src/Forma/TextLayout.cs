@@ -120,6 +120,7 @@ namespace Forma
         internal virtual long ShapeTicks => 0;
         internal virtual float? VariationWeight => null;
         internal virtual bool SharesLayoutResources(UIFont other) => true;
+        internal virtual bool SupportsGlyphRasterization => false;
         internal virtual UIFontGlyphBitmap RasterizeGlyph(uint glyphId, float displayScale) => throw new NotSupportedException($"{GetType().Name} does not support dynamic glyph rasterization.");
         internal abstract TextLayout CreateLayout(string text, TextLayoutOptions options);
         internal abstract void Draw(UIRenderContext context, TextLayout layout, Vector2 position, Color color);

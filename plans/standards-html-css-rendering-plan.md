@@ -8,10 +8,15 @@
   captures each passed 28 signed glow checks with the centered shadow fix.
   The current HUD v5 capture evaluates all 234 crops and passes 79.
   The four profiles pass all 94 independent text checks and the Speed caption
-  paint checks. The updated Metal shadow passes
-  9/20 cold pairs, 19/20 warm median pairs and 17/20 warm p95 pairs.
-- **Next** — Verify the reserve text profile against all glow states. Diagnose
-  the remaining score numerals, reserve values and Shield text.
+  paint checks. The latest HUD v6 trial passes 83/234 crops. The large numeral
+  measures 3.75 mean error and 5.62% changed wide, and 3.19 and 6.28% compact,
+  against 3.0 and 6% limits. The shared crop removes the false one-pixel
+  compact offset while retaining the approved reference and pixel budget.
+  The updated Metal shadow passes 9/20 cold pairs, 19/20 warm median pairs
+  and 17/20 warm p95 pairs.
+- **Next** — Check the improved readout across matched live telemetry and
+  isolate its remaining glyph differences. In parallel, isolate the
+  scoreboard's synthetic bold mismatch and the Metal draw CPU spikes.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -701,14 +706,46 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Limit first-visible incremental CPU to 1.0 ms across five cold launches.
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
-  Status: Idle and live boost pass 56/56 effect probes across eight
-  viewport and input captures after the score row geometry changes.
-  HUD v5 passes 79/234 required crops and evaluates all 234
-  across four profiles. Text and prompt geometry pass in all four profiles. The disabled
-  Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Verify the updated reserve text under the existing five-state glow
-  checks. Isolate the remaining Shield, reserve value, and score numeral
-  paint differences before retesting the complete HUD gate.
+  Status: The latest HUD v6 trial scores 83/234 crops, with the large speed
+  numeral still outside the paint limits. The pinned HUD v5 run at Trace
+  `2832d47` and Forma `0098e46` passes 79 crops, all 94 text checks, and all
+  140 signed glow probes across the four profiles and five reserve states.
+  The unpinned text-shadow trial passes 81/234 crops. Wide numeral mean
+  RGBA error and changed-pixel share improve from 15.05 and 21.21% to
+  11.18 and 9.62%. Compact improves from 19.44 and 21.21% to 16.64 and
+  16.71%. The numeral limit is 3.0 and 6% at both widths. The subsequent
+  opt-in baseline and subpixel phase trial passes 83/234 crops. The locked
+  crop still measures 4.65 and 6.54% wide, 15.87 and 15.94% compact.
+  In compact, raw layout top is 644.5 px in both renders, and the bright
+  glyph ink occupies the same absolute rows. The current scorer uses
+  different physical rows for the two crops at that midpoint. The candidate
+  compiles on both runtimes and passes four Linux renderer cases per runtime,
+  including resource recovery at 2×.
+  HUD v6 is locked at Trace `600bb01`. It uses the original Chromium pixel
+  budget and common physical extent for only the Speed 2 numeral. Calibration
+  checks passed all 24 archived Chromium captures and rejected all 4 fallback
+  fonts, 16 one-pixel shifts, and 16 invalid extents. The approved reference
+  and both numeric limits are identical to v5. Evidence is in
+  `artifacts/hud-paint-calibration/dial-readout-policy-v6/chromium-calibration.json`.
+  The newest live v6 candidate evaluates all 234 required crops. With the
+  localized coverage profile, wide numeral paint improves from 4.663 mean
+  error and 6.54% changed to 3.749 and 5.62%. Compact improves from 4.948 and
+  9.52% to 3.188 and 6.28%. Both retain their previous crop status under the
+  locked 3.0 and 6% requirements. The report and overlays are in
+  `artifacts/hud-paint-calibration/speed-readout-shadow-candidate/game-v6-coverage/`.
+  Matched idle and braking capture checks pass all 20 temporal regions
+  in Chromium and all 20 in the running game. The same candidate passes
+  all 28 signed idle glow probes. See `temporal-report.json` and
+  `glow-idle-report.json` in `speed-readout-shadow-candidate/`.
+  The pinned Metal probe on the earlier `2832d47` / `0098e46` baseline
+  measured up to 1.453 ms additional warm median render-thread CPU in
+  one pair, with a CPU burst in the opposite mode in another pair. These
+  diagnostics do not satisfy the locked performance gate.
+  Forma: Validate the bounded text-shadow cache for the changing speed
+  numeral. Use matched Orbitron markup to isolate scoreboard synthetic
+  bold and half-pixel row placement from the Trace Arena overlay geometry.
+  Next: Isolate the remaining edge coverage errors at both widths, and
+  preserve the verified temporal and signed glow checks in the next trial.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.

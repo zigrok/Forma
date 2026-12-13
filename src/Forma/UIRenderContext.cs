@@ -43,6 +43,8 @@ namespace Forma
         private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
         private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
+        private TextShadowMaskCache _textShadowMasks;
+        private GlyphHaloAtlas _glyphHalos;
         private Dictionary<OuterShadowMaskKey, ushort[]> _outerShadowMasks;
         private Dictionary<(OuterShadowMaskKey Mask, Color Tint, Color? Fill), Texture2D> _outerShadowTiles;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
@@ -297,12 +299,30 @@ namespace Forma
             if (Math.Abs(scale - 1f) < .0001f) { _spriteBatch.DrawString(font, text, position, color); return; }
             _spriteBatch.DrawString(font, text, position, color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
         }
+        internal bool TryDrawTextShadow(TextLayout layout, Vector2 position, Vector2 offset, Color tint, float blur,
+            bool useUnadjustedGlyphCoverage, bool useIndividualGlyphShadows)
+        {
+            if (!layout.Font.SupportsGlyphRasterization) return false;
+            if (tint.A == 0 || layout.VisibleGlyphs.Count == 0) return true;
+            var options = Theme.DynamicGlyphRasterization;
+            if (useIndividualGlyphShadows && (_glyphHalos ??= new GlyphHaloAtlas(GraphicsDevice, _dynamicGlyphCache)).TryDraw(
+                _spriteBatch, layout, position, offset, tint, blur, DisplayScale, options, useUnadjustedGlyphCoverage))
+                return true;
+            if (!(_textShadowMasks ??= new TextShadowMaskCache(GraphicsDevice, _dynamicGlyphCache, RestartBatch)).TryGet(
+                layout, position, blur, DisplayScale, options, useUnadjustedGlyphCoverage,
+                out var texture, out var destination, out var source))
+                return false;
+            _spriteBatch.Draw(texture, destination + offset, source, tint, 0, Vector2.Zero,
+                1 / DisplayScale, SpriteEffects.None, 0);
+            return true;
+        }
+
         internal void DrawDynamicGlyph(UIFont font, uint glyphId, Vector2 baselinePosition, Color color)
         {
             font = GlyphRasterTuning.Apply(font);
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
             var options = Theme.DynamicGlyphRasterization;
-            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, options);
+            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, DisplayScale, options);
             var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase,
                 _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
@@ -321,11 +341,12 @@ namespace Forma
                 MathF.Round(baselinePosition.X * displayScale) / displayScale + bearingX / displayScale,
                 MathF.Round(baselinePosition.Y * displayScale) / displayScale - bearingY / displayScale);
         }
-        private (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, DynamicGlyphRasterOptions options)
+        internal static (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, float displayScale,
+            DynamicGlyphRasterOptions options)
         {
             if (!options.SubpixelPositioning || !font.SupportsHorizontalRasterPhase) return (x, 0);
-            var (pixelAnchor, phase) = GetQuarterPixelPhase(x * DisplayScale, options.UseFixedPointSubpixelOrigin);
-            return (pixelAnchor / DisplayScale, phase);
+            var (pixelAnchor, phase) = GetQuarterPixelPhase(x * displayScale, options.UseFixedPointSubpixelOrigin);
+            return (pixelAnchor / displayScale, phase);
         }
 
         internal static (float PixelAnchor, byte Phase) GetQuarterPixelPhase(float physicalX, bool useFixedPointSubpixelOrigin)
@@ -353,7 +374,7 @@ namespace Forma
                     if (layout.IsVisible(glyph))
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
-                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, options).Phase;
+                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, DisplayScale, options).Phase;
                         _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
                             phase, coverageGamma, _useUnadjustedGlyphCoverage);
                     }
@@ -1058,6 +1079,8 @@ namespace Forma
         {
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
+            _textShadowMasks?.Dispose();
+            _glyphHalos?.Dispose();
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
             DisposeTextures(_canvasTargets);
@@ -1233,6 +1256,8 @@ namespace Forma
         {
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
+            _textShadowMasks?.Dispose();
+            _glyphHalos?.Dispose();
             GraphicsDevice.DeviceReset -= OnDeviceReset;
             DisposeTextures(_canvasTargets);
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
