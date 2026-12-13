@@ -1369,7 +1369,7 @@ public sealed class FormaHtmlConverter
 
     private void ApplyDeclarations(IReadOnlyList<CssDeclaration> declarations, string type, XNode target, string? parentDirection, HtmlNode source)
     {
-        foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection))
+        foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection, inline: true))
         {
             if (property == "Background.Gradient") { AddGradient(target, value, declaration); continue; }
             if (property == "RenderTransform.Spec") { AddTransform(target, value, declaration); continue; }
@@ -1377,7 +1377,7 @@ public sealed class FormaHtmlConverter
         }
     }
 
-    private IEnumerable<(string Property, string Value, CssDeclaration Source)> Lower(IReadOnlyList<CssDeclaration> declarations, string type, string? parentDirection)
+    private IEnumerable<(string Property, string Value, CssDeclaration Source)> Lower(IReadOnlyList<CssDeclaration> declarations, string type, string? parentDirection, bool inline = false)
     {
         CssDeclaration? minWidth = null, minHeight = null, maxWidth = null, maxHeight = null, width = null, height = null;
         var marginSides = new Dictionary<string, CssDeclaration>(StringComparer.Ordinal);
@@ -1670,10 +1670,9 @@ public sealed class FormaHtmlConverter
             if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
             if (minWidth != null) yield return ("CssMinWidth", CssExtentValue(minWidth), minWidth);
             if (minHeight != null) yield return ("CssMinHeight", CssExtentValue(minHeight), minHeight);
-            width = null;
-            height = null;
-            minWidth = null;
-            minHeight = null;
+            if (maxWidth != null) yield return (inline ? "CssInlineMaxWidth" : "CssMaxWidth", CssExtentValue(maxWidth, maximum: true), maxWidth);
+            if (maxHeight != null) yield return (inline ? "CssInlineMaxHeight" : "CssMaxHeight", CssExtentValue(maxHeight, maximum: true), maxHeight);
+            yield break;
         }
         if (minWidth != null || minHeight != null || width != null || height != null)
             yield return ("CustomMinimumSize", $"{Len(width ?? minWidth, "0")},{Len(height ?? minHeight, "0")}", (width ?? height ?? minWidth ?? minHeight)!);
@@ -1682,16 +1681,18 @@ public sealed class FormaHtmlConverter
 
     }
 
-    private string CssExtentValue(CssDeclaration declaration)
+    private string CssExtentValue(CssDeclaration declaration, bool maximum = false)
     {
         var value = ResolveVar(declaration.Value, declaration);
-        if (CssExtent.TryParse(value, out _)) return value;
+        // The internal unset extent is spelled "auto"; CSS maximums use "none".
+        if (maximum && value.Equals("none", StringComparison.OrdinalIgnoreCase)) return "auto";
+        if ((!maximum || !value.Equals("auto", StringComparison.OrdinalIgnoreCase)) && CssExtent.TryParse(value, out _)) return value;
         if (value == "0" || value.EndsWith("rem", StringComparison.Ordinal))
         {
             var pixels = Px(value, declaration) + "px";
             if (CssExtent.TryParse(pixels, out _)) return pixels;
         }
-        return Invalid(declaration, "Use auto, a nonnegative px, rem, vw or vh length, or clamp(Npx, Nvw or Nvh, Npx).");
+        return Invalid(declaration, $"Use {(maximum ? "none" : "auto")}, a nonnegative px, rem, vw or vh length, or clamp(Npx, Nvw or Nvh, Npx).");
     }
 
     private static string UnsupportedEffect(string property) => property switch
