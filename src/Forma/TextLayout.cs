@@ -830,7 +830,7 @@ namespace Forma
 
     internal static class TextLayoutAdjuster
     {
-        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0, bool trackingOnly = false)
+        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0, bool trackingOnly = false, bool includeTrailingSpacing = false)
         {
             if (!float.IsFinite(letterSpacing)) throw new ArgumentOutOfRangeException(nameof(letterSpacing));
             var options = layout.Options;
@@ -916,7 +916,7 @@ namespace Forma
                     }
                     if (clusterCount > 0)
                     {
-                        var advance = (clusterCount - 1) * letterSpacing;
+                        var advance = (includeTrailingSpacing ? clusterCount : clusterCount - 1) * letterSpacing;
                         for (var index = lineEnd - line.Start; index < lineOffsets.Length; index++)
                             lineOffsets[index] += advance;
                         adjustedWidths[lineIndex] = MathF.Max(0, adjustedWidths[lineIndex] + advance);

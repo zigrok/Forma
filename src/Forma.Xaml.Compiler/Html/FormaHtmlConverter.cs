@@ -1606,6 +1606,7 @@ public sealed class FormaHtmlConverter
                     break;
                 case "letter-spacing" when type is "" or "Label" or "TextBlock":
                     yield return ("LetterSpacing", value == "normal" ? "0" : Px(value, d), d);
+                    if (IsStandardStylesheet) yield return ("UseCssLetterSpacing", "True", d);
                     break;
                 case "line-height" when type is "" or "Label" or "TextBlock":
                     if (IsStandardStylesheet && type != "TextBlock")

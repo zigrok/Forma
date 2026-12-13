@@ -396,6 +396,30 @@ public sealed class StandardHtmlDocumentTest
         });
     }
 
+    [TestCase("Caption.html", true)]
+    [TestCase("Caption.fhtml", false)]
+    public void LetterSpacingUsesTerminalAdvanceOnlyForStandardCss(string path, bool expected)
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <div>
+              <span id="Tracked" style="letter-spacing: 2.2px">SPEED</span>
+              <span id="Normal" style="letter-spacing: normal">SPEED</span>
+            </div>
+            """, path);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Caption.xaml").Build(null);
+        var tracked = root.FindName<Label>("Tracked")!;
+        var normal = root.FindName<Label>("Normal")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tracked.LetterSpacing, Is.EqualTo(2.2f));
+            Assert.That(tracked.UseCssLetterSpacing, Is.EqualTo(expected));
+            Assert.That(normal.LetterSpacing, Is.Zero);
+        });
+    }
+
     [TestCase("<span data-css-baseline='smooth'>Caption</span>")]
     [TestCase("<button data-css-baseline='pixel'>Action</button>")]
     public void PixelBaselineRejectsUnsupportedOptIns(string html)

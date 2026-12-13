@@ -92,6 +92,7 @@ namespace Forma
         private float _lineHeightMultiplier = 1;
         private CssLineHeight _cssLineHeight;
         private float _letterSpacing;
+        private bool _useCssLetterSpacing;
         private IReadOnlyList<object> _structuredTextBidiOverrideOptions = Array.Empty<object>();
         public string Text
         {
@@ -245,6 +246,19 @@ namespace Forma
                 if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
                 if (_letterSpacing == value) return;
                 _letterSpacing = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Includes one letter-spacing unit after a nonempty left-to-right line for standard CSS boxes.</summary>
+        /// <remarks>Legacy letter spacing remains between clusters. This option does not change shaping or bidirectional layout.</remarks>
+        public bool UseCssLetterSpacing
+        {
+            get => _useCssLetterSpacing;
+            set
+            {
+                if (_useCssLetterSpacing == value) return;
+                _useCssLetterSpacing = value;
                 QueueLayout();
             }
         }
@@ -777,7 +791,7 @@ namespace Forma
         }
 
         protected virtual TextLayout AdjustTextLayout(TextLayout layout) =>
-            LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true);
+            LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true, includeTrailingSpacing: UseCssLetterSpacing);
         private TextJustificationFlags MapJustificationFlags()
         {
             var flags = TextJustificationFlags.None;
