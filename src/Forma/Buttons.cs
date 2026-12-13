@@ -58,7 +58,7 @@ namespace Forma
         }
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
-        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
+        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
         public Thickness Padding { get; set; }
         /// <summary>Horizontal text placement for text-bearing buttons.</summary>
         public HorizontalAlignment TextAlignment { get; set; } = HorizontalAlignment.Center;

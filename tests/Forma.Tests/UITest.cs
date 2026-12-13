@@ -978,6 +978,32 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void UnstyledOptionAndCheckButtonsUseInheritedAndLocalFontSize()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            using var context = new UIContext
+            {
+                Theme = new Theme { FontFamily = new UIFontFamily(new[] { new DynamicUIFont(face, 12) }), FontSize = 24 }
+            };
+            var panel = new VBoxContainer { FontSize = 18 };
+            var option = new OptionButton();
+            var check = new CheckBox { Text = "Enabled", FontSize = 16 };
+            option.AddItem("Example");
+            option.Select(0);
+            panel.AddChild(option);
+            panel.AddChild(check);
+            context.Add(panel);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(option.EffectiveUIFont.Size, Is.EqualTo(18));
+                Assert.That(check.EffectiveUIFont.Size, Is.EqualTo(16));
+            });
+            option.FontSize = 14;
+            Assert.That(option.EffectiveUIFont.Size, Is.EqualTo(14));
+        }
+
+        [Test]
         public void TextLayoutInvalidatesForFontLocaleDirectionWidthAndThemeButNotDensity()
         {
             using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
