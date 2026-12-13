@@ -4,12 +4,13 @@
 
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
-- **Status** — The four idle and four live-boost captures pass all
-  56 signed glow checks. HUD v4 now evaluates 212/234 crops and
-  passes 44. Prompt geometry passes in all four profiles. The speed
-  numeral is the only temporal failure in the seeded replay.
-- **Next** — Align HUD text and crop geometry to Chromium, then
-  verify the combined glow redraw budget and remaining reserve states.
+- **Status** — Idle, partial boost, full, depleted, and disabled reserve
+  captures each passed 28 signed glow checks. HUD v4 evaluates 216/234
+  crops and passes 46.
+  The four profiles pass all 94 independent text checks. Dial caption
+  paint still fails in each profile.
+- **Next** — Fix the confirmed scoreboard and dial caption color differences.
+  Instrument the combined glow redraw budget on the desktop paths.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -697,11 +698,12 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
   viewport and input captures after the score row geometry changes.
-  HUD v4 passes 44/234 required crops and evaluates 212/234 across
-  four profiles. Prompt geometry passes in all four profiles.
-  Next: Align text and crop geometry in all four HUD profiles. Verify the
-  combined redraw, cold-display and recovery budgets and capture the
-  remaining high, disabled and depleted live states before acceptance.
+  HUD v4 passes 46/234 required crops and evaluates 216/234 across
+  four profiles. Text and prompt geometry pass in all four profiles. The disabled
+  Shield and Heat replay passes 28/28 effect probes across four profiles.
+  Next: Fix verified scoreboard and caption color differences. Isolate the
+  remaining paint differences and measure combined redraw, cold-display
+  and recovery costs before acceptance.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -740,6 +742,34 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   at idle. Chromium's independent v1 glow calibration accepted 340
   repeated positives, rejected 476 deliberate defects, and passed 24
   zero-state controls. See `glow-browser-integrated-audit`.
+  Evidence: `disabled-shield-heat-snapped/glow-report.json` passes all 28
+  checks, including runtime tree and DOM absence for Shield and Heat in
+  all four profiles. Snapping the Brake halo to the Chromium half-pixel
+  anchor fixed the one-pixel compact displacement.
+  The held-out `disabled-shield-heat-visible-negative/glow-report.json`
+  rejects exactly the injected compact-controller Shield visibility fault.
+  Evidence: `reserve-sequence/full-drawn/glow-report.json` and
+  `reserve-sequence/depleted-drawn/glow-report.json` each pass all 28
+  probes. All full captures are at tick 98 with Brake 3/3, Shield 1.5/1.5,
+  and Heat 3/3. Twelve held-brake ticks depleted both Brake and Heat before
+  capture, with no resource cache reset between the two states. The live
+  fixture waits for a rendered frame before it reads HUD-bound values.
+  Reproduce each fixture with `TRACE_HUD_PAINT_INVENTORY=1`,
+  `TRACE_HUD_GLOW_INVENTORY=1`, and `TRACE_HUD_RESERVE_SEQUENCE=full` or
+  `depleted` using `tools/test-ui-fidelity.sh`, then score the resulting
+  inventory using `node tools/check-hud-glow.mjs` and the existing policy
+  `tools/gallery/hud-glow-browser.json`.
+  Evidence: Standard CSS tracking now counts the terminal grapheme advance
+  for supported left-to-right text. The FNA fixture measures the caption at
+  40.34375 px against Chromium's 40.359375 px. Text layout and standard
+  compiler tests pass on both graphics peers. The live result in
+  `css-terminal-letter-spacing/stock/review.html` scores 216 crops and passes
+  45. The dial caption paint still fails in all four profiles.
+  Evidence: `score-visible-ellipsis/stock/review.html` compares compact
+  scoreboard names using Chromium's visible grapheme and ellipsis, while
+  retaining their full DOM values in the report. The pinned browser test
+  checks the compact results against pixel-exact literal witnesses. The
+  fresh game capture passes all 94 text checks and 46/234 paint checks.
   Evidence: Full v4 gate and overlays in
   `artifacts/hud-paint-calibration/primary-hud-v4/review.html`. Its backing
   pixel origin check keeps geometry independent and rejects a one-pixel
