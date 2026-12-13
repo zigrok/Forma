@@ -35,6 +35,13 @@ public sealed class MapWebView : Container
         ui.Layout();
         if (name.Text != "Signal Yard" || name.FontColor != new Color(0x47, 0xe4, 0xff))
             throw new InvalidOperationException("Compiled HTML must bind typed data and apply its linked CSS.");
+        ThemeResources.Apply(view, "dark");
+        if (name.FontColor != new Color(34, 51, 68, 128) ||
+            !Equals(view.Resources["map-ink.color"], new Color(68, 102, 136, 128)))
+            throw new InvalidOperationException("Compiled CSS must normalize the themed foreground at assignment while keeping the scalar token straight.");
+        view.Resources["map-ink.color"] = new Color(12, 32, 46, 128);
+        if (name.FontColor != new Color(6, 16, 23, 128))
+            throw new InvalidOperationException("Replacing a CSS foreground token must update its compiled nullable Color property.");
         if (card.CornerRadius != new CornerRadius(2, 4, 6, 8))
             throw new InvalidOperationException("Compiled CSS must apply the four corner radii in CSS order.");
         if (card.Bounds.Height != 90)

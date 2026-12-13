@@ -416,7 +416,7 @@ Lowers to `Container`.
 - `stroke`: `stroke: #47E4FF` (outline color for vector elements)
 - `stroke-width`: `stroke-width: 2px` (outline width for vector elements)
 - `background`: `background: linear-gradient(180deg, #000000, #FFFFFF)` (linear-gradient and radial-gradient)
-- `color`: `color: #E0F8FF` (text color)
+- `color`: `color: #E0F8FF` (text color; standard Label and TextBlock foregrounds use premultiplied alpha)
 - `font-size`: `font-size: 24px` (px or rem)
 - `font-weight`: `font-weight: bold` (normal, bold, 400, 700)
 - `font-variant-numeric`: `font-variant-numeric: tabular-nums` (labels request OpenType tabular figures when available)
