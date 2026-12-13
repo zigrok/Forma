@@ -72,6 +72,25 @@ namespace Forma
             DrawBrush(mesh, brush, brushBounds);
         }
 
+        /// <summary>Strokes a path in user space before applying the transform to the full outline.</summary>
+        /// <remarks>Stroke width, caps, joins, dashes, and curve tolerance use the path's local coordinates.
+        /// The brush is sampled in destination coordinates using <paramref name="brushBounds"/>.</remarks>
+        public void StrokePathInUserSpace(DrawingPath path, Brush brush, Rectangle brushBounds, float thickness,
+            Matrix transform, StrokeStyle style = null, float tolerance = .25f)
+        {
+            if (brush == null) throw new ArgumentNullException(nameof(brush));
+            var determinant = (double)transform.M11 * transform.M22 - (double)transform.M12 * transform.M21;
+            if (determinant == 0) return;
+            var mesh = DrawingPathTessellator.TessellateStroke(path, Matrix.Identity, thickness, tolerance, style);
+            for (var index = 0; index < mesh.Vertices.Length; index++)
+                mesh.Vertices[index] = Vector2.Transform(mesh.Vertices[index], transform);
+            // A reflection changes triangle winding, which matters when the canvas uses a scissor.
+            if (determinant < 0)
+                for (var index = 0; index < mesh.Indices.Length; index += 3)
+                    (mesh.Indices[index + 1], mesh.Indices[index + 2]) = (mesh.Indices[index + 2], mesh.Indices[index + 1]);
+            DrawBrush(mesh, brush, brushBounds);
+        }
+
         /// <summary>Saves the current drawing state.</summary>
         public void Save()
         {
