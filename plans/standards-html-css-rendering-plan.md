@@ -2,13 +2,13 @@
 
 ## Current focus
 
-- **Milestone** — P5.10, Map Settings, Rename, and Delete dialogs.
-- **Started** — December 13, 2026 at 10:42 São Paulo time (UTC−03).
-- **Status** — All 12 dialog captures and all 68 crops passed policy v3 in
-  the integrated run. Game and browser input tests passed at both widths
-  in both modes. The intentional behavior differences are awaiting review.
-- **Next** — Verify the clean Forma pin and Trace Arena checkpoint. Record
-  the behavior decision before advancing to Settings General and Sound.
+- **Milestone** — P5.11, Settings General and Sound.
+- **Started** — December 13, 2026 at 11:24 São Paulo time (UTC−03).
+- **Status** — P5.10 passed all 12 cases and 68 crops at clean Trace Arena
+  `12cb8d2` and Forma `6f0594c`. Settings General and Sound are next.
+- **Next** — Verify existing capture coverage, define the critical setting
+  targets and interaction probes, and lock per-target limits before
+  evaluating changes.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -444,17 +444,19 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   `artifacts/editor-paint-calibration/approved-editor/review.html`. The game build passed
   with zero warnings and errors. The solution passed 1,261 tests with one expected skip,
   and 43 focused Headless checks passed.
-- [~] P5.10 — Review the editor Settings dialog and the map rename and delete dialogs.
+- [x] P5.10 — Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
-  Status: Policy v3 covers 17 targets. All 12 cases and 68 required crops
-  passed in the integrated run. It preserves the v2 thresholds and requires
+  Status: All 12 cases and 68 required crops passed on clean Trace Arena
+  `12cb8d2` and Forma `6f0594c`. Policy v3 preserves the v2 thresholds and requires
   a fresh Chromium render to match the original calibration fingerprint.
   Pass: All 12 captures pass the locked panel and per-control paint and geometry limits.
   Both input modes pass initial and restored focus, cancel and commit checks. Record
   approval for intentional design departures.
-  Next: Verify the clean Forma pin and Trace Arena checkpoint. Record the
-  behavior decision covering Map Settings Apply focus and controller
-  navigation, shrinking a map, and rejecting duplicate rename targets.
+  Next: Rerun the cases during local release acceptance.
+  Decision: On December 13 the user approved returning to Canvas after
+  Apply, allowing the controller D-pad to reach the Map Settings actions,
+  clamping objects when shrinking a map, and rejecting duplicate rename
+  targets while preserving both files.
   Forma: A same-source Chromium and Forma fixture reproduced an authoring error for
   CSS `color` on text inputs. The candidate resolves the entered-text foreground without
   changing the default placeholder or caret colors. Matched Chromium, MonoGame
@@ -468,14 +470,22 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   font-ready calibration, 408 browser controls, 36 reviewed browser/game controls,
   108 calibration mutations and 108 held-out mutations. The versioned policy is
   Trace Arena's `tools/gallery/map-dialog-browser-paint.json`.
-  `artifacts/map-dialog-paint/locked-raster-integrated/review.html` records all
-  12 passing cases, including two Chromium recaptures. The 16-case game
-  input matrix and the broader 66-test Headless suite passed. The pinned
-  Chromium browser behavior suite passed all 12 dialog cases.
-- [ ] P5.11 — Review Settings General and Sound.
+  `artifacts/map-dialog-paint/verified-12cb8d2/review.html` records 12/12
+  cases and 68/68 crops. One Chromium capture was retried and retained
+  separately. The exact-checkpoint 66-test Headless suite includes
+  the 16-case input matrix. The browser behavior suite passed all 12 cases.
+- [~] P5.11 — Review Settings General and Sound.
   Visual: settings-general settings-sound
-  Pass: All eight reviewed captures pass on one clean integration checkpoint, including compact controller focus. Changing and reopening settings preserves the expected values.
-  Next: Repeat the focus and paint checks at the final revisions, including compact controller input.
+  Status: Audit the existing wide and compact captures before locking the
+  Settings policy.
+  Pass: All eight wide and compact, desktop and controller cases evaluate
+  100% of required crops under one versioned policy. Every crop passes mean
+  error and changed-pixel limits. Bounds, text, focus, navigation, and saving
+  and reopening settings pass separately in both input modes on the same
+  clean Trace Arena checkpoint and Forma pin.
+  Next: Inventory each visible group and critical switch, field, slider, and
+  action. Capture independent browser controls and test held-out defects
+  before locking the policy.
 - [ ] P5.12 — Review Settings Controls.
   Visual: settings-controls
   Pass: All four reviewed captures pass after the chooser decision. Controller and pointer input switching, rebinding, and reset checks pass.
