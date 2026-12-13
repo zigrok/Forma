@@ -368,7 +368,10 @@ public sealed class FormaHtmlConverter
     {
         var rel = node.Attr("rel");
         var href = node.Attr("href");
-        if (rel != "stylesheet") { Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"<link rel=\"{rel}\"> is not part of the dialect; only <link rel=\"stylesheet\" href=\"theme.fcss\"> is supported.", node); return; }
+        var relation = IsStandardDocument ? rel?.Trim(' ', '\t', '\n', '\r', '\f').ToLowerInvariant() : rel;
+        // These hyperlinks are document metadata, including WPT's reference declarations. They never load resources.
+        if (IsStandardDocument && relation is "author" or "help" or "license" or "canonical" or "match" or "mismatch") return;
+        if (relation != "stylesheet") { Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"<link rel=\"{rel}\"> is not part of the dialect; only <link rel=\"stylesheet\" href=\"theme.fcss\"> is supported.", node); return; }
         if (string.IsNullOrWhiteSpace(href)) { Error(FormaHtmlDiagnosticCodes.Structure, "<link rel=\"stylesheet\"> needs an href.", node); return; }
         var standardStylesheet = IsStandardDocument && href.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
         if (!standardStylesheet && !href.EndsWith(".fcss", StringComparison.Ordinal))

@@ -9,6 +9,40 @@ namespace Forma.Xaml.Compiler.Tests;
 public sealed class StandardHtmlDocumentTest
 {
     [Test]
+    public void MetadataLinksPreserveTheRenderedTreeAndDependencies()
+    {
+        const string body = "<main><p>Rendered text</p></main>";
+        const string metadata = """
+            <link rel="author" href="mailto:author@example.test">
+            <link rel=" Help " href="https://example.test/specification">
+            <link rel="license" href="https://example.test/license">
+            <link rel="canonical" href="https://example.test/current">
+            <link rel="match" href="reference.html">
+            <link rel="mismatch" href="unexpected.html">
+            """;
+        var document = FormaHtmlConverter.Convert($"<!doctype html>{metadata}{body}", "View.html");
+        var plain = FormaHtmlConverter.Convert($"<!doctype html>{body}", "View.html");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
+            Assert.That(document.Xaml, Is.EqualTo(plain.Xaml));
+            Assert.That(document.Map.Dependencies, Is.Empty);
+        });
+    }
+
+    [TestCase("View.fhtml", "author", "https://example.test/author", FormaHtmlDiagnosticCodes.RejectedConstruct)]
+    [TestCase("View.html", "preload", "https://example.test/font.ttf", FormaHtmlDiagnosticCodes.RejectedConstruct)]
+    [TestCase("View.html", "STYLESHEET", "https://example.test/theme.css", FormaHtmlDiagnosticCodes.LinkTarget)]
+    public void MetadataLinkSupportRetainsLegacyAndAssetDiagnostics(string path, string relation, string href, string code)
+    {
+        var html = $"<link rel=\"{relation}\" href=\"{href}\"><main>Rendered text</main>";
+        var document = FormaHtmlConverter.Convert(html, path);
+
+        Assert.That(document.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(code));
+    }
+
+    [Test]
     public void FocusVisibleOutlineUsesInputModalityWithoutChangingLayout()
     {
         var result = FormaHtmlConverter.Convert("""
