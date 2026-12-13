@@ -419,6 +419,81 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardMaximumWidthsAndHeightsCascadeIndependently()
+    {
+        const string document = """
+            <!doctype html>
+            <style>
+                .layout { display: flex; flex-direction: column; align-items: start; gap: 0px; }
+                .wide { max-width: 245px; max-height: 120px; }
+                .narrow { max-width: 220px; max-height: 110px; }
+                @media (max-width: 400px) {
+                    .wide { max-width: 180px; max-height: 70px; }
+                    .narrow { max-width: 155px; max-height: 85px; }
+                }
+            </style>
+            <main class="layout">
+                <div id="Wide" class="wide" style="width: 280px; height: 150px; max-width: 200px"></div>
+                <div id="Narrow" class="narrow" style="width: 280px; height: 150px; max-height: 100px"></div>
+            </main>
+            """;
+        var result = FormaHtmlConverter.Convert(document, "max-axes.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "max-axes.xaml").Build(null);
+        var scope = NameScope.GetNameScope(root)!;
+        var wide = (Control)scope.Find("Wide")!;
+        var narrow = (Control)scope.Find("Narrow")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        var sizes = new List<Vector2>();
+        foreach (var width in new[] { 480, 360, 480 })
+        {
+            context.ViewportSize = new Vector2(width, 320);
+            context.Layout();
+            sizes.Add(wide.Size);
+            sizes.Add(narrow.Size);
+        }
+
+        Assert.That(sizes, Is.EqualTo(new[] {
+            new Vector2(200, 120), new Vector2(220, 100),
+            new Vector2(200, 70), new Vector2(155, 100),
+            new Vector2(200, 120), new Vector2(220, 100),
+        }));
+    }
+
+    [Test]
+    public void StandardMaximumsResolveViewportUnitsAndInlineNone()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+                .box {
+                    width: 240px; height: 180px; min-width: 90px;
+                    max-width: clamp(80px, 25vw, 120px); max-height: 50vh;
+                }
+            </style>
+            <div class="box" style="max-height: none"></div>
+            """, "max-viewport.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var box = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "max-viewport.xaml").Build(null);
+        using var context = new UIContext { ViewportSize = new Vector2(640, 240) };
+        context.Add(box);
+        context.Layout();
+        Assert.That(box.GetBoundDesiredSize(), Is.EqualTo(new Vector2(120, 180)));
+
+        context.ViewportSize = new Vector2(400, 240);
+        context.Layout();
+        Assert.That(box.GetBoundDesiredSize(), Is.EqualTo(new Vector2(100, 180)));
+
+        context.ViewportSize = new Vector2(320, 240);
+        context.Layout();
+        Assert.That(box.GetBoundDesiredSize(), Is.EqualTo(new Vector2(90, 180)));
+    }
+
+    [Test]
     public void StandardMinimumWidthsAndHeightsCascadeIndependently()
     {
         var result = FormaHtmlConverter.Convert("""
