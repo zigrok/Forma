@@ -298,6 +298,8 @@ namespace Forma.Tests
             Assert.That(legacy.CoverageGamma, Is.EqualTo(1));
             Assert.That(legacy.SubpixelPositioning, Is.False);
             Assert.That(legacy.UseFixedPointSubpixelOrigin, Is.False);
+            Assert.That(legacy.UseFilteredSyntheticBold, Is.False);
+            Assert.That(alternate with { UseFilteredSyntheticBold = true }, Is.Not.EqualTo(alternate));
             Assert.That(alternate with { UseFixedPointSubpixelOrigin = true }, Is.Not.EqualTo(alternate));
             Assert.That(new DynamicGlyphRasterOptions(coverageGamma: 1), Is.EqualTo(legacy));
             Assert.That(child.DynamicGlyphRasterization, Is.EqualTo(alternate));
@@ -376,6 +378,62 @@ namespace Forma.Tests
 
             byte[] Read(DynamicGlyphAtlasEntry entry) =>
                 store.GetPagePixels(entry.PageIndex).Span.Slice(entry.Bounds.Y * 16 + entry.Bounds.X, 3).ToArray();
+        }
+
+        [TestCase('0', (byte)1)]
+        [TestCase('4', (byte)3)]
+        [TestCase('3', (byte)2)]
+        public void FilteredSyntheticBoldPreservesAdvanceAndDoesNotChangeRegularGlyphs(char digit, byte phase)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Orbitron-Regular.ttf");
+            var regular = new DynamicUIFont(face, 14, UIFontHinting.None);
+            var bold = regular.WithSynthesis(UIFontSynthesis.Bold);
+            var glyph = face.GetGlyphId(digit);
+            var baseline = bold.RasterizeGlyphAtPhase(glyph, 1, phase);
+            var ordinary = regular.RasterizeGlyphAtPhase(glyph, 1, phase);
+            var filtered = bold.RasterizeGlyphAtPhase(glyph, 1, phase, filteredSyntheticBold: true);
+            var regularOptIn = regular.RasterizeGlyphAtPhase(glyph, 1, phase, filteredSyntheticBold: true);
+            var repeated = bold.RasterizeGlyphAtPhase(glyph, 1, phase);
+            var filteredZeroPhase = bold.RasterizeGlyphAtPhase(glyph, 1, 0, filteredSyntheticBold: true);
+            var filteredVertical = bold.RasterizeGlyphAtPhase(glyph, 1, phase, verticalRasterOffset64: 16, filteredSyntheticBold: true);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(bold.SupportsFilteredSyntheticBold, Is.True);
+                Assert.That(regular.SupportsFilteredSyntheticBold, Is.False);
+                Assert.That(filtered.AdvanceX, Is.EqualTo(baseline.AdvanceX));
+                Assert.That(filteredVertical.AdvanceX, Is.EqualTo(baseline.AdvanceX));
+                Assert.That(filteredVertical.Pixels.ToArray(), Is.Not.EqualTo(filtered.Pixels.ToArray()));
+                Assert.That(filtered.Height, Is.GreaterThan(0));
+                Assert.That(filtered.Pixels.ToArray(), Has.Some.GreaterThan(0));
+                Assert.That(filtered.Pixels.ToArray(), Is.Not.EqualTo(baseline.Pixels.ToArray()));
+                Assert.That(filtered.Pixels.ToArray(), Is.Not.EqualTo(filteredZeroPhase.Pixels.ToArray()));
+                Assert.That(regularOptIn.Pixels.ToArray(), Is.EqualTo(ordinary.Pixels.ToArray()));
+                Assert.That(repeated.Pixels.ToArray(), Is.EqualTo(baseline.Pixels.ToArray()));
+            });
+        }
+
+        [Test]
+        public void FilteredSyntheticBoldHasAnIndependentAtlasEntry()
+        {
+            var identity = new UIFontIdentity("test", "synthetic bold");
+            var key = new DynamicGlyphKey(identity, 1, 14 * 64, UIFontHinting.None);
+            var filtered = new DynamicGlyphKey(identity, 1, 14 * 64, UIFontHinting.None, filteredSyntheticBold: true);
+            var store = new DynamicGlyphAtlasStore(new DynamicGlyphCacheOptions(16, 16, 1, 1));
+            var defaultMask = new UIFontGlyphBitmap(1, 2, 1, 0, 1, 3, new byte[] { 31, 215 });
+            var filteredMask = new UIFontGlyphBitmap(1, 2, 1, 0, 1, 3, new byte[] { 45, 202 });
+
+            store.BeginFrame();
+            var ordinary = store.GetOrAdd(key, () => defaultMask);
+            var alternate = store.GetOrAdd(filtered, () => filteredMask);
+            var repeated = store.GetOrAdd(filtered, () => throw new InvalidOperationException("Cache miss"));
+            store.EndFrame();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(ordinary.Bounds, Is.Not.EqualTo(alternate.Bounds));
+                Assert.That(repeated, Is.SameAs(alternate));
+            });
         }
 
         [Test]

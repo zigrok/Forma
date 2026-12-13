@@ -290,6 +290,13 @@ first-use variable-weight frames render atomically rather than appearing one fra
 
 ## Cache Budget and Recovery
 
+For a typeface that explicitly uses `DynamicUIFont.WithSynthesis(UIFontSynthesis.Bold)`,
+`DynamicGlyphRasterOptions.UseFilteredSyntheticBold` opts into a centered outline stroke and a
+horizontally filtered grayscale mask on the FreeType backend. The setting applies to paint and
+retains shaped advances, line breaks, and logical bounds. It works with quarter-pixel horizontal
+placement, signed vertical offsets, and coverage gamma. The atlas tracks filtered masks
+independently and reuses them for redraws.
+
 Each `UIContext` owns a glyph cache per `GraphicsDevice`. The default hard limits are eight
 2048x2048 Alpha8 pages and 32 MB. `UIContext.DynamicGlyphDiagnostics` reports pages, glyphs,
 occupancy, hits, misses, uploads, evictions, failures, and bytes. Immutable page snapshots are

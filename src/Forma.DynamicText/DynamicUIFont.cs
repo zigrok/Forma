@@ -117,10 +117,12 @@ namespace Forma
         internal override UIFontFaceMetrics? FaceMetrics => Face.GetMetrics(Size);
         internal override UIFontHinting RasterHinting => Hinting;
         internal override bool SupportsGlyphRasterPhase => Face.SupportsGlyphRasterPhase;
+        internal override bool SupportsFilteredSyntheticBold => (Synthesis & UIFontSynthesis.Bold) != 0 && Face.SupportsGlyphRasterPhase;
+
         internal override UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false,
-            sbyte verticalRasterOffset64 = 0)
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
             => Face.RasterizeGlyphAtPhase(glyphId, Size, displayScale, Hinting, VariationCoordinates, Synthesis, phase,
-                normalizeRectangularOverlaps, verticalRasterOffset64);
+                normalizeRectangularOverlaps, verticalRasterOffset64, filteredSyntheticBold);
         internal override float? VariationWeight
         {
             get

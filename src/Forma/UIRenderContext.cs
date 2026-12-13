@@ -324,7 +324,7 @@ namespace Forma
             var options = Theme.DynamicGlyphRasterization;
             var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, DisplayScale, options);
             var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase,
-                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64);
+                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
             var texture = _dynamicGlyphCache.GetTexture(glyph);
             var topLeft = GetDynamicGlyphPosition(new Vector2(anchorX, baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
@@ -376,7 +376,7 @@ namespace Forma
                         var tuned = GlyphRasterTuning.Apply(run.Font);
                         var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, DisplayScale, options).Phase;
                         _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
-                            phase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64);
+                            phase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold);
                     }
                 }
             }
