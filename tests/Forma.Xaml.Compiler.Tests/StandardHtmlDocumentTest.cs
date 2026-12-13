@@ -538,6 +538,87 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardMediaKeywordCaseDoesNotAffectResponsiveStyles()
+    {
+        const string fixture = "MediaKeywordCase.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        var probe = root.FindName<Control>("Probe")!;
+        var copy = root.FindName<Label>("Copy")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        (int Width, bool Reduced, ThemeVariant Theme, int ExpectedWidth, float Opacity, UIFontWeight Weight)[] cases =
+        [
+            (401, false, ThemeVariant.Light, 240, 0.8f, UIFontWeight.Normal),
+            (400, false, ThemeVariant.Light, 160, 0.8f, UIFontWeight.Normal),
+            (400, true, ThemeVariant.Dark, 160, 0.4f, UIFontWeight.Bold),
+            (399, false, ThemeVariant.Dark, 160, 0.8f, UIFontWeight.Bold),
+            (401, false, ThemeVariant.Light, 240, 0.8f, UIFontWeight.Normal),
+        ];
+        foreach (var (width, reduced, theme, expectedWidth, opacity, weight) in cases)
+        {
+            context.ViewportSize = new Vector2(width, 400);
+            context.ReducedMotion = reduced;
+            context.ThemeVariant = theme;
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(probe.Size, Is.EqualTo(new Vector2(expectedWidth, 100)));
+                Assert.That(probe.Opacity, Is.EqualTo(opacity));
+                Assert.That(copy.FontWeight, Is.EqualTo(weight));
+            });
+        }
+    }
+
+    [TestCase("theme.css", true)]
+    [TestCase("theme.fcss", false)]
+    public void StandardSheetRecognizesMixedCaseThemeQueryForRootTokens(string sheet, bool supported)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, sheet), """
+                :root { --bg: #112233; }
+                @MeDiA ( PrEfErS-CoLoR-ScHeMe : DaRk ) { :root { --bg: #000000; } }
+                f-border.card { background-color: var(--bg); }
+                """);
+            var result = FormaHtmlConverter.Convert(
+                $"<link rel='stylesheet' href='{sheet}'><div><f-border id='Card' class='card'></f-border></div>",
+                "theme.html", new FormaHtmlProject(directory.FullName));
+
+            Assert.That(result.Succeeded, Is.EqualTo(supported), string.Join("\n", result.Diagnostics));
+            if (!supported) return;
+
+            var view = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+                .CompileSre(result.Xaml, "theme.xaml").Build(null);
+            var border = view.FindName<Border>("Card")!;
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
+            ThemeResources.Apply(view, "dark");
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.Black));
+            ThemeResources.Apply(view, null);
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [TestCase("t.fhtml", "@MEDIA (max-width: 400px)")]
+    [TestCase("t.fhtml", "@media (MAX-WIDTH: 400PX)")]
+    [TestCase("t.html", "@media (definitely-unknown-property: sometoken)")]
+    [TestCase("t.html", "@media (prefers-color-scheme: darK)")]
+    public void UnsupportedMediaSyntaxStillReportsACompilerDiagnostic(string path, string query)
+    {
+        var result = FormaHtmlConverter.Convert(
+            $"<style>{query} {{ .sample {{ opacity: 0.4; }} }}</style><div class='sample'></div>", path);
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Location.FilePath == path));
+    }
+
+    [Test]
     public void ViewportMediaConjunctionRestylesOnlyWhenAllBoundsMatch()
     {
         const string fixture = "MediaViewportConjunction.html";

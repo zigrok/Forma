@@ -366,7 +366,8 @@ public sealed class CssParser
                     continue;
                 }
 
-                if (!header.StartsWith("@media", StringComparison.Ordinal) || media != null)
+                var mediaComparison = _standard ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                if (!header.StartsWith("@media", mediaComparison) || media != null)
                 {
                     Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"At-rule '{(header.Length == 0 ? "@" : header.Split(' ')[0])}' is not part of the dialect; supported are one @media block (input modality, prefers-reduced-motion, prefers-color-scheme, viewport width) and @keyframes. Help: move the construct into a rule or remove it.", start);
                     SkipBlock();

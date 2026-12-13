@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    .layout { display: flex; flex-direction: column; align-items: start; gap: 0px; }
+    .probe { max-width: 240px; opacity: 0.8; }
+    @MEDIA(MaX-WiDtH: 400PX) { .probe { max-width: 160px; } }
+    @media (PrEfErS-ReDuCeD-MoTiOn: ReDuCe) { .probe { opacity: 0.4; } }
+    @media (PrEfErS-CoLoR-ScHeMe: DaRk) { span.copy { font-weight: bold; } }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <div id="Probe" class="probe" style="width: 280px; height: 100px"></div>
+    <span id="Copy" class="copy">Sample</span>
+  </main>
+</body>
+</html>
