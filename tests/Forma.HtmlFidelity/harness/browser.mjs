@@ -128,6 +128,11 @@ export async function platformFonts(page, report) {
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#' + id });
       const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
       box.font = fonts.sort((a, b) => b.glyphCount - a.glyphCount)[0]?.familyName ?? null;
+      const glyphCounts = new Map();
+      for (const { familyName, glyphCount } of fonts)
+        glyphCounts.set(familyName, (glyphCounts.get(familyName) ?? 0) + glyphCount);
+      box.resolvedFonts = [...glyphCounts.keys()].sort()
+        .map(family => ({ family, glyphCount: glyphCounts.get(family) }));
     }
   } finally {
     await cdp.detach();
