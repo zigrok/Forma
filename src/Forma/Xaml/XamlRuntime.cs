@@ -126,6 +126,7 @@ namespace Forma.Xaml
             if (targetType == typeof(CornerRadius)) return ParseCornerRadius(text);
             if (targetType == typeof(CssExtent)) return ParseCssExtent(text);
             if (targetType == typeof(CssLineHeight)) return ParseCssLineHeight(text);
+            if (targetType == typeof(ScrollBarColors)) return ParseScrollBarColors(text);
             if (targetType == typeof(GridTrackSize)) return ParseGridTrackSize(text);
             if (targetType == typeof(Brush)) return ParseBrush(text);
             if (targetType == typeof(Geometry)) return ParseGeometry(text);
@@ -231,6 +232,14 @@ namespace Forma.Xaml
 
         public static CssLineHeight ParseCssLineHeight(string text) => CssLineHeight.TryParse(text, out var value)
             ? value : throw new FormatException($"Invalid CSS line height '{text}'.");
+
+        public static ScrollBarColors ParseScrollBarColors(string text)
+        {
+            if (text == "auto") return default;
+            var colors = text?.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (colors?.Length != 2) throw new FormatException("ScrollBarColors requires auto or two colors.");
+            return new ScrollBarColors(ParseColor(colors[0]), ParseColor(colors[1]));
+        }
 
         public static Thickness ParseThickness(string text)
         {

@@ -836,7 +836,7 @@ namespace Forma
 
         internal override void Draw(UIRenderContext context)
         {
-            context.Fill(Bounds, context.Theme.BackgroundColor);
+            context.Fill(Bounds, _owner.Colors.Track ?? context.Theme.BackgroundColor);
             var decrement = _owner.GetDecrementButtonRectangle();
             var increment = _owner.GetIncrementButtonRectangle();
             context.Fill(ToGlobal(decrement), _owner.IsDecrementActive ? context.Theme.AccentColor : _owner.IsDecrementHighlighted ? context.Theme.HoverColor : context.Theme.PanelColor);
@@ -844,8 +844,21 @@ namespace Forma
             DrawStepButtonIcon(context, "decrement", decrement);
             DrawStepButtonIcon(context, "increment", increment);
             var grabber = ToGlobal(_owner.GetGrabberRectangle());
-            context.Fill(grabber, _owner.IsDraggingGrabber ? context.Theme.AccentColor : _owner.IsRangeHighlighted ? context.Theme.HoverColor : context.Theme.PanelBorderColor);
-            context.Border(grabber, context.Theme.FocusColor);
+            if (_owner.Colors.Thumb is { } thumb)
+            {
+                // The authored thumb is inset from its hit target, keeping a full-width drag area.
+                var horizontalInset = Math.Clamp((grabber.Width - 1) / 2, 0, 3);
+                var verticalInset = Math.Clamp((grabber.Height - 1) / 2, 0, 3);
+                grabber.Inflate(-horizontalInset, -verticalInset);
+                var thumbColor = _owner.IsDraggingGrabber || _owner.IsRangeHighlighted ? Color.Lerp(thumb, Color.White, .12f) : thumb;
+                context.FillRounded(grabber, thumbColor, 4);
+                if (Context?.FocusedControl == _owner) context.Border(grabber, context.Theme.FocusColor);
+            }
+            else
+            {
+                context.Fill(grabber, _owner.IsDraggingGrabber ? context.Theme.AccentColor : _owner.IsRangeHighlighted ? context.Theme.HoverColor : context.Theme.PanelBorderColor);
+                context.Border(grabber, context.Theme.FocusColor);
+            }
             base.Draw(context);
         }
 
