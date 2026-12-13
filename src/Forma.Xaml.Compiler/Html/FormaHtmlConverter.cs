@@ -2378,7 +2378,7 @@ public sealed class FormaHtmlConverter
             };
             var length = pair[1];
             const NumberStyles number = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
-            if (property == null || !length.EndsWith("px", StringComparison.OrdinalIgnoreCase) ||
+            if (property == null || !Regex.IsMatch(length, @"\A[+-]?(?:[0-9]*\.[0-9]+|[0-9]+)(?:[eE][+-]?[0-9]+)?[pP][xX]\z") ||
                 !float.TryParse(length.AsSpan(0, length.Length - 2), number, CultureInfo.InvariantCulture, out var pixels) ||
                 !float.IsFinite(pixels) || pixels < 0 || !limits.TryAdd(property, pixels))
                 return false;

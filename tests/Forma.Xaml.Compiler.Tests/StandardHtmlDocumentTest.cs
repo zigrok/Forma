@@ -574,6 +574,7 @@ public sealed class StandardHtmlDocumentTest
     [TestCase("cases.html", "(min-width: 10px) or (max-width: 20px)")]
     [TestCase("cases.html", "(min-width: 10px) and (min-width: 20px)")]
     [TestCase("cases.html", "(min-width: 10px) and (max-height: 20em)")]
+    [TestCase("cases.html", "(min-width: 10.px) and (max-height: 20px)")]
     [TestCase("cases.html", "(min-width: 10px) and (color)")]
     [TestCase("cases.fhtml", "(min-width: 10px) and (max-height: 20px)")]
     public void UnsupportedConjunctionRemainsADiagnostic(string path, string condition)
