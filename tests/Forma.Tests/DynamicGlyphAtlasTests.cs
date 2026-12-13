@@ -354,6 +354,10 @@ namespace Forma.Tests
             var plain = store.GetOrAdd(identityKey, () => bitmap);
             var adjusted = store.GetOrAdd(gammaKey, () => bitmap);
             var phased = store.GetOrAdd(phaseKey, () => bitmap);
+            var upKey = new DynamicGlyphKey(face, 1, size, UIFontHinting.Default, verticalRasterOffset64: -8);
+            var downKey = new DynamicGlyphKey(face, 1, size, UIFontHinting.Default, verticalRasterOffset64: 8);
+            var up = store.GetOrAdd(upKey, () => bitmap);
+            var down = store.GetOrAdd(downKey, () => bitmap);
 
             Assert.That(store.GetOrAdd(gammaKey, () => throw new InvalidOperationException("Cache miss")), Is.SameAs(adjusted));
             store.EndFrame();
@@ -361,6 +365,9 @@ namespace Forma.Tests
             {
                 Assert.That(plain.Bounds, Is.Not.EqualTo(adjusted.Bounds));
                 Assert.That(adjusted.Bounds, Is.Not.EqualTo(phased.Bounds));
+                Assert.That(up.Bounds, Is.Not.EqualTo(plain.Bounds));
+                Assert.That(down.Bounds, Is.Not.EqualTo(plain.Bounds));
+                Assert.That(up.Bounds, Is.Not.EqualTo(down.Bounds));
                 Assert.That(Read(plain), Is.EqualTo(new byte[] { 0, 64, 255 }));
                 Assert.That(Read(adjusted), Is.EqualTo(new byte[] { 0, 128, 255 }));
                 Assert.That(Read(phased), Is.EqualTo(new byte[] { 0, 128, 255 }));
@@ -390,6 +397,62 @@ namespace Forma.Tests
                 Assert.That(repeated.Pixels.ToArray(), Is.EqualTo(direct.Pixels.ToArray()));
                 Assert.That(repeated.BearingX, Is.EqualTo(direct.BearingX));
             });
+        }
+
+        [TestCase(0.1171875f, 8)]
+        [TestCase(-0.1171875f, -8)]
+        [TestCase(0.5f, 32)]
+        [TestCase(-0.5f, -32)]
+        public void VerticalRasterOffsetUsesSignedSixtyFourthPixels(float pixels, int expected)
+        {
+            var options = new DynamicGlyphRasterOptions { VerticalRasterOffset = pixels };
+            Assert.That(options.VerticalRasterOffset64, Is.EqualTo(expected));
+            Assert.That(options.VerticalRasterOffset, Is.EqualTo(expected / 64f));
+            Assert.That(options.SubpixelPositioning, Is.False);
+            Assert.That(options with { VerticalRasterOffset = 0 }, Is.EqualTo(default(DynamicGlyphRasterOptions)));
+        }
+
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NaN)]
+        [TestCase(-0.51f)]
+        [TestCase(0.51f)]
+        public void VerticalRasterOffsetRejectsInvalidPhysicalDistances(float pixels) =>
+            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new DynamicGlyphRasterOptions { VerticalRasterOffset = pixels });
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void VerticalOutlineRasterMovesCoverageInPhysicalPixelsWithoutChangingAdvance(int scale)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 24, UIFontHinting.None);
+            var glyph = face.GetGlyphId('A');
+            var plain = font.RasterizeGlyphAtPhase(glyph, scale, 2);
+            var up = font.RasterizeGlyphAtPhase(glyph, scale, 2, verticalRasterOffset64: -16);
+            var down = font.RasterizeGlyphAtPhase(glyph, scale, 2, verticalRasterOffset64: 16);
+            var restored = font.RasterizeGlyphAtPhase(glyph, scale, 2);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(VerticalCentroid(plain) - VerticalCentroid(up), Is.EqualTo(.25).Within(.05));
+                Assert.That(VerticalCentroid(down) - VerticalCentroid(plain), Is.EqualTo(.25).Within(.05));
+                Assert.That(up.AdvanceX, Is.EqualTo(plain.AdvanceX));
+                Assert.That(down.AdvanceX, Is.EqualTo(plain.AdvanceX));
+                Assert.That(restored.BearingY, Is.EqualTo(plain.BearingY));
+                Assert.That(restored.Pixels.ToArray(), Is.EqualTo(plain.Pixels.ToArray()));
+            });
+
+            static double VerticalCentroid(UIFontGlyphBitmap bitmap)
+            {
+                var mass = 0;
+                double weightedRows = 0;
+                for (var index = 0; index < bitmap.Pixels.Length; index++)
+                {
+                    var alpha = bitmap.Pixels.Span[index];
+                    mass += alpha;
+                    weightedRows += (index / bitmap.Width - bitmap.BearingY) * alpha;
+                }
+                return weightedRows / mass;
+            }
         }
 
         private static DynamicGlyphKey Key(uint glyphId) => new DynamicGlyphKey(new UIFontIdentity("test", "face"), glyphId, 1024, UIFontHinting.Default);

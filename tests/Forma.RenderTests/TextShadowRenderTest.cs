@@ -34,6 +34,8 @@ internal sealed class TextShadowRenderTest : GraphicsDeviceTestFixtureBase
             TextShadowColor = Color.Cyan * .56f,
         };
         ui.Add(label);
+        var marker = new ColorRect { Position = new Vector2(5, 5), Size = new Vector2(12, 8), Color = Color.Orange };
+        ui.Add(marker);
 
         var original = Draw(gd);
         var bounds = label.Bounds;
@@ -50,6 +52,27 @@ internal sealed class TextShadowRenderTest : GraphicsDeviceTestFixtureBase
             Assert.That(background.Count(sample => shadowed[sample.index].A > 1), Is.GreaterThan(100));
             Assert.That(Draw(gd), Is.EqualTo(shadowed));
         });
+
+        var initialTextSize = label.GetRenderedTextLayout().Size;
+        ui.Theme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions { VerticalRasterOffset = -.25f };
+        var up = Draw(gd);
+        ui.Theme.DynamicGlyphRasterization = new DynamicGlyphRasterOptions { VerticalRasterOffset = .25f };
+        var down = Draw(gd);
+        var markerPixel = (7 * scale) * (width * scale) + 7 * scale;
+        Assert.Multiple(() =>
+        {
+            Assert.That(up, Is.Not.EqualTo(shadowed));
+            Assert.That(down, Is.Not.EqualTo(shadowed));
+            Assert.That(up, Is.Not.EqualTo(down));
+            Assert.That(shadowed[markerPixel], Is.EqualTo(Color.Orange));
+            Assert.That(up[markerPixel], Is.EqualTo(shadowed[markerPixel]));
+            Assert.That(down[markerPixel], Is.EqualTo(shadowed[markerPixel]));
+            Assert.That(label.Bounds, Is.EqualTo(bounds));
+            Assert.That(label.GetRenderedTextLayout().Size, Is.EqualTo(initialTextSize));
+        });
+
+        ui.Theme.DynamicGlyphRasterization = default;
+        Assert.That(Draw(gd), Is.EqualTo(shadowed), "The original foreground and halo remain reusable.");
 
         label.Position += new Vector2(4, 2);
         var moved = Draw(gd);
