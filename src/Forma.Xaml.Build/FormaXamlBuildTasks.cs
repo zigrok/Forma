@@ -712,7 +712,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 EmitDelegate(body, actionTarget, setTarget);
                 body.Emit(OpCodes.Newobj, propertyConstructor);
                 body.Emit(OpCodes.Ldstr, resource.Key);
-                body.Emit(OpCodes.Ldnull);
+                EmitDynamicResourceConverter(body, module, formaAssembly, valueType, resource);
                 body.Emit(OpCodes.Ldc_I4, (int)XamlValueLayer.Local);
                 body.Emit(OpCodes.Ldc_I8, 0L);
                 body.Emit(OpCodes.Call, attachResource);
@@ -1303,7 +1303,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             EmitDelegate(body, actionTarget, setTarget);
             body.Emit(OpCodes.Newobj, propertyConstructor);
             body.Emit(OpCodes.Ldstr, key);
-            body.Emit(OpCodes.Ldnull);
+            EmitDynamicResourceConverter(body, module, formaAssembly, valueType, resource);
             body.Emit(OpCodes.Ldc_I4, (int)XamlValueLayer.Local);
             body.Emit(OpCodes.Ldc_I8, 0L);
             body.Emit(OpCodes.Call, attach);
@@ -1660,7 +1660,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                         var dynamicSetterType = new GenericInstanceType(module.ImportReference(dynamicSetterDefinition));
                         dynamicSetterType.GenericArguments.Add(valueType);
                         body.Emit(OpCodes.Ldstr, dynamicResource.Key);
-                        body.Emit(OpCodes.Ldnull);
+                        EmitDynamicResourceConverter(body, module, formaAssembly, valueType, dynamicResource);
                         var dynamicConstructor = MakeClosedMethod(module, dynamicSetterDefinition.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 3), dynamicSetterType);
                         body.Emit(OpCodes.Newobj, dynamicConstructor);
                         body.Emit(OpCodes.Callvirt, addSetter);
@@ -2401,7 +2401,24 @@ public sealed class CompileFormaXaml : FormaXamlTask
         return type;
     }
 
-    private static void EmitDelegate(ILProcessor il, TypeReference delegateType, MethodDefinition method)
+    private static void EmitDynamicResourceConverter(
+        ILProcessor body, ModuleDefinition module, AssemblyDefinition formaAssembly, TypeReference valueType, FormaResourceValue resource)
+    {
+        if (!resource.PremultiplyCssColor)
+        {
+            body.Emit(OpCodes.Ldnull);
+            return;
+        }
+        if (valueType.FullName != "Microsoft.Xna.Framework.Color")
+            throw new InvalidOperationException("A CSS paint resource requires a Color property.");
+
+        var converter = formaAssembly.MainModule.GetType("Forma.Xaml.XamlValueConverter").Methods
+            .Single(method => method.Name == "PremultiplyCssResourceColor");
+        var delegateType = MakeDelegateType(module, typeof(Func<,>), module.TypeSystem.Object, valueType);
+        EmitDelegate(body, delegateType, module.ImportReference(converter));
+    }
+
+    private static void EmitDelegate(ILProcessor il, TypeReference delegateType, MethodReference method)
     {
         var constructor = new MethodReference(".ctor", method.Module.TypeSystem.Void, delegateType) { HasThis = true };
         constructor.Parameters.Add(new ParameterDefinition(method.Module.TypeSystem.Object));

@@ -1537,7 +1537,7 @@ public sealed class FormaHtmlConverter
                         else yield return ("Background.Gradient", value, d);
                     }
                     else if (value.StartsWith('#') || IsTransparentCssColor(value))
-                        yield return type == "ColorRect" ? ("Color", Color(value, d), d) : ("Background", SolidBrushColor(value, d), d);
+                        yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}: {value}' is not supported. Help: use background-color or linear-gradient()/radial-gradient(); images use <img> or <svg>.", d);
                     break;
                 case "transform": yield return ("RenderTransform.Spec", value, d); break;
@@ -1608,7 +1608,7 @@ public sealed class FormaHtmlConverter
                         break;
                     }
                     yield return ("OutlineWidth", OutlineLength(outline[0], d, positive: true), d);
-                    yield return ("OutlineBrush", SolidBrushColor(outline[2], d), d);
+                    yield return ("OutlineBrush", CssPaintColor(outline[2], d), d);
                     break;
                 case "outline-offset" when IsStandardStylesheet:
                     yield return ("OutlineOffset", OutlineLength(value, d, positive: false), d);
@@ -1623,13 +1623,13 @@ public sealed class FormaHtmlConverter
                 case "border-color" when type == "ProgressBar":
                     yield return ("TrackBorderColor", Color(value, d), d); break;
                 case "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color" when IsStandardStylesheet:
-                    if (type == "Border") yield return (BorderSideBrush(d.Name)!, SolidBrushColor(value, d), d);
+                    if (type == "Border") yield return (BorderSideBrush(d.Name)!, CssPaintColor(value, d), d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' requires a Border. Help: apply it to an f-border that wraps the control.", d);
                     break;
                 case "background-color" when type is "ProgressBar" or "RadialMeter":
                     yield return ("TrackColor", Color(value, d), d); break;
                 case "fill" or "stroke" when type is "PathShape" or "EllipseShape" or "LineShape":
-                    yield return (d.Name == "fill" ? "Fill" : "Stroke", SolidBrushColor(value, d), d); break;
+                    yield return (d.Name == "fill" ? "Fill" : "Stroke", CssPaintColor(value, d), d); break;
                 case "stroke-width" when type is "PathShape" or "EllipseShape" or "LineShape":
                     yield return ("StrokeThickness", Px(value, d), d); break;
                 case "border-color":
@@ -1638,9 +1638,9 @@ public sealed class FormaHtmlConverter
                         Invalid(d, "border-color accepts one fallback color. Help: set individual edges with border-top-color, border-right-color, border-bottom-color or border-left-color.");
                         break;
                     }
-                    yield return ("BorderBrush", SolidBrushColor(value, d), d);
+                    yield return ("BorderBrush", CssPaintColor(value, d), d);
                     break;
-                case "background-color": yield return type == "ColorRect" ? ("Color", Color(value, d), d) : ("Background", SolidBrushColor(value, d), d); break;
+                case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d); break;
                 case "color": yield return ("FontColor", Color(value, d), d); break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
@@ -2127,7 +2127,9 @@ public sealed class FormaHtmlConverter
             }
 
             var resource = token.Key + (target.Value.Kind == "color" ? ".color" : string.Empty);
-            return (target.Value.Property, "{DynamicResource " + resource + "}", d);
+            var expression = type == "ColorRect" && d.Name == "background-color" && IsStandardCssPaint(d)
+                ? "{CssPaintResource " : "{DynamicResource ";
+            return (target.Value.Property, expression + resource + "}", d);
         }
 
         return null;
@@ -2194,21 +2196,23 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
-    private string SolidBrushColor(string value, CssDeclaration declaration) =>
-        SolidBrushColorFromHex(Color(value, declaration), declaration);
+    private string CssPaintColor(string value, CssDeclaration declaration) =>
+        CssPaintColorFromHex(Color(value, declaration), declaration);
 
-    private string SolidBrushColorFromHex(string hex, CssDeclaration declaration)
+    private bool IsStandardCssPaint(CssDeclaration declaration)
     {
-        // Standard CSS supplies straight alpha. Forma's native brushes and renderer already
-        // use premultiplied alpha, so convert only the solid brush payload at the authoring boundary.
         var source = declaration.Path.Length == 0 ? _path : declaration.Path;
-        if (!source.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
-            !source.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
-            return hex;
+        return source.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+            source.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+    }
 
+    private string CssPaintColorFromHex(string hex, CssDeclaration declaration)
+    {
+        // Native brush and rectangle paints are already premultiplied. Convert the straight
+        // channels from standard CSS at the boundary, leaving scalar token values available.
+        if (!IsStandardCssPaint(declaration) || hex.StartsWith("#FF", StringComparison.Ordinal)) return hex;
         var packed = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         var alpha = packed >> 24;
-        if (alpha == 255) return hex;
         uint Channel(int shift) => (((packed >> shift) & 255) * alpha + 127) / 255;
         return $"#{alpha:X2}{Channel(16):X2}{Channel(8):X2}{Channel(0):X2}";
     }
@@ -2241,7 +2245,7 @@ public sealed class FormaHtmlConverter
             if (token.Kind == "color")
             {
                 var hex = Color(token.Value, probe);
-                styles.Add(Entry("SolidColorBrush", token.EntryKey(string.Empty), color: SolidBrushColorFromHex(hex, probe)));
+                styles.Add(Entry("SolidColorBrush", token.EntryKey(string.Empty), color: CssPaintColorFromHex(hex, probe)));
                 styles.Add(Entry("xna:Color", token.EntryKey(".color"), text: hex));
             }
             else if (token.Kind == "single")

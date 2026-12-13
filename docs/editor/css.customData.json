@@ -91,7 +91,7 @@
     },
     {
       "name": "background-color",
-      "description": "#RRGGBB or #RRGGBBAA; standard solid brushes compile with premultiplied alpha. Example: background-color: #112233"
+      "description": "#RRGGBB or #RRGGBBAA; standard solid brushes and ColorRect backgrounds use premultiplied alpha. Example: background-color: #112233"
     },
     {
       "name": "accent-color",
