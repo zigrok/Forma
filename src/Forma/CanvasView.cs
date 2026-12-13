@@ -27,13 +27,16 @@ namespace Forma
     {
         public CanvasView() => ClipToBounds = true;
 
+        /// <summary>Paints at twice the physical resolution and filters the result to the canvas bounds.</summary>
+        public bool Antialias { get; set; }
+
         public event EventHandler<CanvasDrawEventArgs> Rendering;
 
         protected override void Draw(DrawingContext context)
         {
             var handler = Rendering;
             if (handler == null) return;
-            context.Isolate(() => handler(this, new CanvasDrawEventArgs(context, GlobalPosition, Size)));
+            context.DrawCanvas(Bounds, Antialias, () => handler(this, new CanvasDrawEventArgs(context, GlobalPosition, Size)));
         }
     }
 }

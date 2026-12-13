@@ -19,7 +19,7 @@ pixel tolerances.
 | Font selection and metrics | [CSS Fonts 4](https://www.w3.org/TR/css-fonts-4/), [CSS Inline 3](https://www.w3.org/TR/css-inline-3/#line-height-property), [CSS Text 3](https://www.w3.org/TR/css-text-3/) | Forma supplies shaped text, localized fallback, glyph caching and scale handling. Compiled single-run labels and outputs support positive `line-height` values in pixels, em, percentages and unitless font-size multipliers, plus `normal`. The renderer tests measurement and successive line positions. Zero, inheritance for relative line heights, CSS font loading and matching, `@font-face`, mixed inline line boxes and the production browser line-break gate remain open. |
 | HTML controls | [HTML widgets](https://html.spec.whatwg.org/multipage/rendering.html#widgets) | Partial. Supported text inputs, buttons and selection controls map to native controls. The compiled example exercises focus and typed activation. A Forma `<template for="f-tab-container">` can replace tab chrome while preserving page selection. Selectable lists can opt into viewport-width rows with `f:StretchItemsHorizontally`. Form ownership, submission, labels, validation and more widget classes remain open. |
 | Images and SVG | [CSS Images 3](https://www.w3.org/TR/css-images-3/) | A local `img` for SVG refers to a validated embedded asset and the selected SVG backend. Bitmap image loading from HTML and exhaustive replaced element behavior remain open. |
-| Canvas | [Canvas 2D](https://html.spec.whatwg.org/multipage/canvas.html) | An HTML canvas uses the compiled `data-on-render` event and retained vector API. The Catalog example draws a live dial and changes its sample with existing controls. Browser-compatible command replay, backing-store semantics, and pixel operations remain open. |
+| Canvas | [Canvas 2D](https://html.spec.whatwg.org/multipage/canvas.html) | An HTML canvas uses the compiled `data-on-render` event and retained vector API. `f:Antialias="True"` opts into a reusable 2× render target and filtered resolve for vector edges. Render tests check subpixel coverage and clipping after a resize. The Catalog example draws a live dial and changes its sample with existing controls. Browser-compatible command replay, backing-store semantics, general Canvas shadows, and pixel operations remain open. |
 | Full browser comparison | [Web Platform Tests](https://web-platform-tests.org/) | Phase 0 compares dedicated fixture hosts. The production-path Web Platform Tests import, the complete screen harness and game gallery release gate remain open. |
 
 ## Run the current evidence
@@ -37,17 +37,18 @@ screenshots and reports. The compiled renderer currently has no console validati
 
 ### Desktop consumer measurements
 
-The fixture contains a responsive CSS grid, two-way input routing through a button, a
-changing Canvas sample, shaped text and a cached embedded SVG through ThorVG. These
+The fixture contains a responsive CSS grid, two-way input routing through a button, an
+antialiased canvas inside a rounded border, shaped text and a cached embedded SVG through ThorVG.
+It checks fractional edge coverage and interior pixels. These
 measurements cover CPU submission for 60 redraws after warm-up, without GPU readback.
 Executable bytes count the launcher or Native AOT binary, excluding adjacent assets.
 
 | Graphics peer and publish mode | Executable bytes | CPU ms per redraw | Managed bytes per redraw |
 | --- | ---: | ---: | ---: |
-| MonoGame trimmed | 124,712 | 0.098 | 21,472 |
-| MonoGame Native AOT | 12,097,976 | 0.024 | 21,696 |
-| FNA trimmed | 124,712 | 0.104 | 21,472 |
-| FNA Native AOT | 11,351,736 | 0.037 | 21,696 |
+| MonoGame trimmed | 124,712 | 0.523 | 71,646 |
+| MonoGame Native AOT | 12,579,080 | 0.196 | 71,694 |
+| FNA trimmed | 124,712 | 0.364 | 71,120 |
+| FNA Native AOT | 11,849,384 | 0.166 | 71,200 |
 
 Each publish reported the existing peer assembly summary `IL2104`. The Forma-owned
 assemblies produced no trim or AOT diagnostics in this profile.

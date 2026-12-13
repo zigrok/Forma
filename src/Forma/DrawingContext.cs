@@ -101,6 +101,14 @@ namespace Forma
             }
         }
 
+        internal void DrawCanvas(Rectangle bounds, bool antialias, Action draw)
+        {
+            if (antialias)
+                _renderer.DrawAntialiasedCanvas(bounds, () => Isolate(draw));
+            else
+                Isolate(draw);
+        }
+
         /// <summary>Intersects subsequent meshes with one transformed geometry path.</summary>
         public void Clip(DrawingPath path, Matrix transform, float tolerance = .25f)
             => Clip(path, transform, FillRule.NonZero, tolerance);

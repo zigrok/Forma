@@ -57,6 +57,44 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void AntialiasedCanvasFiltersSubpixelEdgesAndPreservesOutsidePixels()
+        {
+            using var target = new RenderTarget2D(gd, 32, 16, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var ui = new UIContext { ViewportSize = new Vector2(32, 16) };
+            var canvas = new CanvasView { Position = new Vector2(6, 0), Size = new Vector2(12, 12), Antialias = true };
+            var shape = DrawingPath.Parse("M4.5 2 H22 V10 H4.5 Z");
+            var ink = Color.Red;
+            canvas.Rendering += (_, frame) => frame.Drawing.FillPath(shape, ink, Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0));
+            ui.Add(canvas);
+            var pixels = new Color[32 * 16];
+
+            DrawFrame();
+            Assert.That(pixels[10 + 6 * 32].R, Is.InRange(120, 136));
+            Assert.That(pixels[11 + 6 * 32], Is.EqualTo(Color.Red));
+            Assert.That(pixels[18 + 6 * 32], Is.EqualTo(Color.Blue));
+
+            ink = Color.Lime;
+            canvas.Size = new Vector2(14, 12);
+            DrawFrame();
+            Assert.That(pixels[10 + 6 * 32].G, Is.InRange(120, 136));
+            Assert.That(pixels[11 + 6 * 32], Is.EqualTo(Color.Lime));
+            Assert.That(pixels[19 + 6 * 32], Is.EqualTo(Color.Lime));
+            Assert.That(pixels[20 + 6 * 32], Is.EqualTo(Color.Blue));
+
+            void DrawFrame()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Blue);
+                    ui.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                target.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void SubViewportContainer_RendersHostedUiIntoAnIsolatedTarget()
         {
             using var parentTarget = new RenderTarget2D(gd, 64, 64, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
