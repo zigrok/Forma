@@ -160,6 +160,85 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         }
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void SmallCenteredShadowCachePreservesPixelOutputAcrossTintMoveResizeAndDeviceReset(int scale)
+    {
+        const int width = 90;
+        const int height = 64;
+        const string descriptor = "0,0,7,0,currentColor,knockout";
+        // Offset the pixel-aligned Y axis only. The rounded offset is zero, and the extra
+        // processing row on that axis has no coverage. A fractional X would expose another pixel.
+        var invalidate = new Vector2(0, .01f);
+        var border = new Border
+        {
+            Position = new Vector2(21, 17),
+            Size = new Vector2(5, 12),
+            CornerRadius = new CornerRadius(2),
+            Background = new SolidColorBrush(new Color(130, 255, 170)),
+            Foreground = new Color(91, 244, 170, 182),
+        };
+        using var ui = new UIContext();
+        ui.Add(border);
+
+        Compare("cold centered swatch");
+        Compare("warm swatch");
+        border.Position += new Vector2(16.5f, 4);
+        border.Foreground = new Color(236, 111, 186, 123);
+        Compare("moved and recolored swatch");
+        border.Size += new Vector2(2, 3);
+        var resized = Compare("resized swatch");
+
+        gd.Reset(gd.PresentationParameters);
+        Assert.That(Compare("after device reset"), Is.EqualTo(resized));
+
+        Color[] Compare(string state)
+        {
+            border.ShadowsText = descriptor;
+            var cached = Draw(ui, gd, width, height, scale);
+            var tint = border.Foreground!.Value;
+            border.Shadows[0] = new BoxShadow(tint, invalidate, 7, 0, inset: false, excludeBorderBox: true);
+            var reference = Draw(ui, gd, width, height, scale);
+            Assert.That(cached, Is.EqualTo(reference), state);
+            return cached;
+        }
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void CachedShadowAndFillSharePixelsWithSeparatePaintAfterBrushChanges(int scale)
+    {
+        var brush = new SolidColorBrush(new Color(92, 26, 44, 144)) { Opacity = .72f };
+        var border = new Border
+        {
+            Position = new Vector2(18.375f, 17.625f),
+            Size = new Vector2(7, 12),
+            CornerRadius = new CornerRadius(2),
+            Background = brush,
+            ShadowsText = "0,0,7,0,#9555FF77,knockout",
+        };
+        using var ui = new UIContext();
+        ui.Add(border);
+
+        var first = Compare();
+        brush.Color = new Color(24, 77, 97, 125);
+        brush.Opacity = .9f;
+        var recolored = Compare();
+        Assert.That(recolored, Is.Not.EqualTo(first), "The fill change reaches the cached composite.");
+
+        Color[] Compare()
+        {
+            var composite = Draw(ui, gd, 70, 54, scale);
+            // A child selects the separate shadow and fill path without changing the raster.
+            var child = new Control { Visible = false };
+            border.AddChild(child);
+            var separate = Draw(ui, gd, 70, 54, scale);
+            border.RemoveChild(child);
+            Assert.That(composite, Is.EqualTo(separate));
+            return composite;
+        }
+    }
+
     private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale)
     {
         ui.DisplayScale = scale;

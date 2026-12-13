@@ -4,14 +4,11 @@
 
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
-- **Status** — The live HUD inventory captured all four viewport and input
-  profiles at two speeds. Twelve fixed brake ticks changed the speed
-  from 38 to 36 and consumed 0.2 of the brake reserve in every profile.
-  Both renderers now draw the requested glows. The pinned browser
-  calibration for the revised HUD is locked as paint policy v3.
-- **Next** — Compare effect-only on/off captures, including live Heat and
-  zero-reserve transitions. Verify the desktop redraw budget and use the
-  locked regional comparison to resolve the remaining paint differences.
+- **Status** — The four idle and four live-boost captures pass all
+  56 signed glow checks. The full HUD v3 gate has 30/234 passing crops
+  and 0/4 complete profiles. Work now runs from the primary checkout.
+- **Next** — Align HUD text and crop geometry to Chromium, then
+  verify the combined glow redraw budget and remaining reserve states.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -697,15 +694,12 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Limit first-visible incremental CPU to 1.0 ms across five cold launches.
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
-  Status: Four stock and four braking browser/game pairs are available as
-  unscored input to calibration. Brake input slowed the live player from
-  38 to 36 in exactly 12 ticks in all four profiles. The sample checks
-  the HUD’s raw speed against simulation speed within 0.001 game units,
-  and dial ratio against clamped normalization in the 2–120 speed range
-  within 0.00001.
-  Next: Prove the native glows independently of the crop gate with
-  matched on/off captures. Measure their redraw cost and fix the
-  remaining paint differences against the locked v3 policy.
+  Status: Idle and live boost pass 56/56 effect probes across eight
+  viewport and input captures. The full HUD v3 gate passes 30/234
+  required crops, with 114 evaluated and 120 unmatched crop dimensions.
+  Next: Align text and crop geometry in all four HUD profiles. Verify the
+  combined redraw, cold-display and recovery budgets and capture the
+  remaining high, disabled and depleted live states before acceptance.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
@@ -717,6 +711,19 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   fix across MonoGame and FNA. Resolve CSS `box-shadow` `currentColor`
   against the painted element after data binding and inheritance. Test
   recoloring, clipping and recovery on both backends.
+  Evidence: Signed on/off reports in `artifacts/hud-paint-calibration/`
+  under `optimized-glow-idle` and `optimized-glow-boost` each pass 28/28
+  checks. Boost at 30 ticks produces 0.5 of 3 Heat, compared with zero
+  at idle. Chromium's independent v1 glow calibration accepted 340
+  repeated positives, rejected 476 deliberate defects, and passed 24
+  zero-state controls. See `glow-browser-integrated-audit`.
+  Evidence: Full v3 gate and overlays in
+  `artifacts/hud-paint-calibration/optimized-glow-paint-v3/review.html`.
+  The small solid shadow cache is pixel-exact against the prior paint on
+  both Linux graphics peers. The prepared Speed 2 halo uses one draw
+  and adds zero warm managed allocations in the isolated Linux MonoGame
+  test. Its isolated FNA run reached compilation; graphics-device setup
+  blocked runtime measurement. The combined game budget remains open.
   Evidence: Chromium HUD v3 locks 234 required crops across four profiles
   with 1,404 positive controls and 52 independent held-out defects. Its
   calibration is in
