@@ -473,7 +473,8 @@ public sealed class FormaHtmlConverter
     {
         var text = node.Children.FirstOrDefault()?.Text ?? string.Empty;
         var first = node.Children.FirstOrDefault();
-        var parser = new CssParser(text, _path, first?.Line ?? node.Line, _diagnostics, IsStandardDocument);
+        var firstColumn = IsStandardDocument ? first?.Column ?? 1 : 1;
+        var parser = new CssParser(text, _path, first?.Line ?? node.Line, _diagnostics, IsStandardDocument, firstColumn);
         var rules = parser.ParseStylesheet();
         _rules.AddRange(IsStandardDocument ? ExpandImports(rules, new HashSet<string>(StringComparer.Ordinal)) : rules);
     }
