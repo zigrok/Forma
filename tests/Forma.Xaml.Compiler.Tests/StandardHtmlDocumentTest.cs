@@ -415,6 +415,54 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void ImportedCssReportsWhenTextShadowBlurIsApproximated()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "theme.css"), "@import 'effects.css';");
+            File.WriteAllText(Path.Combine(directory.FullName, "effects.css"), """
+                .glow {
+                  text-shadow: 0px 2px 18px #57edff6b;
+                }
+                .sharp { text-shadow: 0px 2px 0px #57edff6b; }
+                .plain { text-shadow: 0px 2px #57edff6b; }
+                """);
+            const string document = """
+                <!doctype html>
+                <link rel="stylesheet" href="theme.css">
+                <main>
+                  <span class="glow">Glow</span>
+                  <span class="sharp">Sharp</span>
+                  <span class="plain">Plain</span>
+                </main>
+                """;
+            var result = FormaHtmlConverter.Convert(document, "notice.html", new FormaHtmlProject(directory.FullName));
+
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            var warning = result.Diagnostics.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(warning.Code, Is.EqualTo("FHTML3002"));
+                Assert.That(warning.Severity, Is.EqualTo(FormaDiagnosticSeverity.Warning));
+                Assert.That(warning.Location.FilePath, Is.EqualTo("effects.css"));
+                Assert.That(warning.Location.Line, Is.EqualTo(2));
+                Assert.That(warning.Location.Column, Is.EqualTo(3));
+                Assert.That(warning.Message, Does.Contain("blur").And.Contain("Help:"));
+                Assert.That(System.Text.RegularExpressions.Regex.Matches(result.Xaml,
+                    "Property=\"TextShadowOffset\"\\s+Value=\"0,2\"").Count, Is.EqualTo(3));
+            });
+
+            var legacy = FormaHtmlConverter.Convert("""
+                <span style="text-shadow: 0px 2px 18px #57edff6b">Glow</span>
+                """, "notice.fhtml");
+            Assert.That(legacy.Diagnostics, Is.Empty);
+            Assert.That(legacy.Xaml, Does.Contain("TextShadowOffset=\"0,2\""));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
     public void CanvasUsesTheTypedRenderingEventAndStyleableDimensions()
     {
         var result = FormaHtmlConverter.Convert("""

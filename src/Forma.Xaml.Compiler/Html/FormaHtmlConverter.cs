@@ -146,7 +146,7 @@ public sealed class FormaHtmlProject
 
 /// <summary>
 /// Converts the Forma HTML and CSS dialect to canonical XAML. Anything outside the dialect is a diagnostic with a location in the
-/// source file; the converter never approximates. It runs on the build host only.
+/// source file. A supported fallback can report an approximation warning. It runs on the build host only.
 /// </summary>
 public sealed class FormaHtmlConverter
 {
@@ -1531,6 +1531,12 @@ public sealed class FormaHtmlConverter
                     {
                         var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (parts.Length < 3 || !parts[^1].StartsWith('#')) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "text-shadow is 'x y [blur] #color'. Help: example text-shadow: 1px 1px #000000 (blur is not drawn).", d); break; }
+                        if (IsStandardStylesheet && parts.Length == 4 && parts[2].EndsWith("px", StringComparison.OrdinalIgnoreCase) &&
+                            double.TryParse(parts[2].AsSpan(0, parts[2].Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out var blur) &&
+                            double.IsFinite(blur) && blur > 0)
+                            _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.ApproximatedProperty, FormaDiagnosticSeverity.Warning,
+                                "Forma omits text-shadow blur and draws the shadow with a sharp edge. Help: remove the blur radius to match Forma in a browser.",
+                                DeclarationLocation(d)));
                         yield return ("TextShadowOffset", $"{Px(parts[0], d)},{Px(parts[1], d)}", d);
                         yield return ("TextShadowColor", Color(parts[^1], d), d);
                     }
@@ -2591,7 +2597,9 @@ public sealed class FormaHtmlConverter
     private void Error(string code, string message, HtmlNode node) => Error(code, message, node.Line, node.Column);
     private void Error(string code, string message, HtmlAttribute attribute) => Error(code, message, attribute.Line, attribute.Column);
     private void Error(string code, string message, CssDeclaration declaration) =>
-        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, new FormaSourceLocation(declaration.Path.Length > 0 ? declaration.Path : _path, declaration.Line, declaration.Column)));
+        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, DeclarationLocation(declaration)));
+    private FormaSourceLocation DeclarationLocation(CssDeclaration declaration) =>
+        new FormaSourceLocation(declaration.Path.Length > 0 ? declaration.Path : _path, declaration.Line, declaration.Column);
     // Every error says what to do next. Messages that already name the nearest supported alternative end in "Help: …"; the others get the
     // default for their code, which points at the generated support matrix and cookbook.
     private static List<FormaDiagnostic> WithHelp(List<FormaDiagnostic> diagnostics)
