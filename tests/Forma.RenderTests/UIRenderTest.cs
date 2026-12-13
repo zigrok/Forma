@@ -16,6 +16,48 @@ namespace Forma.RenderTests
     internal sealed class UIRenderTest : GraphicsDeviceTestFixtureBase
     {
         [Test]
+        public void RoundedOutlinePaintsOutsideTheControlsUnchangedHitBounds()
+        {
+            using var target = new RenderTarget2D(gd, 80, 60, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(80, 60) };
+            var accent = new Color(36, 212, 255);
+            var fill = new Color(16, 32, 50);
+            var control = new Border
+            {
+                Position = new Vector2(15, 15),
+                Size = new Vector2(48, 28),
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(fill),
+                OutlineWidth = 2,
+                OutlineOffset = 3,
+                OutlineBrush = new SolidColorBrush(accent),
+            };
+            context.Add(control);
+            context.Layout();
+            gd.SetRenderTarget(target);
+            try
+            {
+                gd.Clear(Color.Transparent);
+                context.Draw(gd);
+            }
+            finally { gd.SetRenderTarget(null); }
+            var pixels = new Color[target.Width * target.Height];
+            target.GetData(pixels);
+            Assert.Multiple(() =>
+            {
+                Assert.That(At(39, 10), Is.EqualTo(accent));
+                Assert.That(At(39, 11), Is.EqualTo(accent));
+                Assert.That(At(39, 12), Is.EqualTo(Color.Transparent));
+                Assert.That(At(10, 10), Is.EqualTo(Color.Transparent), "The outline follows the rounded corners.");
+                Assert.That(At(39, 25), Is.EqualTo(fill));
+                Assert.That(control.Bounds, Is.EqualTo(new Rectangle(15, 15, 48, 28)));
+                Assert.That(control.ContainsPoint(new Point(39, 10)), Is.False);
+            });
+
+            Color At(int x, int y) => pixels[y * target.Width + x];
+        }
+
+        [Test]
         public void CanvasReplayWithInsufficientCallerSlotsRejectsBeforePainting()
         {
             const int width = 40;

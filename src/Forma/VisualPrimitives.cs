@@ -92,6 +92,7 @@ namespace Forma
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
         public CornerRadius CornerRadius { get; set; }
+        internal override CornerRadius OutlineRadius => CornerRadius;
         /// <summary>Whether rounded corners clip descendants as well as the box paint.</summary>
         public bool ClipRoundedContents { get; set; } = true;
         public IList<BoxShadow> Shadows => _shadows;
