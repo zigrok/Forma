@@ -682,14 +682,19 @@ namespace Forma
                 var tiles = _outerShadowTiles ??= new();
                 if (!tiles.TryGetValue((key, color, fill), out texture))
                 {
-                    var masks = _outerShadowMasks ??= new();
-                    var hasMask = masks.TryGetValue(key, out var mask);
-                    if (tiles.Count == MaximumCachedOuterShadowTiles || (!hasMask && !fillOnly && masks.Count == MaximumCachedOuterShadowMasks))
+                    // The precomputed source already owns its coverage. Keep the generated-mask
+                    // cache for tiles that actually need runtime rasterization.
+                    var masks = suppliedCoverage == null ? _outerShadowMasks ??= new() : null;
+                    var mask = suppliedCoverage;
+                    var hasMask = mask != null || masks?.TryGetValue(key, out mask) == true;
+                    if (tiles.Count == MaximumCachedOuterShadowTiles ||
+                        (!hasMask && !fillOnly && masks?.Count == MaximumCachedOuterShadowMasks))
                     {
                         // Submit queued sprites before disposing their source textures.
                         RestartBatch();
                         ClearOuterShadowTiles();
-                        hasMask = false;
+                        mask = suppliedCoverage;
+                        hasMask = mask != null;
                     }
 
                     if (!hasMask)
