@@ -4,21 +4,21 @@
 
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
-- **Status** — Idle, partial boost, full, depleted, and disabled reserve
-  captures each passed 28 signed glow checks with the centered shadow fix.
-  The current HUD v5 capture evaluates all 234 crops and passes 79.
-  The four profiles pass all 94 independent text checks and the Speed caption
-  paint checks. Trace `e84f17b` pins Forma `d7d0dbe` for the numeral shadow.
-  The latest HUD v7 trial passes 116/234 crops. All 12 scoreboard point
-  crops pass. The large numeral passes all
-  four profiles at 2.05 mean error and 3.09% changed wide, and 2.52 and 3.77%
-  compact, against limits of 3.0 and 6%. Its 20 live temporal regions and
-  28 signed idle glow probes also pass.
-  The updated Metal shadow passes 9/20 cold pairs, 19/20 warm median pairs
-  and 17/20 warm p95 pairs.
-- **Next** — Pin the offset shadow and retained gameplay prompt changes
-  after verification, then isolate remaining prompt glyphs and captions.
-  The Metal cold cost remains an independent blocker.
+- **Status** — HUD v9 passes 220/234 required crops, up from the
+  134/234 HUD v8 starting point. All prompt glyphs, captions, and groups
+  pass. A focused replay verifies that all compact player names now
+  pass, with only the scoreboard swatches still failing. Geometry and
+  text pass separately in all four profiles. The preceding candidate passed 140/140
+  signed glow probes and 20/20 live temporal regions.
+  The standalone macOS arm64 Native AOT glyph
+  mask proof passed 12/12 Chromium crops with each MonoGame and FNA host,
+  including held-out captions. Both hosts exercised the outline fallback
+  and produced identical screenshots after graphics-device recovery.
+  The paint-only Metal cold probe still measures a median CPU increase
+  of 14.084 ms wide and 13.194 ms compact on the first Countdown frame.
+- **Next** — Verify a swatch edge renderer with stable fill in both
+  glow states and rerun all four profiles. Then measure the cold-start
+  path against the 1 ms budget.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -708,10 +708,26 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Limit first-visible incremental CPU to 1.0 ms across five cold launches.
   Compare matched glow-disabled and glow-enabled frames at stable and
   changing telemetry. Report cold and warm timings separately.
-  Status: The first retained-prompt HUD v7 comparison passes 116/234 crops,
-  including all 12 scoreboard point crops. The large speed numeral passes
-  all four profiles. All 20 live temporal regions and 28 signed idle
-  probes passed on the preceding signed raster trial. The HUD v5 run at Trace
+  Status: The current HUD v9 candidate passes 220/234 crops. All 18
+  prompt captions pass with high-precision intrinsic text widths.
+  Score overflow passes in all four profiles with the pixel-aligned
+  CSS baseline. HUD v9 measures the second score name over shared
+  physical pixels, preserving the original Chromium pixel budget,
+  reference and limits. Calibration accepted 24 repeat comparisons and
+  rejected 16 one-pixel shifts and 16 invalid extents. See
+  `artifacts/hud-paint-calibration/score-name-crop-v9/browser-calibration.json`
+  and `artifacts/hud-paint-calibration/integrated-masks/intrinsic-v9/review.html`.
+  A compact replay with seven reproducible game pack assets scores the
+  truncated name at 2.372 mean and 3.377% changed in both input modes
+  (limits 3.0 and 6%). Both profiles pass every crop except the swatches.
+  The preceding combined mask and SVG candidate passes 202/234 HUD v8
+  crops (51/57 wide keyboard, 53/60 wide controller, 47/57 compact
+  keyboard, and 51/60 compact controller). All crops were evaluated.
+  See `artifacts/hud-paint-calibration/integrated-masks/visual/review.html`.
+  The reserve readout trial passes 134/234 HUD v8 crops. The pinned
+  replay at Trace `9c628f7` and Forma `569e67b` passes all 20 live temporal
+  regions and all 140 signed glow probes. All 12 scoreboard point crops
+  and all four large speed numeral crops pass. The HUD v5 run at Trace
   `2832d47` and Forma `0098e46` passes 79 crops, all 94 text checks, and all
   140 signed glow probes across the four profiles and five reserve states.
   The unpinned text-shadow trial passes 81/234 crops. Wide numeral mean
@@ -775,21 +791,43 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   11 prompt passes. Compact Boost still needs paint and crop analysis.
   See `prompt-offset-text-shadow/live-v7/review.html` and
   `score-points-v7/browser-calibration-before-filtered-candidate.json`.
+  The offset-shadow compiler and renderer suites pass 113 and 2 tests per
+  runtime on Linux software OpenGL. The pinned game replay is under
+  `prompt-offset-text-shadow/exact-9c628f7/`. Trace `2870302` reads visible
+  prompt caption lines, fonts, and raw bounds directly from the retained
+  labels. Its local replay still evaluates all 234 required crops and
+  passes 116. See `prompt-offset-text-shadow/observed-captions/stock/`.
   The detailed Metal probe ran 16 captures. The previous sustained warm
   spikes did not recur in that cohort. The largest cold elapsed miss was
   +22.253 ms, including +22.094 ms on the render thread. The cold gate stays
   open. See `hud-perf-instrumentation/desktop-metal-detail-600bb01/RESULTS.md`.
+  Trace `c849ea2` locks HUD v8. It adds one shared physical crop for the Boost
+  caption in each profile, using the original Chromium pixel budget. All
+  24 repeat captures matched, and all 16 one-pixel shifts and 16 invalid
+  extents were rejected. Compact Boost still fails at 6.908 mean and 13.793%
+  changed after removing the crop-origin error. See `boost-crop-v8/`.
+  Trace `0211f1c` draws the existing prompt SVGs in one layer, matching the
+  browser composition. Seven more glyph groups pass, from 2/18 to 9/18,
+  and the compact controller Pause crop also passes. The resulting HUD
+  passes 124/234 crops. See `prompt-single-icon-layer/single-layer/`.
+  The reserve trial uses the Exo 2 10px space advance and applies the small
+  text coverage profile to the reserve values. Shield and Heat readouts
+  now pass in all four profiles, and both compact Shield rows pass.
+  All prior passes remain. See `reserve-leading-space-trial/stock/`.
+  The production-like cold probe ran 20 Metal launches through menu,
+  Countdown and Playing. First Countdown added median render-thread CPU of
+  14.679 ms wide and 21.553 ms compact. Nine of ten pairs exceed 1 ms.
+  Both modes created the same native pipelines and recorded zero shadow
+  readbacks. See `hud-perf-instrumentation/desktop-metal-cold-route-4f3682e/RESULTS.md`.
   The pinned Metal probe on the earlier `2832d47` / `0098e46` baseline
   measured up to 1.453 ms additional warm median render-thread CPU in
   one pair, with a CPU burst in the opposite mode in another pair. These
   diagnostics do not satisfy the locked performance gate.
-  Forma: Validate the bounded text-shadow cache for the changing speed
-  numeral. Use matched Orbitron markup to isolate scoreboard synthetic
-  bold and half-pixel row placement from the Trace Arena overlay geometry.
-  Next: Finish both-runtime offset-shadow tests and replay the signed glow
-  and temporal profiles on the retained prompt revision. Isolate remaining
-  prompt glyph and caption failures, and measure cold costs through the normal
-  game startup path.
+  Forma: Recheck optional glyph masks, small SVG coverage, and preservation
+  of outline fallback in the combined candidate. Measure cold shadow
+  cost independently of ordinary HUD construction.
+  Next: Fix the last scoreboard swatch paint differences,
+  then verify the signed glow and cold start on the combined revision.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
