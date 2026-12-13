@@ -420,6 +420,102 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void CanvasSampleRedrawLeavesLayoutSettledAndResizeUpdatesDrawingBoundsOnce()
+        {
+            const int targetWidth = 80;
+            const int targetHeight = 56;
+            var initialSize = new Vector2(40, 24);
+            var resizedSize = new Vector2(64, 40);
+            var bar = DrawingPath.Parse("M0 0 H1 V1 H0 Z");
+            var fraction = 0.25f;
+            var rootLayouts = 0;
+            var canvasLayouts = 0;
+            var drawCount = 0;
+            var frameSize = Vector2.Zero;
+            var root = new Control { Size = initialSize };
+            var canvas = new CanvasView { Antialias = true };
+            canvas.SetAnchorsAndOffsets(0, 0, 1, 1);
+            root.AddChild(canvas);
+            root.LayoutChanged += (_, _) => rootLayouts++;
+            canvas.LayoutChanged += (_, _) => canvasLayouts++;
+            canvas.Rendering += (_, frame) =>
+            {
+                drawCount++;
+                frameSize = frame.Size;
+                // Extend the geometry past the bottom edge to check the canvas clip after resizing.
+                var transform = Matrix.CreateScale(frame.Size.X * fraction, frame.Size.Y + 8, 1) *
+                    Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0);
+                frame.Drawing.FillPath(bar, Color.Lime, transform);
+            };
+            using var target = new RenderTarget2D(gd, targetWidth, targetHeight, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var ui = new UIContext { ViewportSize = initialSize };
+            ui.Add(root);
+            var pixels = new Color[targetWidth * targetHeight];
+
+            DrawFrame();
+            var initialRootLayouts = rootLayouts;
+            var initialCanvasLayouts = canvasLayouts;
+            var svgBefore = ui.SvgRasterDiagnostics;
+            Assert.That(frameSize, Is.EqualTo(initialSize));
+            Assert.That(Pixel(7, 12), Is.EqualTo(Color.Lime));
+            Assert.That(Pixel(14, 12), Is.EqualTo(Color.Blue));
+
+            fraction = 0.5f;
+            DrawFrame();
+            Assert.That(frameSize, Is.EqualTo(initialSize));
+            Assert.That(Pixel(14, 12), Is.EqualTo(Color.Lime));
+            Assert.That(Pixel(24, 12), Is.EqualTo(Color.Blue));
+
+            fraction = 0.75f;
+            DrawFrame();
+            Assert.That(frameSize, Is.EqualTo(initialSize));
+            Assert.That(Pixel(24, 12), Is.EqualTo(Color.Lime));
+            Assert.That(Pixel(38, 12), Is.EqualTo(Color.Blue));
+            Assert.That(Pixel(7, 32), Is.EqualTo(Color.Blue));
+            Assert.That(rootLayouts, Is.EqualTo(initialRootLayouts));
+            Assert.That(canvasLayouts, Is.EqualTo(initialCanvasLayouts));
+            Assert.That(ui.IsSettled, Is.True);
+            var samplesOnlyLayouts = (rootLayouts - initialRootLayouts, canvasLayouts - initialCanvasLayouts);
+
+            ui.ViewportSize = resizedSize;
+            root.Size = resizedSize;
+            DrawFrame();
+            Assert.That(frameSize, Is.EqualTo(resizedSize));
+            Assert.That(Pixel(38, 12), Is.EqualTo(Color.Lime));
+            Assert.That(Pixel(51, 12), Is.EqualTo(Color.Blue));
+            Assert.That(Pixel(7, 32), Is.EqualTo(Color.Lime));
+            Assert.That(Pixel(7, 43), Is.EqualTo(Color.Blue));
+            var expectedResizeLayouts = (initialRootLayouts + 1, initialCanvasLayouts + 1);
+            Assert.That((rootLayouts, canvasLayouts), Is.EqualTo(expectedResizeLayouts));
+
+            DrawFrame();
+            Assert.That((rootLayouts, canvasLayouts), Is.EqualTo(expectedResizeLayouts));
+            Assert.That(ui.IsSettled, Is.True);
+            Assert.That(drawCount, Is.EqualTo(5));
+            var svgAfter = ui.SvgRasterDiagnostics;
+            Assert.That(svgAfter.Parses, Is.EqualTo(svgBefore.Parses));
+            Assert.That(svgAfter.Rasterizations, Is.EqualTo(svgBefore.Rasterizations));
+            Assert.That(svgAfter.Uploads, Is.EqualTo(svgBefore.Uploads));
+            TestContext.Out.WriteLine($"Canvas frames: {drawCount}; sample-only root/canvas layouts: {samplesOnlyLayouts}; " +
+                $"resize root/canvas layouts: ({rootLayouts - initialRootLayouts}, {canvasLayouts - initialCanvasLayouts}); new frame {frameSize}; " +
+                $"SVG parses/rasterizations/uploads: {svgAfter.Parses - svgBefore.Parses}/{svgAfter.Rasterizations - svgBefore.Rasterizations}/{svgAfter.Uploads - svgBefore.Uploads}.");
+
+            Color Pixel(int x, int y) => pixels[y * targetWidth + x];
+
+            void DrawFrame()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Blue);
+                    ui.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                target.GetData(pixels);
+            }
+        }
+
+        [Test]
         public void SubViewportContainer_RendersHostedUiIntoAnIsolatedTarget()
         {
             using var parentTarget = new RenderTarget2D(gd, 64, 64, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
