@@ -291,6 +291,39 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void PreciseCoverageUnionsOverlappingRectanglesWithoutChangingOtherOutlines()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/OverlapProbe.ttf");
+            var font = new DynamicUIFont(face, 34, UIFontHinting.None);
+            var t = face.GetGlyphId('T');
+            var regular = font.RasterizeGlyphAtPhase(t, 1, 0);
+            var precise = font.RasterizeGlyphAtPhase(t, 1, 0, normalizeRectangularOverlaps: true);
+            var restored = font.RasterizeGlyphAtPhase(t, 1, 0);
+            var middle = regular.Width / 2;
+            const int shoulder = 3;
+            Assert.Multiple(() =>
+            {
+                Assert.That(regular.Pixels.Span[middle], Is.GreaterThan(regular.Pixels.Span[shoulder] + 50));
+                Assert.That(precise.Pixels.Span[middle], Is.EqualTo(regular.Pixels.Span[shoulder]));
+                Assert.That(precise.Pixels.Span[shoulder], Is.EqualTo(regular.Pixels.Span[shoulder]));
+                Assert.That(precise.Width, Is.EqualTo(regular.Width));
+                Assert.That(precise.Height, Is.EqualTo(regular.Height));
+                Assert.That(precise.BearingX, Is.EqualTo(regular.BearingX));
+                Assert.That(precise.BearingY, Is.EqualTo(regular.BearingY));
+                Assert.That(precise.AdvanceX, Is.EqualTo(regular.AdvanceX));
+                Assert.That(restored.Pixels.ToArray(), Is.EqualTo(regular.Pixels.ToArray()));
+            });
+
+            foreach (var control in "IUO")
+            {
+                var glyph = face.GetGlyphId(control);
+                var before = font.RasterizeGlyphAtPhase(glyph, 1, 0);
+                var after = font.RasterizeGlyphAtPhase(glyph, 1, 0, normalizeRectangularOverlaps: true);
+                Assert.That(after.Pixels.ToArray(), Is.EqualTo(before.Pixels.ToArray()), control.ToString());
+            }
+        }
+
+        [Test]
         public void AtlasSeparatesRasterPhasesAndGammaWithoutChangingTheSourceBitmap()
         {
             const int size = 18 * 64;

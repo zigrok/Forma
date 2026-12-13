@@ -382,7 +382,8 @@ namespace Forma
                     ? new Vector2(_owner.Icon.Width, _owner.Icon.Height)
                     : decorativeIcon?.LogicalSize.ToVector2() ?? Vector2.Zero;
                 var position = _owner.GlobalPosition + _owner.GetTextPosition(textSize, iconSize);
-                context.Text(_owner.EffectiveUIFont, _owner.Text, position, _owner.Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
+                var color = _owner.CssTextColor ?? (_owner.Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
+                context.Text(_owner.EffectiveUIFont, _owner.Text, position, color);
             }
             base.Draw(context);
         }

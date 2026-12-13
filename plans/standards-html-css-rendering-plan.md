@@ -2,17 +2,12 @@
 
 ## Current focus
 
-- **Milestone** — P5.11, Settings General and Sound.
-- **Started** — December 13, 2026 at 11:24 São Paulo time (UTC−03).
-- **Status** — The user approved a fixed-height Settings shell and keeping
-  the game steppers as the design reference. Game and prototype captured
-  identical 630 px panel heights across all twelve Settings cases. Under
-  locked v3, all eight General and Sound cases and 164 required crops
-  passed. All four Controls scroll and rebind comparisons also passed
-  under the aggregate gate. The approved title change affects only the
-  outline paint.
-- **Next** — Replay locked v3 and the local Settings tests on the clean
-  Trace Arena checkpoint and Forma pin before closing P5.11.
+- **Milestone** — P5.12, Settings Controls.
+- **Started** — December 13, 2026 at 12:33 São Paulo time (UTC−03).
+- **Status** — Locked Controls policy v2 passed all eight resting cases and
+  all 460 required crops. Device switching passed all six input cases.
+- **Next** — Repeat the passing resting and pointer gates on the clean
+  Trace Arena checkpoint and exact Forma pin.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -478,18 +473,16 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   cases and 68/68 crops. One Chromium capture was retried and retained
   separately. The exact-checkpoint 66-test Headless suite includes
   the 16-case input matrix. The browser behavior suite passed all 12 cases.
-- [~] P5.11 — Review Settings General and Sound.
+- [x] P5.11 — Review Settings General and Sound.
   Visual: settings-general settings-sound
-  Status: The integrated locked-v3 comparison passed all eight General
-  and Sound cases and 164 required crops. The General end-of-scroll capture
-  scores UI Scale and Language. A clean checkpoint replay is pending.
+  Status: The clean locked-v3 replay passed 8/8 General and Sound cases
+  and 164/164 required crops. The General end-of-scroll capture scores
+  UI Scale and Language.
   Pass: All eight wide and compact, desktop and controller cases evaluate
   100% of required crops under one versioned policy. Every crop passes mean
   error and changed-pixel limits. Bounds, text, focus, navigation, and saving
   and reopening settings pass separately in both input modes on the same
   clean Trace Arena checkpoint and Forma pin.
-  Next: Replay all eight cases and the behavior tests against the clean
-  Trace Arena checkpoint and Forma pin.
   Forma: Matched 218 × 36 range inputs reproduce an inset pointer mismatch
   on both peers. Chromium reaches the extremes at the displayed thumb
   centers. Before the fix, Forma calculated pointer values over the full
@@ -535,6 +528,10 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   editor and map-dialog case. The integrated running-game comparison at
   `artifacts/settings-general-sound/grayscale-integrated/review.html`
   passed all 164 required crops and all four Controls aggregate cases.
+  The clean replay at Trace Arena `3a9cffe` and Forma `b9caa04` is in
+  `artifacts/settings-general-sound/verified-3a9cffe/review.html`. The
+  same checkpoint passed all 62 Release Headless Settings tests. The
+  desktop solution suite passed 1,263 tests with one expected skip.
   The Release Headless replay at
   `artifacts/settings-general-sound/accepted-general-sound-headless` passed
   all 40 cases across layout, Settings workflows, and Sound readout layout,
@@ -548,35 +545,128 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   the prototype to follow the game's existing arrow stepper presentation.
   The user also approved the geometricPrecision sample for the Settings
   title’s edge rendering after reviewing the matched-font comparison.
-- [ ] P5.12 — Review Settings Controls.
+- [~] P5.12 — Review Settings Controls.
   Visual: settings-controls
-  Pass: All four wide and compact, desktop and controller cases pass
-  the locked paint and geometry policy. Scroll through the entire binding
-  list. Every binding row and the Save Layout, Reset, and Delete Layout actions
-  appear fully inside the scroll viewport in at least one paired capture
-  for every required case. Missing rows and clipped targets fail the case.
+  Status: Locked v2 passes 460/460 resting crops and 8/8 stock and custom
+  cases. Rebind hover and held press are under separate verification.
+  Pass: All four wide and compact, desktop and controller profiles pass
+  the locked paint and geometry policy for both built-in and saved custom
+  layouts. Scroll through the entire binding list. Every binding row and
+  the Save Layout, Reset, and Delete Layout actions appear fully inside
+  the scroll viewport in at least one paired capture for every required
+  case. Missing rows and clipped targets fail the case.
   The visible glyph matches the actual keyboard key or controller input
   assigned to each action. Rebinding updates the glyph, and saving and
   reopening preserves it. The game and prototype use the existing input
   icon pack. A readable key name remains available to accessibility tools
-  and as a fallback for unmapped inputs. Device switching and reset pass
-  independently of paint.
-  Decision: On December 13 the user requested full scrolled binding
-  comparisons and assigned-input glyphs in place of the plain key names.
+  and as a fallback for unmapped inputs. Device switching, save, delete,
+  and reset pass independently of paint, including preserving active
+  bindings after deleting a saved layout. The two desktop pointer cases also
+  match rest, hover, and held RGB samples exactly. The held action and both
+  visible border edges move down 1 px, and releasing outside preserves the
+  binding. Repeat calibration and held-out defects are recorded separately.
+  Next: Verify the complete local acceptance on the clean checkpoint and
+  exact Forma pin.
+  Forma: The user’s capture exactly matches the raw MCP PNG. Exo 2’s T
+  cap and stem share an outline edge. FreeType doubles fractional
+  coverage there without the overlap flag, making a darker or brighter
+  ridge depending on ink and background. Chromium’s matched edge is
+  flat. The new probe checks local edge coverage independently of the
+  full title mean and changed-pixel thresholds. Forma now normalizes
+  rectangular contour overlaps on the opted-in glyph raster path. Across
+  twelve live Settings cases, the former 104/29 red-level deltas dropped
+  to 0/2 at wide and compact sizes. The full title and existing General
+  and Sound paint checks still pass.
   Evidence: `artifacts/settings-controls/assigned-glyph-rebind/review.html`
   reaches every binding row and layout action on both sides in all four
   profiles. The game shows the assigned glyphs and updates the final
   binding after actual Z or Xbox B input, preserving the other bindings.
   The fixed-shell comparison adds matching prototype steppers and glyphs.
-  The aggregate gate passes in all four profiles. The locked Controls
-  policy still needs dedicated action-button crops and an enabled Delete
-  Layout case with a custom preset.
-  The Settings Headless tests cover persisted rebinds and reopening. The
-  prototype now renders the same binding glyphs and the game's arrow
-  steppers. The Controls numerical gate is still pending.
-  Next: Resolve the chooser presentation, freeze the binding and footer
-  crop policy, then verify real input, glyph updates, and full scroll
-  coverage in both modes.
+  `artifacts/settings-controls/native-custom-layout-controls/review.html`
+  records paired stock waypoints and an enabled game Delete Layout after
+  real keyboard/controller rebind and Save in each profile. The locked
+  Controls policy still needs dedicated action crops. The separate
+  `artifacts/settings-controls/browser-custom-candidate-verified/review.html`
+  records matching custom preset names and glyphs across all four cases.
+  The user approved matching the prototype to the game’s layout actions.
+  The approved reference replay is
+  `artifacts/settings-controls/approved-roundtrip-paired/review.html`.
+  The unaffected earlier Settings and editor references each replayed
+  48/48. Map dialogs retained exact historical captures in all 12 cases
+  (71/72 fresh rasters). See `approved-behavior-reference-proof`.
+  The pinned Chromium calibration resolved all 460 crops with 2,760
+  positive checks and 1,312 synthetic negatives. All 24 independently
+  rendered held-out checks passed. See `browser-calibration`,
+  `independent-held-out-final`, and the `locked-v1-baseline` report.
+  `binding-dimensions-candidate/controls-paint-review.html` records
+  the first 345/460 binding geometry and paint improvement.
+  `assignment-ink-and-alignment/controls-paint-review.html` records the
+  374/460 result. `settings-title-edge-diagnostic/review.html` shows the
+  raw MCP edge and browser reference at the same magnification. The
+  corrected active game and one-shot capture agree in
+  `artifacts/settings-controls/title-crossbar-fixed-game/review.html`.
+  `artifacts/settings-controls/footer-light-paired/controls-paint-review.html`
+  records the 394/460 result with both limit margins.
+  `artifacts/settings-controls/binding-label-baseline-paired/review.html`
+  links the final v1 result of 432/460, with both stock controller cases passing
+  in full. Policy v2 keeps all 64 target limits and the changed-pixel cutoff
+  and updates the hash for the scoped browser Rebind caption. Fresh Chromium
+  repeats passed 2,760 positives. The calibration rejected 1,312 synthetic
+  defects and all 24 separately rendered defects. Records are in
+  `artifacts/settings-controls/rebind-geometric-browser-calibration` and
+  `artifacts/settings-controls/rebind-geometric-held-outs`. The full-frame
+  browser replay in `rebind-geometric-reference-proof/controls-proof.json`
+  found changes only inside the visible Rebind captions in 264 captures.
+  All 144 controller captures were byte-identical. In the v1 run,
+  enabled Delete Layout changed by 4.68–4.79% against 3.8% allowed. It now
+  passes in all four v2 captures at 3.56–3.67% and 1.11–1.14 mean error.
+  The `artifacts/settings-controls/controls-v2-caption-paired/review.html`
+  report contains every crop and both margins. Rebind improved from
+  5.62 to 3.77 mean error and from 16.80% to 7.59% changed pixels. The
+  locked Rebind limits remain 3.0 and 6.0%. Aligning the native caption
+  origin to the browser’s glyph phase then passed all 24 Rebind crops and
+  the full resting matrix in
+  `artifacts/settings-controls/controls-v2-phase-aligned/review.html`.
+  After widening the Rebind hit surface and matching its states,
+  `controls-v2-action-states/review.html` again passed 8/8 and 460/460.
+  A wide real-pointer game capture in `gallery-state-updated/samples.json`
+  shows the expected RGB values and a held action that matches the hover
+  pixels exactly after translating 1 px vertically. The keyboard and
+  controller focus follow-up uses the browser’s 2 px outer accent outline
+  with a 3 px keyboard offset and 2 px controller offset. The integrated
+  macOS Release Headless Settings suite passed all 60 cases. The final
+  integrated Settings capture passed all 460 Controls crops, all 164 General
+  and Sound crops, and every Settings title probe. See
+  `artifacts/settings-controls/settings-v2-focus-integrated/review.html`.
+  Both pointer profiles repeat six times on pinned Chromium. All 12 repeats
+  matched exact colors and expected movement. Independently rendered hover
+  paint and held movement/opacity defects failed on all 12 pages each.
+  See `artifacts/settings-controls/rebind-pointer-browser-calibration`.
+  The paired wide and compact game pointer cases pass every rest, hover
+  and held RGB sample, geometry and edge movement check. Releasing outside
+  preserves the assignment. See
+  `artifacts/settings-controls/rebind-pointer-paired-final/rebind-pointer-states.json`.
+  The exact combined Forma patch passed Linux on both rendering peers.
+  Per peer, 443 compiler tests, 1,380 managed tests and 45 render tests
+  passed, with four existing skips. See
+  `artifacts/settings-controls/forma-combined-local/README.md`.
+  The standalone settled-rebind check passed both native Headless scenarios
+  and all four browser cancel and commit states, including the actual
+  steppers and focus back on Player. Its report is under
+  `artifacts/settings-controls/settled-rebind-steppers`. Six running-game
+  Headless cases fix and verify keyboard and controller focus during an
+  actual Device switch, with persisted bindings and separate menu input.
+  Direct pointer captures in `artifacts/settings-controls/gallery-state-diagnostic`
+  show that the native Rebind press dims its caption while the browser moves
+  the whole action down 1 px with unchanged opacity. The targeted game
+  gallery recorded nine differences against its saved frames, which remain
+  unchanged. The Controls numerical gate is still pending.
+  Decision: On December 13 the user delegated the Rebind caption rendering
+  choice. Use geometricPrecision only for that caption, based on the clearer
+  edges at the same font, weight, size, and color in the paired fixture.
+  The browser comparison uses the same numeric limits.
+  Decision: On December 13 the user requested full scrolled binding
+  comparisons and assigned-input glyphs in place of the plain key names.
 - [ ] P5.13 — Review the live race instruments and Speed 2 dial.
   Visual: hud
   Pass: All four reviewed captures pass the instrument and dial limits with matching telemetry. The dial updates during the live race.

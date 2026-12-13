@@ -26,7 +26,7 @@ namespace Forma
     internal interface IHorizontalGlyphRasterPhase
     {
         UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
-            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase);
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false);
     }
 
     internal interface IDynamicTextBackend

@@ -29,6 +29,7 @@
     <Content Include="../Assets/Fonts/CatalogCode.xnb" Link="Content/Fonts/CatalogCode.xnb" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../Assets/Fonts/CatalogCode@2x.xnb" Link="Content/Fonts/CatalogCode@2x.xnb" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/Inter_Regular.ttf" Link="Fonts/Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Assets/Fonts/OverlapProbe.ttf" Link="Fonts/OverlapProbe.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/NotoSansArabic_Variable.ttf" Link="Fonts/NotoSansArabic_Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -113,10 +113,12 @@ namespace Forma
 
     internal readonly struct DynamicGlyphKey : IEquatable<DynamicGlyphKey>
     {
-        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0, float coverageGamma = 1)
+        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0,
+            float coverageGamma = 1, bool normalizeRectangularOverlaps = false)
         {
             Phase = phase;
             CoverageGamma = coverageGamma;
+            NormalizeRectangularOverlaps = normalizeRectangularOverlaps;
             FaceIdentity = faceIdentity;
             GlyphId = glyphId;
             PhysicalSize = physicalSize;
@@ -129,10 +131,12 @@ namespace Forma
         public UIFontHinting Hinting { get; }
         public byte Phase { get; }
         public float CoverageGamma { get; }
+        public bool NormalizeRectangularOverlaps { get; }
         public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId &&
-            PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma;
+            PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma &&
+            NormalizeRectangularOverlaps == other.NormalizeRectangularOverlaps;
         public override bool Equals(object obj) => obj is DynamicGlyphKey other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma);
+        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma, NormalizeRectangularOverlaps);
     }
 
     internal sealed class DynamicGlyphAtlasEntry
@@ -430,20 +434,21 @@ namespace Forma
             _store.BeginFrame();
         }
 
-        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1)
+        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1,
+            bool normalizeRectangularOverlaps = false)
         {
             ThrowIfDisposed();
             if (font == null) throw new ArgumentNullException(nameof(font));
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
             var physicalSize = checked((int)MathF.Round(font.Size * displayScale * 64));
-            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma);
+            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma, normalizeRectangularOverlaps);
             if (_store.TryGet(key, out var existing)) return existing;
             return AddCold(font, glyphId, displayScale, key);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
-            _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase));
+            _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase, key.NormalizeRectangularOverlaps));
 
         public void EndFrame()
         {

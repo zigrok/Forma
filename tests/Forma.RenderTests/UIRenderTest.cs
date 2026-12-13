@@ -404,6 +404,102 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void StandardButtonColorPaintsNativeAndTemplatedTextThroughDisabledState()
+        {
+            const int width = 184;
+            const int height = 54;
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 20, UIFontHinting.None);
+            context.Theme.FontFamily = new UIFontFamily(new[] { font });
+            var defaultInk = new Color(41, 177, 222);
+            var disabledInk = new Color(118, 113, 121);
+            var enabledInk = new Color(89, 232, 95);
+            var authoredDisabledInk = new Color(255, 119, 119);
+            var captionInk = new Color(255, 231, 143);
+            context.Theme.TextColor = defaultInk;
+            context.Theme.DisabledTextColor = disabledInk;
+            var plain = new Button
+            {
+                Text = "Paint",
+                UIFont = font,
+                Flat = true,
+                Position = new Vector2(4, 6),
+                Size = new Vector2(80, 40),
+            };
+            var caption = new Label
+            {
+                Text = "Paint",
+                UIFont = font,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var custom = new Button
+            {
+                Text = "Paint",
+                Position = new Vector2(100, 6),
+                Size = new Vector2(80, 40),
+                Template = new ControlTemplate(typeof(Button), _ => caption),
+            };
+            context.Add(plain);
+            context.Add(custom);
+            context.Layout();
+            var plainBounds = plain.Bounds;
+            var customBounds = custom.Bounds;
+
+            DrawAndCheck(defaultInk, defaultInk);
+            plain.CssTextColor = enabledInk;
+            custom.CssTextColor = enabledInk;
+            DrawAndCheck(enabledInk, enabledInk);
+            plain.Enabled = false;
+            custom.Enabled = false;
+            caption.Enabled = false;
+            plain.CssTextColor = authoredDisabledInk;
+            custom.CssTextColor = authoredDisabledInk;
+            DrawAndCheck(authoredDisabledInk, authoredDisabledInk);
+            caption.FontColor = captionInk;
+            DrawAndCheck(authoredDisabledInk, captionInk);
+            plain.CssTextColor = null;
+            custom.CssTextColor = null;
+            DrawAndCheck(disabledInk, disabledInk);
+            Assert.That(plain.Bounds, Is.EqualTo(plainBounds));
+            Assert.That(custom.Bounds, Is.EqualTo(customBounds));
+
+            void DrawAndCheck(Color expectedPlain, Color expectedCustom)
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                var pixels = new Color[width * height];
+                target.GetData(pixels);
+                var plainPixels = 0;
+                var customPixels = 0;
+                for (var y = 0; y < height; y++)
+                    for (var x = 0; x < width; x++)
+                    {
+                        var pixel = pixels[y * width + x];
+                        if (x < width / 2 && IsGlyphColor(pixel, expectedPlain)) plainPixels++;
+                        if (x >= width / 2 && IsGlyphColor(pixel, expectedCustom)) customPixels++;
+                    }
+                Assert.Multiple(() =>
+                {
+                    Assert.That(plainPixels, Is.GreaterThan(0), $"Native text uses {expectedPlain}.");
+                    Assert.That(customPixels, Is.GreaterThan(0), $"Templated caption uses {expectedCustom}.");
+                });
+            }
+
+            static bool IsGlyphColor(Color pixel, Color ink) => pixel.A >= 128 &&
+                System.Math.Abs(pixel.R - ink.R * pixel.A / 255f) <= 2 &&
+                System.Math.Abs(pixel.G - ink.G * pixel.A / 255f) <= 2 &&
+                System.Math.Abs(pixel.B - ink.B * pixel.A / 255f) <= 2;
+        }
+
+        [Test]
         public void RangeAccentFollowsKeyboardValueAndMirrorsInRtl()
         {
             using var target = new RenderTarget2D(gd, 100, 24, false, SurfaceFormat.Color, DepthFormat.None);
