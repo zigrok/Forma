@@ -119,6 +119,45 @@ public sealed class CommandLineTest
         finally { Console.SetOut(originalOut); }
     }
 
+    [Test]
+    public void ValidateProjectWebViewsReportsImportedAndInlineCssWarningLocations()
+    {
+        File.WriteAllText(Path.Combine(_directory, "App.csproj"), """
+            <Project><ItemGroup><FormaWebView Include="Status.html" /></ItemGroup></Project>
+            """);
+        File.WriteAllText(Path.Combine(_directory, "Status.html"), """
+            <!doctype html>
+            <link rel="stylesheet" href="theme.css">
+            <style data-note=">">.local { text-shadow: 0px 2px 9px #112233; }</style>
+            <main><span class="shared">Shared</span><span class="local">Local</span></main>
+            """);
+        File.WriteAllText(Path.Combine(_directory, "theme.css"), "@import 'effects.css';");
+        File.WriteAllText(Path.Combine(_directory, "effects.css"), """
+            .shared {
+              text-shadow: 0px 2px 18px #112233;
+            }
+            """);
+
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Assert.That(Program.Main(["validate", "--project-web-views", "--format", "json", _directory]), Is.Zero);
+        }
+        finally { Console.SetOut(originalOut); }
+
+        using var data = JsonDocument.Parse(output.ToString());
+        var diagnostics = data.RootElement.EnumerateArray().ToArray();
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.GetProperty("code").GetString()), Is.All.EqualTo("FHTML3002"));
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.GetProperty("severity").GetInt32()), Is.All.EqualTo(1));
+        Assert.That(diagnostics.Select(diagnostic =>
+        {
+            var location = diagnostic.GetProperty("location");
+            return (location.GetProperty("filePath").GetString(), location.GetProperty("line").GetInt32(), location.GetProperty("column").GetInt32());
+        }), Is.EquivalentTo(new[] { ("effects.css", 2, 3), ("Status.html", 3, 31) }));
+    }
+
     private static int Quiet(params string[] args)
     {
         var originalOut = Console.Out;
