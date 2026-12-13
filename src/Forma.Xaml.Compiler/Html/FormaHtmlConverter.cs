@@ -1452,6 +1452,22 @@ public sealed class FormaHtmlConverter
                     else if (value is "visible") { }
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"overflow: {value} is not supported. Help: wrap the content in <f-scroll> for scrolling, or use overflow: hidden to clip.", d);
                     break;
+                case "overflow-y" when IsStandardStylesheet && type == "ScrollContainer":
+                    yield return ("VerticalScrollMode", value switch
+                    {
+                        "auto" => "Auto",
+                        "scroll" => "Always",
+                        _ => Invalid(d, "overflow-y on f-scroll supports auto and scroll. Help: use the native data-vertical attribute for other scroll policies.")
+                    }, d);
+                    break;
+                case "scrollbar-gutter" when IsStandardStylesheet && type == "ScrollContainer":
+                    yield return ("ReserveVerticalGutter", value switch
+                    {
+                        "auto" => "False",
+                        "stable" => "True",
+                        _ => Invalid(d, "scrollbar-gutter on f-scroll supports auto and stable on the vertical axis.")
+                    }, d);
+                    break;
                 case "justify-content":
                     if (!isBox) { Error(FormaHtmlDiagnosticCodes.RejectedProperty, "justify-content applies to display: flex containers.", d); break; }
                     yield return ("Alignment", value switch { "flex-start" or "start" => "Begin", "center" => "Center", "flex-end" or "end" => "End", _ => Invalid(d, "justify-content supports start, center and end. Help: for space-between use flex-grow spacers.") }, d);
