@@ -49,6 +49,29 @@ public sealed class ListBoxRowPointerTest
     }
 
     [Test]
+    public void StretchedRowsFillTheViewportAndReceiveClicksAtTheirRightEdge()
+    {
+        var (input, list) = Build(() => Row(Plain()));
+        using var context = input.Context;
+        Assert.That(list.GetRealizedContainer(1).Bounds.Width, Is.EqualTo(280));
+
+        list.StretchItemsHorizontally = true;
+        context.Layout();
+        Assert.That(list.GetRealizedContainer(1).Bounds.Width, Is.EqualTo(300));
+
+        list.Size = new Vector2(340, 300);
+        context.Layout();
+        var row = list.GetRealizedContainer(1).Bounds;
+        Assert.That(row.Width, Is.EqualTo(340));
+        input.Click(new Point(row.Right - 2, row.Center.Y));
+        Assert.That(list.SelectedIndex, Is.EqualTo(1));
+
+        list.StretchItemsHorizontally = false;
+        context.Layout();
+        Assert.That(list.GetRealizedContainer(1).Bounds.Width, Is.EqualTo(280));
+    }
+
+    [Test]
     public void SingleClickActivatesWhenEnabled()
     {
         var (input, list) = Build(() => Row(Stopper()), singleClick: true);
