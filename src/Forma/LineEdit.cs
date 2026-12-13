@@ -168,7 +168,7 @@ namespace Forma
         public bool HasRedo => _redoStack.Count > 0;
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
-        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
+        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
         public Thickness Padding { get; set; }
         public VerticalAlignment TextVerticalAlignment
         {
