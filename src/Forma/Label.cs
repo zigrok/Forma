@@ -446,10 +446,15 @@ namespace Forma
             return result;
         }
 
+        /// <summary>Returns the read-only shaped layout used by the default label renderer, before clipping
+        /// and in layout-local coordinates. Inspect its runs and visible glyphs to identify the resolved fonts.</summary>
+        /// <returns>The shaped layout, or <see langword="null"/> when the label has no effective UI font.</returns>
+        public TextLayout GetRenderedTextLayout() => GetDynamicLayout();
+
         /// <summary>Reports the text lines submitted for drawing before clipping, for layout inspection.</summary>
         public IReadOnlyList<string> GetRenderedTextLines()
         {
-            var shaped = GetDynamicLayout();
+            var shaped = GetRenderedTextLayout();
             if (shaped == null) return GetDisplayLines();
             var result = new List<string>(shaped.Lines.Count);
             foreach (var line in shaped.Lines)

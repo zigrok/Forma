@@ -924,6 +924,54 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Label_RenderedTextLayoutIdentifiesVisibleFallbackGlyphs()
+        {
+            using var latinFace = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            using var cjkFace = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansCJK_Subset.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(latinFace, 18, fallbackFaces: cjkFace),
+                Text = "A日本語B",
+                Language = "ja",
+                VisibleCharacters = 4,
+                VisibleCharactersBehavior = LabelVisibleCharactersBehavior.CharactersAfterShaping,
+                Size = new Vector2(120, 40)
+            };
+
+            var layout = label.GetRenderedTextLayout();
+            Assert.That(layout, Is.Not.Null);
+            var fallbackGlyphs = layout.Runs
+                .Where(run => run.Font is DynamicUIFont font && ReferenceEquals(font.Face, cjkFace))
+                .SelectMany(run => run.Glyphs)
+                .Where(glyph => layout.VisibleGlyphs.Contains(glyph));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(layout.Text, Is.EqualTo(label.Text));
+                Assert.That(layout.VisibleGlyphs.Select(glyph => glyph.Utf16Cluster), Is.EquivalentTo(new[] { 0, 1, 2, 3 }));
+                Assert.That(fallbackGlyphs.Select(glyph => glyph.Utf16Cluster), Is.EquivalentTo(new[] { 1, 2, 3 }));
+                Assert.That(fallbackGlyphs, Has.All.Property(nameof(TextLayoutGlyph.GlyphId)).GreaterThan(0));
+                Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { "A日本語B" }));
+            });
+        }
+
+        [Test]
+        public void Label_RenderedTextLayoutSupportsSpriteAdapterAndRequiresAFont()
+        {
+            var label = new Label { Text = "Forma", Size = new Vector2(120, 40) };
+            Assert.That(label.GetRenderedTextLayout(), Is.Null);
+
+            label.Font = CreateTestFont();
+            var layout = label.GetRenderedTextLayout();
+            Assert.That(layout, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(layout.Font, Is.TypeOf<SpriteFontAdapter>());
+                Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { "Forma" }));
+            });
+        }
+
+        [Test]
         public void ButtonAndProgressBarMeasureDynamicFontsThroughSharedLayouts()
         {
             using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
