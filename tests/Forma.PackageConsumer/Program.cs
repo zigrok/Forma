@@ -143,12 +143,12 @@ using (var game = new Game())
         "Microsoft.Xna.Framework.Content.ListReader`1[[System.Char, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
         () => new ListReader<char>());
 #endif
-    _ = new GraphicsDeviceManager(game) { PreferredBackBufferWidth = 320, PreferredBackBufferHeight = 180 };
+    var graphics = new GraphicsDeviceManager(game) { PreferredBackBufferWidth = 320, PreferredBackBufferHeight = 180 };
     ((IGraphicsDeviceManager)game.Services.GetService(typeof(IGraphicsDeviceManager))).CreateDevice();
     using var content = new ContentManager(game.Services, Path.Combine(AppContext.BaseDirectory, "Content"));
     var spriteFont = content.Load<SpriteFont>("Fonts/Catalog");
 #if FORMA_WEB
-    Forma.PackageConsumer.Web.Instrument.Verify(game.GraphicsDevice);
+    Forma.PackageConsumer.Web.Instrument.Verify(graphics);
 #endif
     using var drawContext = new UIContext();
     drawContext.ThemeIconRenderingPolicy = ThemeIconRenderingPolicy.RuntimeSvg;

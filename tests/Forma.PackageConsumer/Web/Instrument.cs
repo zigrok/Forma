@@ -42,11 +42,12 @@ public sealed class Instrument : Container
         _level.Text = _active ? "High" : "Medium";
     }
 
-    internal static void Verify(GraphicsDevice device)
+    internal static void Verify(GraphicsDeviceManager graphics)
     {
         if (!SvgRuntime.Health.IsAvailable || SvgRuntime.Health.BackendId != "thorvg")
             throw new InvalidOperationException("The web package must use the ThorVG SVG backend.");
 
+        var device = graphics.GraphicsDevice;
         var view = new Instrument { Size = new Vector2(320, 180) };
         var scope = NameScope.GetNameScope(view);
         var canvas = scope.Find<CanvasView>("Paint");
@@ -102,7 +103,8 @@ public sealed class Instrument : Container
         captions.CurrentTab = 1;
         VerifyPaletteColumns();
         captions.CurrentTab = 0;
-        Console.WriteLine("Compiled HTML, responsive layout, fixed table columns, linked text style, Canvas 2D, input and ThorVG pixels verified.");
+        VerifyResourceRecovery();
+        Console.WriteLine("Compiled HTML, responsive layout, fixed table columns, linked text style, Canvas 2D, input, ThorVG pixels and device reset verified.");
         MeasureRedraw();
 
         void VerifyPaletteColumns()
@@ -123,6 +125,30 @@ public sealed class Instrument : Container
                     $"The shipped fixed table did not align its header and cells. " +
                     $"Fixed {paletteTable.UseFixedColumnLayout}, table {paletteTable.Bounds}, viewport {paletteTable.Viewport}, " +
                     $"headers {firstHeader}, {nextHeader}, cells {firstCell.VisualBounds}, {nextCell.VisualBounds}, clip {nextCell.ClipToBounds}.");
+        }
+
+        void VerifyResourceRecovery()
+        {
+            var svgUploads = ui.SvgRasterDiagnostics.Uploads;
+            var glyphUploads = ui.DynamicGlyphDiagnostics.Uploads;
+            var resetObserved = false;
+            device.DeviceReset += OnDeviceReset;
+            try
+            {
+                graphics.PreferredBackBufferWidth += 16;
+                graphics.ApplyChanges();
+            }
+            finally { device.DeviceReset -= OnDeviceReset; }
+
+            if (!resetObserved || !ReferenceEquals(device, graphics.GraphicsDevice))
+                throw new InvalidOperationException("The graphics resize did not reset the existing device.");
+            DrawAndVerify(200, Active);
+            if (svgUploads == 0 || ui.SvgRasterDiagnostics.Uploads <= svgUploads ||
+                glyphUploads == 0 || ui.DynamicGlyphDiagnostics.Uploads <= glyphUploads ||
+                ui.FocusedControl != view._level)
+                throw new InvalidOperationException("Device reset did not restore cached SVGs, DynamicText and the focused control.");
+
+            void OnDeviceReset(object? sender, EventArgs args) => resetObserved = true;
         }
 
         void MeasureRedraw()

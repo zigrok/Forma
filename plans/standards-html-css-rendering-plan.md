@@ -147,6 +147,11 @@ pixels. The web artifact check excludes authoring sources, build-host parsers an
 native manifests under `Artifacts/nativeaot`. The package consumers exercise dynamic ThorVG.
 The Phase 0 macOS proof separately exercises the rebuilt static archive.
 
+The web consumer also resizes the backbuffer and requires a reset event from the existing
+graphics device. It redraws the antialiased canvas and cached SVG, verifies that SVG and
+DynamicText atlas uploads resume, and checks that keyboard focus survives. The trimmed
+and Native AOT publications passed this check on macOS arm64 with MonoGame and FNA.
+
 - [ ] Publish trimmed and Native AOT package consumers for MonoGame and FNA. Treat renderer
   trim and AOT warnings as failures. Verify production artifacts exclude build-host parsers,
   compiler, hot-reload tooling, and Skia. Use generated binding dispatch and explicit asset
