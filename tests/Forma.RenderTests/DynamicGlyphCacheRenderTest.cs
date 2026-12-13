@@ -85,6 +85,57 @@ namespace Forma.RenderTests
             });
         }
 
+        [TestCase(1f)]
+        [TestCase(1.5f)]
+        public void DynamicTextKeepsItsPositionThroughAParentCapture(float displayScale)
+        {
+            const int width = 180;
+            const int height = 96;
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var layout = new TextLayoutEngine().Layout(new DynamicUIFont(face, 20), "Atlas");
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIRenderContext(gd, new Theme()) { DisplayScale = displayScale };
+            var origin = new Vector2(26, 20);
+            var bounds = new Rectangle(18, 12, 100, 42);
+
+            var direct = DrawFrame(captured: false);
+            var captured = DrawFrame(captured: true);
+            var restored = DrawFrame(captured: false);
+            var directInk = direct.Select(pixel => pixel.A >= 128).ToArray();
+            var capturedInk = captured.Select(pixel => pixel.A >= 128).ToArray();
+            var directFirst = Array.IndexOf(directInk, true);
+            var capturedFirst = Array.IndexOf(capturedInk, true);
+            TestContext.Out.WriteLine($"Scale {displayScale}: first opaque glyph pixel " +
+                $"direct ({directFirst % width},{directFirst / width}), captured ({capturedFirst % width},{capturedFirst / width}).");
+            Assert.Multiple(() =>
+            {
+                Assert.That(directFirst, Is.GreaterThanOrEqualTo(0));
+                Assert.That(capturedFirst, Is.EqualTo(directFirst));
+                Assert.That(capturedInk, Is.EqualTo(directInk));
+                Assert.That(restored, Is.EqualTo(direct));
+            });
+
+            Color[] DrawFrame(bool captured)
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Begin();
+                    try
+                    {
+                        if (captured)
+                            context.DrawScaled(bounds, bounds, ImageSamplingMode.Nearest, () => context.Text(layout, origin, Color.White));
+                        else
+                            context.Text(layout, origin, Color.White);
+                    }
+                    finally { context.End(); }
+                }
+                finally { gd.SetRenderTarget(null); }
+                return ReadPixels(target);
+            }
+        }
+
         [Test]
         public void DynamicLabelUsesFallbackLayoutAndAtlasRenderer()
         {

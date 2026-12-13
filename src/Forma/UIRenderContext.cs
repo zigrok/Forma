@@ -321,7 +321,9 @@ namespace Forma
                 BeginBatch();
                 return;
             }
-            var transform = Math.Abs(DisplayScale - 1f) < .0001f ? Matrix.Identity : Matrix.CreateScale(DisplayScale, DisplayScale, 1f);
+            var transform = _captureOrigin == Vector2.Zero && Math.Abs(DisplayScale - 1f) < .0001f
+                ? Matrix.Identity
+                : GetBatchTransform();
             var viewport = GraphicsDevice.Viewport;
             var projection = Matrix.CreateOrthographicOffCenter(0, viewport.Width, viewport.Height, 0, 0, -1);
             _alpha8CoverageEffect.Parameters["MatrixTransform"].SetValue(transform * projection);
@@ -704,7 +706,7 @@ namespace Forma
         }
         private void BeginBatch(Effect effect = null)
         {
-            var transform = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0) * Matrix.CreateScale(DisplayScale, DisplayScale, 1f);
+            var transform = GetBatchTransform();
             if (effect != null)
             {
                 var viewport = GraphicsDevice.Viewport;
@@ -722,6 +724,9 @@ namespace Forma
             else _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, effect, transform);
             _begun = true;
         }
+        private Matrix GetBatchTransform() =>
+            Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0) * Matrix.CreateScale(DisplayScale, DisplayScale, 1f);
+
         // A captured layer is one whole number of physical pixels, which is not the whole number of logical pixels its
         // bounds cover at a fractional display scale. Composite it back at its own pixel size and position so it is
         // never resampled.
