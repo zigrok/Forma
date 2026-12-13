@@ -5,13 +5,13 @@
 - **Milestone** — P5.13, live race instruments and Speed 2 dial.
 - **Started** — December 13, 2026 at 13:46 São Paulo time (UTC−03).
 - **Status** — Idle, partial boost, full, depleted, and disabled reserve
-  captures each passed 28 signed glow checks. The fixed-seed HUD v4
-  capture evaluates 216/234 crops and passes 43.
-  The four profiles pass all 94 independent text checks. Dial caption
-  paint still fails in each profile. Twenty Metal benchmark pairs passed
-  the warm budgets. Only three passed the cold limit.
-- **Next** — Verify the centered CSS shadow fix in the running game. Isolate
-  the cold swatch, dial, and meter costs and resolve the reserve crop geometry.
+  captures each passed 28 signed glow checks with the centered shadow fix.
+  The approved HUD v5 capture evaluates all 234 crops and passes 51.
+  The four profiles pass all 94 independent text checks and the Speed caption
+  paint checks. The updated Metal shadow passes
+  9/20 cold pairs, 19/20 warm median pairs and 17/20 warm p95 pairs.
+- **Next** — Diagnose the remaining score and reserve numeral paint. Verify
+  the wide reserve label baseline against the existing compact captures.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -703,16 +703,42 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   changing telemetry. Report cold and warm timings separately.
   Status: Idle and live boost pass 56/56 effect probes across eight
   viewport and input captures after the score row geometry changes.
-  Fixed-seed HUD v4 passes 43/234 required crops and evaluates 216/234
+  Approved HUD v5 passes 51/234 required crops and evaluates all 234
   across four profiles. Text and prompt geometry pass in all four profiles. The disabled
   Shield and Heat replay passes 28/28 effect probes across four profiles.
-  Next: Run the integrated scoreboard shadow against the locked comparison.
-  Isolate cold swatch, dial, and meter costs and resolve the reserve crop geometry.
+  Next: Verify the reserve label baseline, then isolate the remaining score
+  and reserve text raster differences before retesting the complete HUD gate.
   Decision: On December 13 the user requested that Trace Arena retain the
   scoreboard’s vertical player-color glow and extend the treatment to
   Speed 2, Brake, Shield, and Heat in both the prototype and the game.
   Prefer standard CSS shadow declarations for static chrome and gauges
   and matching Canvas drawing for live dial artwork.
+  Decision: On December 13 the user approved `text-rendering: geometricPrecision`
+  for the small Speed 2 caption in the prototype and game. The same label,
+  font, weight, spacing and position remain part of the comparison. The
+  approval is scoped to this caption. See `artifacts/hud-caption-raster-alternatives/review.html`.
+  Policy: HUD v5 retains every numerical paint and geometry limit from v4.
+  It scores each of the 48 reserve text apertures on the same full device
+  rectangle in the browser and game at 1×. Additional edge pixels still
+  count against the original Chromium budget. The scorer reports both the
+  actual crop fractions and the acceptance values using that budget. The
+  independent replay covers 240 Chromium repeats and four captured hidden
+  value defects, with additional synthetic shift, clip and missing-extent
+  controls. See `artifacts/hud-paint-calibration/reserve-policy-v5/prereg-replay.json`.
+  The approved CSS source hash is recorded in `tools/gallery/hud-browser-paint-v5.json`.
+  Evidence: Trace `c1f0bbf` and Forma `24a9ddc` evaluated all 234 crops in the
+  first approved v5 game capture. The Speed 2 caption measured 6.366 wide and
+  7.618 compact at the unchanged 3.0 limit. Chromium A/B held layout constant
+  and changed zero pixels outside the caption guard or in Speed 1. See
+  `artifacts/hud-caption-raster-alternatives/approved/`.
+  Evidence: Unhinted quarter-pixel placement with the caption's opt-in
+  1/64-pixel origin normalization brings the live Speed caption to 1.411 mean
+  and 1.25% changed wide, and 1.818 mean and 3.75% changed compact. All four
+  pass the unchanged 3.0 and 6% limits. See
+  `artifacts/hud-caption-raster-alternatives/approved/fixed-point/game-v5/review.html`.
+  A separate scoreboard numeral trial combined synthesized bold and fractional
+  layout. It improved some wide numerals but worsened the compact comparison
+  and was removed. See `artifacts/hud-paint-calibration/score-numeral-candidate/game-v5/report.json`.
   Forma: In the matched neutral border fixture, mixed-width rounded
   border sides leave uncovered pixels in the corner while Chromium
   assigns them to the accent. Reproduce and test the side partition
@@ -732,6 +758,22 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   The CPU paint path removes render-target readback on centered zero-spread
   standard shadows within the compositor budget. Fresh-process Metal cost
   and the integrated visual comparison are separate gates.
+  Evidence: The integrated game at Trace `1998c45` and Forma `24a9ddc` records
+  0.456 mean error and 0% changed share in the local highlight across all four
+  profiles. The previous 4.816 missed the limit of 3.0. Total passing crops
+  improved from 43/234 to 47/234. All 140 signed glow probes pass after the
+  change. See `artifacts/hud-local-halo-toolkit/integrated/stock/review.html`.
+  Evidence: At Trace `1998c45` and Forma `24a9ddc`, the DesktopMetal shadow
+  candidate passed 9/20 cold, 19/20 warm median, 17/20 warm p95 and all
+  managed allocation checks. Several late steady runs still exceeded the
+  CPU budget. Identical submission counts during steady bursts prevent
+  attribution to extra drawing work from those counters alone. See
+  `artifacts/hud-paint-calibration/hud-perf-instrumentation/desktop-metal-css-centered-candidate/RESULTS.md`.
+  The original-renderer DesktopMetal one-effect isolation verified all 50
+  cold-only state witnesses. Compact median incremental Draw is 14.13 ms for
+  the swatch, −0.17 ms for the dial and −0.69 ms for the meter group. Wide
+  swatch Draw has a positive 10.29 ms median but is more variable. See
+  `artifacts/hud-paint-calibration/hud-perf-instrumentation/one-hot-cold/metal-balanced-5-summary.json`.
   Evidence: Seeded temporal v2 reproduced exact pre-brake race state
   across all four profiles and advanced exactly 12 held-brake ticks.
   Chromium passes 20/20 checks. Trace Arena passes 16/20, with the

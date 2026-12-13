@@ -273,6 +273,21 @@ namespace Forma.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new DynamicGlyphRasterOptions(coverageGamma: gamma));
         }
 
+        [TestCase(82.62812f, 82f, 3, 82f, 2)]
+        [TestCase(114.131244f, 114f, 1, 114f, 0)]
+        [TestCase(-82.62812f, -83f, 1, -83f, 2)]
+        [TestCase(0.373f, 0f, 1, 0f, 2)]
+        [TestCase(114.138f, 114f, 1, 114f, 1)]
+        public void FixedPointOriginResolvesQuarterPixelTiesAtFontPrecision(
+            float origin, float ordinaryAnchor, int ordinaryPhase, float fixedPointAnchor, int fixedPointPhase)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(UIRenderContext.GetQuarterPixelPhase(origin, false), Is.EqualTo((ordinaryAnchor, (byte)ordinaryPhase)));
+                Assert.That(UIRenderContext.GetQuarterPixelPhase(origin, true), Is.EqualTo((fixedPointAnchor, (byte)fixedPointPhase)));
+            });
+        }
+
         [Test]
         public void ExplicitLegacyRasterOptionsOverrideTheInheritedProfile()
         {
@@ -282,6 +297,8 @@ namespace Forma.Tests
             var child = new Theme { Parent = parent };
             Assert.That(legacy.CoverageGamma, Is.EqualTo(1));
             Assert.That(legacy.SubpixelPositioning, Is.False);
+            Assert.That(legacy.UseFixedPointSubpixelOrigin, Is.False);
+            Assert.That(alternate with { UseFixedPointSubpixelOrigin = true }, Is.Not.EqualTo(alternate));
             Assert.That(new DynamicGlyphRasterOptions(coverageGamma: 1), Is.EqualTo(legacy));
             Assert.That(child.DynamicGlyphRasterization, Is.EqualTo(alternate));
 
