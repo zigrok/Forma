@@ -104,6 +104,7 @@ namespace Forma
         private object _rangeAnchorToken;
         private ScrollPresenter _scrollPresenter;
         private ItemsPresenter _itemsPresenter;
+        private bool _stretchItemsHorizontally;
         private int[] _selectedIndices = Array.Empty<int>();
         private string _searchText = string.Empty;
         private TimeSpan _lastSearchTime = TimeSpan.MinValue;
@@ -123,6 +124,19 @@ namespace Forma
                 OnPropertyChanged(nameof(Viewport));
                 OnPropertyChanged(nameof(Extent));
             };
+        }
+
+        /// <summary>Gives item containers at least the list viewport width.</summary>
+        public bool StretchItemsHorizontally
+        {
+            get => _stretchItemsHorizontally;
+            set
+            {
+                if (_stretchItemsHorizontally == value) return;
+                _stretchItemsHorizontally = value;
+                if (_scrollPresenter != null) _scrollPresenter.StretchContentHorizontally = value;
+                OnPropertyChanged(nameof(StretchItemsHorizontally));
+            }
         }
 
         public ItemListSelectionMode SelectionMode
@@ -395,6 +409,7 @@ namespace Forma
             _itemsPresenter = GetTemplateChild(ItemsPresenterPartName) as ItemsPresenter
                 ?? throw new InvalidOperationException($"ListBox templates must provide an {nameof(ItemsPresenter)} named '{ItemsPresenterPartName}'.");
             _scrollPresenter.Owner = this;
+            if (_stretchItemsHorizontally) _scrollPresenter.StretchContentHorizontally = true;
             base.OnTemplateApplied();
         }
 

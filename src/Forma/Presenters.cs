@@ -1197,6 +1197,7 @@ namespace Forma
         private Control _content;
         private ScrollMetrics _metrics;
         private bool _disposed;
+        private bool _stretchContentHorizontally;
 
         public ScrollPresenter()
         {
@@ -1258,6 +1259,18 @@ namespace Forma
         public Vector2 Extent => _metrics.Extent;
         public Vector2 Offset => _metrics.Offset;
 
+        /// <summary>Gives content at least the viewport width without changing its own size flags.</summary>
+        public bool StretchContentHorizontally
+        {
+            get => _stretchContentHorizontally;
+            set
+            {
+                if (_stretchContentHorizontally == value) return;
+                _stretchContentHorizontally = value;
+                QueueLayout();
+            }
+        }
+
         public override Vector2 GetMinimumSize() => base.GetMinimumSize();
 
         protected override void ArrangeChildren()
@@ -1274,7 +1287,8 @@ namespace Forma
                 _content.Position = -metrics.Offset;
                 var minimum = _content.GetMinimumSize();
                 _content.Size = new Vector2(
-                    (_content.HorizontalSizeFlags & SizeFlags.Expand) != 0 ? Math.Max(viewport.X, minimum.X) : minimum.X,
+                    StretchContentHorizontally || (_content.HorizontalSizeFlags & SizeFlags.Expand) != 0
+                        ? Math.Max(viewport.X, minimum.X) : minimum.X,
                     (_content.VerticalSizeFlags & SizeFlags.Expand) != 0 ? Math.Max(viewport.Y, minimum.Y) : minimum.Y);
             }
             if (_metrics != metrics)
