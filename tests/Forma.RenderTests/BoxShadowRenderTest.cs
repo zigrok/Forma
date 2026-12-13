@@ -378,6 +378,51 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         }
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void CenteredCssSwatchUsesTheSameFillInsideViewportAlignedOpacityCapture(int scale)
+    {
+        const int width = 60, height = 56;
+        var background = new Color(52, 72, 90);
+        var fill = new Color(160, 255, 220);
+        var group = new Container { Size = new Vector2(width, height), Opacity = .75f };
+        var swatch = new Border
+        {
+            Position = new Vector2(23.375f, 24.5f),
+            Size = new Vector2(5, 12),
+            CornerRadius = new CornerRadius(2),
+            Background = new SolidColorBrush(fill),
+            Foreground = fill,
+            ShadowsText = "0,0,7,0,currentColor,css-centered",
+        };
+        group.AddChild(swatch);
+        using var ui = new UIContext();
+        ui.Add(group);
+
+        var enabled = Draw(ui, gd, width, height, scale);
+        swatch.PaintOuterShadows = false;
+        var disabled = Draw(ui, gd, width, height, scale);
+
+        var left = (int)MathF.Floor(swatch.Position.X * scale + .5f);
+        var top = (int)MathF.Floor(swatch.Position.Y * scale + .5f);
+        var centerX = left + 2 * scale;
+        var centerY = top + 5 * scale;
+        var center = Pixel(disabled, centerX, centerY);
+        Assert.Multiple(() =>
+        {
+            Assert.That(center, Is.EqualTo(Pixel(enabled, centerX, centerY)));
+            Assert.That(center, Is.Not.EqualTo(background));
+            Assert.That(Pixel(disabled, centerX, top - 1), Is.EqualTo(background));
+            Assert.That(Enumerable.Range(left, 2 * scale)
+                .Select(x => Pixel(disabled, x, top))
+                .Any(pixel => pixel != background && pixel != center), Is.True);
+            Assert.That(Pixel(disabled, left - 2 * scale, centerY), Is.EqualTo(background));
+            Assert.That(Pixel(enabled, left - 2 * scale, centerY), Is.Not.EqualTo(background));
+        });
+
+        Color Pixel(Color[] pixels, int x, int y) => pixels[y * width * scale + x];
+    }
+
     private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale)
     {
         ui.DisplayScale = scale;
