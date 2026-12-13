@@ -2,13 +2,13 @@
 
 ## Current focus
 
-- **Milestone** — P5.9, full-width map editor review.
-- **Started** — December 13, 2026 at 09:11 São Paulo time (UTC−03), when the plan
-  first recorded P5.9 as active in Forma commit `ff56afe`.
-- **Status** — The scoped glyph raster and Frame Map alignment pass all eight live
-  cases and all 126 required crops. The selected-wall inspector design is approved.
-- **Next** — Capture the eight reviewed cases on clean commits and record the result
-  before moving to P5.10.
+- **Milestone** — P5.10, Map Settings, Rename, and Delete dialogs.
+- **Started** — December 13, 2026 at 10:42 São Paulo time (UTC−03).
+- **Status** — All 12 dialog captures and all 68 crops passed policy v3 in
+  the integrated run. Game and browser input tests passed at both widths
+  in both modes. The intentional behavior differences are awaiting review.
+- **Next** — Verify the clean Forma pin and Trace Arena checkpoint. Record
+  the behavior decision before advancing to Settings General and Sound.
 
 Update this section when the active milestone or next action changes. Record the
 start when the next milestone becomes active.
@@ -413,14 +413,13 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   Pass: All four reviewed captures pass for form and preview geometry, focus, text, and paint on one clean integration checkpoint. Automated pointer and controller cases cover validation, editor entry, and save and reopen.
   Forma: Viewport calc() and adaptive style reentrancy fixes are integrated. A matched scroll fixture passes on both toolkit peers. Both compact game captures scroll the whole preview into view.
   Next: Rerun during local release acceptance. Clean Trace Arena `b737ed1` and Forma `aa8b033` passed four black-backdrop comparisons and 21 Headless checks, including controller scroll, validation, save, and reopening.
-- [~] P5.9 — Review the full-width map editor workspace.
+- [x] P5.9 — Review the full-width map editor workspace.
   Visual: edit edit-selected-wall
-  Status: Eight live cases and all 126 crops pass. The user approved the selected-wall
-  inspector on December 13, 2026 at 10:40 São Paulo time.
+  Status: Verified on clean Trace Arena `635d607` and Forma `0fc8c4f`. The user
+  approved the selected-wall inspector on December 13, 2026 at 10:40 São Paulo time.
   Pass: All eight clean captures pass the regional and per-control policy, navigation and
   1px press feedback match, and any intentional design departure is approved.
-  Next: Capture all eight cases with the approved reference on clean commits before
-  closing the milestone.
+  Next: Rerun the approved cases during local release acceptance.
   Forma: CSS weight 550 and typed stylesheet transforms are verified on MonoGame and FNA. The Exo2
   heading match is within 0.05 CSS px, and the transform fixture matches Chromium bounds and hit
   targets in eight input states. The Mac literal HTML and Canvas fixtures reproduce the
@@ -440,13 +439,39 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   passes 80 of 126 crops under the same policy at clean Trace Arena `32df4ef` and Forma
   `1449acb`. See `artifacts/editor-paint-calibration/caption-checkpoint/review.html` and
   `artifacts/editor-paint-calibration/portable-glyph-replay/README.md`.
-  The live raster and Frame Map trial passed 8/8 cases, 126/126 crops, and 16 pointer-state
-  color and movement samples at the same limits. See
-  `artifacts/editor-paint-calibration/portable-frame-alignment/review.html`.
-- [ ] P5.10 — Review the editor Settings dialog and the map rename and delete dialogs.
+  The clean approved run passed 8/8 cases, 126/126 crops, and 16 pointer-state color and
+  movement samples using the locked policy. See
+  `artifacts/editor-paint-calibration/approved-editor/review.html`. The game build passed
+  with zero warnings and errors. The solution passed 1,261 tests with one expected skip,
+  and 43 focused Headless checks passed.
+- [~] P5.10 — Review the editor Settings dialog and the map rename and delete dialogs.
   Visual: edit-settings maps-rename maps-delete
-  Pass: All 12 captures pass, dialog focus and actions work in both input modes, and draft designs have approval.
-  Next: Verify the current dialogs and both input modes, then record approval for any draft.
+  Status: Policy v3 covers 17 targets. All 12 cases and 68 required crops
+  passed in the integrated run. It preserves the v2 thresholds and requires
+  a fresh Chromium render to match the original calibration fingerprint.
+  Pass: All 12 captures pass the locked panel and per-control paint and geometry limits.
+  Both input modes pass initial and restored focus, cancel and commit checks. Record
+  approval for intentional design departures.
+  Next: Verify the clean Forma pin and Trace Arena checkpoint. Record the
+  behavior decision covering Map Settings Apply focus and controller
+  navigation, shrinking a map, and rejecting duplicate rename targets.
+  Forma: A same-source Chromium and Forma fixture reproduced an authoring error for
+  CSS `color` on text inputs. The candidate resolves the entered-text foreground without
+  changing the default placeholder or caret colors. Matched Chromium, MonoGame
+  and FNA runs also verified CSS `input::selection` background. A matched
+  79px input fixture reproduced the 80px intrinsic floor and verified that
+  explicitly authored width now wins. Both dimensions now pass in the game.
+  A same-source compiler control also proved that an ordinary `:focus`
+  branch retains pointer paint when grouped with `:focus-visible`.
+  Evidence: `artifacts/map-dialog-paint/baseline/review.html` records the pre-fix state.
+  `artifacts/map-dialog-paint/parked-browser-controls/calibration-report.json` records the
+  font-ready calibration, 408 browser controls, 36 reviewed browser/game controls,
+  108 calibration mutations and 108 held-out mutations. The versioned policy is
+  Trace Arena's `tools/gallery/map-dialog-browser-paint.json`.
+  `artifacts/map-dialog-paint/locked-raster-integrated/review.html` records all
+  12 passing cases, including two Chromium recaptures. The 16-case game
+  input matrix and the broader 66-test Headless suite passed. The pinned
+  Chromium browser behavior suite passed all 12 dialog cases.
 - [ ] P5.11 — Review Settings General and Sound.
   Visual: settings-general settings-sound
   Pass: All eight reviewed captures pass on one clean integration checkpoint, including compact controller focus. Changing and reopening settings preserves the expected values.
@@ -488,6 +513,9 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   policy. Required builds, automated tests and desktop consumer checks pass on both peers at
   the exact candidate revisions. Record console-only evidence and blocked checks separately.
   Next: Record exact revisions and local results before starting final CI.
+  Evidence: Three selected-wall gallery frames still need baseline review. The
+  `artifacts/editor-paint-calibration/approved-editor-gallery/` report records
+  68.942% to 74.690% changed against the saved gallery at the 0.05% limit.
 
 ### Final CI verification
 

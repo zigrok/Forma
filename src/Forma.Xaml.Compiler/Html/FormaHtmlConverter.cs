@@ -316,7 +316,7 @@ public sealed class FormaHtmlConverter
         if (rule.Selector == ":root" && rule.Media == null) return true;
         if (rule.Selector == ":root" && rule.Media is { } media)
         {
-            if (IsStandardMediaSource(rule))
+            if (IsStandardRuleSource(rule))
             {
                 if (ReadSingleMediaFeature(NormalizeMedia(rule, media)) is ["prefers-color-scheme", var scheme] && scheme is "dark" or "light")
                 {
@@ -1654,7 +1654,7 @@ public sealed class FormaHtmlConverter
                     break;
                 case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d); break;
                 case "color":
-                    yield return ("FontColor", IsLabelForeground(type, d.Name) ? CssPaintColor(value, d) : Color(value, d), d);
+                    yield return ("FontColor", IsTextForeground(type, d.Name) ? CssPaintColor(value, d) : Color(value, d), d);
                     break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
@@ -1993,19 +1993,36 @@ public sealed class FormaHtmlConverter
 
     // Properties that can observe a resource take a live {DynamicResource}: a custom property of the matching kind, or resource(Key)
     // for a resource defined elsewhere (for example in XAML). Everything else substitutes the custom property's value at build time.
-    // :focus-visible is focus reached by keyboard or gamepad: the rule becomes two, each under an input-modality condition.
+    // Expand only selector alternatives that depend on :focus-visible under the input-modality conditions.
     private IEnumerable<CssRule> ExpandFocusVisible(IReadOnlyList<CssRule> rules)
     {
+        const string focusVisible = ":focus-visible";
         foreach (var rule in rules)
         {
-            if (!rule.Selector.Contains(":focus-visible", StringComparison.Ordinal)) { yield return rule; continue; }
+            if (!rule.Selector.Contains(focusVisible, StringComparison.Ordinal)) { yield return rule; continue; }
             if (rule.Media != null) { Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, ":focus-visible cannot be combined with another @media condition. Help: move the rule out of the @media block; :focus-visible already depends on the input modality.", rule); continue; }
-            foreach (var modality in new[] { "keyboard", "gamepad" })
+
+            var ordinary = new List<string>();
+            var adaptive = new List<string>();
+            foreach (var selector in SplitTopLevel(ExpandIs(rule.Selector), ','))
             {
-                var clone = new CssRule { Selector = rule.Selector.Replace(":focus-visible", ":focus", StringComparison.Ordinal), Path = rule.Path, Line = rule.Line, Column = rule.Column, Media = "(input-modality: " + modality + ")" };
-                clone.Declarations.AddRange(rule.Declarations);
-                yield return clone;
+                if (selector.Contains(focusVisible, StringComparison.Ordinal))
+                    adaptive.Add(selector.Replace(focusVisible, ":focus", StringComparison.Ordinal));
+                else
+                    ordinary.Add(selector);
             }
+
+            if (ordinary.Count > 0) yield return CopyWithSelectors(rule, string.Join(", ", ordinary), media: null);
+            var adaptiveSelector = string.Join(", ", adaptive);
+            yield return CopyWithSelectors(rule, adaptiveSelector, "(input-modality: keyboard)");
+            yield return CopyWithSelectors(rule, adaptiveSelector, "(input-modality: gamepad)");
+        }
+
+        static CssRule CopyWithSelectors(CssRule rule, string selector, string? media)
+        {
+            var copy = new CssRule { Selector = selector, Path = rule.Path, Line = rule.Line, Column = rule.Column, Media = media };
+            copy.Declarations.AddRange(rule.Declarations);
+            return copy;
         }
     }
 
@@ -2144,11 +2161,12 @@ public sealed class FormaHtmlConverter
         _ => Invalid(at, $"animation-timing-function '{timing}' is not supported. Help: use linear, ease, ease-in, ease-out or ease-in-out."),
     };
 
-    private (string Property, string Value, CssDeclaration Source)? DynamicFor(CssDeclaration d, bool isBox, string type)
+    private (string Property, string Value, CssDeclaration Source)? DynamicFor(CssDeclaration d, bool isBox, string type, bool selectionBackground = false)
     {
         (string Property, string Kind)? target = d.Name switch
         {
             "color" => ("FontColor", "color"),
+            "background-color" when selectionBackground => ("SelectionBackgroundColor", "color"),
             "background-color" when type is "ProgressBar" or "RadialMeter" => ("TrackColor", "color"),
             "background-color" when type == "ColorRect" => ("Color", "color"),
             "background-color" => ("Background", "brush"),
@@ -2183,7 +2201,7 @@ public sealed class FormaHtmlConverter
             }
 
             var resource = token.Key + (target.Value.Kind == "color" ? ".color" : string.Empty);
-            var scalarPaint = (type == "ColorRect" && d.Name == "background-color") || IsLabelForeground(type, d.Name);
+            var scalarPaint = selectionBackground || (type == "ColorRect" && d.Name == "background-color") || IsTextForeground(type, d.Name);
             var expression = scalarPaint && IsStandardCssPaint(d)
                 ? "{CssPaintResource " : "{DynamicResource ";
             return (target.Value.Property, expression + resource + "}", d);
@@ -2256,8 +2274,8 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
-    private static bool IsLabelForeground(string type, string property) =>
-        property == "color" && type is "Label" or "TextBlock";
+    private static bool IsTextForeground(string type, string property) =>
+        property == "color" && type is "Label" or "TextBlock" or "LineEdit";
 
     private string CssPaintColor(string value, CssDeclaration declaration) =>
         CssPaintColorFromHex(Color(value, declaration), declaration);
@@ -2333,10 +2351,13 @@ public sealed class FormaHtmlConverter
         var transformIndex = 0;
         foreach (var rule in ExpandFocusVisible(rules).Where(r => !IsRootRule(r, out _) && r.Keyframes == null))
         {
+            var inputSelection = IsStandardStylesheet && IsStandardRuleSource(rule) &&
+                SplitTopLevel(rule.Selector, ',').Any(arm => arm.EndsWith("::selection", StringComparison.OrdinalIgnoreCase));
             var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
                 rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows");
             var borderSideRule = IsStandardStylesheet && rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
-            var selector = LowerSelector(rule, out var subjectType, responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null);
+            var selector = LowerSelector(rule, out var subjectType,
+                inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null, inputSelection);
             if (selector == null) continue;
             var style = new XNode { Type = "Style", Line = rule.Line, Column = rule.Column, Path = rule.Path };
             style.Attrs.Add(new Attr("x:Key", $"FormaHtmlStyle{index++}", rule.Line, rule.Column, rule.Path));
@@ -2344,7 +2365,7 @@ public sealed class FormaHtmlConverter
             if (_project?.EmitOrigins ?? true) style.Attrs.Add(new Attr("Origin", $"{rule.Path}:{rule.Line}", rule.Line, rule.Column, rule.Path));
             if (rule.Media != null) AddCondition(style, rule);
             var transitions = new List<(string Property, string Duration)>();
-            foreach (var d in rule.Declarations.Where(d => d.Name == "transition"))
+            foreach (var d in rule.Declarations.Where(d => !inputSelection && d.Name == "transition"))
             {
                 foreach (var part in d.Value.Split(',', StringSplitOptions.TrimEntries))
                 {
@@ -2354,9 +2375,9 @@ public sealed class FormaHtmlConverter
                 }
             }
 
-            var declarations = rule.Declarations.Where(d => d.Name != "transition").ToList();
+            var declarations = rule.Declarations.Where(d => inputSelection || d.Name != "transition").ToList();
             var responsiveTracks = new List<(string, string, CssDeclaration)>();
-            if (IsStandardStylesheet)
+            if (IsStandardStylesheet && !inputSelection)
             {
                 foreach (var declaration in declarations.Where(IsStructuralStyle).ToArray())
                 {
@@ -2370,7 +2391,10 @@ public sealed class FormaHtmlConverter
                 }
             }
 
-            foreach (var (property, value, source) in Lower(declarations, subjectType, parentDirection: null).Concat(responsiveTracks))
+            var lowered = inputSelection
+                ? LowerInputSelection(declarations)
+                : Lower(declarations, subjectType, parentDirection: null).Concat(responsiveTracks);
+            foreach (var (property, value, source) in lowered)
             {
                 var setterProperty = property;
                 var setterValue = value;
@@ -2463,12 +2487,12 @@ public sealed class FormaHtmlConverter
         style.PropertyElements.Add(("Style.Condition", adaptive));
     }
 
-    private static bool IsStandardMediaSource(CssRule rule) =>
+    private static bool IsStandardRuleSource(CssRule rule) =>
         rule.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
         rule.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
 
     private static string NormalizeMedia(CssRule rule, string media) =>
-        IsStandardMediaSource(rule) && Ascii.IsValid(media) ? media.ToLowerInvariant() : media;
+        IsStandardRuleSource(rule) && Ascii.IsValid(media) ? media.ToLowerInvariant() : media;
 
     private static string[] ReadSingleMediaFeature(string media)
     {
@@ -2514,12 +2538,38 @@ public sealed class FormaHtmlConverter
         return true;
     }
 
-    private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null)
+    private IEnumerable<(string Property, string Value, CssDeclaration Source)> LowerInputSelection(IEnumerable<CssDeclaration> declarations)
+    {
+        foreach (var declaration in declarations)
+        {
+            if (declaration.Name != "background-color")
+            {
+                Error(FormaHtmlDiagnosticCodes.RejectedProperty, "Text input ::selection supports only background-color.", declaration);
+                continue;
+            }
+            yield return DynamicFor(declaration, isBox: false, "LineEdit", selectionBackground: true)
+                ?? ("SelectionBackgroundColor", CssPaintColor(ResolveVar(declaration.Value, declaration), declaration), declaration);
+        }
+    }
+
+    private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null, bool inputSelection = false)
     {
         subjectType = "Control";
         var arms = new List<string>();
-        foreach (var arm in ExpandIs(rule.Selector).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var selector in ExpandIs(rule.Selector).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
+            var arm = selector;
+            if (inputSelection)
+            {
+                const string suffix = "::selection";
+                if (!arm.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
+                    arm.Length == suffix.Length || char.IsWhiteSpace(arm[arm.Length - suffix.Length - 1]))
+                {
+                    Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "Every selector in this rule must end in input::selection.", rule);
+                    return null;
+                }
+                arm = arm[..^suffix.Length];
+            }
             var lowered = new StringBuilder();
             var tokens = Tokenize(arm);
             var last = string.Empty;
@@ -2582,6 +2632,11 @@ public sealed class FormaHtmlConverter
                 }
             }
 
+            if (inputSelection && (last != "LineEdit" || tokens[^1].Contains("::part(", StringComparison.Ordinal)))
+            {
+                Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "::selection supports single-line text input selectors.", rule);
+                return null;
+            }
             if (last.Length > 0) subjectType = last;
             arms.Add(lowered.ToString());
         }

@@ -115,7 +115,7 @@
     },
     {
       "name": "color",
-      "description": "text color; standard Label and TextBlock foregrounds use premultiplied alpha. Example: color: #E0F8FF"
+      "description": "text color; standard labels, text blocks, and single-line text inputs use premultiplied alpha. Example: color: #E0F8FF"
     },
     {
       "name": "font-size",
