@@ -47,7 +47,7 @@ public static class FormaHtmlReference
         new("border-width", true, "border-width: 1px", "one to four lengths"),
         new("border-color", true, "border-color: #33CDFF", "#RRGGBB or #RRGGBBAA"),
         new("border-radius", true, "border-radius: 3px", "one to four radii"),
-        new("background-color", true, "background-color: #112233", "#RRGGBB or #RRGGBBAA"),
+        new("background-color", true, "background-color: #112233", "#RRGGBB or #RRGGBBAA; standard solid brushes compile with premultiplied alpha"),
         new("accent-color", true, "accent-color: #47E4FF", "fill on progress bars or arc on radial meters"),
         new("fill", true, "fill: #112233", "interior color for vector elements"),
         new("stroke", true, "stroke: #47E4FF", "outline color for vector elements"),
