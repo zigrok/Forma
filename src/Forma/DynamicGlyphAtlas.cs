@@ -27,6 +27,9 @@ namespace Forma
         /// <summary>Uses quarter-physical-pixel horizontal outline placement where the font backend supports it.</summary>
         public bool SubpixelPositioning { get; }
 
+        /// <summary>Normalizes horizontal glyph origins to 1/64 physical pixel before quarter-pixel phase selection.</summary>
+        public bool UseFixedPointSubpixelOrigin { get; init; }
+
         /// <summary>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</summary>
         public float CoverageGamma => _coverageGamma == 0 ? 1 : _coverageGamma;
     }

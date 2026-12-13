@@ -302,7 +302,7 @@ namespace Forma
             font = GlyphRasterTuning.Apply(font);
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
             var options = Theme.DynamicGlyphRasterization;
-            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, options.SubpixelPositioning);
+            var (anchorX, phase) = GetHorizontalGlyphPhase(font, baselinePosition.X, options);
             var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, phase,
                 _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
@@ -321,12 +321,20 @@ namespace Forma
                 MathF.Round(baselinePosition.X * displayScale) / displayScale + bearingX / displayScale,
                 MathF.Round(baselinePosition.Y * displayScale) / displayScale - bearingY / displayScale);
         }
-        private (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, bool subpixelPositioning)
+        private (float Anchor, byte Phase) GetHorizontalGlyphPhase(UIFont font, float x, DynamicGlyphRasterOptions options)
         {
-            if (!subpixelPositioning || !font.SupportsHorizontalRasterPhase) return (x, 0);
-            var quarter = MathF.Round(x * DisplayScale * 4) / 4;
-            var whole = MathF.Floor(quarter);
-            return (whole / DisplayScale, (byte)((quarter - whole) * 4));
+            if (!options.SubpixelPositioning || !font.SupportsHorizontalRasterPhase) return (x, 0);
+            var (pixelAnchor, phase) = GetQuarterPixelPhase(x * DisplayScale, options.UseFixedPointSubpixelOrigin);
+            return (pixelAnchor / DisplayScale, phase);
+        }
+
+        internal static (float PixelAnchor, byte Phase) GetQuarterPixelPhase(float physicalX, bool useFixedPointSubpixelOrigin)
+        {
+            if (useFixedPointSubpixelOrigin)
+                physicalX = MathF.Round(physicalX * 64) / 64;
+            var quarter = MathF.Round(physicalX * 4) / 4;
+            var pixel = MathF.Floor(quarter);
+            return (pixel, (byte)((quarter - pixel) * 4));
         }
 
         internal void BeginDynamicGlyphs(TextLayout layout, Vector2 position)
@@ -345,7 +353,7 @@ namespace Forma
                     if (layout.IsVisible(glyph))
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
-                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, options.SubpixelPositioning).Phase;
+                        var phase = GetHorizontalGlyphPhase(tuned, position.X + glyph.Position.X, options).Phase;
                         _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
                             phase, coverageGamma, _useUnadjustedGlyphCoverage);
                     }
