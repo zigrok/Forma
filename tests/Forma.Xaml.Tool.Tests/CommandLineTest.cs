@@ -46,6 +46,79 @@ public sealed class CommandLineTest
         finally { Console.SetOut(originalOut); }
     }
 
+    [Test]
+    public void ValidateOptsIntoEvaluatedProjectWebViewsAndTheirLinkedStyles()
+    {
+        var project = Path.Combine(_directory, "App.csproj");
+        var views = Directory.CreateDirectory(Path.Combine(_directory, "Views"));
+        File.WriteAllText(project, """
+            <Project>
+              <Import Project="ViewPaths.props" />
+              <ItemGroup Condition="'$(Configuration)' == 'Release'">
+                <FormaWebView Include="$(ViewPattern)" />
+                <FormaWebView Remove="Views/UnrelatedView.html" />
+              </ItemGroup>
+              <Target Name="Build"><Error Text="Discovery must not run targets." /></Target>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(_directory, "ViewPaths.props"), """
+            <Project><PropertyGroup><ViewPattern>Views/*View.html</ViewPattern></PropertyGroup></Project>
+            """);
+        File.WriteAllText(Path.Combine(views.FullName, "Nested.csproj"), "<Project />");
+        File.WriteAllText(Path.Combine(views.FullName, "StatusView.html"), """
+            <!doctype html>
+            <link rel="stylesheet" href="../theme.css">
+            <main><span class="notice">Status</span></main>
+            """);
+        File.WriteAllText(Path.Combine(_directory, "theme.css"), """
+            @import 'effects.css';
+            :root { --status-color: #336699; }
+            .notice { color: var(--status-color); }
+            """);
+        File.WriteAllText(Path.Combine(_directory, "effects.css"), """
+            :root { --base-color: #4499bb; }
+            .notice {
+              color: var(--base-color);
+              filter: blur(2px);
+            }
+            """);
+        File.WriteAllText(Path.Combine(views.FullName, "UnrelatedView.html"), "<video></video>");
+        File.WriteAllText(Path.Combine(_directory, "website.html"), "<video></video>");
+        File.WriteAllText(Path.Combine(_directory, "website.css"), "@container (width > 0px) { div { opacity: 1; } }");
+        File.WriteAllText(Path.Combine(_directory, "Legacy.fhtml"), "<div style=\"position: absolute\"></div>");
+
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            foreach (var input in new[] { _directory, project })
+            {
+                Assert.That(Program.Main(["validate", "--format", "json", input]), Is.EqualTo(1));
+                using (var legacy = JsonDocument.Parse(output.ToString()))
+                    Assert.That(legacy.RootElement.GetArrayLength(), Is.EqualTo(1));
+                output.GetStringBuilder().Clear();
+
+                Assert.That(Program.Main(["validate", "--project-web-views", "--configuration", "Debug", "--format", "json", input]), Is.EqualTo(1));
+                using (var debug = JsonDocument.Parse(output.ToString()))
+                    Assert.That(debug.RootElement.GetArrayLength(), Is.EqualTo(1));
+                output.GetStringBuilder().Clear();
+
+                Assert.That(Program.Main(["validate", "--project-web-views", "--configuration", "Release", "--format", "json", input]), Is.EqualTo(1));
+                using var diagnostics = JsonDocument.Parse(output.ToString());
+                Assert.That(diagnostics.RootElement.GetArrayLength(), Is.EqualTo(2));
+                var location = diagnostics.RootElement.EnumerateArray()
+                    .Single(entry => entry.GetProperty("message").GetString()!.Contains("'filter'", StringComparison.Ordinal))
+                    .GetProperty("location");
+                Assert.That(location.GetProperty("filePath").GetString(), Is.EqualTo("effects.css"));
+                Assert.That(location.GetProperty("line").GetInt32(), Is.EqualTo(4));
+                Assert.That(location.GetProperty("column").GetInt32(), Is.EqualTo(3));
+                output.GetStringBuilder().Clear();
+            }
+        }
+        finally { Console.SetOut(originalOut); }
+    }
+
     private static int Quiet(params string[] args)
     {
         var originalOut = Console.Out;

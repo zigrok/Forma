@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using System.Diagnostics;
 using System.Text.Json;
 using Forma.Xaml.Compiler;
 
@@ -38,21 +39,28 @@ internal static class Program
 
     private static int Validate(string[] args)
     {
-        var options = ToolOptions.Parse(args);
+        var options = ToolOptions.Parse(args, allowProjectWebViews: true);
         if (options.Paths.Count == 0) return Usage();
-        var diagnostics = ValidateFiles(DiscoverFiles(options.Paths), options.RequireCompiledBindings);
+        var projectViews = options.ProjectWebViews ? DiscoverProjectWebViews(options.Paths, options.Configuration).Distinct().ToArray() : [];
+        var projectViewPaths = projectViews.Select(view => view.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var sources = DiscoverFiles(options.Paths)
+            .Where(path => !projectViewPaths.Contains(path))
+            .Select(path => new ValidationSource(path))
+            .Concat(projectViews)
+            .ToArray();
+        var diagnostics = ValidateSources(sources, options.RequireCompiledBindings);
         WriteDiagnostics(diagnostics, options.Format);
         var failed = diagnostics.Any(diagnostic => diagnostic.Severity == FormaDiagnosticSeverity.Error);
         if (!options.Layout) return failed ? 1 : 0;
-        return failed ? 1 : LayoutCheck(options);
+        return failed ? 1 : LayoutCheck(options, sources.Select(source => source.Path).Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     // forma-xaml validate --layout <View.fhtml> [--lang l] [--scale n] [--size WxH]: after the markup validates, the project's layout host lays the
     // view out with the application's types and prints what is clipped or overflowing (Forma's UIContext.FindLayoutProblems). The host is the
     // "layoutHost" script in forma-preview.json, run as: <script> <view> [--lang l] [--scale n] [--size WxH]; exit 0 means no problems.
-    private static int LayoutCheck(ToolOptions options)
+    private static int LayoutCheck(ToolOptions options, IEnumerable<string> paths)
     {
-        var files = DiscoverFiles(options.Paths).Where(file => file.EndsWith(".fhtml", StringComparison.OrdinalIgnoreCase) ||
+        var files = paths.Where(file => file.EndsWith(".fhtml", StringComparison.OrdinalIgnoreCase) ||
             file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (files.Length != 1) { Console.Error.WriteLine("validate --layout takes exactly one Forma .html or .fhtml view."); return 2; }
         var view = files[0];
@@ -264,12 +272,18 @@ internal static class Program
         return 0;
     }
 
-    internal static IReadOnlyList<FormaDiagnostic> ValidateFiles(IEnumerable<string> files, bool requireCompiledBindings)
+    private readonly record struct ValidationSource(string Path, string? ProjectRoot = null);
+
+    internal static IReadOnlyList<FormaDiagnostic> ValidateFiles(IEnumerable<string> files, bool requireCompiledBindings) =>
+        ValidateSources(files.Select(file => new ValidationSource(file)), requireCompiledBindings);
+
+    private static IReadOnlyList<FormaDiagnostic> ValidateSources(IEnumerable<ValidationSource> sources, bool requireCompiledBindings)
     {
         var parser = new FormaXamlParser();
         var diagnostics = new List<FormaDiagnostic>();
-        foreach (var file in files.OrderBy(path => path, StringComparer.Ordinal))
+        foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
         {
+            var file = source.Path;
             if (!File.Exists(file))
             {
                 diagnostics.Add(new FormaDiagnostic(FormaDiagnosticCodes.XmlSyntax, FormaDiagnosticSeverity.Error, "File does not exist.", new FormaSourceLocation(file, 1, 1)));
@@ -279,7 +293,7 @@ internal static class Program
             if (IsWebSource(extension))
             {
                 diagnostics.AddRange(ValidateHtmlDialect(file, extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) ||
-                    extension.Equals(".css", StringComparison.OrdinalIgnoreCase)));
+                    extension.Equals(".css", StringComparison.OrdinalIgnoreCase), source.ProjectRoot));
                 continue;
             }
 
@@ -288,14 +302,14 @@ internal static class Program
         return diagnostics;
     }
 
-    // .fhtml and .fcss are converted with their project (the nearest directory with a .csproj) so links and tokens resolve as in a build;
-    // the converter's diagnostics are the validation result, each with a code, a location and a help line.
-    private static IReadOnlyList<FormaDiagnostic> ValidateHtmlDialect(string file, bool stylesheet)
+    // Evaluated web views use their declaring project. Explicit paths and legacy discovery keep the nearest project rule.
+    private static IReadOnlyList<FormaDiagnostic> ValidateHtmlDialect(string file, bool stylesheet, string? projectRoot)
     {
         var directory = Path.GetDirectoryName(file)!;
-        var root = directory;
-        for (var probe = new DirectoryInfo(directory); probe != null; probe = probe.Parent)
-            if (probe.EnumerateFiles("*.csproj").Any()) { root = probe.FullName; break; }
+        var root = projectRoot ?? directory;
+        if (projectRoot == null)
+            for (var probe = new DirectoryInfo(directory); probe != null; probe = probe.Parent)
+                if (probe.EnumerateFiles("*.csproj").Any()) { root = probe.FullName; break; }
         var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(root) { SuggestHtmlSpellings = true };
         var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
         var result = stylesheet
@@ -319,6 +333,58 @@ internal static class Program
             }
         }
         return files;
+    }
+
+    private static IEnumerable<ValidationSource> DiscoverProjectWebViews(IEnumerable<string> paths, string? configuration)
+    {
+        var projects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in paths.Select(Path.GetFullPath))
+        {
+            if (Directory.Exists(path))
+                projects.UnionWith(Directory.EnumerateFiles(path, "*.csproj"));
+            else if (File.Exists(path) && path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+                projects.Add(path);
+        }
+        if (projects.Count == 0)
+            throw new ArgumentException("--project-web-views requires a .csproj or a directory containing a .csproj.");
+
+        var host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        if (string.IsNullOrEmpty(host))
+            host = Path.GetFileNameWithoutExtension(Environment.ProcessPath)?.Equals("dotnet", StringComparison.OrdinalIgnoreCase) == true
+                ? Environment.ProcessPath
+                : "dotnet";
+        foreach (var project in projects.Order(StringComparer.Ordinal))
+        {
+            var root = Path.GetDirectoryName(project)!;
+            var start = new ProcessStartInfo(host!)
+            {
+                WorkingDirectory = root,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (var argument in new[] { "msbuild", project, "-nologo", "-verbosity:quiet", "-getItem:FormaWebView" })
+                start.ArgumentList.Add(argument);
+            if (configuration != null)
+                start.ArgumentList.Add("-property:Configuration=" + configuration);
+
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("MSBuild did not start.");
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorsTask = process.StandardError.ReadToEndAsync();
+            process.WaitForExit();
+            var output = outputTask.GetAwaiter().GetResult();
+            var errors = errorsTask.GetAwaiter().GetResult();
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Could not evaluate FormaWebView items in '{project}'. {(errors + output).Trim()}");
+
+            using var result = JsonDocument.Parse(output);
+            foreach (var item in result.RootElement.GetProperty("Items").GetProperty("FormaWebView").EnumerateArray())
+            {
+                var file = item.GetProperty("FullPath").GetString();
+                if (file != null && file.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                    yield return new ValidationSource(file, root);
+            }
+        }
     }
 
     private static bool IsWebSource(string extension) =>
@@ -352,6 +418,7 @@ internal static class Program
     private static int Usage(int exitCode = 2)
     {
         Console.Error.WriteLine("Usage: forma-xaml validate [--format human|json|sarif] [--require-compiled-bindings] <project|directory|file...>");
+        Console.Error.WriteLine("       forma-xaml validate --project-web-views [--configuration <name>] <project|directory>");
         Console.Error.WriteLine("       forma-xaml validate --layout [--lang l] [--scale n] [--size WxH] <View.fhtml>");
         Console.Error.WriteLine("       forma-xaml watch [--once] [--format human|json|sarif] <project|directory|file...>");
         Console.Error.WriteLine("       forma-xaml schema [--json]");
@@ -374,11 +441,13 @@ internal static class Program
         public bool RequireCompiledBindings { get; private set; }
         public bool Once { get; private set; }
         public bool Layout { get; private set; }
+        public bool ProjectWebViews { get; private set; }
+        public string? Configuration { get; private set; }
         public string? Lang { get; private set; }
         public string? Scale { get; private set; }
         public string? Size { get; private set; }
 
-        public static ToolOptions Parse(string[] args)
+        public static ToolOptions Parse(string[] args, bool allowProjectWebViews = false)
         {
             var result = new ToolOptions();
             for (var index = 0; index < args.Length; index++)
@@ -387,13 +456,18 @@ internal static class Program
                 else if (args[index] == "--require-compiled-bindings") result.RequireCompiledBindings = true;
                 else if (args[index] == "--once") result.Once = true;
                 else if (args[index] == "--layout") result.Layout = true;
+                else if (args[index] == "--project-web-views" && allowProjectWebViews) result.ProjectWebViews = true;
                 else if (args[index] is "--lang" or "--scale" or "--size" && index + 1 < args.Length)
                 {
                     var name = args[index];
                     var value = args[++index];
                     if (name == "--lang") result.Lang = value; else if (name == "--scale") result.Scale = value; else result.Size = value;
                 }
-                else if (args[index] is "--configuration" or "--reference") { if (++index >= args.Length) throw new ArgumentException($"{args[index - 1]} requires a value."); }
+                else if (args[index] is "--configuration" or "--reference")
+                {
+                    if (++index >= args.Length) throw new ArgumentException($"{args[index - 1]} requires a value.");
+                    if (args[index - 1] == "--configuration") result.Configuration = args[index];
+                }
                 else if (args[index].StartsWith('-')) throw new ArgumentException($"Unknown option '{args[index]}'.");
                 else result.Paths.Add(args[index]);
             }
