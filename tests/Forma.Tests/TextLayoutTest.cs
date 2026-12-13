@@ -303,6 +303,46 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void CssFontWeightUsesTheExactVariableAxisAndRespectsNamedAndNativeWeights()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansArabic_Variable.ttf");
+            var regular = new DynamicUIFont(face, 16, UIFontWeight.Normal, UIFontHinting.Default,
+                new[] { new UIFontVariationCoordinate("wght", 400) });
+            var bold = new DynamicUIFont(face, 16, UIFontWeight.Bold, UIFontHinting.Default,
+                new[] { new UIFontVariationCoordinate("wght", 700) });
+            var root = new VBoxContainer { CssFontWeight = 550, FontFamily = new UIFontFamily(new UIFont[] { regular, bold }) };
+            var label = new Label { Text = "مرحبا" };
+            root.AddChild(label);
+            Assert.That(GetWeight(label), Is.EqualTo(550));
+            var mediumFont = label.EffectiveUIFont;
+            Assert.That(label.EffectiveUIFont, Is.SameAs(mediumFont));
+
+            root.CssFontWeight = 650;
+            Assert.That(GetWeight(label), Is.EqualTo(650));
+            label.CssFontWeight = 400;
+            Assert.That(GetWeight(label), Is.EqualTo(400));
+            label.CssFontWeight = 0;
+            Assert.That(GetWeight(label), Is.EqualTo(650));
+            label.FontWeight = UIFontWeight.Bold;
+            Assert.That(GetWeight(label), Is.EqualTo(700));
+            label.FontVariationWeight = 575;
+            Assert.That(GetWeight(label), Is.EqualTo(575));
+
+            static float GetWeight(Label label) => ((DynamicUIFont)label.EffectiveUIFont).VariationCoordinates
+                .Single(coordinate => coordinate.Tag == "wght").Value;
+        }
+
+        [Test]
+        public void CssFontWeightUsesExistingFaceMatchingForAStaticFamily()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var regular = new DynamicUIFont(face, 16, UIFontWeight.Normal);
+            var bold = new DynamicUIFont(face, 16, UIFontWeight.Bold);
+            var label = new Label { CssFontWeight = 550, FontFamily = new UIFontFamily(new UIFont[] { regular, bold }) };
+            Assert.That(label.EffectiveUIFont, Is.SameAs(bold));
+        }
+
+        [Test]
         public void TextBlock_InlineCharacterBoundsMatchVisibleBoxes()
         {
             var text = new TextBlock { UIFont = new SpriteFontAdapter(CreateTestFont()), Padding = new Thickness(), Size = new Vector2(64, 32), MaxLinesVisible = 1 };

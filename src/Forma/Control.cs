@@ -59,6 +59,7 @@ namespace Forma
         private UIFontFamily _fontFamily;
         private float? _fontSize;
         private UIFontWeight? _fontWeight;
+        private int _cssFontWeight;
         private float? _fontVariationWeight;
         private UIFontStyle? _fontStyle;
         private UIFontStretch? _fontStretch;
@@ -404,7 +405,49 @@ namespace Forma
                 NotifyInheritedValueChanges(previous, control => control.FontSize, nameof(FontSize));
             }
         }
-        public UIFontWeight FontWeight { get => _fontWeight ?? InheritanceParent?.FontWeight ?? UIFontWeight.Normal; set { if (!Enum.IsDefined(typeof(UIFontWeight), value)) throw new ArgumentOutOfRangeException(nameof(value)); if (_fontWeight == value) return; var previous = CaptureInheritedValues(control => control.FontWeight); _fontWeight = value; QueueLayout(); NotifyInheritedValueChanges(previous, control => control.FontWeight, nameof(FontWeight)); } }
+        public UIFontWeight FontWeight
+        {
+            get => _fontWeight ?? (_cssFontWeight == 0 ? InheritanceParent?.FontWeight ?? UIFontWeight.Normal
+                : (UIFontWeight)((_cssFontWeight + 50) / 100 * 100));
+            set
+            {
+                if (!Enum.IsDefined(typeof(UIFontWeight), value)) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_fontWeight == value) return;
+                var previous = CaptureInheritedValues(control => control.FontWeightState);
+                _fontWeight = value;
+                NotifyFontWeightChanges(previous);
+            }
+        }
+
+        /// <summary>Standard CSS font weight in 25-unit steps from 100 to 900. Zero clears the local declaration.</summary>
+        public int CssFontWeight
+        {
+            get => _cssFontWeight;
+            set
+            {
+                if (value != 0 && (value < 100 || value > 900 || value % 25 != 0))
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                if (_cssFontWeight == value) return;
+                var previous = CaptureInheritedValues(control => control.FontWeightState);
+                _cssFontWeight = value;
+                OnPropertyChanged(nameof(CssFontWeight));
+                NotifyFontWeightChanges(previous);
+            }
+        }
+
+        private int EffectiveCssFontWeight => _fontWeight.HasValue ? 0
+            : _cssFontWeight != 0 ? _cssFontWeight : InheritanceParent?.EffectiveCssFontWeight ?? 0;
+        private (UIFontWeight Face, int Css) FontWeightState => (FontWeight, EffectiveCssFontWeight);
+
+        private static void NotifyFontWeightChanges(Dictionary<Control, (UIFontWeight Face, int Css)> previous)
+        {
+            foreach (var pair in previous)
+            {
+                if (pair.Value == pair.Key.FontWeightState) continue;
+                pair.Key.QueueLayout();
+                pair.Key.OnPropertyChanged(nameof(FontWeight));
+            }
+        }
         /// <summary>Variation-axis weight (wght) applied to dynamic fonts that have one; NaN means inherit from the parent, and a value overrides the font's own weight.</summary>
         public float FontVariationWeight
         {
@@ -1356,7 +1399,11 @@ namespace Forma
                 if (state.Foreground != control.Foreground) control.OnPropertyChanged(nameof(Foreground));
                 if (!ReferenceEquals(state.FontFamily, control.FontFamily)) control.OnPropertyChanged(nameof(FontFamily));
                 if (state.FontSize != control.FontSize) control.OnPropertyChanged(nameof(FontSize));
-                if (state.FontWeight != control.FontWeight) control.OnPropertyChanged(nameof(FontWeight));
+                if (state.FontWeight != control.FontWeightState)
+                {
+                    control.QueueLayout();
+                    control.OnPropertyChanged(nameof(FontWeight));
+                }
                 if (state.FontStyle != control.FontStyle) control.OnPropertyChanged(nameof(FontStyle));
                 if (state.FontStretch != control.FontStretch) control.OnPropertyChanged(nameof(FontStretch));
                 if (state.Language != control.Language) control.OnPropertyChanged(nameof(Language));
@@ -1374,7 +1421,7 @@ namespace Forma
                 Foreground = control.Foreground;
                 FontFamily = control.FontFamily;
                 FontSize = control.FontSize;
-                FontWeight = control.FontWeight;
+                FontWeight = control.FontWeightState;
                 FontStyle = control.FontStyle;
                 FontStretch = control.FontStretch;
                 Language = control.Language;
@@ -1387,7 +1434,7 @@ namespace Forma
             public Color? Foreground { get; }
             public UIFontFamily FontFamily { get; }
             public float FontSize { get; }
-            public UIFontWeight FontWeight { get; }
+            public (UIFontWeight Face, int Css) FontWeight { get; }
             public UIFontStyle FontStyle { get; }
             public UIFontStretch FontStretch { get; }
             public string Language { get; }
@@ -1520,7 +1567,14 @@ namespace Forma
                 if (theme.Parent == null && effective != null) { theme.SetInheritedParent(effective); inherited.Add(theme); }
                 effective = theme;
             }
-            try { return selection.Resolve(effective, fontFamily, fontSize, weight, style, stretch, FontVariationWeight); }
+            try
+            {
+                var variationWeight = FontVariationWeight;
+                var cssWeight = EffectiveCssFontWeight;
+                if (float.IsNaN(variationWeight) && cssWeight is not (0 or 400 or 700))
+                    variationWeight = cssWeight;
+                return selection.Resolve(effective, fontFamily, fontSize, weight, style, stretch, variationWeight);
+            }
             finally
             {
                 for (var index = inherited.Count - 1; index >= 0; index--) inherited[index].SetInheritedParent(null);

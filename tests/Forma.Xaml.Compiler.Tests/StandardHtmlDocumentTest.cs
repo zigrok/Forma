@@ -608,6 +608,54 @@ public sealed class StandardHtmlDocumentTest
         }
     }
 
+    [Test]
+    public void StandardNumericFontWeightCascadesAndRestoresWithItsParent()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              div.sample { font-weight: 550; }
+              span.regular { font-weight: normal; }
+              @media (max-width: 300px) { div.sample { font-weight: BOLD; } }
+            </style>
+            <div id="Panel" class="sample">
+              <span id="Inherited">Inspector</span>
+              <span id="Reset" class="regular">Settings</span>
+              <span id="Inline" style="font-weight: 650">Details</span>
+            </div>
+            """, "weight.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "weight.xaml").Build(null);
+        var inherited = root.FindName<Label>("Inherited")!;
+        var reset = root.FindName<Label>("Reset")!;
+        var inline = root.FindName<Label>("Inline")!;
+        using var context = new UIContext();
+        context.Add(root);
+        foreach (var (width, expectedWeight, expectedFace) in new[]
+            { (320, 550, UIFontWeight.SemiBold), (280, 700, UIFontWeight.Bold), (320, 550, UIFontWeight.SemiBold) })
+        {
+            context.ViewportSize = new Vector2(width, 200);
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(root.CssFontWeight, Is.EqualTo(expectedWeight));
+                Assert.That(inherited.FontWeight, Is.EqualTo(expectedFace));
+                Assert.That(reset.CssFontWeight, Is.EqualTo(400));
+                Assert.That(reset.FontWeight, Is.EqualTo(UIFontWeight.Normal));
+                Assert.That(inline.CssFontWeight, Is.EqualTo(650));
+            });
+        }
+    }
+
+    [TestCase("weight.html", "551")]
+    [TestCase("weight.html", "950")]
+    [TestCase("weight.fhtml", "550")]
+    public void UnsupportedNumericFontWeightReportsTheDeclaration(string file, string weight)
+    {
+        var result = FormaHtmlConverter.Convert($"<span style='font-weight: {weight}'>Inspector</span>", file);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue && diagnostic.Location.Line == 1));
+    }
+
     [TestCase("theme.css", true)]
     [TestCase("theme.fcss", false)]
     public void StandardSheetRecognizesMixedCaseThemeQueryForRootTokens(string sheet, bool supported)

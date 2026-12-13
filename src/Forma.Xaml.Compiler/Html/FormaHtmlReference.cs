@@ -55,7 +55,7 @@ public static class FormaHtmlReference
         new("background", true, "background: linear-gradient(180deg, #000000, #FFFFFF)", "linear-gradient and radial-gradient"),
         new("color", true, "color: #E0F8FF", "text color; standard Label and TextBlock foregrounds use premultiplied alpha"),
         new("font-size", true, "font-size: 24px", "px or rem"),
-        new("font-weight", true, "font-weight: bold", "normal, bold, 400, 700"),
+        new("font-weight", true, "font-weight: bold", "normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700"),
         new("font-variant-numeric", true, "font-variant-numeric: tabular-nums", "labels request OpenType tabular figures when available"),
         new("font-style", true, "font-style: italic", "normal, italic, oblique"),
         new("opacity", true, "opacity: 0.5", "0 to 1"),
