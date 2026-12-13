@@ -733,6 +733,7 @@ namespace Forma
     public sealed class TextLayoutEngine
     {
         private const int CacheCapacity = 512;
+        private readonly object _cacheGate = new object();
         private readonly Dictionary<LayoutCacheKey, TextLayout> _cache = new Dictionary<LayoutCacheKey, TextLayout>();
         private readonly Queue<LayoutCacheKey> _insertionOrder = new Queue<LayoutCacheKey>();
         private long _cacheHits;
@@ -740,7 +741,14 @@ namespace Forma
         private long _layoutTicks;
         private long _shapeTicks;
 
-        public TextLayoutEngineDiagnostics Diagnostics => new TextLayoutEngineDiagnostics(_cache.Count, _cacheHits, _cacheMisses, _layoutTicks, _shapeTicks);
+        public TextLayoutEngineDiagnostics Diagnostics
+        {
+            get
+            {
+                lock (_cacheGate)
+                    return new TextLayoutEngineDiagnostics(_cache.Count, _cacheHits, _cacheMisses, _layoutTicks, _shapeTicks);
+            }
+        }
 
         public TextLayout Layout(UIFont font, string text, TextLayoutOptions options = default)
         {
@@ -750,33 +758,40 @@ namespace Forma
             if (options.OpenTypeFeatures.Count == 0 && font.DefaultOpenTypeFeatures.Count > 0)
                 options = new TextLayoutOptions(options.MaxWidth, options.Wrapping, options.Alignment, options.Direction, options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale, options.ParagraphSeparator, options.TabStops, font.DefaultOpenTypeFeatures, options.Ellipsis, options.ParagraphSpacing, options.JustificationFlags);
             var key = new LayoutCacheKey(font, font.Size, text, options);
-            if (_cache.TryGetValue(key, out var cached))
+            // Shared layout engines can serve independent UI contexts on different threads.
+            lock (_cacheGate)
             {
-                _cacheHits++;
-                return cached;
+                if (_cache.TryGetValue(key, out var cached))
+                {
+                    _cacheHits++;
+                    return cached;
+                }
+                _cacheMisses++;
+                var layoutStarted = Stopwatch.GetTimestamp();
+                var shapeStarted = font.ShapeTicks;
+                var layout = font.CreateLayout(text, options);
+                _layoutTicks = checked(_layoutTicks + Stopwatch.GetTimestamp() - layoutStarted);
+                _shapeTicks = checked(_shapeTicks + font.ShapeTicks - shapeStarted);
+                if (options.ParagraphSpacing > 0 || options.Alignment == HorizontalAlignment.Fill && options.JustificationFlags != TextJustificationFlags.None)
+                    layout = TextLayoutAdjuster.Apply(layout);
+                if (_cache.Count >= CacheCapacity)
+                {
+                    var oldest = _insertionOrder.Dequeue();
+                    _cache.Remove(oldest);
+                }
+                _cache.Add(key, layout);
+                _insertionOrder.Enqueue(key);
+                return layout;
             }
-            _cacheMisses++;
-            var layoutStarted = Stopwatch.GetTimestamp();
-            var shapeStarted = font.ShapeTicks;
-            var layout = font.CreateLayout(text, options);
-            _layoutTicks = checked(_layoutTicks + Stopwatch.GetTimestamp() - layoutStarted);
-            _shapeTicks = checked(_shapeTicks + font.ShapeTicks - shapeStarted);
-            if (options.ParagraphSpacing > 0 || options.Alignment == HorizontalAlignment.Fill && options.JustificationFlags != TextJustificationFlags.None)
-                layout = TextLayoutAdjuster.Apply(layout);
-            if (_cache.Count >= CacheCapacity)
-            {
-                var oldest = _insertionOrder.Dequeue();
-                _cache.Remove(oldest);
-            }
-            _cache.Add(key, layout);
-            _insertionOrder.Enqueue(key);
-            return layout;
         }
 
         public void Clear()
         {
-            _cache.Clear();
-            _insertionOrder.Clear();
+            lock (_cacheGate)
+            {
+                _cache.Clear();
+                _insertionOrder.Clear();
+            }
         }
 
         /// <summary>Clears detached-control and text-metrics layouts on the UI thread before releasing a font pack.</summary>

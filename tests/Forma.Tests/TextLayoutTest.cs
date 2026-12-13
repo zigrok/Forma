@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using Forma;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -93,6 +94,23 @@ namespace Forma.Tests
                 Assert.That(diagnostics.LayoutTime, Is.GreaterThan(TimeSpan.Zero));
                 Assert.That(diagnostics.ShapeTime, Is.GreaterThan(TimeSpan.Zero));
             });
+        }
+
+        [Test]
+        public void SharedTextLayoutEngineCachesConcurrentColdRequestsOnce()
+        {
+            const int keyCount = 32;
+            var results = new TextLayout[keyCount * 8];
+            var engine = new TextLayoutEngine();
+            var font = new SpriteFontAdapter(CreateTestFont());
+            Parallel.For(0, results.Length, index =>
+                results[index] = engine.Layout(font, new string('A', index % keyCount + 1)));
+
+            for (var index = keyCount; index < results.Length; index++)
+                Assert.That(results[index], Is.SameAs(results[index % keyCount]));
+            Assert.That(engine.Diagnostics.CacheMisses, Is.EqualTo(keyCount));
+            Assert.That(engine.Diagnostics.CacheHits, Is.EqualTo(results.Length - keyCount));
+            Assert.That(engine.Diagnostics.CacheEntries, Is.EqualTo(keyCount));
         }
 
         [Test]
