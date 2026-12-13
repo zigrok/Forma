@@ -307,6 +307,60 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         }
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void CenteredCssSwatchKeepsSnappedFillWhenOuterShadowPaintIsDisabled(int scale)
+    {
+        const int width = 60, height = 56;
+        const string shadow = "0,0,7,0,currentColor,css-centered";
+        var fill = new Color(160, 255, 220);
+        var clear = new Color(52, 72, 90);
+        var swatch = new Border
+        {
+            Position = new Vector2(23.375f, 24.5f),
+            Size = new Vector2(5, 12),
+            CornerRadius = new CornerRadius(2),
+            Background = new SolidColorBrush(fill),
+            Foreground = fill,
+            ShadowsText = shadow,
+            PaintOuterShadows = false,
+        };
+        using var ui = new UIContext();
+        ui.Add(swatch);
+
+        var coldOff = Draw(ui, gd, width, height, scale);
+        swatch.PaintOuterShadows = true;
+        var enabled = Draw(ui, gd, width, height, scale);
+        swatch.PaintOuterShadows = false;
+        var cachedOff = Draw(ui, gd, width, height, scale);
+        swatch.PaintOuterShadows = true;
+        swatch.Foreground = Color.Transparent;
+        var transparent = Draw(ui, gd, width, height, scale);
+        swatch.Foreground = fill;
+        var reenabled = Draw(ui, gd, width, height, scale);
+
+        var left = (int)MathF.Floor(swatch.Position.X * scale + .5f);
+        var top = (int)MathF.Floor(swatch.Position.Y * scale + .5f);
+        var centerX = left + 2 * scale;
+        var centerY = top + 5 * scale;
+        var firstRow = Enumerable.Range(left, 2 * scale).Select(x => Pixel(coldOff, x, top)).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(swatch.ShadowsText, Is.EqualTo(shadow), "the style remains attached");
+            Assert.That(cachedOff, Is.EqualTo(coldOff), "fill-only cache reuse");
+            Assert.That(transparent, Is.EqualTo(coldOff), "zero-alpha shadow follows the same fill path");
+            Assert.That(reenabled, Is.EqualTo(enabled), "restoring the tint restores the original halo");
+            Assert.That(Pixel(coldOff, centerX, centerY), Is.EqualTo(fill));
+            Assert.That(Pixel(enabled, centerX, centerY), Is.EqualTo(fill));
+            Assert.That(Pixel(coldOff, centerX, top - 1), Is.EqualTo(clear), "half-up top edge");
+            Assert.That(firstRow.Any(pixel => pixel != clear && pixel != fill), Is.True, "antialiased first row");
+            Assert.That(Pixel(coldOff, left - 2 * scale, centerY), Is.EqualTo(clear));
+            Assert.That(Pixel(enabled, left - 2 * scale, centerY), Is.Not.EqualTo(clear), "the halo disappears independently");
+        });
+
+        Color Pixel(Color[] pixels, int x, int y) => pixels[y * width * scale + x];
+    }
+
     private sealed class ShadowClipHost : Container
     {
         public Rectangle? WitnessClip { get; set; }
