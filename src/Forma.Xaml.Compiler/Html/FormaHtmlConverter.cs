@@ -1641,7 +1641,9 @@ public sealed class FormaHtmlConverter
                     yield return ("BorderBrush", CssPaintColor(value, d), d);
                     break;
                 case "background-color": yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d); break;
-                case "color": yield return ("FontColor", Color(value, d), d); break;
+                case "color":
+                    yield return ("FontColor", IsLabelForeground(type, d.Name) ? CssPaintColor(value, d) : Color(value, d), d);
+                    break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
                     yield return ("FontWeight", value switch { "normal" or "400" => "Normal", "bold" or "700" => "Bold", _ => Invalid(d, "font-weight supports normal, bold, 400 and 700.") }, d);
@@ -2127,7 +2129,8 @@ public sealed class FormaHtmlConverter
             }
 
             var resource = token.Key + (target.Value.Kind == "color" ? ".color" : string.Empty);
-            var expression = type == "ColorRect" && d.Name == "background-color" && IsStandardCssPaint(d)
+            var scalarPaint = (type == "ColorRect" && d.Name == "background-color") || IsLabelForeground(type, d.Name);
+            var expression = scalarPaint && IsStandardCssPaint(d)
                 ? "{CssPaintResource " : "{DynamicResource ";
             return (target.Value.Property, expression + resource + "}", d);
         }
@@ -2196,6 +2199,9 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
+    private static bool IsLabelForeground(string type, string property) =>
+        property == "color" && type is "Label" or "TextBlock";
+
     private string CssPaintColor(string value, CssDeclaration declaration) =>
         CssPaintColorFromHex(Color(value, declaration), declaration);
 
@@ -2208,7 +2214,7 @@ public sealed class FormaHtmlConverter
 
     private string CssPaintColorFromHex(string hex, CssDeclaration declaration)
     {
-        // Native brush and rectangle paints are already premultiplied. Convert the straight
+        // Native brush, rectangle and foreground paints are already premultiplied. Convert the straight
         // channels from standard CSS at the boundary, leaving scalar token values available.
         if (!IsStandardCssPaint(declaration) || hex.StartsWith("#FF", StringComparison.Ordinal)) return hex;
         var packed = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);

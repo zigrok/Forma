@@ -53,7 +53,7 @@ public static class FormaHtmlReference
         new("stroke", true, "stroke: #47E4FF", "outline color for vector elements"),
         new("stroke-width", true, "stroke-width: 2px", "outline width for vector elements"),
         new("background", true, "background: linear-gradient(180deg, #000000, #FFFFFF)", "linear-gradient and radial-gradient"),
-        new("color", true, "color: #E0F8FF", "text color"),
+        new("color", true, "color: #E0F8FF", "text color; standard Label and TextBlock foregrounds use premultiplied alpha"),
         new("font-size", true, "font-size: 24px", "px or rem"),
         new("font-weight", true, "font-weight: bold", "normal, bold, 400, 700"),
         new("font-variant-numeric", true, "font-variant-numeric: tabular-nums", "labels request OpenType tabular figures when available"),

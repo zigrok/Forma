@@ -1013,9 +1013,12 @@ public sealed class FormaXamlCompiler
     private static Delegate? GetSreResourceConverter(Type valueType, FormaResourceValue resource)
     {
         if (!resource.PremultiplyCssColor) return null;
-        var method = typeof(XamlValueConverter).GetMethod(nameof(XamlValueConverter.PremultiplyCssResourceColor))!;
+        var methodName = Nullable.GetUnderlyingType(valueType) == null
+            ? nameof(XamlValueConverter.PremultiplyCssResourceColor)
+            : nameof(XamlValueConverter.PremultiplyCssNullableResourceColor);
+        var method = typeof(XamlValueConverter).GetMethod(methodName)!;
         if (valueType != method.ReturnType)
-            throw new InvalidOperationException("A CSS paint resource requires a Color property.");
+            throw new InvalidOperationException("A CSS paint resource requires a Color or nullable Color property.");
         return method.CreateDelegate(typeof(Func<,>).MakeGenericType(typeof(object), valueType));
     }
 

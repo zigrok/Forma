@@ -2409,11 +2409,15 @@ public sealed class CompileFormaXaml : FormaXamlTask
             body.Emit(OpCodes.Ldnull);
             return;
         }
-        if (valueType.FullName != "Microsoft.Xna.Framework.Color")
-            throw new InvalidOperationException("A CSS paint resource requires a Color property.");
-
+        const string colorType = "Microsoft.Xna.Framework.Color";
+        var converterName = valueType.FullName switch
+        {
+            colorType => nameof(XamlValueConverter.PremultiplyCssResourceColor),
+            "System.Nullable`1<Microsoft.Xna.Framework.Color>" => nameof(XamlValueConverter.PremultiplyCssNullableResourceColor),
+            _ => throw new InvalidOperationException("A CSS paint resource requires a Color or nullable Color property."),
+        };
         var converter = formaAssembly.MainModule.GetType("Forma.Xaml.XamlValueConverter").Methods
-            .Single(method => method.Name == "PremultiplyCssResourceColor");
+            .Single(method => method.Name == converterName);
         var delegateType = MakeDelegateType(module, typeof(Func<,>), module.TypeSystem.Object, valueType);
         EmitDelegate(body, delegateType, module.ImportReference(converter));
     }
