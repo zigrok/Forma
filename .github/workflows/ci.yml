@@ -142,9 +142,12 @@ jobs:
             # else of this leg (DesktopGL catalog smoke, quick start, render tests, SVG smoke) runs on the fleet, and the Vulkan
             # coverage there is `thorvg-linux`, which builds the ThorVG adapter and runs its tests on the native x64 server.
             if [[ -z "${FORMA_SKIP_VULKAN_SMOKE:-}" ]]; then
-              xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' vulkaninfo --summary
-              SvgBackend=Skia MonoGamePlatform=DesktopVK FormaNativeRuntime=true CatalogBackend=Vulkan xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-catalog-smoke.sh
-              MonoGamePlatform=DesktopVK FormaNativeRuntime=true xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=DesktopVK -p:FormaNativeRuntime=true -p:SvgBackend=Skia
+              # Retry each command with a fresh display when its XCB connection fails.
+              export RETRY_EXTRA_PATTERN='XCB failed to connect to the X server|AppCreateXcbSurface failed to establish connection'
+              bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' vulkaninfo --summary
+              SvgBackend=Skia MonoGamePlatform=DesktopVK FormaNativeRuntime=true CatalogBackend=Vulkan bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-catalog-smoke.sh
+              MonoGamePlatform=DesktopVK FormaNativeRuntime=true bash scripts/retry.sh xvfb-run -a -e /dev/stderr -s '-screen 0 1440x900x24 +extension GLX' dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=DesktopVK -p:FormaNativeRuntime=true -p:SvgBackend=Skia
+              unset RETRY_EXTRA_PATTERN
             else
               echo "Skipped on the self-hosted fleet: the Vulkan probe and MonoGame DesktopVK smoke (DesktopVK crashes in vulkan/MGG_Vulkan.cpp:2226 on llvmpipe over Xvfb, and vulkaninfo intermittently cannot open the same X display)."
             fi
