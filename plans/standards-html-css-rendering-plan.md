@@ -717,6 +717,12 @@ Repeat the reviewed cases and gallery on the final revisions at local release ac
   a bounded reusable glyph-mask blur with the same Orbitron run in
   Chromium. Verify stable and changing telemetry costs before using it
   in the live HUD.
+  Evidence: Seeded temporal v2 reproduced exact pre-brake race state
+  across all four profiles and advanced exactly 12 held-brake ticks.
+  Chromium passes 20/20 checks. Trace Arena passes 16/20, with the
+  speed numeral the only failed region in each profile. Its visible changes
+  cover 0.92–0.94% of the crop against the locked 1.76% minimum. See
+  `artifacts/hud-paint-calibration/seeded-temporal-v2/temporal-report.json`.
   Evidence: Signed on/off reports in `artifacts/hud-paint-calibration/`
   under `score-anchor-glow-idle` and `score-anchor-glow-boost`
   each pass 28/28 checks. Boost at 30 ticks produces 0.5 of 3 Heat, compared with zero
