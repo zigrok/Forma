@@ -175,9 +175,6 @@ and Native AOT publications passed this check on macOS arm64 with MonoGame and F
 - [ ] Validate console-target build, input, rendering, suspend and resume, and device recovery
   with the authorized SDK and runner when available. Record platform evidence and any blocked
   target separately from public Native AOT results.
-- [ ] Run Forma CI on the self-hosted fleet at the exact revision Trace Arena will pin. Record the
-  run URL, each platform result, and any platform legs omitted by runner selection.
-
 The previous integrated checkpoint, Forma `7200d2c` and Trace Arena `53cf880`, passed
 [Forma self-hosted CI](https://github.com/zigrok/Forma/actions/runs/49089999524) (13 jobs,
 including the macOS arm64 Native AOT and resource recovery probes for both graphics peers)
@@ -222,8 +219,22 @@ candidates.
   and server browsers, and game-owned dialogs. Cover race phases and connection states with
   deterministic samples. Keep design drafts visible in the report and record approval before
   using them as release baselines. See the [Trace Arena screen inventory](https://github.com/zigrok/TraceArena/blob/codex/standards-html-css/tools/ui-prototype/README.md#screen-coverage).
-- [ ] Run Trace Arena’s build, automated and headless tests, and gallery. Verify self-hosted CI on the final game revision. Record links, results, open conformance items,
-  and any unverified console targets separately.
+- [ ] Complete the local release checks. Run Forma’s compiler, runtime, and published-consumer
+  tests for the supported graphics peers. Run Trace Arena’s build, automated and headless
+  flows, browser comparisons, and gallery. Review visual differences at the agreed thresholds.
+
+### Final CI verification
+
+Use local tests and comparison artifacts during implementation and visual review. Start
+this closing stage after the local release checks pass and the changes are ready for final
+verification.
+
+- [ ] Run self-hosted Forma CI at the exact revision Trace Arena pins. Record the run link,
+  platform outcomes, and any omitted or blocked checks.
+- [ ] Run self-hosted Trace Arena CI at the exact revision that pins the verified Forma build.
+  Record the run link, platform outcomes, and any omitted or blocked checks.
+- [ ] Reproduce and fix any CI failure locally where possible, then verify the corrected final
+  revision. Report local evidence, exact CI results, and authorized console validation separately.
 
 ## Phase 6 — Consolidate the Trace Arena CSS theme
 
