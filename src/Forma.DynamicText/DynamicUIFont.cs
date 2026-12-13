@@ -119,6 +119,18 @@ namespace Forma
         internal override bool SupportsGlyphRasterPhase => Face.SupportsGlyphRasterPhase;
         internal override bool SupportsFilteredSyntheticBold => (Synthesis & UIFontSynthesis.Bold) != 0 && Face.SupportsGlyphRasterPhase;
 
+        internal override bool TryGetSeededGlyphAdvance(DynamicGlyphMaskSource source, uint glyphId, out float advance)
+        {
+            advance = 0;
+            if (Synthesis != UIFontSynthesis.None || glyphId >= Face.GlyphCount ||
+                !source.MatchesFace(Face.SourceSha256, Face.FaceIndex, VariationCoordinates))
+                return false;
+
+            // Resolve live font metrics. Shaping, advances, and line layout never read a coverage pack.
+            advance = Face.GetGlyphMetrics(glyphId, Size, VariationCoordinates).AdvanceX;
+            return float.IsFinite(advance);
+        }
+
         internal override UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false,
             sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
             => Face.RasterizeGlyphAtPhase(glyphId, Size, displayScale, Hinting, VariationCoordinates, Synthesis, phase,
@@ -467,7 +479,7 @@ namespace Forma
         private float GetSegmentAdvance(ShapedSegment segment, float position, TextLayoutOptions options)
         {
             if (!segment.IsTab) return GetAdvance(segment.Run);
-            var space = MeasureShape(() => segment.Font.Face.Shape(" ", segment.Font.Size, TextDirection.LeftToRight, options.Locale, null, options.OpenTypeFeatures, segment.Font.VariationCoordinates));
+            var space = MeasureShape(() => segment.Font.Face.ShapeForLayout(" ", segment.Font.Size, TextDirection.LeftToRight, options.Locale, null, options.OpenTypeFeatures, segment.Font.VariationCoordinates, options.HighPrecisionShaping));
             return TextTabStops.GetAdvance(position, options.TabStops, GetAdvance(space) * options.TabSize);
         }
 
@@ -477,7 +489,7 @@ namespace Forma
             {
                 var level = bidi.ParagraphLevel;
                 var direction = GetTextDirection(level);
-                return new List<ShapedSegment> { new ShapedSegment(0, 0, level, false, false, this, MeasureShape(() => Face.Shape(text, Size, direction, options.Locale, null, options.OpenTypeFeatures, VariationCoordinates))) };
+                return new List<ShapedSegment> { new ShapedSegment(0, 0, level, false, false, this, MeasureShape(() => Face.ShapeForLayout(text, Size, direction, options.Locale, null, options.OpenTypeFeatures, VariationCoordinates, options.HighPrecisionShaping))) };
             }
             var boundaries = UnicodeGraphemeSegmenter.GetUtf16Boundaries(text);
             var scripts = UnicodeScriptResolver.ResolveGraphemeScripts(text, boundaries);
@@ -527,7 +539,7 @@ namespace Forma
             var segmentText = text.Substring(start, length);
             var run = removed || invisible || tab
                 ? new UIFontShapedRun(segmentText, direction, new List<UIFontShapedGlyph>())
-                : MeasureShape(() => face.Shape(segmentText, Size, direction, options.Locale, script, options.OpenTypeFeatures, font.VariationCoordinates));
+                : MeasureShape(() => face.ShapeForLayout(segmentText, Size, direction, options.Locale, script, options.OpenTypeFeatures, font.VariationCoordinates, options.HighPrecisionShaping));
             segments.Add(new ShapedSegment(start, length, level, removed, tab, font, run));
         }
 

@@ -301,6 +301,20 @@ Each `UIContext` owns a glyph cache per `GraphicsDevice`. The default hard limit
 2048x2048 Alpha8 pages and 32 MB. `UIContext.DynamicGlyphDiagnostics` reports pages, glyphs,
 occupancy, hits, misses, uploads, evictions, failures, and bytes. Immutable page snapshots are
 available through `GetDynamicGlyphAtlasPages`; `ClearDynamicGlyphCache` clears pages between draws.
+
+Set `DynamicGlyphRasterOptions.MaskSource` to use optional precomputed
+single-channel glyph coverage. Load a version 1 pack with
+`DynamicGlyphMaskSource.TryLoad` and group compatible packs with `Combine`.
+The lookup uses the font hash, face, variation coordinates, physical size,
+hinting, glyph ID, and raster phase. A miss uses the normal outline options.
+Shaping and measurement still come from the active font, and the regular
+glyph atlas handles texture upload and graphics-device recovery.
+
+`TextMetrics.MeasureIntrinsicWidth` measures a string without wrapping,
+using higher-precision shaping where the font backend supports it. It rounds
+the final width up to a 1/64-pixel CSS layout unit. Use it when composing
+positions from intrinsic widths alongside CSS. The ordinary layout and
+raster methods keep their existing precision.
 Device reset recreates textures from retained grayscale pages. Active-frame budget exhaustion skips
 the unavailable glyph, records a diagnostic, and retries normally on later frames instead of
 allocating beyond the budget or terminating the process.

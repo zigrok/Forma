@@ -50,6 +50,10 @@ namespace Forma
         /// <remarks>Logical font metrics are unchanged. Other faces and the default renderer retain their existing masks.</remarks>
         public bool UseFilteredSyntheticBold { get; init; }
 
+        /// <summary>Optional precomputed coverage for an exact font and size bucket.
+        /// Seeded masks use half-up quarter-pixel X placement. Atlas misses use the configured outline profile.</summary>
+        public DynamicGlyphMaskSource MaskSource { get; init; }
+
         /// <summary>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</summary>
         public float CoverageGamma => _coverageGamma == 0 ? 1 : _coverageGamma;
     }
@@ -137,13 +141,16 @@ namespace Forma
     internal readonly struct DynamicGlyphKey : IEquatable<DynamicGlyphKey>
     {
         public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0,
-            float coverageGamma = 1, bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
+            float coverageGamma = 1, bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0,
+            bool filteredSyntheticBold = false, long maskSourceId = 0, byte? seedPhase = null)
         {
             Phase = phase;
+            SeedPhase = maskSourceId == 0 ? (byte)0 : seedPhase ?? phase;
             VerticalRasterOffset64 = verticalRasterOffset64;
             CoverageGamma = coverageGamma;
             NormalizeRectangularOverlaps = normalizeRectangularOverlaps;
             FilteredSyntheticBold = filteredSyntheticBold;
+            MaskSourceId = maskSourceId;
             FaceIdentity = faceIdentity;
             GlyphId = glyphId;
             PhysicalSize = physicalSize;
@@ -155,22 +162,24 @@ namespace Forma
         public int PhysicalSize { get; }
         public UIFontHinting Hinting { get; }
         public byte Phase { get; }
+        public byte SeedPhase { get; }
         public sbyte VerticalRasterOffset64 { get; }
         public float CoverageGamma { get; }
         public bool NormalizeRectangularOverlaps { get; }
         public bool FilteredSyntheticBold { get; }
+        public long MaskSourceId { get; }
         public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId &&
             PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma &&
             NormalizeRectangularOverlaps == other.NormalizeRectangularOverlaps && VerticalRasterOffset64 == other.VerticalRasterOffset64 &&
-            FilteredSyntheticBold == other.FilteredSyntheticBold;
+            FilteredSyntheticBold == other.FilteredSyntheticBold && MaskSourceId == other.MaskSourceId && SeedPhase == other.SeedPhase;
         public override bool Equals(object obj) => obj is DynamicGlyphKey other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma,
-            HashCode.Combine(NormalizeRectangularOverlaps, VerticalRasterOffset64, FilteredSyntheticBold));
+            HashCode.Combine(NormalizeRectangularOverlaps, VerticalRasterOffset64, FilteredSyntheticBold, MaskSourceId, SeedPhase));
     }
 
     internal sealed class DynamicGlyphAtlasEntry
     {
-        public DynamicGlyphAtlasEntry(DynamicGlyphKey key, int pageIndex, Rectangle bounds, int bearingX, int bearingY, float advanceX)
+        public DynamicGlyphAtlasEntry(DynamicGlyphKey key, int pageIndex, Rectangle bounds, int bearingX, int bearingY, float advanceX, bool usesSeededCoverage = false)
         {
             Key = key;
             PageIndex = pageIndex;
@@ -178,6 +187,7 @@ namespace Forma
             BearingX = bearingX;
             BearingY = bearingY;
             AdvanceX = advanceX;
+            UsesSeededCoverage = usesSeededCoverage;
         }
 
         public DynamicGlyphKey Key { get; }
@@ -186,9 +196,12 @@ namespace Forma
         public int BearingX { get; }
         public int BearingY { get; }
         public float AdvanceX { get; }
+        public bool UsesSeededCoverage { get; }
         internal long LastUsedFrame { get; set; }
         internal bool Uploaded { get; set; }
     }
+
+    internal readonly record struct ResolvedGlyphCoverage(UIFontGlyphBitmap Bitmap, bool IsSeeded);
 
     internal sealed class DynamicGlyphAtlasStore
     {
@@ -229,15 +242,22 @@ namespace Forma
 
         public DynamicGlyphAtlasEntry GetOrAdd(DynamicGlyphKey key, Func<UIFontGlyphBitmap> rasterize)
         {
+            ArgumentNullException.ThrowIfNull(rasterize);
+            return GetOrAddResolved(key, () => new ResolvedGlyphCoverage(rasterize(), false));
+        }
+
+        internal DynamicGlyphAtlasEntry GetOrAddResolved(DynamicGlyphKey key, Func<ResolvedGlyphCoverage> rasterize)
+        {
             if (!_frameActive) throw new InvalidOperationException("BeginFrame must be called before requesting glyphs.");
             if (TryGet(key, out var existing)) return existing;
 
             if (rasterize == null) throw new ArgumentNullException(nameof(rasterize));
             _misses++;
             var rasterStarted = Stopwatch.GetTimestamp();
-            UIFontGlyphBitmap bitmap;
-            try { bitmap = rasterize(); }
+            ResolvedGlyphCoverage coverage;
+            try { coverage = rasterize(); }
             finally { _rasterTicks = checked(_rasterTicks + Stopwatch.GetTimestamp() - rasterStarted); }
+            var bitmap = coverage.Bitmap;
             if (bitmap == null) throw new InvalidOperationException("Glyph rasterization returned no bitmap.");
             if (bitmap.Width == 0 || bitmap.Height == 0)
             {
@@ -257,10 +277,10 @@ namespace Forma
                 return new DynamicGlyphAtlasEntry(key, -1, Rectangle.Empty, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame, Uploaded = true };
             }
             var page = _pages[pageIndex];
-            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth, key.CoverageGamma);
+            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth, coverage.IsSeeded ? 1 : key.CoverageGamma);
             page.Dirty = true;
             page.LastUsedFrame = _frame;
-            var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame };
+            var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX, coverage.IsSeeded) { LastUsedFrame = _frame };
             page.Keys.Add(key);
             _entries.Add(key, entry);
             return entry;
@@ -464,7 +484,8 @@ namespace Forma
         }
 
         public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1,
-            bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
+            bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false,
+            DynamicGlyphMaskSource maskSource = null, byte? seedPhase = null)
         {
             ThrowIfDisposed();
             if (font == null) throw new ArgumentNullException(nameof(font));
@@ -472,9 +493,9 @@ namespace Forma
             var physicalSize = checked((int)MathF.Round(font.Size * displayScale * 64));
             var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma,
                 normalizeRectangularOverlaps, font.SupportsGlyphRasterPhase ? verticalRasterOffset64 : (sbyte)0,
-                filteredSyntheticBold && font.SupportsFilteredSyntheticBold);
+                filteredSyntheticBold && font.SupportsFilteredSyntheticBold, maskSource?.SourceId ?? 0, seedPhase);
             if (_store.TryGet(key, out var existing)) return existing;
-            return AddCold(font, glyphId, displayScale, key);
+            return AddCold(font, displayScale, key, maskSource);
         }
 
         internal int CoveragePageWidth => _options.PageWidth;
@@ -483,9 +504,17 @@ namespace Forma
         internal ReadOnlySpan<byte> GetPageCoverage(int pageIndex) => _store.GetPagePixels(pageIndex).Span;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
-            _store.GetOrAdd(key, () => font.RasterizeGlyphAtPhase(glyphId, displayScale, key.Phase, key.NormalizeRectangularOverlaps,
-                key.VerticalRasterOffset64, key.FilteredSyntheticBold));
+        private DynamicGlyphAtlasEntry AddCold(UIFont font, float displayScale, DynamicGlyphKey key, DynamicGlyphMaskSource maskSource) =>
+            _store.GetOrAddResolved(key, () => ResolveColdGlyph(font, displayScale, key, maskSource, _options));
+
+        internal static ResolvedGlyphCoverage ResolveColdGlyph(UIFont font, float displayScale, DynamicGlyphKey key,
+            DynamicGlyphMaskSource maskSource, DynamicGlyphCacheOptions options)
+        {
+            var bitmap = maskSource?.TryGetBitmap(font, key, options.PageWidth - options.Padding * 2, options.PageHeight - options.Padding * 2);
+            if (bitmap != null) return new ResolvedGlyphCoverage(bitmap, true);
+            return new ResolvedGlyphCoverage(font.RasterizeGlyphAtPhase(key.GlyphId, displayScale, key.Phase,
+                key.NormalizeRectangularOverlaps, key.VerticalRasterOffset64, key.FilteredSyntheticBold), false);
+        }
 
         public void EndFrame()
         {

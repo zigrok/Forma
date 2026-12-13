@@ -111,13 +111,15 @@ namespace Forma
         private UIFontFace(byte[] source, int faceIndex)
         {
             _source = source;
-            Identity = new UIFontIdentity("font-face", $"{Convert.ToHexString(SHA256.HashData(source))}:{faceIndex}");
+            SourceSha256 = Convert.ToHexString(SHA256.HashData(source));
+            Identity = new UIFontIdentity("font-face", $"{SourceSha256}:{faceIndex}");
             _backend = DynamicTextBackendRegistry.Backend.CreateFace(source, faceIndex);
         }
 
         public int FaceCount => _backend.FaceCount;
         public int FaceIndex => _backend.FaceIndex;
         public UIFontIdentity Identity { get; }
+        internal string SourceSha256 { get; }
         public int GlyphCount => _backend.GlyphCount;
         public string FamilyName => _backend.FamilyName;
         public string StyleName => _backend.StyleName;
@@ -204,6 +206,12 @@ namespace Forma
         public UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction = TextDirection.Auto, string locale = null, string script = null, IReadOnlyList<UIFontOpenTypeFeature> features = null, IReadOnlyList<UIFontVariationCoordinate> variations = null)
             => _backend.Shape(text, logicalSize, direction, locale, script, features, variations);
 
+        internal UIFontShapedRun ShapeForLayout(string text, float logicalSize, TextDirection direction, string locale,
+            string script, IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations,
+            bool highPrecision) => highPrecision && _backend is IHighPrecisionGlyphShaping precise
+                ? precise.ShapeHighPrecision(text, logicalSize, direction, locale, script, features, variations)
+                : _backend.Shape(text, logicalSize, direction, locale, script, features, variations);
+
         internal bool SupportsGlyphRasterPhase => _backend is IGlyphRasterPhase;
         internal UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
             IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
@@ -248,7 +256,7 @@ namespace Forma
         public IDynamicTextFaceBackend CreateFace(byte[] source, int faceIndex) => new FreeTypeHarfBuzzFaceBackend(source, faceIndex);
     }
 
-    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend, IGlyphRasterPhase
+    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend, IGlyphRasterPhase, IHighPrecisionGlyphShaping
     {
         private static int _activePinnedMemories;
         private static int _activeFreeTypeLibraries;
@@ -494,14 +502,16 @@ namespace Forma
                 throw Error(FontLoadErrorCode.RasterTimeout, "Glyph rasterization exceeded the 100 ms budget.");
         }
 
-        public UIFontShapedRun Shape(
-            string text,
-            float logicalSize,
-            TextDirection direction = TextDirection.Auto,
-            string locale = null,
-            string script = null,
-            IReadOnlyList<UIFontOpenTypeFeature> features = null,
-            IReadOnlyList<UIFontVariationCoordinate> variations = null)
+        public UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations) =>
+            Shape(text, logicalSize, direction, locale, script, features, variations, highPrecision: false);
+
+        public UIFontShapedRun ShapeHighPrecision(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations) =>
+            Shape(text, logicalSize, direction, locale, script, features, variations, highPrecision: true);
+
+        private UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations, bool highPrecision)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             ValidateLogicalSize(logicalSize);
@@ -525,7 +535,8 @@ namespace Forma
                     };
                 }
                 font.SetVariations(harfBuzzVariations);
-                var scale = checked((int)MathF.Round(logicalSize * 64));
+                var unitsPerPixel = highPrecision && logicalSize <= 4096 ? 65536f : 64f;
+                var scale = checked((int)MathF.Round(logicalSize * unitsPerPixel));
                 font.SetScale(scale, scale);
                 using var buffer = new HarfBuzzBuffer { ClusterLevel = ClusterLevel.MonotoneGraphemes };
                 buffer.AddUtf16(text);
@@ -550,10 +561,10 @@ namespace Forma
                     glyphs.Add(new UIFontShapedGlyph(
                         infos[index].Codepoint,
                         checked((int)infos[index].Cluster),
-                        positions[index].XAdvance / 64f,
-                        positions[index].YAdvance / 64f,
-                        positions[index].XOffset / 64f,
-                        positions[index].YOffset / 64f));
+                        positions[index].XAdvance / unitsPerPixel,
+                        positions[index].YAdvance / unitsPerPixel,
+                        positions[index].XOffset / unitsPerPixel,
+                        positions[index].YOffset / unitsPerPixel));
                 }
                 if (Stopwatch.GetElapsedTime(started).TotalMilliseconds > 500)
                     throw Error(FontLoadErrorCode.ShapingTimeout, "Text shaping exceeded the 500 ms budget.");

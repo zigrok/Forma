@@ -116,6 +116,11 @@ namespace Forma
         internal virtual UIFontHinting RasterHinting => UIFontHinting.Default;
         internal virtual bool SupportsGlyphRasterPhase => false;
         internal virtual bool SupportsFilteredSyntheticBold => false;
+        internal virtual bool TryGetSeededGlyphAdvance(DynamicGlyphMaskSource source, uint glyphId, out float advance)
+        {
+            advance = 0;
+            return false;
+        }
         internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false,
             sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
             => RasterizeGlyph(glyphId, displayScale);
@@ -258,6 +263,8 @@ namespace Forma
             _openTypeFeatures = features.AsReadOnly();
         }
 
+        internal bool HighPrecisionShaping { get; init; }
+
         public static TextLayoutOptions Default => new TextLayoutOptions();
         public float MaxWidth { get; }
         public TextWrapping Wrapping { get; }
@@ -281,6 +288,7 @@ namespace Forma
             string.Equals(ParagraphSeparator, other.ParagraphSeparator, StringComparison.Ordinal) &&
             string.Equals(Ellipsis, other.Ellipsis, StringComparison.Ordinal) &&
             ParagraphSpacing.Equals(other.ParagraphSpacing) && JustificationFlags == other.JustificationFlags &&
+            HighPrecisionShaping == other.HighPrecisionShaping &&
             TabStopsEqual(TabStops, other.TabStops) && FeaturesEqual(OpenTypeFeatures, other.OpenTypeFeatures);
         public override bool Equals(object obj) => obj is TextLayoutOptions other && Equals(other);
         public override int GetHashCode()
@@ -298,6 +306,7 @@ namespace Forma
             hash.Add(ParagraphSeparator, StringComparer.Ordinal);
             hash.Add(Ellipsis, StringComparer.Ordinal);
             hash.Add(ParagraphSpacing); hash.Add(JustificationFlags);
+            hash.Add(HighPrecisionShaping);
             foreach (var stop in TabStops) hash.Add(stop);
             foreach (var feature in OpenTypeFeatures) hash.Add(feature);
             return hash.ToHashCode();
@@ -763,7 +772,8 @@ namespace Forma
             if (text == null) throw new ArgumentNullException(nameof(text));
             options = Normalize(options);
             if (options.OpenTypeFeatures.Count == 0 && font.DefaultOpenTypeFeatures.Count > 0)
-                options = new TextLayoutOptions(options.MaxWidth, options.Wrapping, options.Alignment, options.Direction, options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale, options.ParagraphSeparator, options.TabStops, font.DefaultOpenTypeFeatures, options.Ellipsis, options.ParagraphSpacing, options.JustificationFlags);
+                options = new TextLayoutOptions(options.MaxWidth, options.Wrapping, options.Alignment, options.Direction, options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale, options.ParagraphSeparator, options.TabStops, font.DefaultOpenTypeFeatures, options.Ellipsis, options.ParagraphSpacing, options.JustificationFlags)
+                    { HighPrecisionShaping = options.HighPrecisionShaping };
             var key = new LayoutCacheKey(font, font.Size, text, options);
             // Shared layout engines can serve independent UI contexts on different threads.
             lock (_cacheGate)
@@ -1264,6 +1274,7 @@ namespace Forma
     public static class TextMetrics
     {
         private static readonly TextLayoutEngine LayoutEngine = new TextLayoutEngine();
+        private static readonly TextLayoutOptions IntrinsicWidthOptions = new TextLayoutOptions { HighPrecisionShaping = true };
         internal static void ClearLayoutCache() => LayoutEngine.Clear();
 
         /// <summary>Creates a text layout for the specified font, text, and shaping options.</summary>
@@ -1281,6 +1292,17 @@ namespace Forma
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (text.Length == 0) return Vector2.Zero;
             return LayoutEngine.Layout(font, text).Size;
+        }
+
+        /// <summary>Measures the widest unwrapped line and rounds its advance up to 1/64 of a logical pixel.
+        /// Uses high-precision shaping where supported and leaves ordinary layout and drawing untouched.</summary>
+        public static float MeasureIntrinsicWidth(UIFont font, string text)
+        {
+            ArgumentNullException.ThrowIfNull(font);
+            ArgumentNullException.ThrowIfNull(text);
+            if (text.Length == 0) return 0;
+            var width = LayoutEngine.Layout(font, text, IntrinsicWidthOptions).Size.X;
+            return MathF.Ceiling(width * 64) / 64;
         }
 
         /// <summary>Gets the rounded-up line height for the specified UI font.</summary>

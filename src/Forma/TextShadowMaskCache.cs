@@ -45,15 +45,15 @@ namespace Forma
             var anchor = new Vector2(MathF.Floor(physical.X / 2) * 2, MathF.Floor(physical.Y / 2) * 2);
             var key = new MaskKey(layout, physical - anchor, scale, blur, options.SubpixelPositioning, options.UseFixedPointSubpixelOrigin,
                 normalizeOverlaps ? 1 : options.CoverageGamma, normalizeOverlaps, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold,
-                GlyphRasterTuning.PixelSizeOffset, GlyphRasterTuning.WeightOffset);
-            if (GetOrCreate(key) is not { } mask) return false;
+                GlyphRasterTuning.PixelSizeOffset, GlyphRasterTuning.WeightOffset, options.MaskSource?.SourceId ?? 0);
+            if (GetOrCreate(key, options.MaskSource) is not { } mask) return false;
             texture = mask.Texture;
             source = new Rectangle(0, 0, mask.Bounds.Width, mask.Bounds.Height);
             destination = (anchor + new Vector2(mask.Bounds.X, mask.Bounds.Y)) / scale;
             return true;
         }
 
-        private (Texture2D Texture, Rectangle Bounds)? GetOrCreate(MaskKey key)
+        private (Texture2D Texture, Rectangle Bounds)? GetOrCreate(MaskKey key, DynamicGlyphMaskSource maskSource)
         {
             for (var i = _masks.Count - 1; i >= 0; i--)
             {
@@ -67,7 +67,7 @@ namespace Forma
                 return (entry.Texture, entry.Bounds);
             }
 
-            if (CreateMask(key) is not { } mask) return null;
+            if (CreateMask(key, maskSource) is not { } mask) return null;
             _masks.Add((key, mask.Texture, mask.Bounds));
             _cachedPixels += mask.Texture.Width * mask.Texture.Height;
             return mask;
@@ -101,7 +101,7 @@ namespace Forma
             return texture;
         }
 
-        private (Texture2D Texture, Rectangle Bounds)? CreateMask(MaskKey key)
+        private (Texture2D Texture, Rectangle Bounds)? CreateMask(MaskKey key, DynamicGlyphMaskSource maskSource)
         {
             _rasters.Clear();
             var glyphBounds = Rectangle.Empty;
@@ -117,16 +117,13 @@ namespace Forma
                     var glyph = run.Glyphs[glyphIndex];
                     if (!key.Layout.IsVisible(glyph)) continue;
                     var point = key.Phase + glyph.Position * key.Scale;
-                    var x = MathF.Round(point.X);
-                    byte phase = 0;
-                    if (key.Subpixel && font.SupportsGlyphRasterPhase)
-                    {
-                        (x, phase) = UIRenderContext.GetQuarterPixelPhase(point.X, key.FixedPointSubpixelOrigin);
-                    }
-                    var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, phase, key.Gamma, key.NormalizeOverlaps,
-                        key.VerticalRasterOffset64, key.FilteredSyntheticBold);
+                    var placement = UIRenderContext.GetHorizontalGlyphPlacement(font, point.X, 1,
+                        key.Subpixel, key.FixedPointSubpixelOrigin, maskSource != null);
+                    var entry = _glyphs.GetOrAdd(font, glyph.GlyphId, rasterScale, placement.OutlinePhase, key.Gamma, key.NormalizeOverlaps,
+                        key.VerticalRasterOffset64, key.FilteredSyntheticBold, maskSource, placement.SeedPhase);
                     if (entry.PageIndex < 0) continue;
-                    var position = new Point((int)x + entry.BearingX, (int)MathF.Round(point.Y) - entry.BearingY);
+                    var x = (int)MathF.Round(placement.GetAnchor(entry.UsesSeededCoverage));
+                    var position = new Point(x + entry.BearingX, (int)MathF.Round(point.Y) - entry.BearingY);
                     var bounds = new Rectangle(position.X, position.Y, entry.Bounds.Width, entry.Bounds.Height);
                     glyphBounds = _rasters.Count == 0 ? bounds : Rectangle.Union(glyphBounds, bounds);
                     _rasters.Add((entry, position));
@@ -254,6 +251,6 @@ namespace Forma
         }
 
         private readonly record struct MaskKey(TextLayout Layout, Vector2 Phase, float Scale, float Blur, bool Subpixel,
-            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, bool FilteredSyntheticBold, int RasterPixels, float RasterWeight);
+            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, bool FilteredSyntheticBold, int RasterPixels, float RasterWeight, long MaskSourceId);
     }
 }
