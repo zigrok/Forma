@@ -15,7 +15,7 @@
     },
     {
       "name": "gap",
-      "description": "flex containers and grids; a grid media rule can change gaps alongside its tracks. Example: display: flex; gap: 8px"
+      "description": "a single static flex gap; standard flex treats normal as zero; a grid media rule can change gaps alongside its tracks. Example: display: flex; gap: 8px"
     },
     {
       "name": "justify-content",

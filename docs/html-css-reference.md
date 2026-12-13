@@ -391,7 +391,7 @@ Lowers to `Container`.
 - `display`: `display: flex` (flex, grid, block or none)
 - `flex-direction`: `display: flex; flex-direction: column` (row or column)
 - `flex-wrap`: `display: flex; flex-wrap: wrap` (nowrap or wrap (flow container))
-- `gap`: `display: flex; gap: 8px` (flex containers and grids; a grid media rule can change gaps alongside its tracks)
+- `gap`: `display: flex; gap: 8px` (a single static flex gap; standard flex treats normal as zero; a grid media rule can change gaps alongside its tracks)
 - `justify-content`: `display: flex; justify-content: center` (start, center, end)
 - `align-items`: `display: flex; align-items: center` (start, center, end, stretch)
 - `align-self`: `align-self: center` (start, center, end, stretch)
