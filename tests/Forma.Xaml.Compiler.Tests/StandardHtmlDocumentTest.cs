@@ -1161,6 +1161,43 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardScopedFieldUsesSpecificityAcrossSharedStylesheets()
+    {
+        const string fixture = "CrossStylesheetSpecificity.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        // A browser loads the whole fixture. Forma compiles the app theme and the dialog as separate views.
+        var parts = File.ReadAllText(path).Split("<!-- Dialog view -->");
+        var compiler = FormaXamlCompiler.CreateSre();
+        var theme = Build(parts[0] + "<main></main>", "theme.html");
+        var view = Build("<!doctype html>" + parts[1], fixture);
+        theme.AddChild(view);
+        var field = view.FindName<LineEdit>("Field")!;
+
+        AssertWinner(44, ".panel LineEdit.dialog-input");
+        view.Classes.Remove("panel");
+        AssertWinner(42, "LineEdit.trace-field");
+        view.Classes.Add("panel");
+        AssertWinner(44, ".panel LineEdit.dialog-input");
+
+        void AssertWinner(int height, string selector)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(field.GetMinimumSize().Y, Is.EqualTo(height));
+                var winner = StyleInspector.Inspect(field).Winners.Single(property => property.Property == "CssMinHeight");
+                Assert.That(winner.Source, Does.StartWith(selector + " @ "));
+            });
+        }
+
+        Control Build(string html, string file)
+        {
+            var document = FormaHtmlConverter.Convert(html, file);
+            Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
+            return (Control)compiler.CompileSre(document.Xaml, file + ".xaml").Build(null);
+        }
+    }
+
+    [Test]
     public void SharedStylesKeepTheirTransformsWhenTheViewHasItsOwnTransformResources()
     {
         const string sharedHtml = """
