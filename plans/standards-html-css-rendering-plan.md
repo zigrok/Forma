@@ -119,18 +119,25 @@ the approach and rerun the same fixtures before selecting it.
 
 ## Phase 3 — Provide Canvas 2D drawing in Forma
 
-- [ ] Implement a standard `<canvas>` element with an AOT-safe typed drawing callback and an
+- [x] Implement a standard `<canvas>` element with an AOT-safe typed drawing callback and an
   optional reusable drawing-command representation backed by Forma vectors. A browser replay
   adapter should allow a prototype and Forma to share test fixtures or drawing data where practical.
+  The [standalone replay fixture](../tests/Forma.CanvasReplayFixture/README.md) shares commands
+  with Chromium and uses the same typed Canvas callback on both graphics peers.
 - [ ] Implement Canvas 2D equivalents for state save and restore, transforms, paths and arcs,
   fills, strokes, clipping, gradient stops, line caps and joins, compositing, text and images,
   shadows, and clear operations. Use the [Canvas 2D specification](https://html.spec.whatwg.org/multipage/canvas.html).
 - [ ] Specify backing resolution, clipping, lifetime, and invalidation. Confirm telemetry can
   redraw the dial without reflowing the surrounding document or creating SVG documents per
   frame. Verify that resize and device reset recreate drawing resources correctly.
-- [ ] Add a standalone Forma Catalog example built from standard HTML and CSS, with a dial
+- [x] Add a standalone Forma Catalog example built from standard HTML and CSS, with a dial
   and blueprint using generic sample data. Test visual output, resize, keyboard and controller
   interaction, and drawing commands with no Trace Arena dependency.
+  The [Catalog story](../samples/Forma.Catalog/CanvasStoryView.html) and its
+  [interaction tests](../tests/Forma.Tests/GameUiAuthoringTest.cs) cover pointer, keyboard and
+  controller input at wide and compact sizes. The
+  [Catalog graphics smoke test](../scripts/check-catalog-smoke.sh) exercises the compiled story
+  on MonoGame and FNA.
 
 ## Phase 4 — Verify AOT, packaging, and the runner matrix
 
@@ -152,11 +159,13 @@ graphics device. It redraws the antialiased canvas and cached SVG, verifies that
 DynamicText atlas uploads resume, and checks that keyboard focus survives. The trimmed
 and Native AOT publications passed this check on macOS arm64 with MonoGame and FNA.
 
-- [ ] Publish trimmed and Native AOT package consumers for MonoGame and FNA. Treat renderer
+- [x] Publish trimmed and Native AOT package consumers for MonoGame and FNA. Treat renderer
   trim and AOT warnings as failures. Verify production artifacts exclude build-host parsers,
   compiler, hot-reload tooling, and Skia. Use generated binding dispatch and explicit asset
   and native dependency registration. Exercise vector drawing and ThorVG asset loading in
-  the same published consumer.
+  the same published consumer. The [macOS arm64 package job](https://github.com/zigrok/Forma/actions/runs/49074108109/job/150954080548)
+  passed all four publications and the device-reset probe. A separate Linux x64 replay passed
+  all four publications. Both desktop peers still emit their known upstream trim summaries.
 - [ ] Resolve the ThorVG C++ allocator overlap before adopting the static build for production.
   Validate the required ThorVG ABI and linking mode for each target that uses SVG.
 - [ ] Start the published consumers and exercise styled layout, fonts, Canvas 2D, interaction,
