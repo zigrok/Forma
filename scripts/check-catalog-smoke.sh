@@ -129,7 +129,7 @@ for story_name in "Dynamic Sizes" "Letter Spacing" "Display Density" "Fallback C
   ' "$story_actual" >/dev/null
 done
 
-for story_name in "Selector Styles" "Template Systems" "Storyboards and Triggers" "Compiled Data Binding" "Flat Data Grid" "Hierarchical Data Grid"; do
+for story_name in "Selector Styles" "Template Systems" "Storyboards and Triggers" "Compiled Data Binding" "Flat Data Grid" "Hierarchical Data Grid" "CanvasView" "Responsive Instrument Panel"; do
   story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
   dotnet run --project "$project" \
     --configuration Release \

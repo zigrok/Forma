@@ -1094,7 +1094,7 @@ namespace Forma
         internal override void Draw(UIRenderContext context)
         {
             var intrinsic = GetIntrinsicSize();
-            if (intrinsic.X > 0 && intrinsic.Y > 0)
+            if (Size.X > 0 && Size.Y > 0 && intrinsic.X > 0 && intrinsic.Y > 0)
             {
                 var layout = GetImageLayout(intrinsic);
                 context.Drawing.Save();
