@@ -4,12 +4,13 @@
     <meta charset="utf-8">
     <link rel="stylesheet" href="instrument.css">
     <title>Package instrument</title>
+    <meta name="f-namespace" content="local=clr-namespace:Forma.PackageConsumer.Web">
     <template for="f-tab-container" id="CaptionTemplate">
         <div part="frame" style="pointer-events: none"></div>
     </template>
 </head>
 <body>
-    <main data-class="Forma.PackageConsumer.Web.Instrument">
+    <main data-class="Forma.PackageConsumer.Web.Instrument" data-type="local:WebInstrumentModel">
         <div class="panel">
             <f-border class="instrument-face" style="border-radius: 4px">
                 <canvas id="Paint" data-on-render="DrawSample" f:Antialias="True"></canvas>
@@ -22,7 +23,16 @@
                         <output id="Caption">Sample output</output>
                     </f-scroll>
                 </div>
-                <div role="tabpanel"><p>Alternate sample</p></div>
+                <div role="tabpanel">
+                    <table id="PaletteTable" selectable="" data-bind-items="PaletteRows">
+                        <thead><tr><th>Alternate sample</th></tr></thead>
+                        <tbody>
+                            <template data-type="local:WebPaletteRow">
+                                <tr><td><span data-bind-text="Name"></span></td></tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>

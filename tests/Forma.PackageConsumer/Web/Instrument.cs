@@ -9,6 +9,13 @@ using System.Diagnostics;
 
 namespace Forma.PackageConsumer.Web;
 
+public sealed record WebPaletteRow(string Name);
+
+public sealed class WebInstrumentModel
+{
+    public IReadOnlyList<WebPaletteRow> PaletteRows { get; } = [new("Slate")];
+}
+
 public sealed class Instrument : Container
 {
     protected override void ArrangeChildren() => FitChildInRect(Children[0], Vector2.Zero, Size, rtl: false);
@@ -20,6 +27,7 @@ public sealed class Instrument : Container
 
     public Instrument()
     {
+        DataContext = new WebInstrumentModel();
         FormaXamlLoader.Load(this);
         _level = NameScope.GetNameScope(this).Find<Button>("Level");
     }
@@ -47,6 +55,8 @@ public sealed class Instrument : Container
         var caption = scope.Find<Label>("Caption");
         var captionViewport = scope.Find<ScrollContainer>("CaptionViewport");
         var captions = scope.Find<TabContainer>("CaptionPages");
+        var paletteTable = scope.Find<DataGrid>("PaletteTable")
+            ?? throw new InvalidOperationException("The packaged HTML did not build the palette data grid.");
         captions.ShowHeader = false;
         captions.ContentPadding = new Thickness(0);
         using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
@@ -61,6 +71,10 @@ public sealed class Instrument : Container
         captions.CurrentTab = 1;
         if (captions.GetTemplateChild("PART_Frame") is null || captions.GetTabControl(0).Visible || !captions.GetTabControl(1).Visible)
             throw new InvalidOperationException("Packaged HTML must preserve tab selection with a custom chrome template.");
+        if (paletteTable.Background is not SolidColorBrush { Color: var tableColor } || tableColor != new Color(16, 32, 50) ||
+            paletteTable.HeaderColor != new Color(34, 51, 68) || paletteTable.RuleColor != new Color(56, 73, 90) ||
+            paletteTable.SelectedRowColor != new Color(24, 60, 77))
+            throw new InvalidOperationException("The shipped stylesheet did not apply the data grid palette.");
         captions.CurrentTab = 0;
 
         DrawAndVerify(320, Color.Red);

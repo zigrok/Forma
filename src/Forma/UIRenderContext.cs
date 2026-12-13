@@ -133,6 +133,24 @@ namespace Forma
             if (width == rectangle.Width && height == rectangle.Height) _spriteBatch.Draw(_pixel, rectangle, color);
             else _spriteBatch.Draw(_pixel, new Vector2(rectangle.X, rectangle.Y), null, color, 0, Vector2.Zero, new Vector2(width, height), SpriteEffects.None, 0);
         }
+        internal void DrawViewportBackground(Control owner, Brush brush, Color fallback)
+        {
+            if (brush == null)
+            {
+                Fill(owner.Bounds, fallback);
+            }
+            else if (brush is SolidColorBrush solid)
+            {
+                Fill(owner.Bounds, solid.Color * solid.Opacity);
+            }
+            else
+            {
+                var position = owner.GlobalPosition;
+                var transform = Matrix.CreateTranslation(position.X, position.Y, 0);
+                Drawing.FillPath(GeometryPaths.Rectangle(owner.Size, default), brush, owner.Bounds, transform);
+            }
+        }
+
         internal static float GetVisibleHairlineThickness(float logicalThickness, float displayScale)
         {
             if (logicalThickness <= 0) return 0;

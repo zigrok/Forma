@@ -25,6 +25,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateFullyClippedComposition(graphicsDevice);
     ValidateBorder(graphicsDevice);
     ValidateScrollViewportBackground(graphicsDevice);
+    ValidateDataGridChrome(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
@@ -34,6 +35,7 @@ ValidateFoundationalShape(graphicsDevice);
 ValidateFullyClippedComposition(graphicsDevice);
 ValidateBorder(graphicsDevice);
 ValidateScrollViewportBackground(graphicsDevice);
+ValidateDataGridChrome(graphicsDevice);
 ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
@@ -593,6 +595,36 @@ static void ValidateFoundationalShape(GraphicsDevice graphicsDevice)
     pixels = ReadPixels(target);
     Require(pixels[12 + 10 * target.Width].G > 200, "PolygonShape must close and fill its point sequence.");
     Require(pixels[44 + 12 * target.Width] == Color.Transparent, "PolylineShape must keep its point sequence open and unfilled.");
+}
+
+static void ValidateDataGridChrome(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 160, 100);
+    using var ui = new UIContext { ViewportSize = new Vector2(160, 100) };
+    var grid = new DataGrid
+    {
+        Position = new Vector2(4, 4),
+        Size = new Vector2(152, 92),
+        Background = new SolidColorBrush(Color.Blue),
+        HeaderColor = Color.Green,
+        SelectedRowColor = Color.Purple,
+        RuleColor = Color.Yellow,
+        ShowVerticalGridLines = false,
+        ShowHorizontalGridLines = false,
+    };
+    grid.Columns.Add(new DataGridTextColumn { Header = "Name", Binding = DataGridBinding<string>.Create<string>(name => name) });
+    grid.ItemsSource = new[] { "Sample" };
+    ui.Add(grid);
+    grid.Select(0);
+    ui.Layout();
+    DrawContextFrame(graphicsDevice, ui, target);
+
+    var pixels = ReadPixels(target);
+    var insetX = grid.Bounds.Right - 8;
+    Require(pixels[insetX + (grid.Bounds.Bottom - 4) * target.Width] == Color.Blue, "The grid paints its custom body brush.");
+    Require(pixels[insetX + grid.GetColumnHeader(0).Bounds.Center.Y * target.Width] == Color.Green, "The grid paints its custom header.");
+    Require(pixels[insetX + grid.GetRealizedContainer(0).Bounds.Center.Y * target.Width] == Color.Purple, "The grid paints its custom selected row.");
+    Require(pixels[grid.Bounds.Left + (grid.Bounds.Bottom - 4) * target.Width] == Color.Yellow, "The grid paints its custom frame color.");
 }
 
 static void ValidateScrollViewportBackground(GraphicsDevice graphicsDevice)
