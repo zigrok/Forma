@@ -10,4 +10,17 @@ The runner initializes XamlX if needed, installs Chromium using the existing HTM
 
 Both hosts read [`commands.json`](commands.json). The fixture checks identity, nonuniform scaling, reflection and a collapsed transform. Exact pixel probes cover the even-odd hole, retaining the clip across a transform change, and reaching the restored paint after a collapsed transform. The latter records the behavior of the pinned Chromium fixture. The renderer consumes typed commands and does not load the fixture JSON itself.
 
+The `relative-transform` case links to Canvas 2D [transformations](https://html.spec.whatwg.org/multipage/canvas.html#transformations), [drawing state](https://html.spec.whatwg.org/multipage/canvas.html#the-canvas-state), and [`clip()`](https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clip). Red probes check transform order and a clip fixed before a subsequent scale. Green checks that a balanced save/restore restores both state components. Blue checks that resetting the local transform preserves the Canvas origin and that paint cannot cross the Canvas edge.
+
+The `solid-stroke-joins` case checks Canvas 2D [line styles](https://html.spec.whatwg.org/multipage/canvas.html#line-styles). It checks the full miter wedge, bevel fallback below the miter limit, a reflected round join, all three cap styles on open subpaths, and the difference between closing a subpath and drawing an open subpath back to its first point.
+
+The `path-fill-and-clip` case checks [SVG path data passed to `Path2D`](https://html.spec.whatwg.org/multipage/canvas.html#path2d-objects) and [path fill and clip semantics](https://html.spec.whatwg.org/multipage/canvas.html#drawing-paths-to-the-canvas). It checks implicit closure of an open elliptical arc, same-winding and opposite-winding contours under the default nonzero rule, and an even-odd hole. The clip probes distinguish intersection from clip replacement and verify that a later clip cannot paint into the first clip's hole.
+
+To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
+
+```sh
+mkdir -p artifacts/canvas-browser
+node tests/Forma.HtmlFidelity/harness/canvas-replay.mjs artifacts/canvas-browser --browser-only
+```
+
 The project can also consume the packages produced by the [existing macOS package gate](../../scripts/test-nativeaot-package-consumer.sh) via `-p:CanvasReplayPackageSource=<runtime-packages-directory>`, so the same fixture can be published with `-p:PublishAot=true`. The published executable takes the fixture JSON path, output directory and runtime label. The comparator accepts the output directory and those same runtime labels.

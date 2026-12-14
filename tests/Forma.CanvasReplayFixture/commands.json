@@ -7,7 +7,17 @@
     "shade": "M0 0 H38 V38 H0 Z",
     "stripe": "M5 19 H28 V22 H5 Z",
     "stroke": "M8 10 H26 V30",
-    "restored": "M78 34 H91 V43 H78 Z"
+    "restored": "M78 34 H91 V43 H78 Z",
+    "square": "M1 1 H5 V5 H1 Z",
+    "relative-clip": "M5 1 H10 V5 H5 Z",
+    "origin-edge": "M-3 1 H5 V5 H-3 Z",
+    "elbow": "M5 10 H17 V21",
+    "closed-stroke": "M12 32 H25 V41 H12 Z",
+    "open-stroke": "M12 32 H25 V41 H12 V32",
+    "open-arc": "M4 16 A8 6 0 0 1 20 16",
+    "same-winding": "M4 4 H24 V20 H4 Z M10 8 H18 V16 H10 Z",
+    "opposite-winding": "M4 4 H24 V20 H4 Z M10 8 V16 H18 V8 Z",
+    "clip-band": "M0 6 H28 V18 H0 Z"
   },
   "commands": [
     { "op": "save" },
@@ -26,6 +36,63 @@
     { "id": "identity", "matrix": [1, 0, 0, 1, 0, 0] },
     { "id": "nonuniform", "matrix": [2, 0, 0, 0.5, 8, 8] },
     { "id": "reflected", "matrix": [-2, 0, 0, 0.5, 72, 8] },
-    { "id": "collapsed", "matrix": [0, 0, 0, 0.5, 8, 8] }
+    { "id": "collapsed", "matrix": [0, 0, 0, 0.5, 8, 8] },
+    {
+      "id": "relative-transform",
+      "commands": [
+        { "op": "setTransform", "matrix": [2, 0, 0, 3, 0, 0] },
+        { "op": "save" },
+        { "op": "transform", "matrix": [1, 0, 0, 1, 6, 2] },
+        { "op": "clip", "path": "relative-clip" },
+        { "op": "transform", "matrix": [3, 0, 0, 1, 0, 0] },
+        { "op": "fill", "path": "square", "color": "#ff0000" },
+        { "op": "restore" },
+        { "op": "transform", "matrix": [1, 0, 0, 1, 0, 7] },
+        { "op": "fill", "path": "square", "color": "#00ff00" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 0] },
+        { "op": "fill", "path": "origin-edge", "color": "#0000ff" }
+      ]
+    },
+    {
+      "id": "solid-stroke-joins",
+      "commands": [
+        { "op": "stroke", "path": "elbow", "color": "#ff0000", "width": 8, "cap": "butt", "join": "miter" },
+        { "op": "setTransform", "matrix": [-1, 0, 0, 1, 57, 0] },
+        { "op": "stroke", "path": "elbow", "color": "#00ff00", "width": 8, "cap": "round", "join": "round" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 60, 0] },
+        { "op": "stroke", "path": "elbow", "color": "#0000ff", "width": 8, "cap": "square", "join": "miter", "miterLimit": 1.25 },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 0] },
+        { "op": "stroke", "path": "closed-stroke", "color": "#ffff00", "width": 8, "cap": "square", "join": "bevel" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 28, 0] },
+        { "op": "stroke", "path": "open-stroke", "color": "#00ffff", "width": 8, "cap": "square", "join": "bevel" }
+      ]
+    },
+    {
+      "id": "path-fill-and-clip",
+      "commands": [
+        { "op": "fill", "path": "open-arc", "color": "#ff0000" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 22, 0] },
+        { "op": "fill", "path": "same-winding", "color": "#00ff00" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 46, 0] },
+        { "op": "fill", "path": "same-winding", "rule": "evenodd", "color": "#0000ff" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 70, 0] },
+        { "op": "fill", "path": "opposite-winding", "color": "#ffff00" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 24] },
+        { "op": "save" },
+        { "op": "clip", "path": "open-arc" },
+        { "op": "fill", "path": "shade", "color": "#ff0000" },
+        { "op": "restore" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 22, 24] },
+        { "op": "save" },
+        { "op": "clip", "path": "same-winding" },
+        { "op": "clip", "path": "clip-band" },
+        { "op": "fill", "path": "shade", "color": "#00ff00" },
+        { "op": "restore" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 46, 24] },
+        { "op": "clip", "path": "same-winding", "rule": "evenodd" },
+        { "op": "clip", "path": "clip-band" },
+        { "op": "fill", "path": "shade", "color": "#0000ff" }
+      ]
+    }
   ]
 }

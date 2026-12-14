@@ -918,7 +918,8 @@ namespace Forma
     {
         internal const int MaximumSubdivisionDepth = DrawingContextLimits.MaximumSubdivisionDepth;
 
-        public static IReadOnlyList<IReadOnlyList<Vector2>> Flatten(DrawingPath path, Matrix transform, float tolerance)
+        public static IReadOnlyList<IReadOnlyList<Vector2>> Flatten(DrawingPath path, Matrix transform, float tolerance,
+            List<bool> closedContours = null)
         {
             if (path == null) throw new ArgumentNullException(nameof(path));
             if (!float.IsFinite(tolerance) || tolerance <= 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
@@ -933,7 +934,7 @@ namespace Forma
                 switch (command.Kind)
                 {
                     case DrawingPathCommandKind.Move:
-                        FinishContour(contours, contour);
+                        FinishContour(contour, closed: false);
                         current = command.First;
                         start = current;
                         contour = new List<Vector2> { Transform(current, transform) };
@@ -958,7 +959,7 @@ namespace Forma
                         break;
                     case DrawingPathCommandKind.Close:
                         AddDistinct(contour, Transform(start, transform));
-                        FinishContour(contours, contour);
+                        FinishContour(contour, closed: true);
                         contour = null;
                         current = start;
                         break;
@@ -967,8 +968,15 @@ namespace Forma
                 }
             }
 
-            FinishContour(contours, contour);
+            FinishContour(contour, closed: false);
             return contours;
+
+            void FinishContour(List<Vector2> points, bool closed)
+            {
+                if (points == null || points.Count == 0) return;
+                contours.Add(points);
+                closedContours?.Add(closed);
+            }
         }
 
         private static void FlattenCubic(
@@ -1017,11 +1025,6 @@ namespace Forma
         {
             if (points == null) throw new InvalidOperationException("MoveTo must begin a contour before adding path segments.");
             if (points.Count == 0 || points[points.Count - 1] != point) points.Add(point);
-        }
-
-        private static void FinishContour(List<IReadOnlyList<Vector2>> contours, List<Vector2> contour)
-        {
-            if (contour != null && contour.Count > 0) contours.Add(contour);
         }
     }
 
@@ -1133,14 +1136,18 @@ namespace Forma
             if (!float.IsFinite(thickness) || thickness <= 0) throw new ArgumentOutOfRangeException(nameof(thickness));
             style ??= StrokeStyle.Default;
             style.Validate();
-            var contours = DrawingPathFlattener.Flatten(path, transform, tolerance);
+            var closedContours = new List<bool>();
+            var contours = DrawingPathFlattener.Flatten(path, transform, tolerance, closedContours);
             var vertices = new List<Vector2>();
             var indices = new List<int>();
 
-            foreach (var contour in contours)
+            for (var contourIndex = 0; contourIndex < contours.Count; contourIndex++)
             {
-                var closed = contour.Count > 2 && contour[0] == contour[contour.Count - 1];
-                var alignmentSign = closed && style.Alignment != StrokeAlignment.Center
+                var contour = contours[contourIndex];
+                // Only Close adds a join at the seam; an open path may end where it began.
+                var joinedSeam = closedContours[contourIndex] && style.DashArray.Count == 0 && style.Alignment == StrokeAlignment.Center;
+                var returnsToStart = contour.Count > 2 && contour[0] == contour[contour.Count - 1];
+                var alignmentSign = returnsToStart && style.Alignment != StrokeAlignment.Center
                     ? (SignedArea(contour) >= 0 ? 1f : -1f) * (style.Alignment == StrokeAlignment.Inside ? 1f : -1f)
                     : 0;
                 var startOffset = alignmentSign == 0 ? -thickness * .5f : MathF.Min(0, alignmentSign * thickness);
@@ -1154,8 +1161,9 @@ namespace Forma
                     if (direction.LengthSquared() <= float.Epsilon) continue;
                     direction.Normalize();
                     var normal = new Vector2(-direction.Y, direction.X);
-                    var startCap = segments[index].StartsDash || index == 0 ? style.StartLineCap : StrokeLineCap.Butt;
-                    var endCap = segments[index].EndsDash || index == segments.Count - 1 ? style.EndLineCap : StrokeLineCap.Butt;
+                    var startCap = segments[index].StartsDash || (index == 0 && !joinedSeam) ? style.StartLineCap : StrokeLineCap.Butt;
+                    var lastSegment = index == segments.Count - 1;
+                    var endCap = segments[index].EndsDash || (lastSegment && !joinedSeam) ? style.EndLineCap : StrokeLineCap.Butt;
                     var capStart = startCap == StrokeLineCap.Square ? -direction * thickness * .5f : Vector2.Zero;
                     var capEnd = endCap == StrokeLineCap.Square ? direction * thickness * .5f : Vector2.Zero;
                     var vertexOffset = vertices.Count;
@@ -1171,8 +1179,11 @@ namespace Forma
                     indices.Add(vertexOffset + 3);
                     if (startCap == StrokeLineCap.Round) AddRoundCap(vertices, indices, start, -direction, thickness * .5f);
                     if (endCap == StrokeLineCap.Round) AddRoundCap(vertices, indices, end, direction, thickness * .5f);
-                    if (style.Alignment == StrokeAlignment.Center && !segments[index].EndsDash && index + 1 < segments.Count)
-                        AddJoin(vertices, indices, end, direction, Vector2.Normalize(segments[index + 1].End - segments[index + 1].Start), thickness, style);
+                    if (style.Alignment == StrokeAlignment.Center && !segments[index].EndsDash && (!lastSegment || joinedSeam))
+                    {
+                        var next = segments[lastSegment ? 0 : index + 1];
+                        AddJoin(vertices, indices, end, direction, Vector2.Normalize(next.End - next.Start), thickness, style);
+                    }
                 }
             }
 
@@ -1255,46 +1266,42 @@ namespace Forma
         {
             if (incoming.LengthSquared() <= float.Epsilon || outgoing.LengthSquared() <= float.Epsilon) return;
             var cross = Cross(incoming, outgoing);
-            if (MathF.Abs(cross) <= .0001f) return;
-            var side = cross > 0 ? -1f : 1f;
-            var first = center + new Vector2(-incoming.Y, incoming.X) * side * thickness * .5f;
-            var second = center + new Vector2(-outgoing.Y, outgoing.X) * side * thickness * .5f;
+            var dot = Vector2.Dot(incoming, outgoing);
+            if (cross == 0 && (dot >= 0 || style.LineJoin != StrokeLineJoin.Round)) return;
+            var reverseWinding = cross < 0;
+            var halfWidth = thickness * .5f;
+            var side = reverseWinding ? 1f : -1f;
+            var first = center + new Vector2(-incoming.Y, incoming.X) * side * halfWidth;
+            var second = center + new Vector2(-outgoing.Y, outgoing.X) * side * halfWidth;
+            var centerIndex = vertices.Count;
+            vertices.Add(center);
+            vertices.Add(first);
             if (style.LineJoin == StrokeLineJoin.Round)
             {
                 var startAngle = MathF.Atan2(first.Y - center.Y, first.X - center.X);
-                var endAngle = MathF.Atan2(second.Y - center.Y, second.X - center.X);
-                var sweep = endAngle - startAngle;
-                if (cross > 0 && sweep > 0) sweep -= MathHelper.TwoPi;
-                else if (cross < 0 && sweep < 0) sweep += MathHelper.TwoPi;
+                var sweep = cross == 0 ? MathF.PI : MathF.Atan2(cross, dot);
                 var steps = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(sweep) / (MathF.PI / 8)));
-                var centerIndex = vertices.Count;
-                vertices.Add(center);
-                for (var step = 0; step <= steps; step++)
-                    vertices.Add(center + new Vector2(MathF.Cos(startAngle + sweep * step / steps), MathF.Sin(startAngle + sweep * step / steps)) * thickness * .5f);
-                for (var step = 0; step < steps; step++)
+                for (var step = 1; step < steps; step++)
                 {
-                    indices.Add(centerIndex);
-                    indices.Add(centerIndex + step + 1);
-                    indices.Add(centerIndex + step + 2);
+                    var angle = startAngle + sweep * step / steps;
+                    vertices.Add(center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * halfWidth);
                 }
-                return;
             }
-
-            var join = center;
-            if (style.LineJoin == StrokeLineJoin.Miter)
+            else if (style.LineJoin == StrokeLineJoin.Miter)
             {
                 var bisector = Vector2.Normalize((first - center) + (second - center));
-                var denominator = Vector2.Dot(bisector, Vector2.Normalize(first - center));
-                var miterLength = MathF.Abs(denominator) <= float.Epsilon ? float.PositiveInfinity : thickness * .5f / denominator;
-                if (MathF.Abs(miterLength) <= style.MiterLimit * thickness) join = center + bisector * miterLength;
+                var cosine = Vector2.Dot(bisector, Vector2.Normalize(first - center));
+                // The full miter measures twice the distance from the centerline to the outer tip.
+                if (cosine > 0 && 1f / cosine <= style.MiterLimit)
+                    vertices.Add(center + bisector * (halfWidth / cosine));
             }
-            var offset = vertices.Count;
-            vertices.Add(first);
-            vertices.Add(join);
             vertices.Add(second);
-            indices.Add(offset);
-            indices.Add(offset + 1);
-            indices.Add(offset + 2);
+            for (var edge = centerIndex + 1; edge < vertices.Count - 1; edge++)
+            {
+                indices.Add(centerIndex);
+                indices.Add(reverseWinding ? edge + 1 : edge);
+                indices.Add(reverseWinding ? edge : edge + 1);
+            }
         }
 
         private static float SignedArea(IReadOnlyList<Vector2> vertices)

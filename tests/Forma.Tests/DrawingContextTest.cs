@@ -111,6 +111,40 @@ namespace Forma.Tests
             Assert.That(inside.Vertices, Has.All.Matches<Vector2>(point => point.X >= 0 && point.X <= 20 && point.Y >= 0 && point.Y <= 10));
         }
 
+        // Canvas 2D line joins: https://html.spec.whatwg.org/multipage/canvas.html#line-styles
+        [TestCase(StrokeLineJoin.Miter, 10f, 16f)]
+        [TestCase(StrokeLineJoin.Miter, 1.25f, 8f)]
+        [TestCase(StrokeLineJoin.Bevel, 10f, 8f)]
+        [TestCase(StrokeLineJoin.Round, 10f, 12.2459f)]
+        public void SolidStrokeAddsOnlyTheOuterJoin(StrokeLineJoin join, float miterLimit, float joinArea)
+        {
+            var style = new StrokeStyle { LineJoin = join, MiterLimit = miterLimit };
+            foreach (var turn in new[] { -20, 20 })
+            {
+                var path = new DrawingPath().MoveTo(Vector2.Zero).LineTo(new Vector2(20, 0)).LineTo(new Vector2(20, turn));
+                var mesh = DrawingPathTessellator.TessellateStroke(path, Matrix.Identity, 8, .25f, style);
+
+                // Signed area checks the winding required by the Canvas scissor. It counts the
+                // two segment quads separately, including their inner overlap.
+                Assert.That(MeshArea(mesh, signed: true), Is.EqualTo(320 + joinArea).Within(.001f));
+            }
+        }
+
+        [TestCase("M0 0 H10 V10 H0 Z", 168)]
+        [TestCase("M0 0 H10 V10 H0 V0", 182)]
+        public void SolidStrokeUsesCapsOnlyOnAnOpenContour(string data, float expectedArea)
+        {
+            var style = new StrokeStyle
+            {
+                StartLineCap = StrokeLineCap.Square,
+                EndLineCap = StrokeLineCap.Square,
+                LineJoin = StrokeLineJoin.Bevel,
+            };
+            var mesh = DrawingPathTessellator.TessellateStroke(DrawingPath.Parse(data), Matrix.Identity, 4, .25f, style);
+
+            Assert.That(MeshArea(mesh), Is.EqualTo(expectedArea).Within(.001f));
+        }
+
         [Test]
         public void GeometryGroupsAndBooleanGeometryShareFillAndHitTestRules()
         {
@@ -152,6 +186,41 @@ namespace Forma.Tests
             var holeContours = DrawingPathFlattener.Flatten(holePath, Matrix.Identity, .25f);
             var withHole = DrawingPathClipper.Clip(source, DrawingPathClipper.NormalizeContours(holeContours, FillRule.EvenOdd));
             Assert.That(MeshArea(withHole), Is.EqualTo(300).Within(.01f));
+        }
+
+        // https://html.spec.whatwg.org/multipage/canvas.html#drawing-paths-to-the-canvas
+        [Test]
+        public void FillAndClipImplicitlyCloseAnOpenArcWithoutClosingThePath()
+        {
+            var open = DrawingPath.Parse("M4 16 A8 6 0 0 1 20 16");
+            var closed = DrawingPath.Parse("M4 16 A8 6 0 0 1 20 16 Z");
+            var fill = DrawingPathTessellator.TessellateFill(open, Matrix.Identity, .1f);
+            var closedFill = DrawingPathTessellator.TessellateFill(closed, Matrix.Identity, .1f);
+            var contours = DrawingPathFlattener.Flatten(open, Matrix.Identity, .1f);
+            var clip = DrawingPathClipper.NormalizeContours(contours, FillRule.NonZero);
+            var cover = DrawingPathTessellator.TessellateFill(DrawingPath.Parse("M0 0 H24 V24 H0 Z"), Matrix.Identity, .1f);
+
+            Assert.That(MeshArea(fill), Is.EqualTo(24 * MathF.PI).Within(2));
+            Assert.That(MeshArea(fill), Is.EqualTo(MeshArea(closedFill)).Within(.01f));
+            Assert.That(MeshArea(DrawingPathClipper.Clip(cover, clip)), Is.EqualTo(MeshArea(fill)).Within(.01f));
+            Assert.That(DrawingPathFlattener.Flatten(open, Matrix.Identity, .1f)[0][^1], Is.EqualTo(new Vector2(20, 16)));
+        }
+
+        // Nonzero preserves overlapping contours of the same winding. Even-odd ignores winding.
+        [TestCase("M10 8 H18 V16 H10 Z", FillRule.NonZero, 320)]
+        [TestCase("M10 8 H18 V16 H10 Z", FillRule.EvenOdd, 256)]
+        [TestCase("M10 8 V16 H18 V8 Z", FillRule.NonZero, 256)]
+        public void FillAndClipApplyTheRequestedWindingRule(string inner, FillRule rule, int expectedArea)
+        {
+            const string outer = "M4 4 H24 V20 H4 Z";
+            var compound = DrawingPath.Parse(outer + " " + inner);
+            var fill = DrawingPathTessellator.TessellateFill(compound, Matrix.Identity, .25f, rule);
+            var contours = DrawingPathFlattener.Flatten(compound, Matrix.Identity, .25f);
+            var clip = DrawingPathClipper.NormalizeContours(contours, rule);
+            var cover = DrawingPathTessellator.TessellateFill(DrawingPath.Parse(outer), Matrix.Identity, .25f);
+
+            Assert.That(MeshArea(fill), Is.EqualTo(expectedArea).Within(.01f));
+            Assert.That(MeshArea(DrawingPathClipper.Clip(cover, clip)), Is.EqualTo(expectedArea).Within(.01f));
         }
 
         [Test]
@@ -375,7 +444,7 @@ namespace Forma.Tests
             Assert.That(((Label)text).Text, Is.EqualTo("plain"));
         }
 
-        private static float MeshArea(DrawingMesh mesh)
+        private static float MeshArea(DrawingMesh mesh, bool signed = false)
         {
             var area = 0f;
             for (var index = 0; index < mesh.Indices.Length; index += 3)
@@ -383,7 +452,8 @@ namespace Forma.Tests
                 var first = mesh.Vertices[mesh.Indices[index]];
                 var second = mesh.Vertices[mesh.Indices[index + 1]];
                 var third = mesh.Vertices[mesh.Indices[index + 2]];
-                area += MathF.Abs((second.X - first.X) * (third.Y - first.Y) - (second.Y - first.Y) * (third.X - first.X)) * .5f;
+                var doubleArea = (second.X - first.X) * (third.Y - first.Y) - (second.Y - first.Y) * (third.X - first.X);
+                area += (signed ? doubleArea : MathF.Abs(doubleArea)) * .5f;
             }
             return area;
         }

@@ -25,6 +25,9 @@ function createCanvasReplay(pathDefinitions, commands) {
           case 'setTransform':
             context.setTransform(...(typeof command.matrix === 'string' ? transforms[command.matrix] : command.matrix));
             break;
+          case 'transform':
+            context.transform(...command.matrix);
+            break;
           case 'clip':
             context.clip(paths.get(command.path), command.rule ?? 'nonzero');
             break;
@@ -37,6 +40,7 @@ function createCanvasReplay(pathDefinitions, commands) {
             context.lineWidth = command.width;
             context.lineCap = command.cap;
             context.lineJoin = command.join;
+            context.miterLimit = command.miterLimit ?? 10;
             context.stroke(paths.get(command.path));
             break;
           default:

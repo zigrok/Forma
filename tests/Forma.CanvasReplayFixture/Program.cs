@@ -30,7 +30,8 @@ _ = new GraphicsDeviceManager(game) { GraphicsProfile = GraphicsProfile.HiDef };
 var device = game.GraphicsDevice;
 foreach (var sample in fixture.GetProperty("cases").EnumerateArray())
 {
-    var replay = new CanvasCommandList(fixture.GetProperty("commands").EnumerateArray().Select(operation => Parse(operation, sample)).ToArray());
+    var commands = sample.TryGetProperty("commands", out var sampleCommands) ? sampleCommands : fixture.GetProperty("commands");
+    var replay = new CanvasCommandList(commands.EnumerateArray().Select(operation => Parse(operation, sample)).ToArray());
     using var ui = new UIContext { ViewportSize = viewport };
     var view = new Probe.ReplayView(replay) { Position = origin, Size = canvasSize };
     ui.Add(view);
@@ -57,6 +58,7 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "save" => new CanvasCommand.Save(),
         "restore" => new CanvasCommand.Restore(),
         "setTransform" => new CanvasCommand.SetTransform(Transform(operation.GetProperty("matrix"), sample)),
+        "transform" => new CanvasCommand.TransformBy(Transform(operation.GetProperty("matrix"), sample)),
         "clip" => new CanvasCommand.Clip(ResolvePath(operation), Rule(operation)),
         "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
         "stroke" => new CanvasCommand.StrokePath(ResolvePath(operation), Brush(operation), operation.GetProperty("width").GetSingle(), Stroke(operation)),
@@ -89,7 +91,7 @@ static StrokeStyle Stroke(JsonElement operation)
             "bevel" => StrokeLineJoin.Bevel,
             var unknown => throw new InvalidDataException($"Unknown line join '{unknown}'."),
         },
-        MiterLimit = 10,
+        MiterLimit = operation.TryGetProperty("miterLimit", out var miterLimit) ? miterLimit.GetSingle() : 10,
     };
 }
 
