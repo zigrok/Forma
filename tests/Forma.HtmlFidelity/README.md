@@ -272,12 +272,18 @@ requested overscroll, fractional geometry, and return to the starting viewport.
 explicit `align-self: stretch` overriding the parent's `center` for `width: auto`,
 viewport-driven changes between definite and auto widths, and inline width,
 alignment, and min/max constraints.
+`RowFlexHeight.html` checks the corresponding row cross-axis behavior:
+stylesheet and inline heights, auto and definite sizing, parent and item
+alignment, min/max precedence, height-only media changes, and retained scroll.
 
 ```sh
 project=tests/Forma.Xaml.Build.Integration
 dotnet build "$project" -c Release -p:FormaRuntime=MonoGame
 dotnet build "$project" -c Release -p:FormaRuntime=FNA
 node tests/Forma.HtmlFidelity/harness/aspect-sizing-scroll.mjs artifacts/aspect-sizing-scroll \
+  "$project/bin/MonoGame/Release/net10.0/Forma.Xaml.Build.Integration.dll" \
+  "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
+node tests/Forma.HtmlFidelity/harness/row-flex-height.mjs artifacts/row-flex-height \
   "$project/bin/MonoGame/Release/net10.0/Forma.Xaml.Build.Integration.dll" \
   "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
 ```
@@ -289,7 +295,7 @@ empty, undecorated flex items. Percentage coverage is limited to grid
 tracks in a definite-width grid. General containing-block percentages, math on
 percentages, replaced-element ratios, ratio from an indefinite axis, intrinsic
 content, padding/border interactions, grid item stretching, and stylesheet
-cross-axis sizing for rows and wrapped columns remain open. The compiler
+cross-axis sizing for wrapped flex remain open. The compiler
 diagnoses combined `auto <ratio>`, ratio math functions, and degenerate ratios
 outside this slice.
 

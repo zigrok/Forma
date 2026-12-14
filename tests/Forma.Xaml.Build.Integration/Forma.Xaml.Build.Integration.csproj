@@ -21,6 +21,7 @@
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/AspectSizingScroll.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/AspectSizingScrollMutation.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/ColumnFlexWidth.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/RowFlexHeight.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/wpt/ViewportMedia.html" />
     <FormaWebView Include="Views/SvgObjectFitView.html" />
     <FormaWebView Include="Views/SvgObjectFitCoverView.html" />

@@ -651,7 +651,7 @@ public sealed class FormaHtmlConverter
         }
 
         var parentDirection = parent == null ? null : DirectionOf(parent);
-        var standardColumnItem = parent?.Attrs.Any(attribute => attribute.Name == "CssColumnAlignItems") == true;
+        var standardFlexItem = parent?.Attrs.Any(attribute => attribute.Name == "CssBoxAlignItems") == true;
         var type = ResolveType(element, declared);
         var mixedInline = IsStandardDocument && type == "Label" && element.Name is ("p" or "span") &&
             element.Children.Any(child => child.Name is "strong" or "br");
@@ -689,32 +689,33 @@ public sealed class FormaHtmlConverter
                 AddOverlayExtent(axis, value, dimension, inline, target);
             }
         }
-        ApplyDeclarations(inline, type, target, parentDirection, element, standardColumnItem);
+        ApplyDeclarations(inline, type, target, parentDirection, element, standardFlexItem);
         ApplyElementSpecifics(element, target, type);
         // An authored CSS flex box starts with a zero gap. Explicit native boxes still use their own defaults.
         if (IsStandardDocument && DirectionOf(target) != null && declared.TryGetValue("display", out var display) &&
             display.Value == "flex" && !target.Attrs.Any(attr => attr.Name == "Separation"))
             target.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
 
-        var standardColumn = IsStandardDocument && type == "VBoxContainer" && declared.GetValueOrDefault("display") is { Value: "flex" };
+        var standardFlexBox = IsStandardDocument && type is ("HBoxContainer" or "VBoxContainer") &&
+            declared.GetValueOrDefault("display") is { Value: "flex" };
         var alignItems = declared.GetValueOrDefault("align-items");
-        if (standardColumn)
+        if (standardFlexBox)
         {
             var source = alignItems ?? declared["display"];
             var alignment = alignItems == null ? "Stretch" : CssFlexAlignment(ResolveVar(alignItems.Value, alignItems), "align-items", alignItems);
-            target.Attrs.Add(new Attr("CssColumnAlignItems", alignment, source.Line, source.Column, source.Path));
+            target.Attrs.Add(new Attr("CssBoxAlignItems", alignment, source.Line, source.Column, source.Path));
         }
 
         // Forma boxes give a child that fills its slot the whole rectangle, so a fixed width in a column (or height in a row) only holds when
         // the child does not fill: it is anchored at the start of the cross axis, or where align-self says.
-        if (!standardColumnItem && declared.TryGetValue("width", out var declaredWidth) && ResolveVar(declaredWidth.Value, declaredWidth) != "auto" &&
+        if (!standardFlexItem && declared.TryGetValue("width", out var declaredWidth) && ResolveVar(declaredWidth.Value, declaredWidth) != "auto" &&
             parentDirection != "row" && !target.Attrs.Any(a => a.Name == "HorizontalSizeFlags"))
         {
             var anchor = declared.TryGetValue("align-self", out var selfAlign) ? selfAlign.Value : "start";
             target.Attrs.Add(new Attr("HorizontalSizeFlags", anchor switch { "center" => "ShrinkCenter", "end" or "flex-end" => "ShrinkEnd", _ => "ShrinkBegin" }, element.Line, element.Column));
         }
 
-        if (declared.TryGetValue("height", out var declaredHeight) && ResolveVar(declaredHeight.Value, declaredHeight) != "auto" &&
+        if (!standardFlexItem && declared.TryGetValue("height", out var declaredHeight) && ResolveVar(declaredHeight.Value, declaredHeight) != "auto" &&
             parentDirection == "row" && !target.Attrs.Any(a => a.Name == "VerticalSizeFlags"))
         {
             var anchor = declared.TryGetValue("align-self", out var selfAlign) ? selfAlign.Value : "start";
@@ -820,7 +821,7 @@ public sealed class FormaHtmlConverter
             ConvertElement(child, node, target);
             if (node.Type.Length > 0)
             {
-                if (!standardColumn && alignItems != null && DirectionOf(target) is { } flexDirection)
+                if (!standardFlexBox && alignItems != null && DirectionOf(target) is { } flexDirection)
                 {
                     // align-items is the default cross-axis alignment of the children; a child's own align-self wins.
                     var crossProperty = flexDirection == "row" ? "VerticalAlignment" : "HorizontalAlignment";
@@ -1720,9 +1721,9 @@ public sealed class FormaHtmlConverter
         }
     }
 
-    private void ApplyDeclarations(IReadOnlyList<CssDeclaration> declarations, string type, XNode target, string? parentDirection, HtmlNode source, bool standardColumnItem = false)
+    private void ApplyDeclarations(IReadOnlyList<CssDeclaration> declarations, string type, XNode target, string? parentDirection, HtmlNode source, bool standardFlexItem = false)
     {
-        foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection, inline: true, standardColumnItem: standardColumnItem))
+        foreach (var (property, value, declaration) in Lower(declarations, type, parentDirection, inline: true, standardFlexItem: standardFlexItem))
         {
             if (property == "Background.Gradient") { AddGradient(target, value, declaration); continue; }
             if (property == "RenderTransform.Spec")
@@ -1735,7 +1736,7 @@ public sealed class FormaHtmlConverter
         }
     }
 
-    private IEnumerable<(string Property, string Value, CssDeclaration Source)> Lower(IReadOnlyList<CssDeclaration> declarations, string type, string? parentDirection, bool inline = false, bool standardColumnItem = false)
+    private IEnumerable<(string Property, string Value, CssDeclaration Source)> Lower(IReadOnlyList<CssDeclaration> declarations, string type, string? parentDirection, bool inline = false, bool standardFlexItem = false)
     {
         CssDeclaration? minWidth = null, minHeight = null, maxWidth = null, maxHeight = null, width = null, height = null;
         var marginSides = new Dictionary<string, CssDeclaration>(StringComparer.Ordinal);
@@ -2075,12 +2076,12 @@ public sealed class FormaHtmlConverter
                     break;
                 case "align-self":
                     {
-                        if (standardColumnItem || (!inline && IsStandardStylesheet))
+                        if (standardFlexItem || (!inline && IsStandardStylesheet))
                         {
                             var cssAlignment = CssFlexAlignment(value, "align-self", d);
                             if (cssAlignment.Length == 0) break;
-                            yield return (standardColumnItem ? "CssInlineAlignSelf" : "CssAlignSelf", cssAlignment, d);
-                            if (standardColumnItem || value == "auto") break;
+                            yield return (standardFlexItem ? "CssInlineAlignSelf" : "CssAlignSelf", cssAlignment, d);
+                            if (standardFlexItem || value == "auto") break;
                         }
                         var alignment = value switch { "start" or "flex-start" => "Left", "center" => "Center", "end" or "flex-end" => "Right", "stretch" => "Fill", _ => Invalid(d, "align-self supports start, center, end and stretch.") };
                         if (parentDirection == "row") yield return ("VerticalAlignment", alignment.Replace("Left", "Top").Replace("Right", "Bottom"), d);
@@ -2122,10 +2123,10 @@ public sealed class FormaHtmlConverter
         }
         if (IsStandardStylesheet)
         {
-            if (width != null) yield return (standardColumnItem ? "CssInlineWidth" : "CssWidth", CssExtentValue(width), width);
-            if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
+            if (width != null) yield return (standardFlexItem && parentDirection == "column" ? "CssInlineWidth" : "CssWidth", CssExtentValue(width), width);
+            if (height != null) yield return (standardFlexItem && parentDirection == "row" ? "CssInlineHeight" : "CssHeight", CssExtentValue(height), height);
             if (minWidth != null) yield return ("CssMinWidth", CssExtentValue(minWidth), minWidth);
-            if (minHeight != null) yield return ("CssMinHeight", CssExtentValue(minHeight), minHeight);
+            if (minHeight != null) yield return (standardFlexItem && parentDirection == "row" ? "CssInlineMinHeight" : "CssMinHeight", CssExtentValue(minHeight), minHeight);
             if (maxWidth != null) yield return (inline ? "CssInlineMaxWidth" : "CssMaxWidth", CssExtentValue(maxWidth, maximum: true), maxWidth);
             if (maxHeight != null) yield return (inline ? "CssInlineMaxHeight" : "CssMaxHeight", CssExtentValue(maxHeight, maximum: true), maxHeight);
             yield break;

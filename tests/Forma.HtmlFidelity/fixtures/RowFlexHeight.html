@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Row flex height and cross-axis alignment precedence</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 96px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: 180px; }
+    .row { display: flex; height: 120px; }
+    .row > div { width: 20px; }
+    .center { align-items: center; }
+    .stretch-row { align-items: stretch; }
+    .definite { height: 40vh; }
+    .stretch { align-self: stretch; }
+    .end { align-self: end; }
+    .limits { min-height: 60px; max-height: 75px; }
+    .inline { height: 30px; align-self: end; }
+    .responsive { height: 50px; }
+    @media (max-height: 145px) { .responsive { height: auto; } }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.RowFlexHeightView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="CenterRow" class="row center">
+          <div id="Centered" class="definite"></div>
+          <div id="Stretch" class="definite stretch limits"></div>
+          <div id="Inline" class="inline limits" style="height: 94px; max-height: none; align-self: center"></div>
+          <div id="Responsive" class="responsive stretch"></div>
+          <div id="MaxOnly" class="stretch" style="max-height: 80px"></div>
+          <div id="InlineAuto" class="definite end" style="height: auto; align-self: center; min-height: 25px"></div>
+          <div id="MinWins" class="definite stretch limits" style="min-height: 85px; max-height: 70px"></div>
+        </div>
+        <div id="StretchRow" class="row stretch-row">
+          <div id="Fixed" class="definite"></div>
+          <div id="End" class="definite end"></div>
+          <div id="InlineStretch" class="definite end" style="height: auto; align-self: stretch"></div>
+          <div id="AutoDefault"></div>
+        </div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

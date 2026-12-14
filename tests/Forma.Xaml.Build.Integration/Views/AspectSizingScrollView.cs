@@ -19,3 +19,8 @@ public sealed class ColumnFlexWidthView : ScrollGeometryReplay
 {
     public ColumnFlexWidthView() => FormaXamlLoader.Load(this);
 }
+
+public sealed class RowFlexHeightView : ScrollGeometryReplay
+{
+    public RowFlexHeightView() => FormaXamlLoader.Load(this);
+}

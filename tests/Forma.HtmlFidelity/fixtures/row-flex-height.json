@@ -1,0 +1,14 @@
+{
+  "fixture": "RowFlexHeight.html",
+  "matrixRow": "Stylesheet row-flex cross-axis sizing",
+  "height": 211,
+  "probes": ["Scrollport", "Flow", "CenterRow", "Centered", "Stretch", "Inline", "Responsive", "MaxOnly", "InlineAuto", "MinWins", "StretchRow", "Fixed", "End", "InlineStretch", "AutoDefault"],
+  "steps": [
+    { "id": "tall-clamps-maximum", "width": 260, "expectedScrollTop": 0, "expectedHeights": [84.4, 75, 94, 50, 80, 25, 85] },
+    { "id": "scrolled", "width": 260, "scrollTop": 50, "expectedScrollTop": 50, "expectedHeights": [84.4, 75, 94, 50, 80, 25, 85] },
+    { "id": "short-auto-stretches", "width": 260, "height": 139, "expectedScrollTop": 50, "expectedHeights": [55.6, 60, 94, 120, 80, 25, 85] },
+    { "id": "fractional-centered", "width": 260, "height": 173, "expectedScrollTop": 50, "expectedHeights": [69.2, 69.2, 94, 50, 80, 25, 85] },
+    { "id": "short-over-scroll", "width": 260, "height": 139, "scrollTop": 999, "expectedScrollTop": 144, "expectedHeights": [55.6, 60, 94, 120, 80, 25, 85] },
+    { "id": "tall-restored", "width": 260, "scrollTop": 0, "expectedScrollTop": 0, "expectedHeights": [84.4, 75, 94, 50, 80, 25, 85] }
+  ]
+}

@@ -45,7 +45,7 @@ namespace Forma
     {
         private BoxAlignment _alignment;
         private bool _reverseSort;
-        private FlexAlign _cssColumnAlignItems;
+        private FlexAlign _cssBoxAlignItems;
         public BoxContainer() : this(Orientation.Vertical) { }
         public BoxContainer(Orientation orientation) { Orientation = orientation; }
         public Orientation Orientation { get; }
@@ -53,8 +53,8 @@ namespace Forma
         public BoxAlignment Alignment { get => _alignment; set { if (_alignment == value) return; _alignment = value; QueueLayout(); } }
         /// <summary>Arranges visible children in reverse order while preserving their ownership order.</summary>
         public bool ReverseSort { get => _reverseSort; set { if (_reverseSort == value) return; _reverseSort = value; QueueLayout(); } }
-        /// <summary>Cross-axis alignment for a standard CSS column flex box; Auto keeps native box sizing.</summary>
-        public FlexAlign CssColumnAlignItems { get => _cssColumnAlignItems; set { if (_cssColumnAlignItems == value) return; _cssColumnAlignItems = value; QueueLayout(); } }
+        /// <summary>Cross-axis alignment for a standard unwrapped CSS flex box; Auto keeps native box sizing.</summary>
+        public FlexAlign CssBoxAlignItems { get => _cssBoxAlignItems; set { if (_cssBoxAlignItems == value) return; _cssBoxAlignItems = value; QueueLayout(); } }
         /// <summary>Appends a mouse-pass-through, expand-fill child that consumes leftover space along the box's axis, matching Godot's BoxContainer::add_spacer.</summary>
         public Control AddSpacer(bool begin = false)
         {
@@ -173,16 +173,17 @@ namespace Forma
                 var fill = (crossFlags & SizeFlags.Fill) != 0;
                 var selfAlignment = child.EffectiveCssAlignSelf;
                 float cross, crossOffset;
-                if (crossRtlSensitive && CssColumnAlignItems != FlexAlign.Auto && (fill || selfAlignment != FlexAlign.Auto))
+                if (CssBoxAlignItems != FlexAlign.Auto && (fill || selfAlignment != FlexAlign.Auto))
                 {
-                    var alignment = selfAlignment == FlexAlign.Auto ? CssColumnAlignItems : selfAlignment;
-                    cross = child.ResolveCssFlexWidth(crossAvailable, alignment == FlexAlign.Stretch);
+                    var alignment = selfAlignment == FlexAlign.Auto ? CssBoxAlignItems : selfAlignment;
+                    cross = child.ResolveCssFlexCrossSize(crossAvailable, alignment == FlexAlign.Stretch, horizontal: crossRtlSensitive);
                     var remaining = crossAvailable - cross;
+                    var reverseCross = crossRtlSensitive && rtl;
                     crossOffset = alignment switch
                     {
                         FlexAlign.Center => remaining / 2,
-                        FlexAlign.End => rtl ? 0 : remaining,
-                        _ => rtl ? remaining : 0,
+                        FlexAlign.End => reverseCross ? 0 : remaining,
+                        _ => reverseCross ? remaining : 0,
                     };
                 }
                 else
