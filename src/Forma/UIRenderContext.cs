@@ -383,10 +383,10 @@ namespace Forma
         internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
             DynamicGlyphRasterOptions options) =>
             GetHorizontalGlyphPlacement(font, x, displayScale, options.SubpixelPositioning,
-                options.UseFixedPointSubpixelOrigin, options.MaskSource != null);
+                options.UseFixedPointSubpixelOrigin, options.MaskSource != null, options.UseHalfUpSubpixelTies);
 
         internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
-            bool subpixelOutline, bool fixedPointOutline, bool hasSeed)
+            bool subpixelOutline, bool fixedPointOutline, bool hasSeed, bool roundOutlineHalfUp = false)
         {
             subpixelOutline &= font.SupportsGlyphRasterPhase;
             if (!subpixelOutline && !hasSeed)
@@ -397,7 +397,7 @@ namespace Forma
             byte outlinePhase = 0;
             if (subpixelOutline)
             {
-                var outline = GetQuarterPixelPhase(physicalX, fixedPointOutline);
+                var outline = GetQuarterPixelPhase(physicalX, fixedPointOutline, roundOutlineHalfUp);
                 outlineAnchor = outline.PixelAnchor / displayScale;
                 outlinePhase = outline.Phase;
             }

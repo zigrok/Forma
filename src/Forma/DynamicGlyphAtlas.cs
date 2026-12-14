@@ -32,6 +32,9 @@ namespace Forma
         /// <summary>Normalizes horizontal glyph origins to 1/64 physical pixel before quarter-pixel phase selection.</summary>
         public bool UseFixedPointSubpixelOrigin { get; init; }
 
+        /// <summary>Rounds exact half-quarter outline origins toward the next physical quarter pixel.</summary>
+        public bool UseHalfUpSubpixelTies { get; init; }
+
         /// <summary>Preserves fractional physical pixels in the raster size, at the atlas's 1/64-pixel precision.</summary>
         public bool UseFractionalPixelSize { get; init; }
 

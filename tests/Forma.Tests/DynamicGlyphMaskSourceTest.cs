@@ -136,9 +136,11 @@ public sealed class DynamicGlyphMaskSourceTest
         {
             var outline = UIRenderContext.GetHorizontalGlyphPlacement(font, x, 1, normal);
             var attached = UIRenderContext.GetHorizontalGlyphPlacement(font, x, 1, seed);
+            var optedIn = UIRenderContext.GetHorizontalGlyphPlacement(font, x, 1, normal with { UseHalfUpSubpixelTies = true });
             Assert.That((outline.OutlineAnchor, outline.OutlinePhase), Is.EqualTo(((float)legacyAnchor, (byte)legacyPhase)));
             Assert.That((attached.OutlineAnchor, attached.OutlinePhase), Is.EqualTo((outline.OutlineAnchor, outline.OutlinePhase)));
             Assert.That((attached.SeedAnchor, attached.SeedPhase), Is.EqualTo(((float)seedAnchor, (byte)seedPhase)));
+            Assert.That((optedIn.OutlineAnchor, optedIn.OutlinePhase), Is.EqualTo((attached.SeedAnchor, attached.SeedPhase)));
         });
     }
 
