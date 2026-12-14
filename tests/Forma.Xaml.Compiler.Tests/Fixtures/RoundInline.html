@@ -1,0 +1,22 @@
+<!doctype html>
+<style>
+  #RoundRow, #BreakRow { display: flex; justify-content: center; }
+  span.readout { font-size: 16px; line-height: 24px; color: #aecbe1; }
+  @media (max-width: 300px) {
+    span.readout { font-size: 14px; line-height: 20px; }
+  }
+</style>
+<main style="display: flex; flex-direction: column">
+  <div id="RoundRow" style="width: 90vw">
+    <span id="Round" class="readout" style="white-space: nowrap">
+      ROUND
+      <strong style="color: #f2f7ff"> 04 </strong> / 07
+    </span>
+  </div>
+  <div id="BreakRow" style="width: 90vw">
+    <span id="RoundBreak" class="readout" style="white-space: nowrap">
+      ROUND <strong style="color: #f2f7ff">04 </strong> <br>
+      <strong style="color: #f2f7ff"> SECTOR </strong> / 07
+    </span>
+  </div>
+</main>

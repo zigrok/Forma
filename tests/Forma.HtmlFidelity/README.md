@@ -278,3 +278,19 @@ the raster cache. A console decision still needs approved native dependencies fo
 graphics, an authorized SDK build, an on-device startup and rendering run, and input and
 lifecycle verification. Bidirectional shaping, the full CSS grid algorithm, remaining CSS
 modules, and an in-game GPU budget remain later-phase work.
+
+## Mixed inline geometry
+
+`RoundInline.html` in `Forma.Xaml.Compiler.Tests/Fixtures/` is a shared fixture for
+the HUD round readout. The browser loads the bundled Exo 2 font from a data URL;
+the Forma host registers the same bytes through its theme. Both lay out the same
+HTML at widths 360, 280, and 360, in one session.
+
+Run `node tests/Forma.HtmlFidelity/harness/round-inline.mjs` from the repository
+root to reproduce `RoundInline.chromium.json` with the harness's locked Playwright
+dependency. `StandardMixedInlineTest` checks the retained layout against it:
+0.05 CSS px for row width, item height and Y; 0.125 CSS px for item X and width;
+and up to 1.1 CSS px for run starts measured with integer character bounds.
+The first case keeps all three runs on one line. The forced-break case checks
+the two exact lines, line starts, and the widest line's intrinsic width.
+This is a CPU geometry test.

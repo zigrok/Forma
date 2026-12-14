@@ -1,0 +1,116 @@
+{
+  "chromium": "156.0.8078.4",
+  "frames": [
+    {
+      "viewport": 360,
+      "rowWidth": 324,
+      "x": 106.921875,
+      "y": 0,
+      "width": 110.15625,
+      "height": 24,
+      "strongX": 56.71875,
+      "suffixX": 80.46875,
+      "text": "ROUND 04 / 07",
+      "hardBreak": {
+        "rowWidth": 324,
+        "x": 116.046875,
+        "y": 0,
+        "width": 91.90625,
+        "height": 48,
+        "starts": {
+          "ROUND": {
+            "x": 0,
+            "y": 0
+          },
+          "04": {
+            "x": 56.71875,
+            "y": 0
+          },
+          "SECTOR": {
+            "x": 0,
+            "y": 24
+          },
+          "/": {
+            "x": 62.21875,
+            "y": 24
+          }
+        },
+        "text": "ROUND 04\nSECTOR / 07"
+      }
+    },
+    {
+      "viewport": 280,
+      "rowWidth": 252,
+      "x": 77.796875,
+      "y": 0,
+      "width": 96.390625,
+      "height": 20,
+      "strongX": 49.625,
+      "suffixX": 70.40625,
+      "text": "ROUND 04 / 07",
+      "hardBreak": {
+        "rowWidth": 252,
+        "x": 85.78125,
+        "y": 0,
+        "width": 80.421875,
+        "height": 40,
+        "starts": {
+          "ROUND": {
+            "x": 0,
+            "y": 0
+          },
+          "04": {
+            "x": 49.625,
+            "y": 0
+          },
+          "SECTOR": {
+            "x": 0,
+            "y": 20
+          },
+          "/": {
+            "x": 54.4375,
+            "y": 20
+          }
+        },
+        "text": "ROUND 04\nSECTOR / 07"
+      }
+    },
+    {
+      "viewport": 360,
+      "rowWidth": 324,
+      "x": 106.921875,
+      "y": 0,
+      "width": 110.15625,
+      "height": 24,
+      "strongX": 56.71875,
+      "suffixX": 80.46875,
+      "text": "ROUND 04 / 07",
+      "hardBreak": {
+        "rowWidth": 324,
+        "x": 116.046875,
+        "y": 0,
+        "width": 91.90625,
+        "height": 48,
+        "starts": {
+          "ROUND": {
+            "x": 0,
+            "y": 0
+          },
+          "04": {
+            "x": 56.71875,
+            "y": 0
+          },
+          "SECTOR": {
+            "x": 0,
+            "y": 24
+          },
+          "/": {
+            "x": 62.21875,
+            "y": 24
+          }
+        },
+        "text": "ROUND 04\nSECTOR / 07"
+      }
+    }
+  ]
+}

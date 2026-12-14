@@ -336,6 +336,7 @@ namespace Forma
     public abstract class Inline
     {
         private UIFont _font;
+        private UIFontWeight? _fontWeight;
         private Color? _foreground;
         private Color? _background;
         private string _language = string.Empty;
@@ -344,6 +345,7 @@ namespace Forma
         private float? _letterSpacing;
         private object _meta;
         public UIFont Font { get => _font; set { if (ReferenceEquals(_font, value)) return; _font = value; Invalidate(); } }
+        public UIFontWeight? FontWeight { get => _fontWeight; set { if (_fontWeight == value) return; _fontWeight = value; Invalidate(); } }
         public Color? Foreground { get => _foreground; set { if (_foreground == value) return; _foreground = value; Invalidate(); } }
         public Color? Background { get => _background; set { if (_background == value) return; _background = value; Invalidate(); } }
         public string Language { get => _language; set { value ??= string.Empty; if (_language == value) return; _language = value; Invalidate(); } }
@@ -491,6 +493,7 @@ namespace Forma
         private static readonly TextLayoutEngine InlineLayoutEngine = new TextLayoutEngine();
         internal static void ClearDetachedInlineLayoutCache() => InlineLayoutEngine.Clear();
         private readonly InlineCollection _inlines;
+        private UIFontSelection _inlineFontSelection;
         private string _plainText = string.Empty;
         private TextDecoration _decoration;
         public TextBlock() => _inlines = new InlineCollection(RebuildText);
@@ -940,7 +943,9 @@ namespace Forma
 
         private void AppendInline(InlineLayout target, Inline inline, InlineStyle inherited, ref int sourceOffset, int visibleEnd)
         {
-            var style = inherited.With(inline);
+            var font = inline.Font ?? (inline.FontWeight is { } weight
+                ? ResolveInlineFont(_inlineFontSelection ??= new UIFontSelection(), weight) : null);
+            var style = inherited.With(inline, font);
             var beforeShaping = VisibleCharactersBehavior == LabelVisibleCharactersBehavior.CharactersBeforeShaping;
             if (inline is Span span)
             {
@@ -986,7 +991,8 @@ namespace Forma
                     locale: style.Language);
                 var textLayout = (Context?.TextLayoutEngine ?? InlineLayoutEngine).Layout(style.Font, text, options);
                 if (style.LetterSpacing != 0) textLayout = TextLayoutAdjuster.Apply(textLayout, style.LetterSpacing);
-                target.Add(new InlineBox(text, textLayout, style, sourceOffset), AutowrapMode != LabelAutowrapMode.Off);
+                target.Add(new InlineBox(text, textLayout, style, sourceOffset, CssLineHeight.Resolve(style.Font.Size)),
+                    AutowrapMode != LabelAutowrapMode.Off);
                 sourceOffset += source.Length;
             }
         }
@@ -1012,7 +1018,8 @@ namespace Forma
             sourceOffset += source.Length;
         }
 
-        private float GetInlineLineHeight(UIFont font) => LineHeight > 0 ? LineHeight : font?.Size ?? 16;
+        private float GetInlineLineHeight(UIFont font) =>
+            (font != null ? CssLineHeight.Resolve(font.Size) : null) ?? (LineHeight > 0 ? LineHeight : font?.Size ?? 16);
 
         private IEnumerable<string> SplitInlineText(string text)
         {
@@ -1050,8 +1057,8 @@ namespace Forma
             public TextDecoration Decoration { get; }
             public float LetterSpacing { get; }
             public object Meta { get; }
-            public InlineStyle With(Inline inline) => new InlineStyle(
-                inline.Font ?? Font,
+            public InlineStyle With(Inline inline, UIFont font) => new InlineStyle(
+                font ?? Font,
                 inline.Foreground ?? Foreground,
                 inline.Background ?? Background,
                 string.IsNullOrEmpty(inline.Language) ? Language : inline.Language,
@@ -1072,7 +1079,20 @@ namespace Forma
 
         private sealed class InlineBox
         {
-            public InlineBox(string text, TextLayout textLayout, InlineStyle style, int sourceStart) { Text = text; TextLayout = textLayout; Size = textLayout.Size; Style = style; SourceStart = sourceStart; SourceLength = text.Length; }
+            public InlineBox(string text, TextLayout textLayout, InlineStyle style, int sourceStart, float? cssLineHeight = null)
+            {
+                Text = text;
+                TextLayout = textLayout;
+                Size = textLayout.Size;
+                Style = style;
+                SourceStart = sourceStart;
+                SourceLength = text.Length;
+                if (cssLineHeight is { } height)
+                {
+                    BaseOffset = new Vector2(0, (height - Size.Y) / 2);
+                    Size = new Vector2(Size.X, height);
+                }
+            }
             public InlineBox(InlineImage image, Vector2 size, InlineStyle style, int sourceStart, int sourceLength) { Image = image; Size = size; Style = style; SourceStart = sourceStart; SourceLength = sourceLength; }
             public InlineBox(string text, TextLayout baseLayout, TextLayout annotation, InlineStyle style, int sourceStart) : this(text, baseLayout, style, sourceStart)
             {

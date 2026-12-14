@@ -112,6 +112,11 @@ namespace Forma
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
         /// <summary>The font actually used to draw the text after resolving the family, size, weight, style and stretch.</summary>
         public UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
+        internal UIFont ResolveInlineFont(UIFontSelection selection, UIFontWeight weight)
+        {
+            selection.SetUIFont(_fontSelection.Effective);
+            return ResolveFont(selection, FontFamily, FontSize, weight, FontStyle, FontStretch, useRequestedWeight: true);
+        }
         public Color? FontColor { get => Foreground; set => Foreground = value; }
         /// <summary>An offset text shadow's colour and displacement (Ren'Py's <c>what_shadow</c>). Null draws none.</summary>
         public Color? TextShadowColor { get; set; }

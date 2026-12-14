@@ -1569,7 +1569,8 @@ namespace Forma
         }
 
         internal UIFont ResolveFont(UIFontSelection selection, UIFontFamily fontFamily = null, float fontSize = 0,
-            UIFontWeight weight = UIFontWeight.Normal, UIFontStyle style = UIFontStyle.Normal, UIFontStretch stretch = UIFontStretch.Normal)
+            UIFontWeight weight = UIFontWeight.Normal, UIFontStyle style = UIFontStyle.Normal,
+            UIFontStretch stretch = UIFontStretch.Normal, bool useRequestedWeight = false)
         {
             var themes = new List<Theme>();
             for (var control = this; control != null; control = control.InheritanceParent)
@@ -1586,8 +1587,11 @@ namespace Forma
             {
                 var variationWeight = FontVariationWeight;
                 var cssWeight = EffectiveCssFontWeight;
-                if (float.IsNaN(variationWeight) && cssWeight is not (0 or 400 or 700))
-                    variationWeight = cssWeight;
+                if (float.IsNaN(variationWeight))
+                {
+                    if (useRequestedWeight) variationWeight = (int)weight;
+                    else if (cssWeight is not (0 or 400 or 700)) variationWeight = cssWeight;
+                }
                 return selection.Resolve(effective, fontFamily, fontSize, weight, style, stretch, variationWeight);
             }
             finally

@@ -547,6 +547,9 @@ public sealed class FormaHtmlConverter
 
         var parentDirection = parent == null ? null : DirectionOf(parent);
         var type = ResolveType(element, declared);
+        var mixedInline = IsStandardDocument && type == "Label" && element.Name is ("p" or "span") &&
+            element.Children.Any(child => child.Name is "strong" or "br");
+        if (mixedInline) type = "TextBlock";
         target.Type = type;
         target.Line = element.Line;
         target.Column = element.Column;
@@ -604,6 +607,11 @@ public sealed class FormaHtmlConverter
         }
 
         var children = element.Children.Where(c => !(c.IsText && string.IsNullOrWhiteSpace(c.Text))).ToList();
+        if (mixedInline)
+        {
+            ConvertMixedInline(element, target, declared);
+            return;
+        }
         if (element.Name == "button" || TextElements.ContainsKey(element.Name))
         {
             var text = string.Join(" ", children.Where(c => c.IsText).Select(c => c.Text));
@@ -706,6 +714,102 @@ public sealed class FormaHtmlConverter
 
         if (type == "Border" && target.Children.Count > 1)
             Error(FormaHtmlDiagnosticCodes.Structure, "An element with padding, border or background lowers to a Border, which holds one child; wrap the children in a flex container.", element);
+    }
+
+    private void ConvertMixedInline(HtmlNode element, XNode target, Dictionary<string, CssDeclaration> declared)
+    {
+        if (!declared.TryGetValue("white-space", out var whitespace) || whitespace.Value != "nowrap")
+            Error(FormaHtmlDiagnosticCodes.Structure, "Mixed inline text currently requires white-space: nowrap in the parent’s style attribute.", element);
+        if (target.Attrs.Any(attribute => attribute.Name == "Text") || element.Attr("data-i18n") != null)
+            Error(FormaHtmlDiagnosticCodes.Structure, "Mixed inline text cannot be combined with a text binding or data-i18n.", element);
+
+        var inlines = new XNode { Type = "TextBlock.Inlines", Line = element.Line, Column = element.Column };
+        target.Attrs.Add(new Attr("AlignInlineBaselines", "True", element.Line, element.Column));
+        if (!target.Attrs.Any(attribute => attribute.Name == "Padding"))
+            target.Attrs.Add(new Attr("Padding", "0", element.Line, element.Column));
+        target.PropertyElements.Add((inlines.Type, inlines));
+
+        // CSS collapses ASCII whitespace across element boundaries. Keep a single separator
+        // in the run where that whitespace began, and only emit it if more text follows.
+        var lineHasText = false;
+        HtmlNode? lastBreak = null;
+        StringBuilder? pendingSpace = null;
+        var runs = new List<(XNode Run, StringBuilder Text, HtmlNode Source)>();
+        foreach (var child in element.Children)
+        {
+            if (child.IsText)
+            {
+                AddText(child, inlines);
+                continue;
+            }
+            if (child.Name == "br")
+            {
+                foreach (var attribute in child.Attributes)
+                    Error(FormaHtmlDiagnosticCodes.UnknownAttribute, "A mixed inline <br> supports no attributes.", attribute);
+                if (!lineHasText)
+                    Error(FormaHtmlDiagnosticCodes.Structure, "A mixed inline <br> requires text on both sides.", child);
+                inlines.Children.Add(new XNode { Type = "LineBreak", Line = child.Line, Column = child.Column });
+                lastBreak = child;
+                lineHasText = false;
+                pendingSpace = null;
+                continue;
+            }
+            if (child.Name != "strong" || child.Children.Any(nested => !nested.IsText))
+            {
+                Error(FormaHtmlDiagnosticCodes.Structure, "Mixed inline text supports only text, text-only <strong> and bare <br> children.", child);
+                continue;
+            }
+
+            foreach (var attribute in child.Attributes.Where(attribute => attribute.Name != "style"))
+                Error(FormaHtmlDiagnosticCodes.UnknownAttribute, "A mixed inline <strong> supports only an inline color style.", attribute);
+            var strong = new XNode { Type = "Span", Line = child.Line, Column = child.Column };
+            strong.Attrs.Add(new Attr("FontWeight", "Bold", child.Line, child.Column));
+            foreach (var declaration in ElementDeclarations(child))
+            {
+                if (declaration.Name != "color")
+                {
+                    Error(FormaHtmlDiagnosticCodes.RejectedProperty, "A mixed inline <strong> supports only an inline color style.", declaration);
+                    continue;
+                }
+                strong.Attrs.Add(new Attr("Foreground", CssPaintColor(ResolveVar(declaration.Value, declaration), declaration),
+                    declaration.Line, declaration.Column, declaration.Path) { ValueSource = declaration.ValueSource });
+            }
+            var content = new XNode { Type = "Span.Inlines", Line = child.Line, Column = child.Column };
+            strong.PropertyElements.Add((content.Type, content));
+            inlines.Children.Add(strong);
+            foreach (var text in child.Children) AddText(text, content);
+        }
+
+        foreach (var (run, text, source) in runs)
+            if (text.Length > 0)
+                run.Attrs.Add(new Attr("Text", Escape(text.ToString()), source.Line, source.Column) { ValueSource = source.TextSource });
+        if (!lineHasText)
+        {
+            if (lastBreak != null)
+                Error(FormaHtmlDiagnosticCodes.Structure, "A mixed inline <br> requires text on both sides.", lastBreak);
+            else
+                Error(FormaHtmlDiagnosticCodes.Structure, "Mixed inline text requires nonempty text.", element);
+        }
+
+        void AddText(HtmlNode text, XNode parent)
+        {
+            var run = new XNode { Type = "Run", Line = text.Line, Column = text.Column };
+            var value = new StringBuilder();
+            parent.Children.Add(run);
+            runs.Add((run, value, text));
+            foreach (var character in text.DomText ?? text.Text)
+            {
+                if (character is ' ' or '\t' or '\r' or '\n' or '\f')
+                {
+                    if (lineHasText) pendingSpace ??= value;
+                    continue;
+                }
+                pendingSpace?.Append(' ');
+                pendingSpace = null;
+                value.Append(character);
+                lineHasText = true;
+            }
+        }
     }
 
     private List<CssDeclaration> ElementDeclarations(HtmlNode element, List<FormaDiagnostic>? diagnostics = null)
@@ -1736,7 +1840,7 @@ public sealed class FormaHtmlConverter
                     if (IsStandardStylesheet) yield return ("UseCssLetterSpacing", "True", d);
                     break;
                 case "line-height" when type is "" or "Label" or "TextBlock":
-                    if (IsStandardStylesheet && type != "TextBlock")
+                    if (IsStandardStylesheet && (type != "TextBlock" || IsStandardDocument))
                     {
                         yield return ("CssLineHeight", CssLineHeight.TryParse(value, out _) ? value : Invalid(d,
                             "line-height supports normal and positive unitless, px, em or percentage values."), d);
