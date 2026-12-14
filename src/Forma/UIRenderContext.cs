@@ -43,6 +43,7 @@ namespace Forma
         private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
         private RenderTarget2D _canvasBacking;
+        private BlendState _canvasDestinationOutBlend;
         private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
         private TextShadowMaskCache _textShadowMasks;
         private GlyphHaloAtlas _glyphHalos;
@@ -904,11 +905,29 @@ namespace Forma
 
         internal void ClearCanvasMesh(DrawingMesh mesh)
         {
-            if (!HasCanvasBacking) throw new InvalidOperationException("Canvas clear requires an isolated backing.");
-            if (_currentClip is { } clip && ToPhysicalRectangle(clip).IsEmpty) return;
             // Replacement writes transparent black only at covered samples. A source-over
             // draw with the same color would leave the destination unchanged.
-            DrawMesh(mesh, _ => Color.Transparent, BlendState.Opaque);
+            DrawCanvasMesh(mesh, Color.Transparent, BlendState.Opaque);
+        }
+
+        internal void DrawCanvasDestinationOut(DrawingMesh mesh, byte alpha)
+            => DrawCanvasMesh(mesh, new Color((byte)0, (byte)0, (byte)0, alpha),
+                _canvasDestinationOutBlend ??= CreateCanvasDestinationOutBlend());
+
+        // https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_dstout
+        internal static BlendState CreateCanvasDestinationOutBlend() => new BlendState
+        {
+            ColorSourceBlend = Blend.Zero,
+            AlphaSourceBlend = Blend.Zero,
+            ColorDestinationBlend = Blend.InverseSourceAlpha,
+            AlphaDestinationBlend = Blend.InverseSourceAlpha,
+        };
+
+        private void DrawCanvasMesh(DrawingMesh mesh, Color color, BlendState blendState)
+        {
+            if (!HasCanvasBacking) throw new InvalidOperationException("Canvas destination operations require an isolated backing.");
+            if (_currentClip is { } clip && ToPhysicalRectangle(clip).IsEmpty) return;
+            DrawMesh(mesh, _ => color, blendState);
         }
 
         private void DrawMesh(DrawingMesh mesh, Func<Vector2, Color> colorAt, BlendState blendState)
@@ -1391,6 +1410,7 @@ namespace Forma
             _basicEffect.Dispose();
             _alpha8CoverageEffect.Dispose();
             _scissorRasterizer.Dispose();
+            _canvasDestinationOutBlend?.Dispose();
         }
     }
 }

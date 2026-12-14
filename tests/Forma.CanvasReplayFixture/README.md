@@ -24,6 +24,8 @@ The `opaque-rectangle-hard-shadow` case checks [Canvas shadows](https://html.spe
 
 The `clear-transformed-and-clipped` case checks [`clearRect()`](https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect). A reflected, vertically scaled rectangle with negative width erases earlier paint within a fixed even-odd clip. Probes check the preserved hole, zero-width clear, clearing after restoring state, repaint after a clear, and clipping to the Canvas edge. `CanvasCommand.ClearRect` requires the isolated backing captured by `CanvasView.Antialias`. A replay containing a clear fails before painting if that backing is unavailable (for example, when the parent render target uses `DiscardContents`). The operation does not expose general compositing modes.
 
+The `destination-out-path` case checks [Porter–Duff destination-out](https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_dstout) with one and two one-third-alpha fills over the same destination. Other probes cover zero/full source alpha, a reflected and scaled fill under a fixed even-odd clip, and restored state and repaint. `CanvasCommand.FillPathDestinationOut` takes a path, a source alpha byte, and an optional fill rule. Nonzero source alpha requires the same isolated backing as `ClearRect`, with full drawing opacity and no opacity mask or color effect. Compositing is local to that fill.
+
 To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
 
 ```sh

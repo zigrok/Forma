@@ -43,6 +43,17 @@ function createCanvasReplay(pathDefinitions, commands, bitmap) {
             context.fillStyle = command.color;
             context.fill(paths.get(command.path), command.rule ?? 'nonzero');
             break;
+          case 'fillPathDestinationOut':
+            context.save();
+            try {
+              context.globalCompositeOperation = 'destination-out';
+              // Source RGB has no contribution; use a nonblack source to expose accidental source-over.
+              context.fillStyle = `rgb(0 255 0 / ${command.alpha / 255})`;
+              context.fill(paths.get(command.path), command.rule ?? 'nonzero');
+            } finally {
+              context.restore();
+            }
+            break;
           case 'fillOpaqueRectWithHardShadow':
             context.save();
             try {

@@ -33,7 +33,10 @@
     "plain-after-shadow-clip": "M37 29 H43 V35 H37 Z",
     "clear-field": "M0 0 H96 V48 H0 Z",
     "clear-mask": "M8 10 H60 V40 H8 Z M24 20 H32 V28 H24 Z",
-    "clear-repaint": "M73 16 H85 V24 H73 Z"
+    "clear-repaint": "M73 16 H85 V24 H73 Z",
+    "erase-first": "M4 0 H28 V18 H4 Z",
+    "erase-second": "M4 0 H16 V18 H4 Z",
+    "erase-opaque": "M64 8 H80 V22 H64 Z M-4 44 H6 V52 H-4 Z"
   },
   "commands": [
     { "op": "save" },
@@ -138,6 +141,21 @@
         { "op": "clearRect", "rect": [66, 8, 14, 14] },
         { "op": "clearRect", "rect": [-4, 44, 10, 8] },
         { "op": "clearRect", "rect": [48, 0, 0, 48] },
+        { "op": "fill", "path": "clear-repaint", "color": "#0000ff" }
+      ]
+    },
+    {
+      "id": "destination-out-path",
+      "commands": [
+        { "op": "fill", "path": "clear-field", "color": "#ff0000" },
+        { "op": "save" },
+        { "op": "clip", "path": "clear-mask", "rule": "evenodd" },
+        { "op": "setTransform", "matrix": [-1, 0, 0, 2, 48, 8] },
+        { "op": "fillPathDestinationOut", "path": "erase-first", "alpha": 85 },
+        { "op": "fillPathDestinationOut", "path": "erase-second", "alpha": 85 },
+        { "op": "restore" },
+        { "op": "fillPathDestinationOut", "path": "erase-opaque", "alpha": 255 },
+        { "op": "fillPathDestinationOut", "path": "clear-field", "alpha": 0 },
         { "op": "fill", "path": "clear-repaint", "color": "#0000ff" }
       ]
     },

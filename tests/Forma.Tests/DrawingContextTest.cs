@@ -2,12 +2,57 @@
 // SPDX-License-Identifier: MIT
 
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using NUnit.Framework;
 
 namespace Forma.Tests
 {
     public sealed class DrawingContextTest
     {
+        // https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_dstout
+        [Test]
+        public void DestinationOutAttenuatesPremultipliedColorAndAlphaByTheSameFactor()
+        {
+            using var blend = UIRenderContext.CreateCanvasDestinationOutBlend();
+            var source = new Color(0, 85, 0, 85);
+            var destination = new Color(90, 60, 30, 120);
+            var erased = Composite(source, destination);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(blend.ColorBlendFunction, Is.EqualTo(BlendFunction.Add));
+                Assert.That(blend.AlphaBlendFunction, Is.EqualTo(BlendFunction.Add));
+                Assert.That(blend.ColorWriteChannels, Is.EqualTo(ColorWriteChannels.All));
+                Assert.That(erased, Is.EqualTo(new Color(60, 40, 20, 80)));
+                Assert.That(Composite(source, erased), Is.EqualTo(new Color(40, 27, 13, 53)));
+                Assert.That(Composite(Color.Transparent, destination), Is.EqualTo(destination));
+                Assert.That(Composite(Color.Lime, destination), Is.EqualTo(Color.Transparent));
+                Assert.That(Composite(source, Color.Transparent), Is.EqualTo(Color.Transparent));
+            });
+
+            Color Composite(Color src, Color dst)
+            {
+                var sourceColor = Factor(blend.ColorSourceBlend, src.A);
+                var destinationColor = Factor(blend.ColorDestinationBlend, src.A);
+                var sourceAlpha = Factor(blend.AlphaSourceBlend, src.A);
+                var destinationAlpha = Factor(blend.AlphaDestinationBlend, src.A);
+                return new Color(
+                    (int)Math.Round(src.R * sourceColor + dst.R * destinationColor),
+                    (int)Math.Round(src.G * sourceColor + dst.G * destinationColor),
+                    (int)Math.Round(src.B * sourceColor + dst.B * destinationColor),
+                    (int)Math.Round(src.A * sourceAlpha + dst.A * destinationAlpha));
+            }
+
+            static double Factor(Blend factor, byte sourceAlpha) => factor switch
+            {
+                Blend.Zero => 0,
+                Blend.One => 1,
+                Blend.SourceAlpha => sourceAlpha / 255d,
+                Blend.InverseSourceAlpha => 1 - sourceAlpha / 255d,
+                _ => throw new ArgumentOutOfRangeException(nameof(factor)),
+            };
+        }
+
         // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect
         [Test]
         public void ClearRectangleIntersectsTheTransformedAreaWithTheFixedClip()

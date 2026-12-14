@@ -182,6 +182,13 @@ namespace Forma
         internal void ClearCanvasRectangle(float x, float y, float width, float height, Matrix transform)
             => _renderer.ClearCanvasMesh(BuildCanvasClearMesh(x, y, width, height, transform, _state.Clip));
 
+        internal void FillPathDestinationOut(DrawingPath path, byte alpha, Matrix transform, FillRule fillRule)
+        {
+            var mesh = DrawingPathTessellator.TessellateFill(path, transform, .25f, fillRule);
+            if (_state.Clip != null) mesh = DrawingPathClipper.Clip(mesh, _state.Clip);
+            _renderer.DrawCanvasDestinationOut(mesh, alpha);
+        }
+
         internal static DrawingMesh BuildCanvasClearMesh(float x, float y, float width, float height, Matrix transform, PathsD clip)
         {
             // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect
