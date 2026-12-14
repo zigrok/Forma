@@ -150,6 +150,8 @@ public sealed class DiscoverFormaXaml : FormaXamlTask
 
 public sealed class CompileFormaXaml : FormaXamlTask
 {
+    private const int EmittedCompiledViewVersion = 1;
+
     [Required] public ITaskItem[] XamlFiles { get; set; } = [];
     [Required] public string TargetAssembly { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
@@ -215,8 +217,11 @@ public sealed class CompileFormaXaml : FormaXamlTask
             {
                 var lowered = new FormaXamlLowerer().Lower(
                     Authoring ? AuthoringSourceText.ParserText(item.Source) : item.Source, item.Document, item.Source);
-                CompileDocument(compiler, typeSystem, module, item.Item.ItemSpec, lowered, Authoring);
+                var sourcePath = Path.GetRelativePath(ProjectDirectory, Path.GetFullPath(item.Item.ItemSpec, ProjectDirectory))
+                    .Replace(Path.DirectorySeparatorChar, '/');
+                CompileDocument(compiler, typeSystem, module, sourcePath, lowered, Authoring);
             }
+            EmitCompiledViewVersionCheck(typeSystem, module);
             var writeSymbols = !string.IsNullOrWhiteSpace(TargetPdb) && File.Exists(TargetPdb);
             FormaXamlAssemblyWriter.WriteWithRetry(
                 () => assembly.Write(TargetAssembly, new WriterParameters
@@ -335,6 +340,29 @@ public sealed class CompileFormaXaml : FormaXamlTask
         initializer.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
         moduleType.Methods.Add(initializer);
         return initializer;
+    }
+
+    private static void EmitCompiledViewVersionCheck(CecilTypeSystem typeSystem, ModuleDefinition module)
+    {
+        var formaReference = module.AssemblyReferences.Single(reference => reference.Name == "Forma");
+        var loaderType = typeSystem.Resolve(formaReference).MainModule.GetType("Forma.Xaml.FormaXamlLoader");
+        var check = loaderType?.Methods.SingleOrDefault(method =>
+            method.Name == "RequireCompiledViewVersion" && method.IsPublic && method.IsStatic &&
+            !method.HasGenericParameters && method.ReturnType.MetadataType == MetadataType.Void &&
+            method.Parameters.Count == 2 && method.Parameters[0].ParameterType.MetadataType == MetadataType.Int32 &&
+            method.Parameters[1].ParameterType.MetadataType == MetadataType.String);
+        if (check == null)
+            throw new InvalidOperationException(
+                "The referenced Forma runtime does not support compiled view version checks. Update the Forma runtime and build tooling together.");
+
+        // RegisterFactory and RegisterPopulate also prepend instructions. Emit this once after all
+        // documents so it runs before every registration and any existing module initializer.
+        var initializer = GetOrCreateModuleInitializer(module);
+        var processor = initializer.Body.GetILProcessor();
+        var insertion = initializer.Body.Instructions[0];
+        processor.InsertBefore(insertion, Instruction.Create(OpCodes.Ldc_I4, EmittedCompiledViewVersion));
+        processor.InsertBefore(insertion, Instruction.Create(OpCodes.Ldstr, module.Assembly.Name.Name));
+        processor.InsertBefore(insertion, Instruction.Create(OpCodes.Call, module.ImportReference(check)));
     }
 
     private static IReadOnlyCollection<string> FindEventMemberNames(CecilTypeSystem typeSystem, ModuleDefinition module, FormaLoweredDocument lowered)

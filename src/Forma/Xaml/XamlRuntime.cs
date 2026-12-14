@@ -605,11 +605,21 @@ namespace Forma.Xaml
 
     public static class FormaXamlLoader
     {
+        private const int SupportedCompiledViewVersion = 1;
         private static readonly Dictionary<Type, Func<IServiceProvider, object>> Factories = new();
         private static class Registry<T> where T : class
         {
             public static Func<IServiceProvider, T> Build;
             public static Action<IServiceProvider, T> Populate;
+        }
+
+        /// <summary>Validates the generated view contract before an assembly registers its compiled delegates.</summary>
+        public static void RequireCompiledViewVersion(int version, string assemblyName)
+        {
+            if (version != SupportedCompiledViewVersion)
+                throw new NotSupportedException(
+                    $"Assembly '{assemblyName}' was built for Forma compiled view version {version}; " +
+                    $"this runtime supports version {SupportedCompiledViewVersion}. Rebuild with matching Forma tooling and runtime.");
         }
 
         public static void Register<T>(Func<IServiceProvider, T> build, Action<IServiceProvider, T> populate) where T : class

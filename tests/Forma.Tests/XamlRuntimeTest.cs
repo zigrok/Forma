@@ -143,6 +143,21 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void FormaXamlLoader_AcceptsTheCurrentCompiledViewVersion()
+        {
+            Assert.DoesNotThrow(() => FormaXamlLoader.RequireCompiledViewVersion(1, "Fixture"));
+        }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        public void FormaXamlLoader_RejectsAnUnsupportedCompiledViewVersion(int version)
+        {
+            var error = Assert.Throws<NotSupportedException>(() => FormaXamlLoader.RequireCompiledViewVersion(version, "Fixture"));
+            Assert.That(error!.Message, Does.Contain($"'Fixture' was built for Forma compiled view version {version}")
+                .And.Contain("this runtime supports version 1"));
+        }
+
+        [Test]
         public void XamlValueConverter_HandlesFormaLiteralTypes()
         {
             Assert.That(XamlValueConverter.Convert("Fill, Expand", typeof(SizeFlags)), Is.EqualTo(SizeFlags.Fill | SizeFlags.Expand));

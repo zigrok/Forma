@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <FormaPackageVersion Condition="'$(FormaPackageVersion)' == ''">$(FormaVersion)</FormaPackageVersion>
+    <FormaXamlRequireCompiledBindings>true</FormaXamlRequireCompiledBindings>
+    <FormaXamlAuthoring>false</FormaXamlAuthoring>
+    <RestoreSources>$(FormaPackageSource);https://api.nuget.org/v3/index.json</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="InspectEmission.cs" />
+    <FormaWebView Include="ProbeView.html" />
+    <PackageReference Include="Forma.$(FormaRuntime)" Version="$(FormaPackageVersion)" />
+    <PackageReference Include="Forma.Xaml.Build.$(FormaRuntime)" Version="$(FormaPackageVersion)" PrivateAssets="all" />
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA'" />
+  </ItemGroup>
+</Project>

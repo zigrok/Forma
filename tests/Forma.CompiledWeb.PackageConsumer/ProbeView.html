@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="f-namespace" content="local=clr-namespace:Forma.CompiledWeb.PackageConsumer">
+  <title>Compiled web package fixture</title>
+  <link rel="stylesheet" href="probe.css">
+</head>
+<body>
+  <main data-class="Forma.CompiledWeb.PackageConsumer.ProbeView" data-type="local:ProbeModel">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span id="State" data-bind-text="Status">Idle</span>
+      <button id="Action" data-on-click="Activate" data-i18n="probe.activate">Activate</button>
+      <table id="Rows" data-bind-items="Rows" style="height: 100px">
+        <thead><tr><th>Item</th></tr></thead>
+        <tbody>
+          <template data-type="local:ProbeRow">
+            <tr><td><span data-bind-text="Name"></span></td></tr>
+          </template>
+        </tbody>
+      </table>
+      <canvas id="Paint" data-on-render="DrawSample"></canvas>
+    </div>
+  </main>
+</body>
+</html>

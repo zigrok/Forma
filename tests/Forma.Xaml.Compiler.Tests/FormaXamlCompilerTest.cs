@@ -7,6 +7,7 @@ using Forma.Xaml.Compiler;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -1379,6 +1380,40 @@ public class FormaXamlCompilerTest
             Assert.That(calls, Does.Contain("Forma.Xaml.XamlValueConverter.ParseBrush"));
             Assert.That(calls, Does.Contain("Forma.Xaml.XamlValueConverter.ParseGeometry"));
             Assert.That(calls, Has.None.StartsWith("System.Reflection."));
+        });
+    }
+
+    [Test]
+    public void BuildTask_EmitsOneCompiledViewVersionCheckBeforeAllRegistrations()
+    {
+        var fixturePath = typeof(FormaXamlCompilerTest).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(attribute => attribute.Key == "FormaXamlIntegrationAssembly").Value!;
+        using var fixture = AssemblyDefinition.ReadAssembly(fixturePath);
+        var instructions = fixture.MainModule.Types.Single(type => type.Name == "<Module>").Methods
+            .Single(method => method.Name == ".cctor").Body.Instructions;
+        var loader = typeof(FormaXamlLoader).FullName;
+        var calls = instructions.Where(instruction => instruction.OpCode == OpCodes.Call)
+            .Select(instruction => (MethodReference)instruction.Operand)
+            .Where(method => method.DeclaringType.FullName == loader)
+            .ToArray();
+        var check = (MethodReference)instructions[2].Operand;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(instructions[0].OpCode, Is.EqualTo(OpCodes.Ldc_I4));
+            Assert.That(instructions[0].Operand, Is.EqualTo(1));
+            Assert.That(instructions[1].OpCode, Is.EqualTo(OpCodes.Ldstr));
+            Assert.That(instructions[1].Operand, Is.EqualTo(fixture.Name.Name));
+            Assert.That(instructions[2].OpCode, Is.EqualTo(OpCodes.Call));
+            Assert.That(check.DeclaringType.FullName, Is.EqualTo(loader));
+            Assert.That(check.Name, Is.EqualTo(nameof(FormaXamlLoader.RequireCompiledViewVersion)));
+            Assert.That(check.HasThis, Is.False);
+            Assert.That(check.Parameters.Select(parameter => parameter.ParameterType.MetadataType),
+                Is.EqualTo(new[] { MetadataType.Int32, MetadataType.String }));
+            Assert.That(check.ReturnType.MetadataType, Is.EqualTo(MetadataType.Void));
+            Assert.That(calls.Count(method => method.Name == nameof(FormaXamlLoader.RequireCompiledViewVersion)), Is.EqualTo(1));
+            Assert.That(calls.Select(method => method.Name), Does.Contain(nameof(FormaXamlLoader.Register)));
+            Assert.That(calls.Select(method => method.Name), Does.Contain(nameof(FormaXamlLoader.RegisterPopulate)));
         });
     }
 
