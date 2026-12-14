@@ -78,6 +78,21 @@ namespace Forma.Tests
             });
         }
 
+        [TestCase(1f, 21.6f, 22f)]
+        [TestCase(1.25f, 21.6f, 27f)]
+        [TestCase(1.3f, 21.6f, 28f)]
+        public void FractionalRasterSizeIsOptInAndUsesThePhysicalDisplayScale(float displayScale, float fontSize, float wholeSize)
+        {
+            var stock = UIRenderContext.GetDynamicGlyphRasterScale(displayScale, fontSize);
+            var fractional = UIRenderContext.GetDynamicGlyphRasterScale(displayScale, fontSize, useFractionalPixelSize: true);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(stock * fontSize, Is.EqualTo(wholeSize).Within(0.0001f));
+                Assert.That(fractional * fontSize, Is.EqualTo(displayScale * fontSize).Within(0.0001f));
+            });
+        }
+
         [TestCase(1.0666667f, 342, 46, 366, 50)]
         [TestCase(1.8527778f, 342, 46, 634, 86)]
         [TestCase(1f, 342, 46, 342, 46)]

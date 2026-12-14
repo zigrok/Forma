@@ -42,7 +42,7 @@ namespace Forma
                 var run = runs[runIndex];
                 if (!run.Font.SupportsGlyphRasterization) return false;
                 var font = GlyphRasterTuning.Apply(run.Font);
-                var rasterScale = UIRenderContext.GetDynamicGlyphRasterScale(scale, font.Size);
+                var rasterScale = UIRenderContext.GetDynamicGlyphRasterScale(scale, font.Size, options.UseFractionalPixelSize);
                 for (var i = 0; i < run.Glyphs.Count; i++)
                 {
                     var glyph = run.Glyphs[i];

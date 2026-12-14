@@ -320,8 +320,8 @@ namespace Forma
         internal void DrawDynamicGlyph(UIFont font, uint glyphId, Vector2 baselinePosition, Color color)
         {
             font = GlyphRasterTuning.Apply(font);
-            var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
             var options = Theme.DynamicGlyphRasterization;
+            var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size, options.UseFractionalPixelSize);
             var placement = GetHorizontalGlyphPlacement(font, baselinePosition.X, DisplayScale, options);
             var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, placement.OutlinePhase,
                 _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
@@ -331,10 +331,12 @@ namespace Forma
             var topLeft = GetDynamicGlyphPosition(new Vector2(placement.GetAnchor(glyph.UsesSeededCoverage), baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
             _spriteBatch.Draw(texture, topLeft, glyph.Bounds, color, 0, Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
         }
-        internal static float GetDynamicGlyphRasterScale(float displayScale, float fontSize)
+        internal static float GetDynamicGlyphRasterScale(float displayScale, float fontSize, bool useFractionalPixelSize = false)
         {
-            var physicalSize = MathF.Max(1, MathF.Round(fontSize * displayScale) + GlyphRasterTuning.PixelSizeOffset);
-            return physicalSize / fontSize;
+            var physicalSize = fontSize * displayScale;
+            if (!useFractionalPixelSize)
+                physicalSize = MathF.Round(physicalSize);
+            return MathF.Max(1, physicalSize + GlyphRasterTuning.PixelSizeOffset) / fontSize;
         }
         internal static Vector2 GetDynamicGlyphPosition(Vector2 baselinePosition, int bearingX, int bearingY, float displayScale)
         {
@@ -402,7 +404,8 @@ namespace Forma
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
                         var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
+                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId,
+                            GetDynamicGlyphRasterScale(DisplayScale, tuned.Size, options.UseFractionalPixelSize),
                             placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
                             options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
                     }

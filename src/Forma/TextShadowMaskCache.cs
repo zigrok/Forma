@@ -45,6 +45,7 @@ namespace Forma
             var anchor = new Vector2(MathF.Floor(physical.X / 2) * 2, MathF.Floor(physical.Y / 2) * 2);
             var key = new MaskKey(layout, physical - anchor, scale, blur, options.SubpixelPositioning, options.UseFixedPointSubpixelOrigin,
                 normalizeOverlaps ? 1 : options.CoverageGamma, normalizeOverlaps, options.VerticalRasterOffset64, options.UseFilteredSyntheticBold,
+                options.UseFractionalPixelSize,
                 GlyphRasterTuning.PixelSizeOffset, GlyphRasterTuning.WeightOffset, options.MaskSource?.SourceId ?? 0);
             if (GetOrCreate(key, options.MaskSource) is not { } mask) return false;
             texture = mask.Texture;
@@ -111,7 +112,7 @@ namespace Forma
                 var run = runs[runIndex];
                 if (!run.Font.SupportsGlyphRasterization) return null;
                 var font = GlyphRasterTuning.Apply(run.Font);
-                var rasterScale = UIRenderContext.GetDynamicGlyphRasterScale(key.Scale, font.Size);
+                var rasterScale = UIRenderContext.GetDynamicGlyphRasterScale(key.Scale, font.Size, key.FractionalPixelSize);
                 for (var glyphIndex = 0; glyphIndex < run.Glyphs.Count; glyphIndex++)
                 {
                     var glyph = run.Glyphs[glyphIndex];
@@ -251,6 +252,7 @@ namespace Forma
         }
 
         private readonly record struct MaskKey(TextLayout Layout, Vector2 Phase, float Scale, float Blur, bool Subpixel,
-            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, bool FilteredSyntheticBold, int RasterPixels, float RasterWeight, long MaskSourceId);
+            bool FixedPointSubpixelOrigin, float Gamma, bool NormalizeOverlaps, sbyte VerticalRasterOffset64, bool FilteredSyntheticBold,
+            bool FractionalPixelSize, int RasterPixels, float RasterWeight, long MaskSourceId);
     }
 }
