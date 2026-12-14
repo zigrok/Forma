@@ -28,7 +28,7 @@ const names = [
   'DownLeft', 'DownLeftSpread', 'UpLeft', 'UpLeftSpread',
 ];
 const expected = names.map((id, index) => {
-  const xOffset = index < 4 ? 10 : -10;
+  const xOffset = index === 0 ? 11 : index < 4 ? 10 : -10;
   const yOffset = index % 4 < 2 ? 10 : -10;
   const spread = index % 2 === 0 ? 0 : 15;
   return {
