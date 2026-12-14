@@ -5,12 +5,15 @@
     <IsPackable>false</IsPackable>
     <BuildLocalXamlTask Condition="'$(FormaXamlBuildAssembly)' == ''">true</BuildLocalXamlTask>
     <FormaXamlBuildAssembly Condition="'$(FormaXamlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Xaml.Build/bin/$(FormaRuntime)/$(Configuration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <DefineConstants Condition="'$(FormaFixedOpacityGraphics)' == 'true'">$(DefineConstants);FORMA_FIXED_OPACITY_GRAPHICS</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <FormaWebView Include="Views/MapWebView.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" />
-    <EmbeddedResource Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" LogicalName="FixedOpacityAnimation.html" />
+    <EmbeddedResource Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" LogicalName="FixedOpacityAnimation.html"
+                      Condition="'$(FormaFixedOpacityGraphics)' == 'true'" />
+    <Compile Remove="FixedOpacityPaintCapture.cs" Condition="'$(FormaFixedOpacityGraphics)' != 'true'" />
     <FormaWebView Include="Views/CascadeHostState.html" />
     <FormaWebView Include="Views/GeneratedText.html" />
     <FormaWebView Include="Views/ScopedResponsiveToken.html" />

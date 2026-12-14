@@ -27,11 +27,13 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+#if FORMA_FIXED_OPACITY_GRAPHICS
         if (args is ["--fixed-opacity-paint", var paintContract, var captureDirectory])
         {
             FixedOpacityPaintCapture.Run(paintContract, captureDirectory);
             return 0;
         }
+#endif
         if (args is ["--fixed-opacity-animation", .. var times])
         {
             FixedOpacityAnimationView.Capture(times);
