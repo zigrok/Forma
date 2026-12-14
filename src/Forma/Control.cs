@@ -46,6 +46,9 @@ namespace Forma
         private CssExtent _cssMaxHeight;
         private CssExtent? _cssInlineMaxWidth;
         private CssExtent? _cssInlineMaxHeight;
+        private CssExtent? _cssInlineWidth;
+        private FlexAlign _cssAlignSelf;
+        private FlexAlign? _cssInlineAlignSelf;
         private float _cssAspectRatio;
         private Vector2 _customMaximumSize = new Vector2(-1, -1);
         private float _width = float.NaN;
@@ -566,11 +569,12 @@ namespace Forma
             {
                 var maxWidth = ResolveCssMaximum(EffectiveCssMaximumWidth, _cssMinWidth, _customMaximumSize.X);
                 var maxHeight = ResolveCssMaximum(EffectiveCssMaximumHeight, _cssMinHeight, _customMaximumSize.Y);
-                var width = ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, maxWidth);
+                var cssWidth = EffectiveCssWidth;
+                var width = ResolveCssMinimum(cssWidth, _cssMinWidth, _customMinimumSize.X, maxWidth);
                 var height = ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, maxHeight);
                 // Transfer the used size only when CSS explicitly sizes one axis. The native
                 // AspectRatio property has separate semantics for the native Width and Height.
-                if (_cssAspectRatio > 0 && _cssWidth.IsAuto != _cssHeight.IsAuto)
+                if (_cssAspectRatio > 0 && cssWidth.IsAuto != _cssHeight.IsAuto)
                 {
                     if (_cssHeight.IsAuto) height = TransferCssSize(width / _cssAspectRatio, height, maxHeight);
                     else width = TransferCssSize(height * _cssAspectRatio, width, maxWidth);
@@ -588,7 +592,8 @@ namespace Forma
             {
                 var width = ResolveCssMaximum(EffectiveCssMaximumWidth, _cssMinWidth, _customMaximumSize.X);
                 var height = ResolveCssMaximum(EffectiveCssMaximumHeight, _cssMinHeight, _customMaximumSize.Y);
-                return new Vector2(_cssWidth.IsAuto ? width : ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, width),
+                var cssWidth = EffectiveCssWidth;
+                return new Vector2(cssWidth.IsAuto ? width : ResolveCssMinimum(cssWidth, _cssMinWidth, _customMinimumSize.X, width),
                     _cssHeight.IsAuto ? height : ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, height));
             }
             set
@@ -598,9 +603,31 @@ namespace Forma
             }
         }
         public CssExtent CssWidth { get => _cssWidth; set => SetCssExtent(ref _cssWidth, value, nameof(CssWidth)); }
+        public CssExtent CssInlineWidth { get => _cssInlineWidth.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineWidth, value, nameof(CssInlineWidth)); }
+        internal CssExtent EffectiveCssWidth => _cssInlineWidth ?? _cssWidth;
         public CssExtent CssHeight { get => _cssHeight; set => SetCssExtent(ref _cssHeight, value, nameof(CssHeight)); }
         public CssExtent CssMinWidth { get => _cssMinWidth; set => SetCssExtent(ref _cssMinWidth, value, nameof(CssMinWidth)); }
         public CssExtent CssMinHeight { get => _cssMinHeight; set => SetCssExtent(ref _cssMinHeight, value, nameof(CssMinHeight)); }
+        public FlexAlign CssAlignSelf
+        {
+            get => _cssAlignSelf;
+            set => SetValue(ref _cssAlignSelf, value, nameof(CssAlignSelf), true);
+        }
+        public FlexAlign CssInlineAlignSelf
+        {
+            get => _cssInlineAlignSelf.GetValueOrDefault();
+            set => SetValue(ref _cssInlineAlignSelf, value, nameof(CssInlineAlignSelf), true);
+        }
+        internal FlexAlign EffectiveCssAlignSelf => _cssInlineAlignSelf ?? _cssAlignSelf;
+
+        internal float ResolveCssFlexWidth(float available, bool stretch)
+        {
+            // A definite CSS width opts out of stretch, including explicit align-self: stretch.
+            if (!EffectiveCssWidth.IsAuto || !stretch) return GetBoundDesiredSize().X;
+
+            var maximum = ResolveCssMaximum(EffectiveCssMaximumWidth, _cssMinWidth, _customMaximumSize.X);
+            return MathF.Max(CustomMinimumSize.X, maximum < 0 ? available : MathF.Min(available, maximum));
+        }
 
         public CssExtent CssMaxWidth { get => _cssMaxWidth; set => SetCssExtent(ref _cssMaxWidth, value, nameof(CssMaxWidth)); }
         public CssExtent CssMaxHeight { get => _cssMaxHeight; set => SetCssExtent(ref _cssMaxHeight, value, nameof(CssMaxHeight)); }
@@ -617,7 +644,7 @@ namespace Forma
 
         private CssExtent EffectiveCssMaximumWidth => _cssInlineMaxWidth ?? _cssMaxWidth;
         private CssExtent EffectiveCssMaximumHeight => _cssInlineMaxHeight ?? _cssMaxHeight;
-        private bool UsesViewportExtent => _cssWidth.IsViewportRelative || _cssHeight.IsViewportRelative ||
+        private bool UsesViewportExtent => EffectiveCssWidth.IsViewportRelative || _cssHeight.IsViewportRelative ||
             _cssMinWidth.IsViewportRelative || _cssMinHeight.IsViewportRelative ||
             EffectiveCssMaximumWidth.IsViewportRelative || EffectiveCssMaximumHeight.IsViewportRelative;
 

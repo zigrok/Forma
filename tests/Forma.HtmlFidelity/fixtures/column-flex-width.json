@@ -1,0 +1,14 @@
+{
+  "fixture": "ColumnFlexWidth.html",
+  "matrixRow": "Aspect ratio and responsive sizing",
+  "height": 180,
+  "probes": ["Scrollport", "Flow", "Centered", "Stretch", "Inline", "Responsive", "MaxOnly", "MinWins"],
+  "steps": [
+    { "id": "wide-clamps-maximum", "width": 320, "expectedScrollTop": 0, "expectedWidths": [128, 110, 124, 50, 80, 115] },
+    { "id": "scrolled", "width": 320, "scrollTop": 30, "expectedScrollTop": 30, "expectedWidths": [128, 110, 124, 50, 80, 115] },
+    { "id": "narrow-auto-stretches", "width": 211, "expectedScrollTop": 30, "expectedWidths": [84.4, 90, 124, 191, 80, 115] },
+    { "id": "fractional-centered", "width": 259, "expectedScrollTop": 30, "expectedWidths": [103.6, 103.6, 124, 50, 80, 115] },
+    { "id": "narrow-over-scroll", "width": 211, "scrollTop": 999, "expectedScrollTop": 60, "expectedWidths": [84.4, 90, 124, 191, 80, 115] },
+    { "id": "wide-restored", "width": 320, "scrollTop": 0, "expectedScrollTop": 0, "expectedWidths": [128, 110, 124, 50, 80, 115] }
+  ]
+}

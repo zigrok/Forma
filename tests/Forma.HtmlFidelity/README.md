@@ -261,13 +261,17 @@ before choosing static ThorVG for a console build.
 
 ## Aspect ratio and responsive sizing during scroll
 
-`AspectSizingScroll.html` locks width-to-height transfer from
+`AspectSizingScroll.html` locks width-to-height transfer from the stylesheet's
 `clamp(72px, 40vw, 126px)`, `calc()` for the content width, and percentage grid
 tracks in a definite-width grid. `AspectSizingScrollMutation.html` independently
 changes the track shares, dimensions, and ratio direction: `calc(22vh + 6px)` plus
 `max-height` drives the height-to-width transfer. Its height-only resize keeps
 the grid width fixed. Each fixture exercises retained scroll during resize,
 requested overscroll, fractional geometry, and return to the starting viewport.
+`ColumnFlexWidth.html` independently checks definite widths under `stretch`,
+explicit `align-self: stretch` overriding the parent's `center` for `width: auto`,
+viewport-driven changes between definite and auto widths, and inline width,
+alignment, and min/max constraints.
 
 ```sh
 project=tests/Forma.Xaml.Build.Integration
@@ -278,14 +282,14 @@ node tests/Forma.HtmlFidelity/harness/aspect-sizing-scroll.mjs artifacts/aspect-
   "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
 ```
 
-The reports record both compiled peers and pinned Chromium against the locked
-contracts using `harness/tolerances.json`'s existing **1 CSS px** bounds limit.
-This is CPU geometry for empty, undecorated flex items with one definite inline
-dimension and one automatic dimension. Percentage coverage is limited to grid
+The reports compare both compiled peers, pinned Chromium, and the locked
+contracts using `harness/tolerances.json`'s existing **1 CSS px** bounds limit,
+and record the elapsed time of each capture phase. This is CPU geometry for
+empty, undecorated flex items. Percentage coverage is limited to grid
 tracks in a definite-width grid. General containing-block percentages, math on
 percentages, replaced-element ratios, ratio from an indefinite axis, intrinsic
-content, padding/border interactions, grid item stretching, and stylesheet-only
-fixed sizes on the cross axis of these flex layouts remain open. The compiler
+content, padding/border interactions, grid item stretching, and stylesheet
+cross-axis sizing for rows and wrapped columns remain open. The compiler
 diagnoses combined `auto <ratio>`, ratio math functions, and degenerate ratios
 outside this slice.
 

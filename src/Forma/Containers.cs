@@ -45,6 +45,7 @@ namespace Forma
     {
         private BoxAlignment _alignment;
         private bool _reverseSort;
+        private FlexAlign _cssColumnAlignItems;
         public BoxContainer() : this(Orientation.Vertical) { }
         public BoxContainer(Orientation orientation) { Orientation = orientation; }
         public Orientation Orientation { get; }
@@ -52,6 +53,8 @@ namespace Forma
         public BoxAlignment Alignment { get => _alignment; set { if (_alignment == value) return; _alignment = value; QueueLayout(); } }
         /// <summary>Arranges visible children in reverse order while preserving their ownership order.</summary>
         public bool ReverseSort { get => _reverseSort; set { if (_reverseSort == value) return; _reverseSort = value; QueueLayout(); } }
+        /// <summary>Cross-axis alignment for a standard CSS column flex box; Auto keeps native box sizing.</summary>
+        public FlexAlign CssColumnAlignItems { get => _cssColumnAlignItems; set { if (_cssColumnAlignItems == value) return; _cssColumnAlignItems = value; QueueLayout(); } }
         /// <summary>Appends a mouse-pass-through, expand-fill child that consumes leftover space along the box's axis, matching Godot's BoxContainer::add_spacer.</summary>
         public Control AddSpacer(bool begin = false)
         {
@@ -164,18 +167,33 @@ namespace Forma
                 var child = children[i];
                 var min = child.GetMinimumSize();
                 var main = finalSizes[i];
-                // Godot's fit_child_in_rect also honors the perpendicular-axis size flag: a non-Fill
-                // cross-axis child is sized to its own minimum and aligned within the cross-axis span
-                // instead of being stretched to fill it. Horizontal (X) alignment flips under RTL;
-                // vertical (Y) alignment never does, matching Container::fit_child_in_rect exactly.
                 var crossFlags = Orientation == Orientation.Horizontal ? child.VerticalSizeFlags : child.HorizontalSizeFlags;
                 var crossAvailable = Math.Max(0, Orientation == Orientation.Horizontal ? Size.Y - child.Margins.Vertical : Size.X - child.Margins.Horizontal);
-                var crossMin = Orientation == Orientation.Horizontal ? min.Y : min.X;
-                var cross = (crossFlags & SizeFlags.Fill) != 0 ? crossAvailable : Math.Min(crossAvailable, crossMin);
                 var crossRtlSensitive = Orientation == Orientation.Vertical;
-                var crossOffset = (crossFlags & SizeFlags.ShrinkEnd) != 0 ? (crossRtlSensitive && rtl ? 0 : crossAvailable - cross)
-                    : (crossFlags & SizeFlags.ShrinkCenter) != 0 ? MathF.Floor((crossAvailable - cross) / 2)
-                    : (crossRtlSensitive && rtl ? crossAvailable - cross : 0);
+                var fill = (crossFlags & SizeFlags.Fill) != 0;
+                var selfAlignment = child.EffectiveCssAlignSelf;
+                float cross, crossOffset;
+                if (crossRtlSensitive && CssColumnAlignItems != FlexAlign.Auto && (fill || selfAlignment != FlexAlign.Auto))
+                {
+                    var alignment = selfAlignment == FlexAlign.Auto ? CssColumnAlignItems : selfAlignment;
+                    cross = child.ResolveCssFlexWidth(crossAvailable, alignment == FlexAlign.Stretch);
+                    var remaining = crossAvailable - cross;
+                    crossOffset = alignment switch
+                    {
+                        FlexAlign.Center => remaining / 2,
+                        FlexAlign.End => rtl ? 0 : remaining,
+                        _ => rtl ? remaining : 0,
+                    };
+                }
+                else
+                {
+                    // The native fit_child_in_rect policy keeps non-Fill children at their minimum.
+                    var crossMin = Orientation == Orientation.Horizontal ? min.Y : min.X;
+                    cross = fill ? crossAvailable : Math.Min(crossAvailable, crossMin);
+                    crossOffset = (crossFlags & SizeFlags.ShrinkEnd) != 0 ? (crossRtlSensitive && rtl ? 0 : crossAvailable - cross)
+                        : (crossFlags & SizeFlags.ShrinkCenter) != 0 ? MathF.Floor((crossAvailable - cross) / 2)
+                        : (crossRtlSensitive && rtl ? crossAvailable - cross : 0);
+                }
                 if (Orientation == Orientation.Horizontal)
                 {
                     child.Position = new Vector2(cursor + child.Margins.Left, child.Margins.Top + crossOffset);

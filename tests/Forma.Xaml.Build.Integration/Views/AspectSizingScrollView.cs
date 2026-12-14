@@ -14,3 +14,8 @@ public sealed class AspectSizingScrollMutationView : ScrollGeometryReplay
 {
     public AspectSizingScrollMutationView() => FormaXamlLoader.Load(this);
 }
+
+public sealed class ColumnFlexWidthView : ScrollGeometryReplay
+{
+    public ColumnFlexWidthView() => FormaXamlLoader.Load(this);
+}

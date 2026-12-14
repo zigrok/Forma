@@ -20,6 +20,8 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     const compare = (actual, reference) => compareSamples(actual, reference, contract.steps, boundsCssPx);
 
     await mkdir(output, { recursive: true });
+    const phaseElapsedMs = {};
+    let started = performance.now();
     const browser = await chromium.launch({ args: ['--disable-gpu'] });
     const chromiumVersion = browser.version();
     let browserSamples;
@@ -28,11 +30,14 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     } finally {
         await browser.close();
     }
+    phaseElapsedMs.chromium = performance.now() - started;
 
     const peers = {};
     for (const [name, host] of Object.entries(hosts)) {
         const capture = join(output, `${name}.json`);
+        started = performance.now();
         execFileSync('dotnet', [host, ...command, fileURLToPath(contractFile), capture], { stdio: 'inherit' });
+        phaseElapsedMs[name] = performance.now() - started;
         const samples = JSON.parse(await readFile(capture));
         peers[name] = {
             hostSha256: sha256(await readFile(host)),
@@ -43,8 +48,9 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     }
 
     const browserMismatches = compare(browserSamples, expected);
+    const peerMismatches = compare(peers.FNA.samples, peers.MonoGame.samples);
     const distinctHosts = peers.MonoGame.hostSha256 !== peers.FNA.hostSha256;
-    const passed = distinctHosts && browserMismatches.length === 0 &&
+    const passed = distinctHosts && browserMismatches.length === 0 && peerMismatches.length === 0 &&
         Object.values(peers).every(peer => !peer.expectedMismatches.length && !peer.chromiumMismatches.length);
     const report = {
         matrixRow: contract.matrixRow,
@@ -56,6 +62,8 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
         chromium: { samples: browserSamples, expectedMismatches: browserMismatches },
         distinctHosts,
         peers,
+        peerMismatches,
+        phaseElapsedMs,
         passed,
     };
     await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');

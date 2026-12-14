@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Column flex width and cross-axis alignment precedence</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 60px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: calc(100vw - 20px); align-items: center; }
+    .flow > div { height: 20px; }
+    .definite { width: 40vw; }
+    .stretch { align-self: stretch; }
+    .limits { min-width: 90px; max-width: 110px; }
+    .inline { width: 30px; align-self: end; }
+    .responsive { width: 50px; }
+    @media (max-width: 220px) { .responsive { width: auto; } }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.ColumnFlexWidthView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="Centered" class="definite"></div>
+        <div id="Stretch" class="definite stretch limits"></div>
+        <div id="Inline" class="inline limits" style="width: 124px; max-width: none; align-self: center"></div>
+        <div id="Responsive" class="responsive stretch"></div>
+        <div id="MaxOnly" class="stretch" style="max-width: 80px"></div>
+        <div id="MinWins" class="definite stretch" style="min-width: 115px; max-width: 100px"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

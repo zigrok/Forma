@@ -457,7 +457,7 @@ namespace Forma
         }
         public override Vector2 GetMinimumSize()
         {
-            var intrinsicWidth = CssWidth.IsAuto ? 80 : 0;
+            var intrinsicWidth = EffectiveCssWidth.IsAuto ? 80 : 0;
             var intrinsicHeight = EffectiveUIFont == null ? 24 : TextMetrics.LineHeight(EffectiveUIFont) + Padding.Vertical;
             return Vector2.Max(CustomMinimumSize, new Vector2(intrinsicWidth, intrinsicHeight));
         }

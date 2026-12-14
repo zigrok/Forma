@@ -10,13 +10,30 @@ if (process.argv.length !== 5) {
 }
 
 let passed = true;
-for (const [variant, file] of [['control', 'aspect-sizing-scroll.json'], ['mutation', 'aspect-sizing-scroll-mutation.json']]) {
+for (const [variant, file, expected] of [
+    ['control', 'aspect-sizing-scroll.json', expectedSamples],
+    ['mutation', 'aspect-sizing-scroll-mutation.json', expectedSamples],
+    ['column-flex-width', 'column-flex-width.json', expectedColumnSamples],
+]) {
     const contractFile = new URL(`../fixtures/${file}`, import.meta.url);
     const variantPassed = await replayScrollGeometry(contractFile, join(output, variant), { MonoGame, FNA },
-        ['--aspect-sizing-scroll', variant], expectedSamples);
+        ['--aspect-sizing-scroll', variant], expected);
     passed = passed && variantPassed;
 }
 process.exitCode = passed ? 0 : 1;
+
+function expectedColumnSamples({ steps, probes }) {
+    return steps.map(({ width, expectedWidths, expectedScrollTop: top }) => {
+        const flowWidth = width - 20;
+        const boxes = { Scrollport: [0, 0, width, 60], Flow: [0, -top, flowWidth, 120] };
+        for (const [index, id] of probes.slice(2).entries()) {
+            const itemWidth = expectedWidths[index];
+            const x = id === 'Centered' || id === 'Inline' ? (flowWidth - itemWidth) / 2 : 0;
+            boxes[id] = [x, index * 20 - top, itemWidth, 20];
+        }
+        return { scrollTop: top, maxScrollTop: 60, boxes };
+    });
+}
 
 function expectedSamples({ steps, probes, scrollportHeight, trackHeight, tailHeight }) {
     return steps.map(({ width, expectedColumns: [left, right], expectedRatio: [ratioWidth, ratioHeight], expectedScrollTop: top }) => {
