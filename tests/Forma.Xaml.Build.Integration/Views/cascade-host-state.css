@@ -1,0 +1,5 @@
+:root { --sample-opacity: 0.875; }
+.sample { opacity: var(--sample-opacity); }
+[data-density="high"] .panel { --sample-opacity: 0.875; }
+[data-density="high"][data-locale="pt-BR"] .panel { --sample-opacity: 0.375; }
+[data-input="gamepad"] .nearer { --sample-opacity: 0.125; }

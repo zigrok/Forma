@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
+const start = performance.now();
 const fixtures = new URL('../../Forma.Xaml.Build.Integration/Views/', import.meta.url);
 const steps = JSON.parse(await readFile(new URL('cascade-host-state.json', fixtures), 'utf8'));
 const viewport = { width: 400, height: 240 };
@@ -25,15 +26,23 @@ try {
   });
   await page.goto(new URL('CascadeHostState.html', fixtures).href);
   const cdp = await page.context().newCDPSession(page);
+  const ready = performance.now();
+  let hostMs = 0;
+  let checkMs = 0;
+  let scale = 1;
 
   for (const [index, step] of steps.entries()) {
-    if (step.scale !== undefined) {
+    const stepStart = performance.now();
+    viewport.width = step.width ?? viewport.width;
+    scale = step.scale ?? scale;
+    if (step.scale !== undefined || step.width !== undefined) {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
-        ...viewport, deviceScaleFactor: step.scale, mobile: false,
+        ...viewport, deviceScaleFactor: scale, mobile: false,
       });
-      await page.waitForFunction(scale =>
-        devicePixelRatio === scale &&
-        document.querySelector('main').dataset.density === (scale >= 1.5 ? 'high' : 'normal'), step.scale);
+      await page.waitForFunction(({ expectedScale, expectedWidth }) =>
+        devicePixelRatio === expectedScale && innerWidth === expectedWidth &&
+        document.querySelector('main').dataset.density === (expectedScale >= 1.5 ? 'high' : 'normal'),
+      { expectedScale: scale, expectedWidth: viewport.width });
     }
     if (step.locale !== undefined) {
       await page.evaluate(locale => { document.documentElement.lang = locale; }, step.locale);
@@ -46,19 +55,26 @@ try {
       await page.waitForFunction(count => window.padReads > count, previousReads);
     }
 
-    const { actual, unchanged } = await page.evaluate(() => {
+    hostMs += performance.now() - stepStart;
+    const checkStart = performance.now();
+    const { actual, nearer, unchanged } = await page.evaluate(() => {
       const opacity = id => Number(getComputedStyle(document.getElementById(id)).opacity);
       const { width, height } = document.getElementById('First').getBoundingClientRect();
       return {
         actual: [document.activeElement.id, document.querySelector('main').dataset.input,
           opacity('Sample'), opacity('First'), opacity('Second')],
+        nearer: opacity('Nearer'),
         unchanged: [opacity('Outside'), opacity('Third'), innerWidth, innerHeight, width, height],
       };
     });
     assert.deepEqual(actual, step.expected, `Step ${index}`);
-    assert.deepEqual(unchanged, [0.75, 1, 400, 240, 400, 32], `Unchanged controls and CSS viewport, step ${index}`);
+    assert.deepEqual(unchanged, [0.75, 1, viewport.width, 240, 400, 32], `Unchanged controls and CSS viewport, step ${index}`);
+    assert.equal(nearer, step.nearer, `Nearer sample, step ${index}`);
+    checkMs += performance.now() - checkStart;
     console.log(`Cascade step ${index}: ${JSON.stringify(actual)}`);
+    console.log(`Cascade inherited ${index}: ${nearer}`);
   }
+  console.log(`Cascade timing ms: setup=${(ready - start).toFixed(3)} host=${hostMs.toFixed(3)} check=${checkMs.toFixed(3)}`);
   console.log(`CascadeHostState passed in Chromium ${browser.version()}.`);
 } finally {
   await browser.close();

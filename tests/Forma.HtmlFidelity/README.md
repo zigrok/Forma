@@ -33,13 +33,14 @@ the common stylesheet and renders again using the same host binary.
 
 ## Host state cascade replay
 
-`CascadeHostState.html` and `cascade-host-state.json` in `Forma.Xaml.Build.Integration/Views`
-share the authored CSS and exact expected snapshots between Chromium and the compiled
-Forma integration view. The 14 steps keep the logical viewport at 400 × 240 and the
-button at 400 × 32 logical pixels while changing DPR/display scale from 1 to 2 and back
-and switching the application locale between `en-US` and `pt-BR` (both LTR). The two
-attributes each change the inherited opacity token, and their combined selector wins
-when both apply. The unscoped consumer stays at `.75`.
+`CascadeHostState.html`, its linked `cascade-host-state.css`, and `cascade-host-state.json`
+in `Forma.Xaml.Build.Integration/Views` share the authored CSS and exact expected snapshots
+between Chromium and the compiled Forma integration view. The first 14 steps keep the
+logical viewport at 400 × 240 and the button at 400 × 32 logical pixels while changing
+DPR/display scale from 1 to 2 and back and switching between `en-US` and `pt-BR` (both LTR).
+The embedded sheet's later `:root` value and equal-specificity density rule win over
+the linked definitions. The earlier linked combined density/locale selector still
+beats the later, less specific rules. The unscoped consumer stays at `.75`.
 
 Chromium polls the standard Gamepad API mapping while the harness supplies virtual D-pad
 button states. Forma consumes equivalent `GamePadState` snapshots and routes rising edges
@@ -47,9 +48,15 @@ through its normal directional focus dispatcher. The test does not assign focus 
 steps. The host maps gamepad modality to `data-input="gamepad"`; shared CSS uses
 `[data-input="gamepad"] button:focus`. Press, hold, release, reverse, and pointer return
 verify both the focus target and winning opacity, including restoration on a control
-that keeps focus. The third button makes a repeated Down edge observable. The fixture
-tests host-adapted density and locale selectors, without claiming native CSS resolution
-or `:lang()` support or physical-device input certification.
+that keeps focus. The third button makes a repeated Down edge observable. A nearer
+ancestor's gamepad token takes precedence over inheritance from the panel, even when the
+panel's declaration has higher specificity. It restores to the inherited panel value
+on pointer return. Finally, a viewport change to 401 px and back to 400 px exercises a
+media rule at the panel while keeping focus, scale and locale fixed.
+
+The fixture covers host-adapted density, locale and controller input, plus a real CSS
+viewport media query. It uses standalone numeric `var()` references in `opacity`,
+without testing fallback arguments, layers, paint, or physical input.
 
 ```sh
 for peer in MonoGame FNA; do

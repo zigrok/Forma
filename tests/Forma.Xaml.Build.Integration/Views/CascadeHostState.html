@@ -1,11 +1,13 @@
 <!doctype html>
+<link rel="stylesheet" href="cascade-host-state.css">
 <style>
   :root { --sample-opacity: 0.75; }
   .stack { display: flex; flex-direction: column; }
-  .sample { opacity: var(--sample-opacity); }
   [data-density="high"] .panel { --sample-opacity: 0.5; }
   [data-locale="pt-BR"] .panel { --sample-opacity: 0.625; }
-  [data-density="high"][data-locale="pt-BR"] .panel { --sample-opacity: 0.375; }
+  @media (min-width: 401px) {
+    .panel { --sample-opacity: 0.25; }
+  }
   button { width: 400px; height: 32px; }
   button:focus { opacity: 0.875; }
   [data-input="gamepad"] button:focus { opacity: 0.25; }
@@ -17,6 +19,7 @@
     <button id="First">First</button>
     <button id="Second">Second</button>
     <button id="Third">Third</button>
+    <div class="nearer"><span id="Nearer" class="sample">Nearer sample</span></div>
   </div>
   <span id="Outside" class="sample">Unscoped sample</span>
 </main>
