@@ -32,7 +32,7 @@
       "axis": "bounds",
       "browserObservation": "Column and first cell are 50px wide in a 200px table.",
       "nativeStatus": "adapted",
-      "nativeScope": "StandardHtmlDocumentTest.FixedBoundTablePrefersColumnWidthOverHeaderWidth checks 50/150px bound-table tracks with the explicit col width and 175/25px without it."
+      "nativeScope": "StandardHtmlDocumentTest.FixedBoundTableMatchesChromiumColumnWidths checks 50/150px bound-table tracks with the explicit col width and 175/25px without it. Additional fixture variants check surplus distribution among explicit pixel columns."
     },
     {
       "path": "css/CSS2/tables/fixed-table-layout-010.xht",

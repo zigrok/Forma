@@ -1072,11 +1072,11 @@ namespace Forma
                     Contribute(rowTracks, rowContent, placement.Row, placement.RowSpan, desired.Y, availableHeight, RowGap);
                 }
             }
-            columns = ResolveAxis(columnTracks, columnContent, availableWidth, ColumnGap);
+            columns = ResolveAxis(columnTracks, columnContent, availableWidth, ColumnGap, UseFixedColumnLayout);
             rows = ResolveAxis(rowTracks, rowContent, availableHeight, RowGap);
         }
 
-        private float[] ResolveAxis(GridTrackSize[] tracks, float[] content, float available, float gap)
+        private float[] ResolveAxis(GridTrackSize[] tracks, float[] content, float available, float gap, bool fixedTableColumns = false)
         {
             var values = new float[tracks.Length];
             var weights = new float[tracks.Length];
@@ -1102,6 +1102,15 @@ namespace Forma
             }
             if (!float.IsFinite(available)) return values;
             var remaining = available - gap * Math.Max(0, tracks.Length - 1);
+            if (fixedTableColumns && tracks.All(track => track.Unit == GridTrackUnit.Pixel))
+            {
+                // When every column has a pixel width, share surplus in proportion to the declared widths.
+                var total = Sum(values);
+                if (remaining > total)
+                    for (var index = 0; index < values.Length; index++)
+                        values[index] = total > 0 ? values[index] / total * remaining : remaining / values.Length;
+                return values;
+            }
             if (UseCssTrackSizing) GrowBoundedTracks(tracks, values, available, remaining);
             var activeWeight = 0f;
             var active = new bool[tracks.Length];

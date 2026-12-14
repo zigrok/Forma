@@ -598,15 +598,19 @@ public sealed class StandardHtmlDocumentTest
         }
     }
 
-    [TestCase(true, 50, 150)]
-    [TestCase(false, 175, 25)]
-    public void FixedBoundTablePrefersColumnWidthOverHeaderWidth(bool explicitColumnWidth, int firstWidth, int secondWidth)
+    // Chromium reference removes default browser cell padding to isolate the track widths.
+    [TestCase("50px", "auto", 50, 150)]
+    [TestCase("auto", "auto", 175, 25)]
+    [TestCase("40px", "60px", 80, 120)]
+    [TestCase("0px", "50px", 0, 200)]
+    [TestCase("0px", "0px", 100, 100)]
+    [TestCase("80px", "120px", 80, 120)]
+    public void FixedBoundTableMatchesChromiumColumnWidths(string firstColumn, string secondColumn, int firstWidth, int secondWidth)
     {
         const string fixture = "FixedTableColumnPrecedence.html";
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Wpt", fixture);
-        var source = File.ReadAllText(path);
-        if (!explicitColumnWidth)
-            source = source.Replace("<col style=\"width: 50px\">", "<col>", StringComparison.Ordinal);
+        var source = File.ReadAllText(path).Replace("<col style=\"width: 50px\"><col>",
+            $"<col style=\"width: {firstColumn}\"><col style=\"width: {secondColumn}\">", StringComparison.Ordinal);
 
         var result = FormaHtmlConverter.Convert(source, fixture);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
