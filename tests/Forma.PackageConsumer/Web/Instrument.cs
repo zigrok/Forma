@@ -61,7 +61,7 @@ public sealed class Instrument : Container
             ?? throw new InvalidOperationException("The packaged HTML did not build the palette data grid.");
         captions.ShowHeader = false;
         captions.ContentPadding = new Thickness(0);
-        using var ui = new UIContext { ViewportSize = new Vector2(320, 180) };
+        using var ui = new UIContext { ViewportSize = new Vector2(320, 180), SuppressPolledInput = true };
         ui.Add(view);
         ui.Layout();
         if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || canvas.Bounds.Height != 54 || caption.FontColor != new Color(99, 231, 208))
@@ -84,7 +84,7 @@ public sealed class Instrument : Container
         VerifyPaletteColumns();
         captions.CurrentTab = 0;
 
-        DrawAndVerify(320, Color.Red);
+        var wideBacking = DrawAndVerify(320, Color.Red);
         ui.ViewportSize = new Vector2(200, 180);
         view.Size = ui.ViewportSize;
         ui.InputModality = InputModality.Gamepad;
@@ -99,7 +99,9 @@ public sealed class Instrument : Container
             throw new InvalidOperationException("The shipped stylesheet did not apply the compact pixel line height.");
         if (captionViewport.Background is not SolidColorBrush { Color: var color } || color != Color.Transparent)
             throw new InvalidOperationException("The compact stylesheet did not override the viewport gradient.");
-        DrawAndVerify(200, Active);
+        var compactBacking = DrawAndVerify(200, Active);
+        if (ReferenceEquals(wideBacking, compactBacking))
+            throw new InvalidOperationException("Resizing the Canvas did not select a backing for its new extent.");
         captions.CurrentTab = 1;
         VerifyPaletteColumns();
         captions.CurrentTab = 0;
@@ -142,7 +144,9 @@ public sealed class Instrument : Container
 
             if (!resetObserved || !ReferenceEquals(device, graphics.GraphicsDevice))
                 throw new InvalidOperationException("The graphics resize did not reset the existing device.");
-            DrawAndVerify(200, Active);
+            var recoveredBacking = DrawAndVerify(200, Active);
+            if (!compactBacking.IsDisposed || ReferenceEquals(compactBacking, recoveredBacking))
+                throw new InvalidOperationException("Device reset did not recreate the Canvas backing.");
             if (svgUploads == 0 || ui.SvgRasterDiagnostics.Uploads <= svgUploads ||
                 glyphUploads == 0 || ui.DynamicGlyphDiagnostics.Uploads <= glyphUploads ||
                 ui.FocusedControl != view._level)
@@ -154,50 +158,110 @@ public sealed class Instrument : Container
         void MeasureRedraw()
         {
             using var target = new RenderTarget2D(device, 200, 180, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            var layouts = 0;
+            var draws = 0;
+            ObserveLayout(view);
+            canvas.Rendering += (_, _) => draws++;
+            var probe = canvas.Bounds.Location + new Point(10, 10);
             device.SetRenderTarget(target);
             try
             {
-                const int frames = 60;
+                const int frames = 61; // End on a different sample from the warm draw.
+                var step = TimeSpan.FromSeconds(1d / 60);
+                view._active = false;
+                device.Clear(Color.Transparent);
+                ui.Update(new GameTime(TimeSpan.Zero, step), default, default);
                 ui.Draw(device);
+                if (!ui.WaitForSettled())
+                    throw new InvalidOperationException("The packaged instrument did not settle before measuring sample-only frames.");
+                var canvasBounds = canvas.Bounds;
+                var svgBefore = ui.SvgRasterDiagnostics;
+                if (svgBefore.EntryCount == 0 || svgBefore.Uploads == 0)
+                    throw new InvalidOperationException("The SVG fixture did not populate the cache before measuring redraws.");
+                layouts = draws = 0;
                 var start = Stopwatch.GetTimestamp();
                 var bytes = GC.GetAllocatedBytesForCurrentThread();
-                for (var frame = 0; frame < frames; frame++)
+                for (var frame = 1; frame <= frames; frame++)
                 {
+                    // Change the Canvas sample alone: the input handler also changes button text.
                     view._active = !view._active;
+                    if (!ui.IsSettled)
+                        throw new InvalidOperationException("Updating the sample dirtied the packaged document.");
+                    ui.Update(new GameTime(step * frame, step), default, default);
                     ui.Draw(device);
                 }
                 var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
                 var elapsed = Stopwatch.GetElapsedTime(start);
+                var svgAfter = ui.SvgRasterDiagnostics;
+                var parses = svgAfter.Parses - svgBefore.Parses;
+                var rasters = svgAfter.Rasterizations - svgBefore.Rasterizations;
+                var uploads = svgAfter.Uploads - svgBefore.Uploads;
+                var hits = svgAfter.Hits - svgBefore.Hits;
+                if (layouts != 0 || draws != frames || canvas.Bounds != canvasBounds || !ui.IsSettled ||
+                    parses != 0 || rasters != 0 || uploads != 0 || hits < frames)
+                    throw new InvalidOperationException(
+                        $"Sample-only frames: layouts {layouts}; Canvas draws {draws}/{frames}, bounds {canvasBounds} -> {canvas.Bounds}; " +
+                        $"SVG parses/rasters/uploads {parses}/{rasters}/{uploads}, hits {hits}.");
                 Console.WriteLine(FormattableString.Invariant(
-                    $"web redraw CPU {elapsed.TotalMilliseconds / frames:F3} ms/frame, {allocated / frames} managed bytes/frame"));
+                    $"web instrumented sample update + redraw CPU {elapsed.TotalMilliseconds / frames:F3} ms/frame, {allocated / frames} managed bytes/frame"));
+                Console.WriteLine($"layouts {layouts}; Canvas draws {draws}; SVG parses/rasters/uploads {parses}/{rasters}/{uploads}, hits {hits}");
             }
             finally { device.SetRenderTarget(null); }
+            var pixels = new Color[target.Width * target.Height];
+            target.GetData(pixels);
+            if (pixels[probe.Y * target.Width + probe.X] != Active)
+                throw new InvalidOperationException("The final sample-only frame did not paint the updated sample.");
+
+            void ObserveLayout(Control control)
+            {
+                control.LayoutChanged += (_, _) => layouts++;
+                foreach (var child in control.Children)
+                    ObserveLayout(child);
+            }
         }
 
-        void DrawAndVerify(int width, Color expected)
+        RenderTarget2D DrawAndVerify(int width, Color expected)
         {
             using var target = new RenderTarget2D(device, width, 180, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
             var pixels = new Color[width * 180];
             var canvasProbe = canvas.Bounds.Location + new Point(10, 10);
             var edgeProbe = canvas.Bounds.Location + new Point(4, 10);
             var blueprintInk = new Color(22, 74, 119);
-            for (var attempt = 0; attempt < 10; attempt++)
+            var visibleCanvas = Rectangle.Intersect(canvas.Bounds, new Rectangle(0, 0, target.Width, target.Height));
+            var expectedBackingSize = new Point(visibleCanvas.Width * 2, visibleCanvas.Height * 2);
+            RenderTarget2D? backing = null;
+            canvas.Rendering += CaptureBacking;
+            try
             {
-                device.SetRenderTarget(target);
-                try
+                for (var attempt = 0; attempt < 10; attempt++)
                 {
-                    device.Clear(Color.Transparent);
-                    ui.Draw(device);
+                    device.SetRenderTarget(target);
+                    try
+                    {
+                        device.Clear(Color.Transparent);
+                        ui.Draw(device);
+                    }
+                    finally { device.SetRenderTarget(null); }
+                    target.GetData(pixels);
+                    var edgeCoverage = pixels[edgeProbe.Y * width + edgeProbe.X].A;
+                    if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && edgeCoverage is >= 120 and <= 136 && pixels.Contains(blueprintInk))
+                    {
+                        if (backing == null || new Point(backing.Width, backing.Height) != expectedBackingSize)
+                            throw new InvalidOperationException($"Expected Canvas backing {expectedBackingSize}, got {backing?.Width}x{backing?.Height}.");
+                        Console.WriteLine($"Canvas host {width}x{target.Height}; visible {visibleCanvas}; backing {backing.Width}x{backing.Height}; edge alpha {edgeCoverage}.");
+                        return backing;
+                    }
                 }
-                finally { device.SetRenderTarget(null); }
-                target.GetData(pixels);
-                var edgeCoverage = pixels[edgeProbe.Y * width + edgeProbe.X].A;
-                if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && edgeCoverage is >= 120 and <= 136 && pixels.Contains(blueprintInk))
-                    return;
             }
+            finally { canvas.Rendering -= CaptureBacking; }
             throw new InvalidOperationException($"Expected {expected} in the Canvas, got {pixels[canvasProbe.Y * width + canvasProbe.X]}. " +
                 $"Canvas edge alpha {pixels[edgeProbe.Y * width + edgeProbe.X].A}. " +
                 $"Expected SVG color present: {pixels.Contains(blueprintInk)}. Canvas {canvas.Bounds}, SVG {image.Bounds}.");
+
+            void CaptureBacking(object? sender, CanvasDrawEventArgs args)
+            {
+                backing = device.GetRenderTargets().Single().RenderTarget as RenderTarget2D;
+            }
         }
     }
 }

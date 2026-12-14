@@ -673,11 +673,18 @@ namespace Forma.RenderTests
             var canvas = new CanvasView { Position = new Vector2(6, 0), Size = new Vector2(12, 12), Antialias = true };
             var shape = DrawingPath.Parse("M4.5 2 H22 V10 H4.5 Z");
             var ink = Color.Red;
-            canvas.Rendering += (_, frame) => frame.Drawing.FillPath(shape, ink, Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0));
+            var backingSize = Point.Zero;
+            canvas.Rendering += (_, frame) =>
+            {
+                var backing = (RenderTarget2D)gd.GetRenderTargets()[0].RenderTarget;
+                backingSize = new Point(backing.Width, backing.Height);
+                frame.Drawing.FillPath(shape, ink, Matrix.CreateTranslation(frame.Origin.X, frame.Origin.Y, 0));
+            };
             ui.Add(canvas);
             var pixels = new Color[32 * 16];
 
             DrawFrame();
+            Assert.That(backingSize, Is.EqualTo(new Point(24, 24)));
             Assert.That(pixels[10 + 6 * 32].R, Is.InRange(120, 136));
             Assert.That(pixels[11 + 6 * 32], Is.EqualTo(Color.Red));
             Assert.That(pixels[18 + 6 * 32], Is.EqualTo(Color.Blue));
@@ -685,17 +692,27 @@ namespace Forma.RenderTests
             ink = Color.Lime;
             canvas.Size = new Vector2(14, 12);
             DrawFrame();
+            Assert.That(backingSize, Is.EqualTo(new Point(28, 24)));
             Assert.That(pixels[10 + 6 * 32].G, Is.InRange(120, 136));
             Assert.That(pixels[11 + 6 * 32], Is.EqualTo(Color.Lime));
             Assert.That(pixels[19 + 6 * 32], Is.EqualTo(Color.Lime));
             Assert.That(pixels[20 + 6 * 32], Is.EqualTo(Color.Blue));
 
-            void DrawFrame()
+            // At 1.5× the viewport's physical right edge is at a fractional logical coordinate.
+            // The capture starts at (9, 0) and stops at the physical viewport's (25, 16).
+            ui.DisplayScale = 1.5f;
+            DrawFrame(25);
+            Assert.That(backingSize, Is.EqualTo(new Point(32, 32)));
+            Assert.That(pixels[24 + 9 * 32], Is.EqualTo(Color.Lime));
+            Assert.That(pixels[25 + 9 * 32], Is.EqualTo(Color.Blue));
+
+            void DrawFrame(int viewportWidth = 32)
             {
                 gd.SetRenderTarget(target);
                 try
                 {
                     gd.Clear(Color.Blue);
+                    gd.Viewport = new Viewport(0, 0, viewportWidth, target.Height);
                     ui.Draw(gd);
                 }
                 finally { gd.SetRenderTarget(null); }
@@ -732,26 +749,23 @@ namespace Forma.RenderTests
                 frame.Drawing.FillPath(bar, Color.Lime, transform);
             };
             using var target = new RenderTarget2D(gd, targetWidth, targetHeight, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
-            using var ui = new UIContext { ViewportSize = initialSize };
+            using var ui = new UIContext { ViewportSize = initialSize, SuppressPolledInput = true };
             ui.Add(root);
             var pixels = new Color[targetWidth * targetHeight];
 
             DrawFrame();
             var initialRootLayouts = rootLayouts;
             var initialCanvasLayouts = canvasLayouts;
-            var svgBefore = ui.SvgRasterDiagnostics;
             Assert.That(frameSize, Is.EqualTo(initialSize));
             Assert.That(Pixel(7, 12), Is.EqualTo(Color.Lime));
             Assert.That(Pixel(14, 12), Is.EqualTo(Color.Blue));
 
-            fraction = 0.5f;
-            DrawFrame();
+            AdvanceSample(0.5f, 1);
             Assert.That(frameSize, Is.EqualTo(initialSize));
             Assert.That(Pixel(14, 12), Is.EqualTo(Color.Lime));
             Assert.That(Pixel(24, 12), Is.EqualTo(Color.Blue));
 
-            fraction = 0.75f;
-            DrawFrame();
+            AdvanceSample(0.75f, 2);
             Assert.That(frameSize, Is.EqualTo(initialSize));
             Assert.That(Pixel(24, 12), Is.EqualTo(Color.Lime));
             Assert.That(Pixel(38, 12), Is.EqualTo(Color.Blue));
@@ -776,13 +790,18 @@ namespace Forma.RenderTests
             Assert.That((rootLayouts, canvasLayouts), Is.EqualTo(expectedResizeLayouts));
             Assert.That(ui.IsSettled, Is.True);
             Assert.That(drawCount, Is.EqualTo(5));
-            var svgAfter = ui.SvgRasterDiagnostics;
-            Assert.That(svgAfter.Parses, Is.EqualTo(svgBefore.Parses));
-            Assert.That(svgAfter.Rasterizations, Is.EqualTo(svgBefore.Rasterizations));
-            Assert.That(svgAfter.Uploads, Is.EqualTo(svgBefore.Uploads));
-            TestContext.Out.WriteLine($"Canvas frames: {drawCount}; sample-only root/canvas layouts: {samplesOnlyLayouts}; " +
-                $"resize root/canvas layouts: ({rootLayouts - initialRootLayouts}, {canvasLayouts - initialCanvasLayouts}); new frame {frameSize}; " +
-                $"SVG parses/rasterizations/uploads: {svgAfter.Parses - svgBefore.Parses}/{svgAfter.Rasterizations - svgBefore.Rasterizations}/{svgAfter.Uploads - svgBefore.Uploads}.");
+            TestContext.Out.WriteLine($"Canvas frames: {drawCount}; sample-only update + draw root/canvas layouts: {samplesOnlyLayouts}; " +
+                $"resize root/canvas layouts: ({rootLayouts - initialRootLayouts}, {canvasLayouts - initialCanvasLayouts}); new frame {frameSize}.");
+
+            void AdvanceSample(float nextFraction, int tick)
+            {
+                fraction = nextFraction;
+                Assert.That(ui.IsSettled, Is.True);
+                var step = TimeSpan.FromSeconds(1d / 60);
+                ui.Update(new GameTime(step * tick, step), default, default);
+                Assert.That((rootLayouts, canvasLayouts), Is.EqualTo((initialRootLayouts, initialCanvasLayouts)));
+                DrawFrame();
+            }
 
             Color Pixel(int x, int y) => pixels[y * targetWidth + x];
 
