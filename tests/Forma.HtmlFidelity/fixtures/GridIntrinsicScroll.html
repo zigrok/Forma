@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Intrinsic minimum of a flexible grid track during resize and scroll</title>
+  <style>
+    f-scroll.scrollport { display: block; width: 100vw; height: 96px; overflow-y: auto; }
+    .grid {
+      display: grid;
+      width: calc(100vw - 32px);
+      grid-template-columns: minmax(auto, 1fr) minmax(0, 1fr);
+      grid-template-rows: 60px 60px 60px;
+      gap: 8px;
+    }
+    .intrinsic { display: flex; }
+    .source { min-width: 112px; }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.GridIntrinsicScrollView">
+    <f-scroll id="Scrollport" class="scrollport" data-horizontal="Disabled">
+      <div id="Grid" class="grid">
+        <div id="Intrinsic" class="intrinsic"><div id="Source" class="source" style="background-color: #567894"></div></div>
+        <div id="Peer" style="background-color: #375675"></div>
+        <div></div>
+        <div></div>
+        <div id="Tail" style="background-color: #216949"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

@@ -32,6 +32,11 @@ internal static class Program
             ViewportMediaView.Capture(contract, output);
             return 0;
         }
+        if (args is ["--grid-intrinsic-scroll", var gridContract, var gridOutput])
+        {
+            GridIntrinsicScrollView.Capture(gridContract, gridOutput);
+            return 0;
+        }
         MapWebView.Verify();
         SvgObjectFitView.Verify();
         SvgObjectFitCoverView.Verify();

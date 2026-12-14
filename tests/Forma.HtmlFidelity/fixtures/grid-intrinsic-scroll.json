@@ -1,0 +1,14 @@
+{
+  "fixture": "GridIntrinsicScroll.html",
+  "matrixRow": "Flex and grid",
+  "height": 180,
+  "probes": ["Scrollport", "Grid", "Intrinsic", "Source", "Peer", "Tail"],
+  "steps": [
+    { "id": "wide-rest", "width": 320, "expectedScrollTop": 0, "expectedColumns": [140, 140] },
+    { "id": "wide-scroll", "width": 320, "scrollTop": 44, "expectedScrollTop": 44, "expectedColumns": [140, 140] },
+    { "id": "narrow-while-scrolled", "width": 200, "expectedScrollTop": 44, "expectedColumns": [112, 48] },
+    { "id": "narrow-scroll-clamped", "width": 200, "scrollTop": 150, "expectedScrollTop": 100, "expectedColumns": [112, 48] },
+    { "id": "fractional-while-scrolled", "width": 301, "expectedScrollTop": 100, "expectedColumns": [130.5, 130.5] },
+    { "id": "wide-restored", "width": 320, "scrollTop": 0, "expectedScrollTop": 0, "expectedColumns": [140, 140] }
+  ]
+}

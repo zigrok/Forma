@@ -11,6 +11,7 @@
     <FormaWebView Include="Views/MapWebView.html" />
     <FormaWebView Include="Views/CascadeHostState.html" />
     <FormaWebView Include="Views/ScopedResponsiveToken.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/GridIntrinsicScroll.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/wpt/ViewportMedia.html" />
     <FormaWebView Include="Views/SvgObjectFitView.html" />
     <FormaWebView Include="Views/SvgObjectFitCoverView.html" />
