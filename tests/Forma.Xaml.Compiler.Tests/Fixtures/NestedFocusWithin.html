@@ -1,0 +1,24 @@
+<!doctype html>
+<style>
+  .fixture { display: flex; flex-direction: column; }
+  div { display: flex; flex-direction: column; }
+  button { width: 120px; height: 28px; }
+  .indicator { opacity: 0.25; }
+  .panel:focus-within > .group .indicator { opacity: 0.75; }
+</style>
+<main class="fixture">
+  <div class="panel">
+    <div class="group">
+      <div class="group">
+        <button id="Inside">Inside</button>
+        <span id="Indicator" class="indicator">Panel indicator</span>
+      </div>
+    </div>
+    <div>
+      <div class="group">
+        <span id="Unrelated" class="indicator">Unrelated indicator</span>
+      </div>
+    </div>
+  </div>
+  <button id="Outside">Outside</button>
+</main>

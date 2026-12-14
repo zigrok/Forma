@@ -482,6 +482,14 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 {
                     var propertyName = setter.FindMember("Property");
                     if (propertyName == null) continue;
+                    if (propertyName.StartsWith("--", StringComparison.Ordinal))
+                    {
+                        if (propertyName.Length == 2 ||
+                            !float.TryParse(setter.FindMember("Value"), NumberStyles.Float, CultureInfo.InvariantCulture, out var scopedNumber) ||
+                            !float.IsFinite(scopedNumber))
+                            throw new InvalidOperationException("A scoped CSS setter requires a custom property name and a finite number.");
+                        continue;
+                    }
                     _ = ResolveStyleTargetProperty(typeSystem, module, lowered, selector, propertyName, templatedControlType);
                 }
                 var condition = FindAdaptiveCondition(lowered, styleNode);
@@ -778,6 +786,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                     var propertyName = setter.FindMember("Property") ?? throw new InvalidOperationException("Setter requires Property.");
                     var valueMember = setter.Members.SingleOrDefault(member => !member.IsDirective && member.Name == "Value")
                         ?? throw new InvalidOperationException("Setter requires Value.");
+                    if (TryEmitScopedNumber(body, module, styleVariable, styleType, propertyName, valueMember.Value.RawText)) continue;
                     var (targetType, property) = ResolveStyleTargetProperty(typeSystem, module, lowered, selector, propertyName, controlType);
                     var valueType = module.ImportReference(property.PropertyType);
                     var prefix = $"__TemplateStyle{templateIndex}_{styleIndex}_{setterIndex}";
@@ -1605,6 +1614,17 @@ public sealed class CompileFormaXaml : FormaXamlTask
         return method;
     }
 
+    private static bool TryEmitScopedNumber(ILProcessor body, ModuleDefinition module, VariableDefinition style,
+        TypeDefinition styleType, string propertyName, string value)
+    {
+        if (!propertyName.StartsWith("--", StringComparison.Ordinal)) return false;
+        body.Emit(OpCodes.Ldloc, style);
+        body.Emit(OpCodes.Ldstr, propertyName);
+        body.Emit(OpCodes.Ldc_R4, float.Parse(value, CultureInfo.InvariantCulture));
+        body.Emit(OpCodes.Callvirt, module.ImportReference(styleType.Methods.Single(method => method.Name == "AddScopedNumber")));
+        return true;
+    }
+
         private static void EmitStyles(CecilTypeSystem typeSystem, ModuleDefinition module, TypeDefinition generatedType, MethodDefinition wrapper, FormaLoweredDocument lowered, bool authoring = false)
     {
             var styleNodes = NodesForOperations(lowered, FormaLoweredOperationKind.Style).ToArray();
@@ -1657,6 +1677,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                     var valueMember = setter.Members.SingleOrDefault(member => !member.IsDirective && member.Name == "Value")
                         ?? throw new InvalidOperationException("Setter requires Value.");
                     var value = valueMember.Value.RawText;
+                    if (TryEmitScopedNumber(body, module, styleVariable, styleType, propertyName, value)) continue;
                     var (targetType, property) = ResolveStyleTargetProperty(typeSystem, module, lowered, selector, propertyName, controlType);
                     if (property.GetMethod == null || property.SetMethod == null)
                         throw new InvalidOperationException($"Style setter property '{targetType.FullName}.{propertyName}' must be readable and writable.");

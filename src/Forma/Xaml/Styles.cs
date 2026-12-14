@@ -51,6 +51,9 @@ namespace Forma.Xaml
         public void AddSetter(IStyleSetter setter) => Setters.Add(setter ?? throw new ArgumentNullException(nameof(setter)));
         public void AddTransition(IStyleTransition transition) => Transitions.Add(transition ?? throw new ArgumentNullException(nameof(transition)));
 
+        /// <summary>Adds a compiled CSS numeric custom property to the matched control's resource scope.</summary>
+        public void AddScopedNumber(string name, float value) => AddSetter(new ScopedNumberSetter(name, value));
+
         internal IStyleTransitionRuntime FindTransition(IStyleSetter setter)
         {
             for (var index = 0; index < Transitions.Count; index++)
@@ -518,38 +521,41 @@ namespace Forma.Xaml
             return specificity >= 0;
         }
 
-        private static bool MatchesArm(StyleSelectorArm arm, Control subject, Control scopeRoot, Func<Control, StyleControlState> stateFor)
+        private static bool MatchesArm(StyleSelectorArm arm, Control subject, Control scopeRoot, Func<Control, StyleControlState> stateFor) =>
+            MatchesPrefix(arm, arm.Compounds.Count - 1, subject, scopeRoot, stateFor);
+
+        private static bool MatchesPrefix(StyleSelectorArm arm, int compoundIndex, Control candidate, Control scopeRoot,
+            Func<Control, StyleControlState> stateFor)
         {
-            var candidate = subject;
-            var compoundIndex = arm.Compounds.Count - 1;
-            if (!MatchesCompound(arm.Compounds[compoundIndex], candidate, stateFor(candidate))) return false;
-            while (compoundIndex > 0)
+            while (candidate != null && MatchesCompound(arm.Compounds[compoundIndex], candidate, stateFor(candidate)))
             {
-                var left = arm.Compounds[compoundIndex - 1];
-                var combinator = arm.Combinators[compoundIndex - 1];
-                if (combinator == StyleSelectorCombinator.TemplateChild)
-                {
-                    if (!StyleBoundary.TryGetContaining(candidate, out _, out var boundary) ||
-                        boundary.Kind != StyleBoundaryKind.ControlTemplate || boundary.Owner == null)
-                        return false;
-                    candidate = boundary.Owner;
-                    if (!MatchesCompound(left, candidate, stateFor(candidate))) return false;
-                }
-                else if (combinator == StyleSelectorCombinator.Child)
-                {
-                    candidate = StyleBoundary.GetOrdinaryParent(candidate);
-                    if (candidate == null || !MatchesCompound(left, candidate, stateFor(candidate))) return false;
-                }
-                else
-                {
-                    candidate = StyleBoundary.GetOrdinaryParent(candidate);
-                    while (candidate != null && !MatchesCompound(left, candidate, stateFor(candidate)))
-                        candidate = StyleBoundary.GetOrdinaryParent(candidate);
-                    if (candidate == null) return false;
-                }
+                if (compoundIndex == 0)
+                    return ReferenceEquals(StyleBoundary.GetStyleScope(candidate), StyleBoundary.GetStyleScope(scopeRoot));
+
                 compoundIndex--;
+                switch (arm.Combinators[compoundIndex])
+                {
+                    case StyleSelectorCombinator.TemplateChild:
+                        if (!StyleBoundary.TryGetContaining(candidate, out _, out var boundary) ||
+                            boundary.Kind != StyleBoundaryKind.ControlTemplate)
+                            return false;
+                        candidate = boundary.Owner;
+                        break;
+                    case StyleSelectorCombinator.Child:
+                        candidate = StyleBoundary.GetOrdinaryParent(candidate);
+                        break;
+                    default:
+                        // A nearer ancestor can match this compound but fail the rest of the selector.
+                        for (var ancestor = StyleBoundary.GetOrdinaryParent(candidate); ancestor != null;
+                            ancestor = StyleBoundary.GetOrdinaryParent(ancestor))
+                        {
+                            if (MatchesPrefix(arm, compoundIndex, ancestor, scopeRoot, stateFor))
+                                return true;
+                        }
+                        return false;
+                }
             }
-            return ReferenceEquals(StyleBoundary.GetStyleScope(candidate), StyleBoundary.GetStyleScope(scopeRoot));
+            return false;
         }
 
         private static bool MatchesCompound(StyleSelectorCompound compound, Control control, StyleControlState state)

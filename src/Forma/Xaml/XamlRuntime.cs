@@ -438,6 +438,7 @@ namespace Forma.Xaml
         }
 
         private readonly Dictionary<string, object> _values = new Dictionary<string, object>(StringComparer.Ordinal);
+        private Dictionary<string, float> _scopedNumbers;
 
         public ResourceDictionary() => MergedDictionaries = new MergeCollection(this);
 
@@ -484,6 +485,29 @@ namespace Forma.Xaml
                 if (MergedDictionaries[index].TryFind(key, out value)) return true;
             value = null;
             return false;
+        }
+
+        internal bool TryFindScopedNumber(string key, out object value)
+        {
+            if (_scopedNumbers?.TryGetValue(key, out var number) == true)
+            {
+                value = number;
+                return true;
+            }
+            value = null;
+            return false;
+        }
+
+        internal void SetScopedNumber(string key, float? number)
+        {
+            if (number is { } value)
+            {
+                _scopedNumbers ??= new Dictionary<string, float>(StringComparer.Ordinal);
+                if (_scopedNumbers.TryGetValue(key, out var current) && current == value) return;
+                _scopedNumbers[key] = value;
+            }
+            else if (_scopedNumbers?.Remove(key) != true) return;
+            OnChanged();
         }
 
         public bool ContainsKey(string key) => _values.ContainsKey(key);

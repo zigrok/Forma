@@ -835,6 +835,11 @@ public sealed class FormaXamlCompiler
             if (setter.TypeName != "Setter") continue;
             var propertyName = setter.FindMember("Property") ?? throw new InvalidOperationException("Setter requires Property.");
             var valueText = setter.FindMember("Value") ?? throw new InvalidOperationException("Setter requires Value.");
+            if (propertyName.StartsWith("--", StringComparison.Ordinal))
+            {
+                style.AddScopedNumber(propertyName, float.Parse(valueText, System.Globalization.CultureInfo.InvariantCulture));
+                continue;
+            }
             var properties = subjectTypes.Select(type => FindSreProperty(type, propertyName)).ToArray();
             if (properties.Any(property => property == null))
                 throw new InvalidOperationException($"Style setter property '{propertyName}' is not available on every selector-list subject type.");

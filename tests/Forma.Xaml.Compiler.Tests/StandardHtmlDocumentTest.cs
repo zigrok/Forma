@@ -4,6 +4,7 @@
 using Forma.Xaml.Compiler.Html;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using System.Reflection;
 
 namespace Forma.Xaml.Compiler.Tests;
 
@@ -1288,6 +1289,121 @@ public sealed class StandardHtmlDocumentTest
             Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
             return (Control)compiler.CompileSre(document.Xaml, file + ".xaml").Build(null);
         }
+    }
+
+    [Test]
+    public void StandardFocusWithinFindsTheAncestorThatSatisfiesTheChildCombinator()
+    {
+        const string fixture = "NestedFocusWithin.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "nested-focus.xaml").Build(null);
+        var inside = root.FindName<Button>("Inside")!;
+        var outside = root.FindName<Button>("Outside")!;
+        var indicator = root.FindName<Control>("Indicator")!;
+        var unrelated = root.FindName<Control>("Unrelated")!;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 240) };
+        context.Add(root);
+        context.Layout();
+
+        AssertOpacity(null, 0.25f);
+        context.InjectKeyPress(Keys.Tab);
+        context.InjectKeyRelease(Keys.Tab);
+        AssertOpacity(inside, 0.75f);
+        context.InjectKeyPress(Keys.Tab);
+        context.InjectKeyRelease(Keys.Tab);
+        AssertOpacity(outside, 0.25f);
+        Click(inside);
+        AssertOpacity(inside, 0.75f);
+        Click(outside);
+        AssertOpacity(outside, 0.25f);
+
+        void Click(Control target)
+        {
+            var point = target.Bounds.Center;
+            context.InjectPointerPress(point);
+            context.InjectPointerRelease(point);
+        }
+
+        void AssertOpacity(Control? focused, float expected)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(context.FocusedControl, Is.SameAs(focused));
+                Assert.That(indicator.Opacity, Is.EqualTo(expected));
+                Assert.That(unrelated.Opacity, Is.EqualTo(0.25f));
+            });
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ResponsiveNumericCustomPropertyRescopesDescendantsAndRestoresInheritance(bool useBuildTask)
+    {
+        var root = BuildFixture();
+        var rescoped = root.FindName<Control>("Rescoped")!;
+        var pinned = root.FindName<Control>("Pinned")!;
+        var nearer = root.FindName<Control>("Nearer")!;
+        var outside = root.FindName<Control>("Outside")!;
+        using var context = new UIContext { ViewportSize = new Vector2(361, 240) };
+        context.Add(root);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (width, expectedRescoped, expectedNearer) in new[]
+                { (361, 0.75f, 0.75f), (360, 0.25f, 0.375f), (361, 0.75f, 0.75f) })
+            {
+                context.ViewportSize = new Vector2(width, 240);
+                context.Layout();
+                Assert.That(rescoped.Opacity, Is.EqualTo(expectedRescoped), $"Viewport width {width}");
+                Assert.That(nearer.Opacity, Is.EqualTo(expectedNearer), $"Viewport width {width}");
+                Assert.That(pinned.Opacity, Is.EqualTo(0.5f));
+                Assert.That(outside.Opacity, Is.EqualTo(0.75f));
+            }
+        });
+
+        Control BuildFixture()
+        {
+            const string viewType = "Forma.Xaml.Build.Integration.Views.ScopedResponsiveTokenView";
+            if (useBuildTask)
+            {
+                var path = typeof(StandardHtmlDocumentTest).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                    .Single(attribute => attribute.Key == "FormaXamlIntegrationAssembly").Value!;
+                var assembly = Assembly.LoadFrom(path);
+                return (Control)Activator.CreateInstance(assembly.GetType(viewType, throwOnError: true)!)!;
+            }
+
+            const string fixture = "ScopedResponsiveToken.html";
+            var htmlPath = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+            // The preview compiler constructs a plain root from the same markup and stylesheet.
+            var html = File.ReadAllText(htmlPath).Replace($" data-class=\"{viewType}\"", "", StringComparison.Ordinal);
+            var result = FormaHtmlConverter.Convert(html, fixture);
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            return (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        }
+    }
+
+    [TestCase("0.75", "#ff0000", "opacity", 3)]
+    [TestCase("12px", "16px", "opacity", 3)]
+    [TestCase("0.75", "1.25", "opacity", 3)]
+    [TestCase("0.75", "0.25", "width", 4)]
+    [TestCase("0.75", "0.25", "font-size", 4)]
+    public void UnsupportedScopedCustomPropertiesReportADeclaration(string rootValue, string scopedValue, string property, int line)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <style>
+              :root { --token: {{rootValue}}; }
+              .panel { --token: {{scopedValue}}; }
+              .swatch { {{property}}: var(--token); }
+            </style>
+            <main class="panel"><span class="swatch">Sample</span></main>
+            """, "scoped-token.html");
+
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue &&
+            diagnostic.Location.FilePath == "scoped-token.html" &&
+            diagnostic.Location.Line == line));
     }
 
     [Test]

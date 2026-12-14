@@ -1,0 +1,25 @@
+<!doctype html>
+<style>
+  :root { --swatch-opacity: 0.75; }
+  .swatch { opacity: var(--swatch-opacity); }
+  .panel .pinned { --swatch-opacity: 0.5; }
+  .pinned { --swatch-opacity: 0.875; }
+  @media (max-width: 360px) {
+    .panel { --swatch-opacity: 0.25; }
+    .panel .nearer { --swatch-opacity: 0.375; }
+  }
+</style>
+<main data-class="Forma.Xaml.Build.Integration.Views.ScopedResponsiveTokenView">
+  <div class="panel">
+    <div>
+      <span id="Rescoped" class="swatch">Rescoped</span>
+    </div>
+    <div class="pinned">
+      <span id="Pinned" class="swatch">Pinned</span>
+    </div>
+    <div class="nearer">
+      <span id="Nearer" class="swatch">Nearer</span>
+    </div>
+  </div>
+  <span id="Outside" class="swatch">Outside</span>
+</main>

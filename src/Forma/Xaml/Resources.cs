@@ -55,6 +55,28 @@ namespace Forma.Xaml
         }
     }
 
+    internal sealed class ScopedNumberSetter : IStyleSetter, IStyleSetterInfo
+    {
+        private readonly XamlProperty<float?> _property;
+        private readonly float _value;
+
+        public ScopedNumberSetter(string name, float value)
+        {
+            if (name == null || !name.StartsWith("--", StringComparison.Ordinal) || name.Length == 2)
+                throw new ArgumentException("A CSS custom property name is required.", nameof(name));
+            if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            var key = name.Substring(2);
+            _property = new XamlProperty<float?>(name, _ => null,
+                (target, number) => ((Control)target).Resources.SetScopedNumber(key, number), name);
+            _value = value;
+        }
+
+        string IStyleSetterInfo.PropertyName => _property.Name;
+        object IStyleSetterInfo.ValueFor(Control control) => _value;
+        public IDisposable Apply(Control control, long priority) =>
+            XamlValues.Set(control, _property, XamlValueLayer.Style, _value, priority);
+    }
+
     /// <summary>A style setter whose value follows a resource: when the resource changes, controls the style already applied to update.</summary>
     public sealed class DynamicStyleSetter<T> : IStyleSetter, IStyleSetterInfo
     {

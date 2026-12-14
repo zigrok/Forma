@@ -228,6 +228,7 @@ public sealed class FormaHtmlConverter
     }
 
     private readonly Dictionary<string, Token> _tokens = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _scopedTokens = new(StringComparer.Ordinal);
 
     private readonly FormaHtmlProject? _project;
     private bool _usesBitmapManifest;
@@ -364,7 +365,14 @@ public sealed class FormaHtmlConverter
     {
         foreach (var rule in rules)
         {
-            if (!IsRootRule(rule, out var theme)) continue;
+            if (!IsRootRule(rule, out var theme))
+            {
+                if (IsStandardRuleSource(rule) && rule.Keyframes == null)
+                    foreach (var declaration in rule.Declarations)
+                        if (declaration.Name.StartsWith("--", StringComparison.Ordinal))
+                            _scopedTokens.Add(declaration.Name);
+                continue;
+            }
             foreach (var d in rule.Declarations.Where(d => d.Name.StartsWith("--", StringComparison.Ordinal)))
             {
                 var value = d.Value.Trim();
@@ -1612,6 +1620,17 @@ public sealed class FormaHtmlConverter
         var isBox = type is "VBoxContainer" or "HBoxContainer" or "VFlowContainer" or "HFlowContainer";
         foreach (var d in declarations)
         {
+            if (!inline && d.Name.StartsWith("--", StringComparison.Ordinal) && IsStandardCssPaint(d))
+            {
+                if (_tokens.TryGetValue(d.Name, out var rootToken) && IsOpacityTokenValue(rootToken.Value, out _) &&
+                    IsOpacityTokenValue(d.Value, out var number))
+                    yield return (d.Name, number.ToString("R", CultureInfo.InvariantCulture), d);
+                else
+                    Error(FormaHtmlDiagnosticCodes.InvalidValue,
+                        $"Scoped custom property '{d.Name}' and its :root definition need unitless opacity values between 0 and 1.", d);
+                continue;
+            }
+
             if (d.Name.StartsWith("-f-", StringComparison.Ordinal))
             {
                 // Escape hatch to any Forma property, like the f: attribute: -f-BackgroundColor: #40040C16 or -f-Template: {StaticResource Key}.
@@ -2233,11 +2252,19 @@ public sealed class FormaHtmlConverter
                 Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Custom property '{name}' is not defined in a :root rule.", at);
                 break;
             }
+            if (_scopedTokens.Contains(name))
+            {
+                Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Scoped custom property '{name}' requires a standalone var() in an opacity declaration.", at);
+                break;
+            }
             value = value[..start] + resolved.Value + value[(end + 1)..];
             offset = start + resolved.Value.Length;
         }
         return value;
     }
+
+    private static bool IsOpacityTokenValue(string value, out float number) =>
+        float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && number is >= 0 and <= 1;
 
     private static string? TemplateFunction(string value)
     {
@@ -2453,6 +2480,7 @@ public sealed class FormaHtmlConverter
         {
             var name = value.Substring(4, value.Length - 5).Trim();
             if (!_tokens.TryGetValue(name, out var token)) return null; // reported by ResolveVar
+            if (_scopedTokens.Contains(name) && d.Name != "opacity") return null; // reported by ResolveVar
             var wanted = target.Value.Kind == "single" ? "single" : "color";
             if (token.Kind != wanted)
             {

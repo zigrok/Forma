@@ -957,7 +957,8 @@ namespace Forma
 
         public bool TryFindResource(string key, out object value)
         {
-            if (Resources.TryFind(key, out value)) return true;
+            // Scoped CSS values inherit through controls, not through merged resource dictionaries.
+            if (Resources.TryFindScopedNumber(key, out value) || Resources.TryFind(key, out value)) return true;
             if (InheritanceParent != null) return InheritanceParent.TryFindResource(key, out value);
             if (Context != null) return Context.Resources.TryFind(key, out value);
             value = null;
