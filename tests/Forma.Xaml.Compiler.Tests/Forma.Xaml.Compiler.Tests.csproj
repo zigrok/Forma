@@ -23,6 +23,7 @@
   <ItemGroup>
     <Using Include="NUnit.Framework" />
     <None Include="../Forma.Xaml.Build.Integration/Views/cascade-host-state.json" Link="Fixtures/cascade-host-state.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Forma.Xaml.Build.Integration/Views/generated-text.json" Link="Fixtures/generated-text.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/RoundInline.html;Fixtures/RoundInline.chromium.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/InlineTransformOrder.html" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Forma.HtmlFidelity/fixtures/assets/Exo2-Variable.ttf" Link="Fixtures/Exo2-Variable.ttf" CopyToOutputDirectory="PreserveNewest" />

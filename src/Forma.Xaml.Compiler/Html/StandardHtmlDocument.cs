@@ -114,7 +114,7 @@ internal sealed partial class StandardHtmlDocument : IDisposable
                 }
                 else if (child is IText textNode)
                 {
-                    var text = element.LocalName is "style" or "f-resources" ? textNode.Data : HtmlSpace().Replace(textNode.Data, " ").Trim(' ');
+                    var text = element.LocalName is "style" or "f-resources" ? textNode.Data : CollapseText(textNode.Data);
                     textSources.TryGetValue(textNode, out var location);
                     node.Children.Add(new HtmlNode
                     {
@@ -216,6 +216,12 @@ internal sealed partial class StandardHtmlDocument : IDisposable
             node.StructuralStyles = winners.Values.ToArray();
         }
     }
+
+    internal IEnumerable<(HtmlNode Node, bool HasElementChildren)> Match(ISelector selector) =>
+        _elements.Where(entry => selector.Match(entry.Value, _document.DocumentElement))
+            .Select(entry => (entry.Key, entry.Value.Children.Length != 0));
+
+    internal static string CollapseText(string text) => HtmlSpace().Replace(text, " ").Trim(' ');
 
     public void Dispose() => _document.Dispose();
 

@@ -59,6 +59,34 @@ done
 node tests/Forma.HtmlFidelity/harness/cascade-host-state.mjs
 ```
 
+## Static generated text replay
+
+`GeneratedText.html`, `generated-text.css` and `generated-text.json` under
+`Forma.Xaml.Build.Integration/Views` exercise the same authored source in Chromium
+and the compiled MonoGame and FNA views. Chromium compares text fragments in layout
+order for this single-line LTR fixture. Forma compares the retained label text.
+The oracle covers before/authored/after order, CSS whitespace at the joins, competing
+rules across stylesheets, `none` suppressing a weaker rule, text that needs escaping,
+a host with only generated text, and an unaffected label.
+
+This is a compiler text slice. It does not test generated boxes, layout dimensions,
+paint or accessibility. Only unconditional type, ID and class compounds (and lists
+of those pseudo-element selectors) are accepted on text-only `p` or `span`. A host
+cannot be a flex or grid container or supply bound, localized or overridden text.
+The only declaration is `content`: one unescaped CSS string, `none` or `normal`.
+Functions (`attr()`, `var()`, counters, URLs), quotes keywords, escaped and multiple
+strings, other declarations, state/conditional selectors, and run-time class or ID
+changes are outside this slice.
+
+```sh
+npm ci --prefix tests/Forma.HtmlFidelity/harness
+node tests/Forma.HtmlFidelity/harness/generated-text.mjs
+for peer in MonoGame FNA; do
+  dotnet test tests/Forma.Xaml.Compiler.Tests -m:1 -p:FormaHostPropsPath= -p:FormaRuntime="$peer" \
+    --filter FullyQualifiedName~StandardGeneratedTextTest --logger 'console;verbosity=detailed'
+done
+```
+
 ## Fixture provenance
 
 The fixtures extract the approved Trace Arena prototype’s map picker, Circuit 08 map, and

@@ -1,0 +1,5 @@
+#Ordered::before, #Cleared::before { content: "  [;{"; }
+.decorated::after { content: 'wrong'; }
+#Untouched::after { content: 'wrong'; }
+#GeneratedOnly::after { content: 'static'; }
+#GeneratedOnly:BEFORE { content: '{"" '; }

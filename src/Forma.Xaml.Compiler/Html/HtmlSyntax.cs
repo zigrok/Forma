@@ -57,9 +57,13 @@ public sealed class HtmlNode
     internal string? DomText { get; init; }
     internal FormaSourceLocation? TextSource { get; init; }
     internal IReadOnlyList<CssDeclaration> StructuralStyles { get; set; } = [];
+    internal GeneratedText? BeforeText { get; set; }
+    internal GeneratedText? AfterText { get; set; }
 
     public string? Attr(string name) => Attributes.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal))?.Value;
 }
+
+internal sealed record GeneratedText(string Text, CssDeclaration Source);
 
 public sealed class CssDeclaration
 {
@@ -422,11 +426,18 @@ public sealed class CssParser
             if (_index >= _source.Length || (!topLevel && _source[_index] == '}')) return;
             var start = _index;
             var colon = _source.IndexOf(':', _index);
+            var readContentString = _standard && colon >= 0 &&
+                _source.AsSpan(start, colon - start).TrimEnd().Equals("content", StringComparison.OrdinalIgnoreCase);
             // A declaration ends at ';' or at the rule's '}', but braces inside the value ({StaticResource Key}) belong to the value.
             var end = _source.Length;
             for (int i = _index, depth = 0; i < _source.Length; i++)
             {
                 var ch = _source[i];
+                if (readContentString && i > colon && ch is '\'' or '"')
+                {
+                    i = ContentStringEnd(i);
+                    continue;
+                }
                 if (ch == '{') depth++;
                 else if (ch == '}' && depth > 0) depth--;
                 else if (ch == '}' && !topLevel) { end = i; break; }
@@ -442,9 +453,9 @@ public sealed class CssParser
 
             var name = _source.AsSpan(start, colon - start).TrimEnd().ToString();
             var rawValue = _source.AsSpan(colon + 1, end - colon - 1);
-            var trimmedValue = rawValue.TrimStart();
+            var trimmedValue = readContentString ? rawValue.TrimStart(" \t\r\n\f") : rawValue.TrimStart();
             var valueStart = end - trimmedValue.Length;
-            var value = trimmedValue.TrimEnd().ToString();
+            var value = (readContentString ? trimmedValue.TrimEnd(" \t\r\n\f") : trimmedValue.TrimEnd()).ToString();
             if (value.EndsWith("!important", StringComparison.Ordinal))
                 Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "!important is not part of the dialect; Forma orders rules by specificity and declaration order.", start);
             var nameSource = SourceRange(start, start + name.Length);
@@ -459,6 +470,20 @@ public sealed class CssParser
             _index = end;
             if (_index < _source.Length && _source[_index] == ';') _index++;
         }
+    }
+
+    private int ContentStringEnd(int start)
+    {
+        var quote = _source[start];
+        for (var i = start + 1; i < _source.Length; i++)
+        {
+            if (_source[i] == quote) return i;
+            if (_source[i] is '\n' or '\f') break;
+            if (_source[i] == '\\') i++;
+        }
+
+        // A malformed string must not consume later rules during error recovery.
+        return start;
     }
 
     private void SkipBlock()

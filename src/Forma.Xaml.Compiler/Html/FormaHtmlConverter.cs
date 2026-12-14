@@ -4,6 +4,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
+using System.Xml;
+using AngleSharp.Css.Dom;
+using AngleSharp.Css.Parser;
 
 namespace Forma.Xaml.Compiler.Html;
 
@@ -274,6 +277,7 @@ public sealed class FormaHtmlConverter
         var rules = standard != null ? _rules : _sheets.SelectMany(sheet => sheet.Rules).Concat(_rules).ToList();
         CollectTokens(rules);
         standard?.ResolveStructuralStyles(rules, IsStructuralStyle);
+        if (standard != null) rules = ResolveGeneratedText(standard, rules);
         XNode? root = null;
         foreach (var node in roots)
         {
@@ -302,6 +306,99 @@ public sealed class FormaHtmlConverter
 
     private bool IsStandardDocument => _path.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
     private bool IsStandardStylesheet => IsStandardDocument || _path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+
+    // Only accept compounds with immutable build-time inputs in this subset. The same
+    // DOM selector engine as structural styles supplies matching and specificity.
+    private static readonly Regex GeneratedSuffix = new(@"(?<!:):{1,2}(before|after)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private const string StaticIdentifier = "-?[_a-zA-Z][_a-zA-Z0-9-]*";
+    private static readonly Regex StaticCompound = new($@"\A(?:{StaticIdentifier})?(?:[.#]{StaticIdentifier})*\z");
+    private static readonly Regex UnescapedCssString = new("""\A(?:'[^'\\\r\n\f\0]*'|"[^"\\\r\n\f\0]*")\z""");
+
+    private List<CssRule> ResolveGeneratedText(StandardHtmlDocument document, List<CssRule> rules)
+    {
+        var ordinary = new List<CssRule>();
+        var candidates = new List<(ISelector Selector, bool Before, GeneratedText Text)>();
+        var parser = new CssSelectorParser();
+        foreach (var rule in rules)
+        {
+            if (!IsStandardRuleSource(rule) || !rule.Selector.Contains(':'))
+            {
+                ordinary.Add(rule);
+                continue;
+            }
+            var arms = SplitTopLevel(rule.Selector, ',').Select(arm => (Arm: arm, Suffix: GeneratedSuffix.Match(arm))).ToArray();
+            if (!arms.Any(arm => arm.Suffix.Success))
+            {
+                ordinary.Add(rule);
+                continue;
+            }
+
+            if (rule.Media != null || rule.Keyframes != null || arms.Any(arm => !arm.Suffix.Success ||
+                arm.Suffix.Index == 0 || !StaticCompound.IsMatch(arm.Arm[..arm.Suffix.Index])))
+            {
+                Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "Generated text requires static type, id or class compounds ending in ::before or ::after. Help: use a rule such as p.notice::before outside conditional rules.", rule);
+                continue;
+            }
+
+            GeneratedText? text = null;
+            foreach (var declaration in rule.Declarations)
+            {
+                if (!declaration.Name.Equals("content", StringComparison.OrdinalIgnoreCase))
+                {
+                    Error(FormaHtmlDiagnosticCodes.RejectedProperty, "Generated text supports only the content property.", declaration);
+                    continue;
+                }
+
+                var value = declaration.Value;
+                if (value.Equals("none", StringComparison.OrdinalIgnoreCase) || value.Equals("normal", StringComparison.OrdinalIgnoreCase))
+                    text = new GeneratedText(string.Empty, declaration);
+                else if (!UnescapedCssString.IsMatch(value))
+                    Error(FormaHtmlDiagnosticCodes.InvalidValue, "Generated content must be one unescaped CSS string, none, or normal. Help: use a literal such as content: '['.", declaration);
+                else
+                {
+                    try
+                    {
+                        text = new GeneratedText(XmlConvert.VerifyXmlChars(value[1..^1]), declaration);
+                    }
+                    catch (XmlException)
+                    {
+                        Error(FormaHtmlDiagnosticCodes.InvalidValue, "Generated content contains a character that cannot be written to XAML.", declaration);
+                    }
+                }
+            }
+
+            if (text == null) continue;
+            foreach (var (arm, suffix) in arms)
+            {
+                var selector = parser.ParseSelector(arm[..suffix.Index]);
+                if (selector == null)
+                {
+                    Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "Invalid generated-text selector.", rule);
+                    continue;
+                }
+                candidates.Add((selector, suffix.Groups[1].Value.Equals("before", StringComparison.OrdinalIgnoreCase), text));
+            }
+        }
+
+        // Each side adds the same pseudo-element specificity. Stable ordering leaves
+        // the last equally specific declaration (including none/normal) as the winner.
+        foreach (var (selector, before, text) in candidates.OrderBy(item => item.Selector.Specificity.Ids)
+            .ThenBy(item => item.Selector.Specificity.Classes).ThenBy(item => item.Selector.Specificity.Tags))
+        {
+            foreach (var (node, hasElementChildren) in document.Match(selector))
+            {
+                if (node.Name is not ("p" or "span") || hasElementChildren)
+                {
+                    Error(FormaHtmlDiagnosticCodes.RejectedProperty, "Generated text requires a text-only <p> or <span>.", text.Source);
+                    continue;
+                }
+                if (before) node.BeforeText = text;
+                else node.AfterText = text;
+            }
+        }
+
+        return ordinary;
+    }
 
     private static bool IsStructuralStyle(CssDeclaration declaration) => declaration.Name switch
     {
@@ -623,6 +720,22 @@ public sealed class FormaHtmlConverter
         if (element.Name == "button" || TextElements.ContainsKey(element.Name))
         {
             var text = string.Join(" ", children.Where(c => c.IsText).Select(c => c.Text));
+            if ((element.BeforeText ?? element.AfterText) is { } generated)
+            {
+                if (type != "Label" || declared.GetValueOrDefault("display")?.Value is "flex" or "grid" ||
+                    target.Attrs.Any(a => a.Name == "Text") || element.Attr("data-i18n") != null)
+                {
+                    Error(FormaHtmlDiagnosticCodes.RejectedProperty,
+                        "Generated text requires a normal text label without a text binding, override or data-i18n.", generated.Source);
+                }
+                else if (element.BeforeText is { Text.Length: > 0 } || element.AfterText is { Text.Length: > 0 })
+                {
+                    // Fold into a single shaping run. Do not add elements to the HTML DOM
+                    // or controls to the visual tree, where ordinary selectors could match them.
+                    var authored = string.Concat(element.Children.Select(child => child.DomText ?? child.Text));
+                    text = StandardHtmlDocument.CollapseText(element.BeforeText?.Text + authored + element.AfterText?.Text);
+                }
+            }
             if (text.Length == 0 && element.Attr("data-i18n") is { } i18nKey) text = i18nKey;
             if (text.Length > 0 && !target.Attrs.Any(a => a.Name == "Text")) target.Attrs.Add(new Attr("Text", Escape(text), element.Line, element.Column));
             foreach (var nested in children.Where(c => !c.IsText))
@@ -3071,7 +3184,7 @@ public sealed class FormaHtmlConverter
         {
             var kind = compound[i++];
             var start = i;
-            if (kind == ':' && i < compound.Length && compound[i] == ':') { Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "Pseudo-elements other than ::part() are not supported. Help: style the element itself, or mark a template element with part=\"name\" and use ::part(name).", rule); return null; }
+            if (kind == ':' && i < compound.Length && compound[i] == ':') { Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, "This pseudo-element selector is not supported here. Help: style the element itself, or mark a template element with part=\"name\" and use ::part(name).", rule); return null; }
             if (kind == '[')
             {
                 var close = compound.IndexOf(']', i);

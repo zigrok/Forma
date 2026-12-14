@@ -160,7 +160,7 @@ public static class FormaHtmlReference
             "- Type, class, id, descendant and child (`>`) combinators, `:is()`, `:where()`, `:not()`; sibling combinators are rejected.",
             "- Pseudo-classes: `:hover`, `:focus`, `:focus-visible`, `:focus-within`, `:active`, `:disabled`, `:checked`, `:selected`, `:first-child`, `:last-child`, `:only-child`, `:empty`, `:nth-child(an+b)`, `:host`.",
             "- Attributes: `[data-*]`, `[disabled]`, `[checked]`, `[type=checkbox|range|text]`, `[role=tablist]`.",
-            "- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Standard CSS also supports `input::selection` for `background-color`. Other pseudo-elements are rejected.",
+            "- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Standard HTML views also accept `input::selection` for `background-color` and static `::before`/`::after` text on text-only `p` and `span` (one unescaped `content` string, `none`, or `normal`). Other pseudo-element uses are rejected.",
         }) text.AppendLine(line);
         text.AppendLine().AppendLine("## At-rules").AppendLine();
         text.AppendLine("- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and` and matches supported media keywords and units without regard to ASCII case.");

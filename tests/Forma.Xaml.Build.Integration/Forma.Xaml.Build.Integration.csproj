@@ -12,6 +12,7 @@
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" />
     <EmbeddedResource Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" LogicalName="FixedOpacityAnimation.html" />
     <FormaWebView Include="Views/CascadeHostState.html" />
+    <FormaWebView Include="Views/GeneratedText.html" />
     <FormaWebView Include="Views/ScopedResponsiveToken.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/GridIntrinsicScroll.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/AspectSizingScroll.html" />

@@ -158,7 +158,7 @@ These stay `f:` properties because they have no HTML or CSS counterpart: propert
 - Type, class, id, descendant and child (`>`) combinators, `:is()`, `:where()`, `:not()`; sibling combinators are rejected.
 - Pseudo-classes: `:hover`, `:focus`, `:focus-visible`, `:focus-within`, `:active`, `:disabled`, `:checked`, `:selected`, `:first-child`, `:last-child`, `:only-child`, `:empty`, `:nth-child(an+b)`, `:host`.
 - Attributes: `[data-*]`, `[disabled]`, `[checked]`, `[type=checkbox|range|text]`, `[role=tablist]`.
-- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Standard CSS also supports `input::selection` for `background-color`. Other pseudo-elements are rejected.
+- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Standard HTML views also accept `input::selection` for `background-color` and static `::before`/`::after` text on text-only `p` and `span` (one unescaped `content` string, `none`, or `normal`). Other pseudo-element uses are rejected.
 
 ## At-rules
 

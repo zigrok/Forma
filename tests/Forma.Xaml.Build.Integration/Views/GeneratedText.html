@@ -1,0 +1,17 @@
+<!doctype html>
+<link rel="stylesheet" href="generated-text.css">
+<style>
+  .stack { display: flex; flex-direction: column; }
+  .decorated::after { content: ' ]  '; }
+  #Cleared::after { content: none; }
+  #Untouched::after { content: normal; }
+  .decorated::before { content: 'wrong'; }
+</style>
+<main data-class="Forma.Xaml.Build.Integration.Views.GeneratedTextView">
+  <div class="stack">
+    <p id="Ordered" class="decorated"> start<!--comment-->&amp; end </p>
+    <p id="Cleared" class="decorated"> plain </p>
+    <p id="Untouched"> control </p>
+    <span id="GeneratedOnly"></span>
+  </div>
+</main>
