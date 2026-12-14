@@ -260,6 +260,9 @@ namespace Forma
             _renderer.Text(layout, position, color);
         }
 
+        internal void DrawCanvasTextLayout(TextLayout layout, Vector2 position, Color color) =>
+            _renderer.CanvasText(layout, position, color);
+
         /// <summary>Draws a bitmap or atlas region into a transformed logical rectangle.</summary>
         public void DrawImage(Texture2D source, Rectangle? sourceRectangle, Rectangle bounds, Matrix transform, Color tint, ImageSamplingMode samplingMode = ImageSamplingMode.Linear)
         {

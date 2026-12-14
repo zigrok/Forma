@@ -291,7 +291,7 @@ namespace Forma
                         drawing.FillPath(fill.Path, fill.Brush, Rectangle.Empty, transform, fill.FillRule);
                         break;
                     case CanvasCommand.FillTextLine fill:
-                        drawing.DrawTextLayout(fill.Layout, Vector2.Transform(fill.Origin, transform), fill.Color);
+                        drawing.DrawCanvasTextLayout(fill.Layout, Vector2.Transform(fill.Origin, transform), fill.Color);
                         break;
                     case CanvasCommand.FillOpaqueRectWithHardShadow fill when HasArea(transform):
                         var (source, shadow) = fill.GetTransforms(transform);

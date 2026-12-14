@@ -22,10 +22,11 @@ namespace Forma
         private readonly Texture2D _pixel;
         private readonly BasicEffect _basicEffect;
         private readonly Effect _alpha8CoverageEffect;
-        private readonly bool _dynamicGlyphsUseColorTexture;
         private readonly RasterizerState _scissorRasterizer;
         private readonly SamplerState[] _imageSamplers;
         private readonly DynamicGlyphCache _dynamicGlyphCache;
+        private DynamicGlyphCache _canvasGlyphCache;
+        private DynamicGlyphCache _glyphCacheOverride;
         private readonly SvgRasterCache _svgRasterCache;
         private readonly SvgRasterCacheLease _svgRasterCacheLease;
         private readonly Stack<Rectangle?> _clipStack = new Stack<Rectangle?>();
@@ -58,13 +59,13 @@ namespace Forma
             _pixel.SetData(new[] { Color.White });
             _basicEffect = new BasicEffect(graphicsDevice) { TextureEnabled = true, VertexColorEnabled = true };
             _alpha8CoverageEffect = Alpha8CoverageEffect.Create(graphicsDevice);
-            _dynamicGlyphsUseColorTexture = Alpha8CoverageEffect.RequiresColorGlyphAtlas;
+            var useColorGlyphAtlas = Alpha8CoverageEffect.RequiresColorGlyphAtlas;
             _scissorRasterizer = new RasterizerState { ScissorTestEnable = true };
             _imageSamplers = CreateImageSamplers();
             _dynamicGlyphCache = new DynamicGlyphCache(
                 graphicsDevice,
-                _dynamicGlyphsUseColorTexture ? new DynamicGlyphCacheOptions(1024, 1024, 8) : null,
-                useColorTextures: _dynamicGlyphsUseColorTexture);
+                useColorGlyphAtlas ? new DynamicGlyphCacheOptions(1024, 1024, 8) : null,
+                useColorTextures: useColorGlyphAtlas);
             _svgRasterCacheLease = SvgRasterCacheLease.Acquire(graphicsDevice);
             _svgRasterCache = _svgRasterCacheLease.Cache;
             Drawing = new DrawingContext(this);
@@ -90,6 +91,7 @@ namespace Forma
             _dynamicGlyphCache.FlushUploads();
             _svgRasterCache.FlushUploads();
             _dynamicGlyphCache.BeginFrame();
+            _canvasGlyphCache?.BeginFrame();
             _svgRasterCache.BeginFrame();
             BeginBatch();
         }
@@ -104,6 +106,7 @@ namespace Forma
             _themeStack.Clear();
             _currentClip = null;
             _dynamicGlyphCache.EndFrame();
+            _canvasGlyphCache?.EndFrame();
             _svgRasterCache.EndFrame();
         }
         /// <summary>Clips subsequent drawing to the intersection of this rectangle and all active parent clips.</summary>
@@ -277,6 +280,31 @@ namespace Forma
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             layout.Font.Draw(this, layout, position, color);
         }
+
+        internal void CanvasText(TextLayout layout, Vector2 position, Color color)
+        {
+            if (!layout.Font.SupportsGlyphRasterization)
+            {
+                Text(layout, position, color);
+                return;
+            }
+            if (!_begun) throw new InvalidOperationException("Begin must be called before drawing Canvas text.");
+            if (_canvasGlyphCache == null)
+            {
+                // Alpha8's shader uses near-opaque alpha to distinguish channel layouts.
+                // Use premultiplied RGBA so full coverage survives on either peer, and
+                // isolate the atlas from stock text, including its legacy 255-to-254 ramp.
+                _canvasGlyphCache = new DynamicGlyphCache(GraphicsDevice, new DynamicGlyphCacheOptions(1024, 1024, 8),
+                    useColorTextures: true, preserveFullColorCoverage: true);
+                _canvasGlyphCache.BeginFrame();
+            }
+            var previous = _glyphCacheOverride;
+            _glyphCacheOverride = _canvasGlyphCache;
+            try { Text(layout, position, color); }
+            finally { _glyphCacheOverride = previous; }
+        }
+
+        private DynamicGlyphCache ActiveGlyphCache => _glyphCacheOverride ?? _dynamicGlyphCache;
         internal void Text(TextLayout layout, Vector2 position, Color color, bool useUnadjustedGlyphCoverage)
         {
             if (!useUnadjustedGlyphCoverage)
@@ -325,11 +353,12 @@ namespace Forma
             var options = Theme.DynamicGlyphRasterization;
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size, options.UseFractionalPixelSize);
             var placement = GetHorizontalGlyphPlacement(font, baselinePosition.X, DisplayScale, options);
-            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, placement.OutlinePhase,
+            var cache = ActiveGlyphCache;
+            var glyph = cache.GetOrAdd(font, glyphId, rasterScale, placement.OutlinePhase,
                 _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
                 options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
-            var texture = _dynamicGlyphCache.GetTexture(glyph);
+            var texture = cache.GetTexture(glyph);
             var topLeft = GetDynamicGlyphPosition(new Vector2(placement.GetAnchor(glyph.UsesSeededCoverage), baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
             _spriteBatch.Draw(texture, topLeft, glyph.Bounds, color, 0, Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
         }
@@ -394,6 +423,7 @@ namespace Forma
             if (!_begun) throw new InvalidOperationException("Begin must be called before drawing dynamic glyphs.");
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             _spriteBatch.End();
+            var cache = ActiveGlyphCache;
             var options = Theme.DynamicGlyphRasterization;
             var coverageGamma = _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
@@ -406,15 +436,15 @@ namespace Forma
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
                         var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId,
+                        cache.GetOrAdd(tuned, glyph.GlyphId,
                             GetDynamicGlyphRasterScale(DisplayScale, tuned.Size, options.UseFractionalPixelSize),
                             placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
                             options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
                     }
                 }
             }
-            _dynamicGlyphCache.FlushUploads();
-            if (_dynamicGlyphsUseColorTexture)
+            cache.FlushUploads();
+            if (cache.UsesColorTextures)
             {
                 BeginBatch();
                 return;
@@ -430,13 +460,17 @@ namespace Forma
         }
         internal void EndDynamicGlyphs()
         {
-            if (_dynamicGlyphsUseColorTexture) return;
+            if (ActiveGlyphCache.UsesColorTextures) return;
             _spriteBatch.End();
             BeginBatch();
         }
         internal DynamicGlyphCacheDiagnostics DynamicGlyphDiagnostics => _dynamicGlyphCache.Diagnostics;
         internal IReadOnlyList<DynamicGlyphAtlasPageSnapshot> DynamicGlyphPages => _dynamicGlyphCache.GetDebugPages();
-        internal void ClearDynamicGlyphCache() => _dynamicGlyphCache.Clear();
+        internal void ClearDynamicGlyphCache()
+        {
+            _dynamicGlyphCache.Clear();
+            _canvasGlyphCache?.Clear();
+        }
         internal SvgRasterCacheDiagnostics SvgRasterDiagnostics => _svgRasterCache.Diagnostics;
         internal IReadOnlyList<SvgRasterAtlasPageSnapshot> SvgRasterPages => _svgRasterCache.GetDebugPages();
         internal void ClearSvgRasterCache() => _svgRasterCache.Clear();
@@ -1404,6 +1438,7 @@ namespace Forma
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
             _dynamicGlyphCache.Dispose();
+            _canvasGlyphCache?.Dispose();
             _svgRasterCacheLease.Dispose();
             _spriteBatch.Dispose();
             _pixel.Dispose();

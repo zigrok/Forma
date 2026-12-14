@@ -237,6 +237,28 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void CanvasColorPackingPreservesOpaqueCoverageWithoutChangingStockPacking()
+        {
+            byte[] source = [42, 255, 254, 128, 0, 42, 0, 1, 255, 64];
+            var bounds = new Rectangle(1, 0, 4, 2);
+            var canvas = new Color[8];
+            var stockColor = new Color[8];
+            var stockAlpha = new byte[8];
+
+            DynamicGlyphCache.PackColor(source, 5, bounds, canvas, preserveFullCoverage: true);
+            DynamicGlyphCache.PackColor(source, 5, bounds, stockColor);
+            DynamicGlyphCache.PackAlpha(source, 5, bounds, stockAlpha);
+
+            byte[] full = [255, 254, 128, 0, 0, 1, 255, 64];
+            byte[] stock = [254, 254, 128, 0, 0, 1, 254, 64];
+            Assert.That(canvas, Is.EqualTo(full.Select(PremultipliedWhite)));
+            Assert.That(stockColor, Is.EqualTo(stock.Select(PremultipliedWhite)));
+            Assert.That(stockAlpha, Is.EqualTo(stock));
+
+            static Color PremultipliedWhite(byte coverage) => new Color(coverage, coverage, coverage, coverage);
+        }
+
+        [Test]
         public void StoreResetMarksUploadedPagesPendingWithoutRerasterizingGlyphs()
         {
             var store = new DynamicGlyphAtlasStore(new DynamicGlyphCacheOptions(8, 8, 1, 1));

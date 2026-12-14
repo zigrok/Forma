@@ -476,18 +476,23 @@ namespace Forma
         private readonly DynamicGlyphCacheOptions _options;
         private readonly DynamicGlyphAtlasStore _store;
         private readonly bool _useColorTextures;
+        private readonly bool _preserveFullColorCoverage;
         private readonly List<Texture2D> _textures = new List<Texture2D>();
         private bool _disposed;
 
-        public DynamicGlyphCache(GraphicsDevice graphicsDevice, DynamicGlyphCacheOptions options = null, bool useColorTextures = false)
+        public DynamicGlyphCache(GraphicsDevice graphicsDevice, DynamicGlyphCacheOptions options = null, bool useColorTextures = false,
+            bool preserveFullColorCoverage = false)
         {
             _graphicsDevice = graphicsDevice ?? throw new ArgumentNullException(nameof(graphicsDevice));
             _options = options ?? new DynamicGlyphCacheOptions();
             _store = new DynamicGlyphAtlasStore(_options);
             _useColorTextures = useColorTextures;
+            _preserveFullColorCoverage = preserveFullColorCoverage;
             _graphicsDevice.DeviceReset += OnDeviceReset;
             _graphicsDevice.Disposing += OnGraphicsDeviceDisposing;
         }
+
+        internal bool UsesColorTextures => _useColorTextures;
 
         public DynamicGlyphCacheDiagnostics Diagnostics
         {
@@ -562,7 +567,7 @@ namespace Forma
                     var packed = ArrayPool<Color>.Shared.Rent(count);
                     try
                     {
-                        PackColor(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count));
+                        PackColor(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count), _preserveFullColorCoverage);
                         texture.SetData(0, dirty, packed, 0, count);
                     }
                     finally { ArrayPool<Color>.Shared.Return(packed); }
@@ -592,7 +597,8 @@ namespace Forma
             }
         }
 
-        internal static void PackColor(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<Color> packed)
+        internal static void PackColor(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<Color> packed,
+            bool preserveFullCoverage = false)
         {
             for (var row = 0; row < bounds.Height; row++)
             {
@@ -600,7 +606,7 @@ namespace Forma
                 var output = packed.Slice(row * bounds.Width, bounds.Width);
                 for (var column = 0; column < input.Length; column++)
                 {
-                    var coverage = NormalizeCoverage(input[column]);
+                    var coverage = preserveFullCoverage ? input[column] : NormalizeCoverage(input[column]);
                     output[column] = new Color(coverage, coverage, coverage, coverage);
                 }
             }
