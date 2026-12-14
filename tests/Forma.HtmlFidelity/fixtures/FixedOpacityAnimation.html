@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Linear opacity animation at fixed times</title>
+  <link rel="help" href="https://www.w3.org/TR/css-animations-1/#animation-timing-function">
+  <link rel="help" href="https://www.w3.org/TR/css-animations-1/#animation-fill-mode">
+  <style>
+    @keyframes pulse {
+      from { opacity: 0.25; }
+      50% { opacity: 0.875; }
+      to { opacity: 0.5; }
+    }
+
+    #Tile {
+      opacity: 0.125;
+      animation: pulse 1000ms linear;
+    }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.FixedOpacityAnimationView">
+    <div id="Tile" style="width: 24px; height: 24px; background-color: #2bc47a"></div>
+  </main>
+</body>
+</html>

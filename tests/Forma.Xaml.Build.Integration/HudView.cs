@@ -27,6 +27,16 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args is ["--fixed-opacity-paint", var paintContract, var captureDirectory])
+        {
+            FixedOpacityPaintCapture.Run(paintContract, captureDirectory);
+            return 0;
+        }
+        if (args is ["--fixed-opacity-animation", .. var times])
+        {
+            FixedOpacityAnimationView.Capture(times);
+            return 0;
+        }
         if (args is ["--wpt-viewport-media", var contract, var output])
         {
             ViewportMediaView.Capture(contract, output);

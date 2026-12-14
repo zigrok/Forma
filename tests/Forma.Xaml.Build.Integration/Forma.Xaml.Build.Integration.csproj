@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <FormaWebView Include="Views/MapWebView.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" />
+    <EmbeddedResource Include="../Forma.HtmlFidelity/fixtures/FixedOpacityAnimation.html" LogicalName="FixedOpacityAnimation.html" />
     <FormaWebView Include="Views/CascadeHostState.html" />
     <FormaWebView Include="Views/ScopedResponsiveToken.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/GridIntrinsicScroll.html" />
@@ -19,6 +21,8 @@
     <Content Include="Assets/bitmap-probe.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
+    <PackageReference Include="FNA.NET.NativeAssets" Version="$(FnaNativeAssetsVersion)"
+                      Condition="'$(FormaRuntime)' == 'FNA' and '$(FormaFixedOpacityGraphics)' == 'true'" />
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" />
     <ProjectReference Include="$(FnaProjectPath)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' != ''" />
     <ProjectReference Include="../../src/Forma/Forma.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
