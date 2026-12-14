@@ -503,9 +503,10 @@ namespace Forma
         private void ProcessTouchDrag(GameTime gameTime)
         {
             var delta = (float)gameTime.ElapsedGameTime.TotalSeconds;
+            var previous = _viewportController.Metrics;
             UpdateControllerMetrics();
             _viewportController.Process(delta);
-            SynchronizeControllerOffset();
+            if (_viewportController.Metrics != previous) SynchronizeControllerOffset();
         }
         protected override void ArrangeChildren()
         {

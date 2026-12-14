@@ -53,6 +53,63 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void ScrollContainer_OnlyRearrangesWhenTouchProcessingChangesScrollMetrics()
+        {
+            var content = new Control { CustomMinimumSize = new Vector2(80, 400) };
+            var scroll = new ScrollContainer { Size = new Vector2(100, 80), Content = content };
+            var root = new Control { Size = new Vector2(100, 80) };
+            root.AddChild(scroll);
+            using var context = new UIContext { SuppressPolledInput = true };
+            context.Add(root);
+            Assert.That(context.WaitForSettled(), Is.True);
+            var bounds = content.Bounds;
+            var rootLayouts = 0;
+            var scrollLayouts = 0;
+            root.LayoutChanged += (_, _) => rootLayouts++;
+            scroll.LayoutChanged += (_, _) => scrollLayouts++;
+            var step = TimeSpan.FromMilliseconds(50);
+            var time = TimeSpan.Zero;
+
+            Update();
+            Update();
+            Assert.Multiple(() =>
+            {
+                Assert.That((rootLayouts, scrollLayouts), Is.EqualTo((0, 0)));
+                Assert.That(content.Bounds, Is.EqualTo(bounds));
+                Assert.That(context.IsSettled, Is.True);
+            });
+
+            scroll.BeginTouchDragScroll();
+            scroll.TouchDragScrollBy(new Vector2(0, -10));
+            Update();
+            scroll.EndTouchDragScroll();
+            Assert.That(scroll.IsTouchDragDecelerating, Is.True);
+            Assert.That(context.WaitForSettled(), Is.True);
+            var layoutsBeforeInertia = scrollLayouts;
+
+            Update();
+            Assert.That(context.WaitForSettled(), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(scroll.ScrollOffset.Y, Is.EqualTo(20));
+                Assert.That(content.Bounds.Y, Is.EqualTo(bounds.Y - 20));
+                Assert.That(scrollLayouts, Is.GreaterThan(layoutsBeforeInertia));
+            });
+
+            scroll.CancelTouchDragScroll();
+            var stoppedLayouts = (rootLayouts, scrollLayouts);
+            Update();
+            Update();
+            Assert.That((rootLayouts, scrollLayouts), Is.EqualTo(stoppedLayouts));
+
+            void Update()
+            {
+                time += step;
+                context.Update(new GameTime(time, step), default, default);
+            }
+        }
+
+        [Test]
         public void Controller_ClampsMetricsAndRevealsBounds()
         {
             var controller = new ScrollViewportController();
