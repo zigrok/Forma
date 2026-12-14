@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Centered cover cropping</title>
+    <style>
+        img.cover { object-fit: COVER; }
+    </style>
+</head>
+<body>
+    <main data-class="Forma.Xaml.Build.Integration.Views.SvgObjectFitCoverView">
+        <div style="display: grid; grid-template-columns: 32px 64px 32px; gap: 0">
+            <img class="cover" id="Tall" src="../Assets/object-fit-cover.svg" alt="Horizontal crop"
+                 style="width: 32px; height: 32px">
+            <img id="Wide" src="../Assets/object-fit-cover.svg" alt="Vertical crop"
+                 style="width: 64px; height: 16px; object-fit: cover">
+            <img id="Control" src="../Assets/object-fit-cover.svg" alt="Contained control"
+                 style="width: 32px; height: 32px; object-fit: contain">
+        </div>
+    </main>
+</body>
+</html>

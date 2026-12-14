@@ -211,7 +211,59 @@ element boxes and paint pixels at six device scales. The compiled integration
 host checks the embedded source, element boxes and image destinations as the
 viewport crosses the breakpoint in both directions.
 
-The SVG smoke host uses the same compiled fixture on both peers. Stage the
+### Centered SVG cover
+
+Run `node tests/Forma.HtmlFidelity/harness/svg-object-fit-cover.mjs [screenshot.png]`
+and the two compiled integration commands above. All three paths read
+`SvgObjectFitCoverView.html` and the same striped local SVG. Chromium checks
+three visible rectangles and 21 exact pixel probes on the static page. The compiled MonoGame
+and FNA hosts check intrinsic dimensions, element bounds, and the full centered
+image destination before clipping: a 32×32 box with a horizontal crop, a
+64×16 box with a vertical crop, and an equally sized `contain` control for
+the first box. The cover declarations exercise an uppercase stylesheet keyword
+and a lowercase inline keyword.
+
+As a negative in an isolated checkout, map `"cover"` to `"Contain"` in
+`FormaHtmlConverter` and **rebuild** `Forma.Xaml.Build.Integration` (`-t:Rebuild`)
+for each peer before running it. Compilation still succeeds, but `Tall` reports
+the incorrect `[0, 8, 32, 16]` destination instead of `[-16, 0, 64, 32]`.
+
+The native variant uses the same compiled `SvgObjectFitCoverView` and ThorVG
+loader. It checks the element and destination bounds at a nonzero origin in a
+160×56 target, the exact visible alpha rectangles, and twelve exact color
+probes. Clear target pixels include the `contain` letterbox and the exterior
+of each crop. The negative draws both uncut cover destinations through the
+same SVG loader and requires the two previously clear exterior probes to
+receive frame color, one per crop axis.
+
+On a Linux x64 OpenGL runner with the dependencies in
+`scripts/check-runtime-svg-linux.sh`, stage `libforma_thorvg.so` (ThorVG ABI 1)
+in `artifacts/native/thorvg/linux-x64/output/` before building. From the Forma
+root, run the lanes serially:
+
+```sh
+set -e
+smoke=tests/Forma.SvgRenderSmoke
+for peer in MonoGame FNA; do
+  dotnet build "$smoke/Forma.SvgRenderSmoke.csproj" -c Release -m:1 \
+    -p:FormaHostPropsPath= -p:FormaRuntime="$peer"
+  runner="$smoke/bin/$peer/Release/net10.0/Forma.RenderSmoke.dll"
+  if [ "$peer" = MonoGame ]; then
+    LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11 \
+      xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' \
+      dotnet "$runner" --compiled-object-fit-cover
+  else
+    env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES LIBGL_ALWAYS_SOFTWARE=1 \
+      SDL_VIDEODRIVER=offscreen FNA3D_FORCE_DRIVER=OpenGL FNA3D_OPENGL_WINDOW_DEPTHSTENCILFORMAT=None \
+      xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' \
+      dotnet "$runner" --compiled-object-fit-cover
+  fi
+done
+```
+
+### Contain and scale-down SVG smoke
+
+The SVG smoke host also runs the compiled `SvgObjectFitView` on both peers. Stage the
 ThorVG ABI 1 library in `artifacts/native/thorvg/<rid>/output/`, where
 `<rid>` is `osx-arm64` or `linux-x64`, then build and run the CPU model:
 

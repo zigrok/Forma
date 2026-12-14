@@ -1712,8 +1712,9 @@ public sealed class FormaHtmlConverter
                     yield return ("Stretch", value.ToLowerInvariant() switch
                     {
                         "contain" => "Contain",
+                        "cover" => "Cover",
                         "scale-down" => "ScaleDown",
-                        _ => Invalid(d, "object-fit on img supports contain and scale-down.")
+                        _ => Invalid(d, "object-fit on img supports contain, cover, and scale-down.")
                     }, d);
                     break;
                 case "justify-content":

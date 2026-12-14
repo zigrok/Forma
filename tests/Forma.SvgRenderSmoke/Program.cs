@@ -31,6 +31,11 @@ if (args is ["--compiled-object-fit"])
     Forma.SvgRenderSmoke.CompiledSvgObjectFit.Verify(graphicsDevice);
     return;
 }
+if (args is ["--compiled-object-fit-cover"])
+{
+    Forma.SvgRenderSmoke.CompiledSvgObjectFitCover.Verify(graphicsDevice);
+    return;
+}
 SvgThorvgBackendDefaults.Verify();
 #else
 SvgSkiaBackendDefaults.Verify();

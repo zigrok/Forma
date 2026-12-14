@@ -13,7 +13,7 @@ public sealed class StandardHtmlDocumentTest
     public void SvgObjectFitReportsUnsupportedValuesAndSelectorSubjects()
     {
         var value = FormaHtmlConverter.Convert(
-            """<img src="local.svg" style="object-fit: cover">""", "Image.html");
+            """<img src="local.svg" style="object-fit: none">""", "Image.html");
         var selector = FormaHtmlConverter.Convert(
             """<style>div, img { object-fit: scale-down; }</style><img src="local.svg">""", "Image.html");
         var legacy = FormaHtmlConverter.Convert(
