@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Width-derived aspect ratio and percentage tracks during resize and scroll</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 96px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: calc(100vw - 32px); }
+    .tracks { display: grid; grid-template-columns: 37.5% 62.5%; grid-template-rows: 28px; }
+    .ratio { aspect-ratio: 2 / 1; }
+    .tail { height: 160px; }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.AspectSizingScrollView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="Tracks" class="tracks"><div id="First"></div><div id="Second"></div></div>
+        <div id="Ratio" class="ratio" style="width: clamp(72px, 40vw, 126px)"></div>
+        <div id="Tail" class="tail"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

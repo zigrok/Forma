@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Height-derived aspect ratio and percentage tracks during resize and scroll</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 132px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: calc(100vw - 44px); }
+    .tracks { display: grid; grid-template-columns: 62.5% 37.5%; grid-template-rows: 36px; }
+    .row { display: flex; }
+    .tail { height: 166px; }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.AspectSizingScrollMutationView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="Tracks" class="tracks"><div id="First"></div><div id="Second"></div></div>
+        <div id="Row" class="row">
+          <div id="Ratio" style="height: calc(22vh + 6px); max-height: 44px; aspect-ratio: 5/2"></div>
+        </div>
+        <div id="Tail" class="tail"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

@@ -46,6 +46,7 @@ namespace Forma
         private CssExtent _cssMaxHeight;
         private CssExtent? _cssInlineMaxWidth;
         private CssExtent? _cssInlineMaxHeight;
+        private float _cssAspectRatio;
         private Vector2 _customMaximumSize = new Vector2(-1, -1);
         private float _width = float.NaN;
         private float _height = float.NaN;
@@ -561,10 +562,26 @@ namespace Forma
         }
         public Vector2 CustomMinimumSize
         {
-            get => new Vector2(ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, ResolveCssMaximum(EffectiveCssMaximumWidth, _cssMinWidth, _customMaximumSize.X)),
-                ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, ResolveCssMaximum(EffectiveCssMaximumHeight, _cssMinHeight, _customMaximumSize.Y)));
+            get
+            {
+                var maxWidth = ResolveCssMaximum(EffectiveCssMaximumWidth, _cssMinWidth, _customMaximumSize.X);
+                var maxHeight = ResolveCssMaximum(EffectiveCssMaximumHeight, _cssMinHeight, _customMaximumSize.Y);
+                var width = ResolveCssMinimum(_cssWidth, _cssMinWidth, _customMinimumSize.X, maxWidth);
+                var height = ResolveCssMinimum(_cssHeight, _cssMinHeight, _customMinimumSize.Y, maxHeight);
+                // Transfer the used size only when CSS explicitly sizes one axis. The native
+                // AspectRatio property has separate semantics for the native Width and Height.
+                if (_cssAspectRatio > 0 && _cssWidth.IsAuto != _cssHeight.IsAuto)
+                {
+                    if (_cssHeight.IsAuto) height = TransferCssSize(width / _cssAspectRatio, height, maxHeight);
+                    else width = TransferCssSize(height * _cssAspectRatio, width, maxWidth);
+                }
+                return new Vector2(width, height);
+            }
             set => SetValue(ref _customMinimumSize, Vector2.Max(Vector2.Zero, value), nameof(CustomMinimumSize), true);
         }
+
+        private static float TransferCssSize(float size, float minimum, float maximum) =>
+            float.IsFinite(size) ? MathF.Max(minimum, maximum < 0 ? size : MathF.Min(maximum, size)) : minimum;
         public Vector2 CustomMaximumSize
         {
             get
@@ -587,6 +604,12 @@ namespace Forma
 
         public CssExtent CssMaxWidth { get => _cssMaxWidth; set => SetCssExtent(ref _cssMaxWidth, value, nameof(CssMaxWidth)); }
         public CssExtent CssMaxHeight { get => _cssMaxHeight; set => SetCssExtent(ref _cssMaxHeight, value, nameof(CssMaxHeight)); }
+        /// <summary>Preferred CSS width-to-height ratio for a definite CSS extent; zero is automatic.</summary>
+        public float CssAspectRatio
+        {
+            get => _cssAspectRatio;
+            set => SetValue(ref _cssAspectRatio, ValidateDimension(value, nameof(value), false), nameof(CssAspectRatio), true);
+        }
 
         // Keep inline maximums above selector and adaptive declarations, including an explicit "none".
         public CssExtent CssInlineMaxWidth { get => _cssInlineMaxWidth.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineMaxWidth, value, nameof(CssInlineMaxWidth)); }

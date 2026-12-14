@@ -1,0 +1,16 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
+using Forma.Xaml;
+
+namespace Forma.Xaml.Build.Integration.Views;
+
+public sealed class AspectSizingScrollView : ScrollGeometryReplay
+{
+    public AspectSizingScrollView() => FormaXamlLoader.Load(this);
+}
+
+public sealed class AspectSizingScrollMutationView : ScrollGeometryReplay
+{
+    public AspectSizingScrollMutationView() => FormaXamlLoader.Load(this);
+}

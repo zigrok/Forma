@@ -44,7 +44,18 @@ internal static class Program
         }
         if (args is ["--grid-intrinsic-scroll", var gridContract, var gridOutput])
         {
-            GridIntrinsicScrollView.Capture(gridContract, gridOutput);
+            new GridIntrinsicScrollView().Capture(gridContract, gridOutput);
+            return 0;
+        }
+        if (args is ["--aspect-sizing-scroll", var variant, var sizingContract, var sizingOutput])
+        {
+            ScrollGeometryReplay sizingView = variant switch
+            {
+                "control" => new AspectSizingScrollView(),
+                "mutation" => new AspectSizingScrollMutationView(),
+                _ => throw new ArgumentException($"Unknown aspect-sizing variant: {variant}"),
+            };
+            sizingView.Capture(sizingContract, sizingOutput);
             return 0;
         }
         MapWebView.Verify();

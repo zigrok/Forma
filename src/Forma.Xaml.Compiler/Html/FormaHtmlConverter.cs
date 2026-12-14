@@ -1674,6 +1674,9 @@ public sealed class FormaHtmlConverter
                 case "max-height": maxHeight = d; break;
                 case "width": width = d; break;
                 case "height": height = d; break;
+                case "aspect-ratio" when IsStandardStylesheet:
+                    yield return ("CssAspectRatio", CssAspectRatioValue(value, d), d);
+                    break;
                 case "table-layout" when IsStandardStylesheet && type == "DataGrid":
                     if (value is "auto" or "fixed") yield return ("UseFixedColumnLayout", value == "fixed" ? "True" : "False", d);
                     else Invalid(d, "Bound tables support table-layout: fixed or auto.");
@@ -2027,6 +2030,25 @@ public sealed class FormaHtmlConverter
             if (CssExtent.TryParse(pixels, out _)) return pixels;
         }
         return Invalid(declaration, $"Use {(maximum ? "none" : "auto")}, a nonnegative px, rem, vw or vh length, clamp(Npx, Nvw or Nvh, Npx), or calc(Nvw or Nvh +/- Npx).");
+    }
+
+    private string CssAspectRatioValue(string value, CssDeclaration declaration)
+    {
+        if (value.Equals("auto", StringComparison.OrdinalIgnoreCase)) return "0";
+        var parts = value.Split('/');
+        if (parts.Length is 1 or 2 && ReadPositive(parts[0], out var width))
+        {
+            var height = 1f;
+            if (parts.Length == 1 || ReadPositive(parts[1], out height))
+            {
+                var ratio = width / height;
+                if (ratio > 0 && float.IsFinite(ratio)) return ratio.ToString("R", CultureInfo.InvariantCulture);
+            }
+        }
+        return Invalid(declaration, "Use aspect-ratio: auto, a finite positive number, or two finite positive numbers separated by '/'.");
+
+        static bool ReadPositive(string text, out float number) =>
+            float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && number > 0 && float.IsFinite(number);
     }
 
     private static string UnsupportedEffect(string property) => property switch

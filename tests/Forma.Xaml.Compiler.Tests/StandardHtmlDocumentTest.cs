@@ -1624,6 +1624,40 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardAspectRatioTransfersOnlyOneDefiniteAxis()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <main style="display: flex; flex-direction: column">
+              <div id="Transfer" style="width: 96px; aspect-ratio: 2; max-height: 44px"></div>
+              <div id="Auto" style="width: 96px; aspect-ratio: auto"></div>
+              <div id="Both" style="width: 96px; height: 17px; aspect-ratio: 2 / 1"></div>
+            </main>
+            """, "Aspect.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Aspect.xaml").Build(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.FindName<Control>("Transfer")!.GetBoundDesiredSize(), Is.EqualTo(new Vector2(96, 44)));
+            Assert.That(root.FindName<Control>("Auto")!.GetBoundDesiredSize(), Is.EqualTo(new Vector2(96, 0)));
+            Assert.That(root.FindName<Control>("Both")!.GetBoundDesiredSize(), Is.EqualTo(new Vector2(96, 17)));
+        });
+    }
+
+    [TestCase("Aspect.html", "auto 2 / 1", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("Aspect.html", "2 / 0", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("Aspect.html", "calc(2 / 1)", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("Aspect.fhtml", "2", FormaHtmlDiagnosticCodes.UnknownProperty)]
+    public void AspectRatioReportsUnsupportedSyntax(string path, string ratio, string code)
+    {
+        var result = FormaHtmlConverter.Convert($"<div style=\"aspect-ratio: {ratio}\"></div>", path);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == code && diagnostic.Location.FilePath == path));
+    }
+
+    [Test]
     public void StandardExplicitTextInputWidthOverridesTheIntrinsicFloor()
     {
         const string html = """

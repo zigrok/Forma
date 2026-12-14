@@ -1,0 +1,17 @@
+{
+  "fixture": "AspectSizingScroll.html",
+  "matrixRow": "Aspect ratio and responsive sizing",
+  "height": 180,
+  "probes": ["Scrollport", "Flow", "Tracks", "First", "Second", "Ratio", "Tail"],
+  "steps": [
+    { "id": "upper-clamp-rest", "width": 360, "expectedScrollTop": 0, "expectedRatio": [126, 63], "expectedColumns": [123, 205] },
+    { "id": "upper-clamp-scrolled", "width": 360, "scrollTop": 20, "expectedScrollTop": 20, "expectedRatio": [126, 63], "expectedColumns": [123, 205] },
+    { "id": "lower-clamp-retains-scroll", "width": 160, "expectedScrollTop": 20, "expectedRatio": [72, 36], "expectedColumns": [48, 80] },
+    { "id": "preferred-fractional-retains-scroll", "width": 251, "expectedScrollTop": 20, "expectedRatio": [100.4, 50.2], "expectedColumns": [82.125, 136.875] },
+    { "id": "lower-clamp-over-scroll", "width": 160, "scrollTop": 999, "expectedScrollTop": 128, "expectedRatio": [72, 36], "expectedColumns": [48, 80] },
+    { "id": "upper-clamp-restored", "width": 360, "scrollTop": 0, "expectedScrollTop": 0, "expectedRatio": [126, 63], "expectedColumns": [123, 205] }
+  ],
+  "scrollportHeight": 96,
+  "trackHeight": 28,
+  "tailHeight": 160
+}
