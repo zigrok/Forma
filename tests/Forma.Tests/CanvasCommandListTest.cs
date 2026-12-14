@@ -102,6 +102,28 @@ public sealed class CanvasCommandListTest
     }
 
     [Test]
+    public void EndpointTiesAndAnInteriorTripleKeepOnlyTheVisibleSides()
+    {
+        var command = new CanvasCommand.FillHorizontalGradientRect(new Rectangle(8, 8, 64, 10),
+        [
+            new GradientStop(1, Color.Blue), new GradientStop(.5f, Color.Red),
+            new GradientStop(0, Color.Yellow), new GradientStop(.5f, Color.White),
+            new GradientStop(.5f, Color.Lime), new GradientStop(.875f, Color.Lime),
+            new GradientStop(0, Color.Red), new GradientStop(.25f, Color.Red),
+            new GradientStop(1, Color.Magenta),
+        ]);
+
+        Assert.That(command.Bands.ToArray().Select(band => (band.Start, band.End, band.Paint.StartColor, band.Paint.EndColor)),
+            Is.EqualTo(new[]
+            {
+                (0f, .25f, Color.Red, Color.Red),
+                (.25f, .5f, Color.Red, Color.Red),
+                (.5f, .875f, Color.Lime, Color.Lime),
+                (.875f, 1f, Color.Lime, Color.Blue),
+            }));
+    }
+
+    [Test]
     public void HorizontalGradientWithOneStopPadsToBothRectangleEdges()
     {
         var command = new CanvasCommand.FillHorizontalGradientRect(new Rectangle(0, 0, 16, 8),
@@ -113,7 +135,11 @@ public sealed class CanvasCommandListTest
 
     [TestCase(-.01f)]
     [TestCase(1.01f)]
+    [TestCase(-float.Epsilon)]
+    [TestCase(1.0000001f)]
     [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    [TestCase(float.NegativeInfinity)]
     public void GradientStopRejectsAnInvalidOffset(float offset)
         => Assert.Throws<ArgumentOutOfRangeException>(() => new GradientStop(offset, Color.Red));
 

@@ -103,6 +103,12 @@ const probes = {
     [27,37,'ffff00'], [25,40,'ffff00'], [28,41,'ffff00'], [22,41,backdrop], [30,39,backdrop], [28,34,backdrop],
     [8,31,'ff00ff'], [11,35,'ff00ff'], [14,34,backdrop], [9,39,backdrop],
   ],
+  // https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop
+  // At 0 the outgoing stop is visible; at 1 the incoming stop determines the ramp.
+  'opaque-gradient-stop-boundaries': [[7,12,backdrop], [8,12,'e00000'], [20,12,'e00000'],
+    [39,12,'e00000'], [40,12,'00e000'], [55,12,'00e000'], [63,12,'00e000'],
+    [68,12,'00627e'], [71,12,'000ed2'], [72,12,backdrop],
+    [7,32,backdrop], [8,32,'00ffff'], [22,32,'00ffff'], [37,32,'00ffff'], [38,32,backdrop]],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });

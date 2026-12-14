@@ -7,6 +7,23 @@ using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+if (args is ["--validate-gradient-stops", var gradientFixture])
+{
+    using var definition = JsonDocument.Parse(File.ReadAllText(gradientFixture));
+    var count = 0;
+    foreach (var sample in definition.RootElement.GetProperty("cases").EnumerateArray())
+    {
+        foreach (var operation in SampleCommands(definition.RootElement, sample).EnumerateArray())
+        {
+            if (operation.GetProperty("op").GetString() != "fillHorizontalGradientRect") continue;
+            _ = GradientRect(operation);
+            count++;
+        }
+    }
+    Console.WriteLine($"Validated stop insertion and rejection for {count} gradient rectangles.");
+    return;
+}
+
 if (args.Length != 3)
     throw new ArgumentException("Expected the command fixture path, output directory and runtime label.");
 
@@ -41,7 +58,7 @@ if (bitmap != null)
     bitmap.SetData(BitmapPixels(bitmapData, bitmap.Width * bitmap.Height));
 foreach (var sample in fixture.GetProperty("cases").EnumerateArray())
 {
-    var commands = sample.TryGetProperty("commands", out var sampleCommands) ? sampleCommands : fixture.GetProperty("commands");
+    var commands = SampleCommands(fixture, sample);
     var replay = new CanvasCommandList(commands.EnumerateArray().Select(operation => Parse(operation, sample)).ToArray());
     using var ui = new UIContext { ViewportSize = viewport };
     var view = new Probe.ReplayView(replay) { Position = origin, Size = canvasSize };
@@ -60,6 +77,9 @@ foreach (var sample in fixture.GetProperty("cases").EnumerateArray())
     target.SaveAsPng(stream, (int)viewport.X, (int)viewport.Y);
     Console.WriteLine($"{runtime} replay {id} {view.CanvasBounds}");
 }
+
+static JsonElement SampleCommands(JsonElement fixture, JsonElement sample) =>
+    sample.TryGetProperty("commands", out var commands) ? commands : fixture.GetProperty("commands");
 
 CanvasCommand Parse(JsonElement operation, JsonElement sample)
 {
@@ -147,8 +167,26 @@ static CanvasCommand.ClearRect ClearRect(JsonElement rect)
 static CanvasCommand.FillHorizontalGradientRect GradientRect(JsonElement operation)
 {
     var bounds = Rect(operation.GetProperty("rect"));
-    var stops = operation.GetProperty("stops").EnumerateArray().Select(stop =>
-        new GradientStop(stop[0].GetSingle(), XamlValueConverter.ParseColor(stop[1].GetString())));
+    var stops = new List<GradientStop>();
+    foreach (var stop in operation.GetProperty("stops").EnumerateArray())
+    {
+        var offset = stop[0].ValueKind == JsonValueKind.Number ? stop[0].GetSingle() : stop[0].GetString() switch
+        {
+            "NaN" => float.NaN,
+            "Infinity" => float.PositiveInfinity,
+            "-Infinity" => float.NegativeInfinity,
+            _ => throw new InvalidDataException("Expected a numeric stop offset or a named nonfinite control."),
+        };
+        var color = XamlValueConverter.ParseColor(stop[1].GetString());
+        if (stop.GetArrayLength() == 2)
+        {
+            stops.Add(new GradientStop(offset, color));
+            continue;
+        }
+        try { _ = new GradientStop(offset, color); }
+        catch (ArgumentOutOfRangeException error) when (error.ParamName == "offset") { continue; }
+        throw new InvalidDataException($"The invalid gradient stop offset {stop[0]} was accepted.");
+    }
     return new CanvasCommand.FillHorizontalGradientRect(bounds, stops);
 }
 

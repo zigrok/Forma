@@ -96,7 +96,17 @@ function createCanvasReplay(pathDefinitions, commands, bitmap, textFont) {
           case 'fillHorizontalGradientRect': {
             const [x, y, width, height] = command.rect;
             const gradient = context.createLinearGradient(x, y, x + width, y);
-            for (const [offset, color] of command.stops) gradient.addColorStop(offset, color);
+            for (const [offset, color, expectedError] of command.stops) {
+              if (expectedError === undefined) {
+                gradient.addColorStop(Number(offset), color);
+                continue;
+              }
+              let actualError;
+              try { gradient.addColorStop(Number(offset), color); }
+              catch (error) { actualError = error.name; }
+              if (actualError !== expectedError)
+                throw new Error(`Canvas gradient stop offset ${offset}: expected ${expectedError}, got ${actualError ?? 'no error'}`);
+            }
             context.fillStyle = gradient;
             context.fillRect(x, y, width, height);
             break;

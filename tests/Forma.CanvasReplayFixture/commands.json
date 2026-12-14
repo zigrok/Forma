@@ -238,6 +238,27 @@
         { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 25] },
         { "op": "fill", "path": "angle-zero-connector", "color": "#ff00ff" }
       ]
+    },
+    {
+      "id": "opaque-gradient-stop-boundaries",
+      "commands": [
+        {
+          "op": "fillHorizontalGradientRect",
+          "rect": [8, 8, 64, 10],
+          "stops": [
+            [1, "#0000e0"], [0.5, "#e00000"], [-0.25, "#ff00ff", "IndexSizeError"],
+            [0, "#ffff00"], ["NaN", "#ffffff", "TypeError"], [0.5, "#ffffff"],
+            [1.25, "#ff00ff", "IndexSizeError"], [0.5, "#00e000"], [0.875, "#00e000"],
+            ["Infinity", "#ffffff", "TypeError"], [0, "#e00000"], [0.25, "#e00000"],
+            ["-Infinity", "#ffffff", "TypeError"], [1, "#ff00ff"]
+          ]
+        },
+        {
+          "op": "fillHorizontalGradientRect",
+          "rect": [8, 28, 30, 10],
+          "stops": [[0.375, "#00ffff"]]
+        }
+      ]
     }
   ]
 }
