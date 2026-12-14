@@ -61,6 +61,7 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "transform" => new CanvasCommand.TransformBy(Transform(operation.GetProperty("matrix"), sample)),
         "clip" => new CanvasCommand.Clip(ResolvePath(operation), Rule(operation)),
         "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
+        "fillHorizontalGradientRect" => GradientRect(operation),
         "stroke" => new CanvasCommand.StrokePath(ResolvePath(operation), Brush(operation), operation.GetProperty("width").GetSingle(), Stroke(operation)),
         _ => throw new InvalidDataException($"Unknown Canvas command '{name}'."),
     };
@@ -70,6 +71,15 @@ DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("p
 static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()));
 static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", out var value) && value.GetString() == "evenodd"
     ? FillRule.EvenOdd : FillRule.NonZero;
+
+static CanvasCommand.FillHorizontalGradientRect GradientRect(JsonElement operation)
+{
+    var rect = operation.GetProperty("rect");
+    var bounds = new Rectangle(rect[0].GetInt32(), rect[1].GetInt32(), rect[2].GetInt32(), rect[3].GetInt32());
+    var stops = operation.GetProperty("stops").EnumerateArray().Select(stop =>
+        new GradientStop(stop[0].GetSingle(), XamlValueConverter.ParseColor(stop[1].GetString())));
+    return new CanvasCommand.FillHorizontalGradientRect(bounds, stops);
+}
 
 static StrokeStyle Stroke(JsonElement operation)
 {

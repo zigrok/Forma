@@ -93,6 +93,22 @@
         { "op": "clip", "path": "clip-band" },
         { "op": "fill", "path": "shade", "color": "#0000ff" }
       ]
+    },
+    {
+      "id": "opaque-horizontal-gradient-stops",
+      "commands": [
+        {
+          "op": "fillHorizontalGradientRect",
+          "rect": [4, 6, 64, 12],
+          "stops": [[0.75, "#0000e0"], [0.5, "#ff0000"], [0.25, "#ff0000"], [0.5, "#00e000"], [0.625, "#00e000"]]
+        },
+        { "op": "setTransform", "matrix": [-0.5, 0, 0, 1, 88, 24] },
+        {
+          "op": "fillHorizontalGradientRect",
+          "rect": [4, 6, 64, 12],
+          "stops": [[0.75, "#0000e0"], [0.5, "#ff0000"], [0.25, "#ff0000"], [0.5, "#00e000"], [0.625, "#00e000"]]
+        }
+      ]
     }
   ]
 }

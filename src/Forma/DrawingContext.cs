@@ -52,6 +52,13 @@ namespace Forma
             Draw(mesh, _ => color);
         }
 
+        internal void FillUnitGradientRect(DrawingLinearGradient gradient, Matrix transform)
+        {
+            var mesh = DrawingPathTessellator.TessellateFill(UnitRectangle, transform, .25f, FillRule.NonZero);
+            var inverse = Matrix.Invert(transform);
+            Draw(mesh, point => gradient.Sample(Vector2.Transform(point, inverse)));
+        }
+
         /// <summary>Fills a transformed simple path with a backend-neutral brush.</summary>
         public void FillPath(DrawingPath path, Brush brush, Rectangle brushBounds, Matrix transform, float tolerance = .25f)
             => FillPath(path, brush, brushBounds, transform, FillRule.NonZero, tolerance);

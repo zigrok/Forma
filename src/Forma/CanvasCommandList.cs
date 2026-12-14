@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 
 namespace Forma
@@ -20,11 +22,51 @@ namespace Forma
         public sealed record TransformBy(Matrix Transform) : CanvasCommand;
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
+
+        /// <summary>Fills a positive-size rectangle with an opaque horizontal sRGB gradient from its left to right edge.</summary>
+        /// <remarks>
+        /// Supply at least one stop. Stops are copied, ordered by offset, and kept in input order at equal offsets.
+        /// The current transform applies to both the rectangle and its gradient.
+        /// </remarks>
+        public sealed record FillHorizontalGradientRect : CanvasCommand
+        {
+            private readonly GradientBand[] _bands;
+
+            public FillHorizontalGradientRect(Rectangle bounds, IEnumerable<GradientStop> stops)
+            {
+                ArgumentNullException.ThrowIfNull(stops);
+                if (bounds.Width <= 0 || bounds.Height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
+                // Canvas addColorStop inserts equal offsets after the previous stops at that offset.
+                // OrderBy is stable; the sort used by retained GradientBrush does not preserve ties.
+                var ordered = stops.OrderBy(stop => stop.Offset).ToArray();
+                if (ordered.Length == 0 || ordered.Any(stop => stop.Color.A != 255))
+                    throw new ArgumentException("A horizontal Canvas gradient requires at least one stop and all stops must be opaque.", nameof(stops));
+
+                Bounds = bounds;
+                var bands = new List<GradientBand>();
+                var previous = new GradientStop(0, ordered[0].Color);
+                foreach (var next in ordered.Append(new GradientStop(1, ordered[^1].Color)))
+                {
+                    // Skip zero-width intervals without dropping either side of a hard color transition.
+                    if (next.Offset > previous.Offset)
+                        bands.Add(new GradientBand(previous.Offset, next.Offset,
+                            new DrawingLinearGradient(Vector2.Zero, Vector2.UnitX, previous.Color, next.Color)));
+                    previous = next;
+                }
+                _bands = bands.ToArray();
+            }
+
+            public Rectangle Bounds { get; }
+            internal ReadOnlySpan<GradientBand> Bands => _bands;
+
+            internal readonly record struct GradientBand(float Start, float End, DrawingLinearGradient Paint);
+        }
+
         /// <summary>Strokes a retained path in user space. An omitted style uses butt caps, miter joins and a miter limit of 10.</summary>
         public sealed record StrokePath(DrawingPath Path, SolidColorBrush Brush, float Width, StrokeStyle Style = null) : CanvasCommand;
     }
 
-    /// <summary>Replays existing paths and solid brushes without parsing markup or drawing data at render time.</summary>
+    /// <summary>Replays retained Canvas commands without parsing markup or drawing data at render time.</summary>
     /// <remarks>Command order is captured at construction. Path, brush and stroke style objects are reused by reference.</remarks>
     public sealed class CanvasCommandList
     {
@@ -110,6 +152,15 @@ namespace Forma
                         break;
                     case CanvasCommand.FillPath fill when HasArea(transform):
                         drawing.FillPath(fill.Path, fill.Brush, Rectangle.Empty, transform, fill.FillRule);
+                        break;
+                    case CanvasCommand.FillHorizontalGradientRect fill when HasArea(transform):
+                        var bounds = fill.Bounds;
+                        foreach (var band in fill.Bands)
+                        {
+                            var bandTransform = Matrix.CreateScale(bounds.Width * (band.End - band.Start), bounds.Height, 1)
+                                * Matrix.CreateTranslation(bounds.X + bounds.Width * band.Start, bounds.Y, 0) * transform;
+                            drawing.FillUnitGradientRect(band.Paint, bandTransform);
+                        }
                         break;
                     case CanvasCommand.StrokePath stroke:
                         drawing.StrokePathInUserSpace(stroke.Path, stroke.Brush, Rectangle.Empty, stroke.Width, transform,

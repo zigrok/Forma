@@ -47,6 +47,12 @@ const probes = {
     [36,36,'00ff00'], [29,36,'00ff00'], [29,29,backdrop], [24,36,backdrop],
     [60,36,backdrop], [53,36,'0000ff'], [53,29,backdrop], [48,36,backdrop],
   ],
+  // https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop
+  // Padding, both sides of duplicate stops, interpolation, and a reflected fill.
+  'opaque-horizontal-gradient-stops': [[3,12,backdrop], [8,12,'ff0000'], [35,12,'ff0000'],
+    [36,12,'00e000'], [42,12,'00e000'], [48,12,'00627e'], [56,12,'0000e0'], [68,12,backdrop],
+    [53,36,backdrop], [56,36,'0000e0'], [69,36,'00e000'], [70,36,'ff0000'],
+    [84,36,'ff0000'], [86,36,backdrop]],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });

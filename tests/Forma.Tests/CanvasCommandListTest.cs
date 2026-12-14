@@ -67,4 +67,63 @@ public sealed class CanvasCommandListTest
                 beforeSave, new CanvasCommand.Save(), inSavedScope, magnify, new CanvasCommand.Restore()));
         });
     }
+
+    // https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop
+    [Test]
+    public void HorizontalGradientRetainsOutOfOrderStopsAndKeepsBothSidesOfARepeatedOffset()
+    {
+        var stops = new[]
+        {
+            new GradientStop(.75f, Color.Blue),
+            new GradientStop(.5f, Color.Red),
+            new GradientStop(.25f, Color.Red),
+            new GradientStop(.5f, Color.Lime),
+            new GradientStop(.625f, Color.Lime),
+        };
+        var command = new CanvasCommand.FillHorizontalGradientRect(new Rectangle(4, 6, 64, 12), stops);
+        stops[1] = new GradientStop(.5f, Color.Yellow);
+
+        var bands = command.Bands.ToArray();
+        Assert.That(bands.Select(band => (band.Start, band.End, band.Paint.StartColor, band.Paint.EndColor)),
+            Is.EqualTo(new[]
+            {
+                (0f, .25f, Color.Red, Color.Red),
+                (.25f, .5f, Color.Red, Color.Red),
+                (.5f, .625f, Color.Lime, Color.Lime),
+                (.625f, .75f, Color.Lime, Color.Blue),
+                (.75f, 1f, Color.Blue, Color.Blue),
+            }));
+        var midpoint = bands[3].Paint.Sample(new Vector2(.5f, .5f));
+        Assert.That(midpoint.R, Is.Zero);
+        Assert.That(midpoint.G, Is.InRange(127, 128));
+        Assert.That(midpoint.B, Is.InRange(127, 128));
+        Assert.That(midpoint.A, Is.EqualTo(255));
+    }
+
+    [Test]
+    public void HorizontalGradientWithOneStopPadsToBothRectangleEdges()
+    {
+        var command = new CanvasCommand.FillHorizontalGradientRect(new Rectangle(0, 0, 16, 8),
+            [new GradientStop(.5f, Color.Red)]);
+
+        Assert.That(command.Bands.ToArray().Select(band => (band.Start, band.End, band.Paint.StartColor, band.Paint.EndColor)),
+            Is.EqualTo(new[] { (0f, .5f, Color.Red, Color.Red), (.5f, 1f, Color.Red, Color.Red) }));
+    }
+
+    [TestCase(-.01f)]
+    [TestCase(1.01f)]
+    [TestCase(float.NaN)]
+    public void GradientStopRejectsAnInvalidOffset(float offset)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => new GradientStop(offset, Color.Red));
+
+    [Test]
+    public void HorizontalGradientRejectsEmptyPaintTranslucentStopsAndEmptyBounds()
+    {
+        var bounds = new Rectangle(0, 0, 16, 8);
+        Assert.Throws<ArgumentException>(() => new CanvasCommand.FillHorizontalGradientRect(bounds, []));
+        Assert.Throws<ArgumentException>(() => new CanvasCommand.FillHorizontalGradientRect(bounds,
+            [new GradientStop(.5f, Color.Red), new GradientStop(.5f, Color.Transparent)]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CanvasCommand.FillHorizontalGradientRect(Rectangle.Empty,
+            [new GradientStop(.5f, Color.Red)]));
+    }
 }

@@ -1,4 +1,4 @@
-/* Standalone fixture adapter for the shared solid-path command subset. */
+/* Standalone fixture adapter for the shared Canvas command subset. */
 function createCanvasReplay(pathDefinitions, commands) {
   const paths = new Map(Object.entries(pathDefinitions).map(([name, svg]) => [name, new Path2D(svg)]));
   let depth = 0;
@@ -35,6 +35,14 @@ function createCanvasReplay(pathDefinitions, commands) {
             context.fillStyle = command.color;
             context.fill(paths.get(command.path), command.rule ?? 'nonzero');
             break;
+          case 'fillHorizontalGradientRect': {
+            const [x, y, width, height] = command.rect;
+            const gradient = context.createLinearGradient(x, y, x + width, y);
+            for (const [offset, color] of command.stops) gradient.addColorStop(offset, color);
+            context.fillStyle = gradient;
+            context.fillRect(x, y, width, height);
+            break;
+          }
           case 'stroke':
             context.strokeStyle = command.color;
             context.lineWidth = command.width;

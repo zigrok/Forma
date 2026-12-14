@@ -16,6 +16,8 @@ The `solid-stroke-joins` case checks Canvas 2D [line styles](https://html.spec.w
 
 The `path-fill-and-clip` case checks [SVG path data passed to `Path2D`](https://html.spec.whatwg.org/multipage/canvas.html#path2d-objects) and [path fill and clip semantics](https://html.spec.whatwg.org/multipage/canvas.html#drawing-paths-to-the-canvas). It checks implicit closure of an open elliptical arc, same-winding and opposite-winding contours under the default nonzero rule, and an even-odd hole. The clip probes distinguish intersection from clip replacement and verify that a later clip cannot paint into the first clip's hole.
 
+The `opaque-horizontal-gradient-stops` case checks [`addColorStop()`](https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop) ordering, duplicate offsets, opaque sRGB interpolation, endpoint padding, and reflection. It compares one `FillHorizontalGradientRect` command with a browser gradient created and filled under the same transform. This command takes a fixed list of typed opaque stops and spans the rectangle from left to right. It does not expose mutable `CanvasGradient` state, translucent stops, or general linear, radial, or conic gradients.
+
 To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
 
 ```sh
