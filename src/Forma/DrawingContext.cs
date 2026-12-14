@@ -597,6 +597,59 @@ namespace Forma
 
         public DrawingPath SmoothQuadraticToRelative(Vector2 end) => SmoothQuadraticTo(_current + end);
 
+        /// <summary>Appends a center-based circular arc with Canvas angle and subpath semantics.</summary>
+        public DrawingPath Arc(Vector2 center, float radius, double startAngle, double endAngle, bool counterclockwise = false) =>
+            Ellipse(center, new Vector2(radius), 0, startAngle, endAngle, counterclockwise);
+
+        /// <summary>Appends a center-based elliptical arc with Canvas angle and subpath semantics.</summary>
+        /// <remarks>Angles are in radians. An entire turn returns to the start without closing the subpath.</remarks>
+        public DrawingPath Ellipse(Vector2 center, Vector2 radii, double rotation, double startAngle, double endAngle,
+            bool counterclockwise = false)
+        {
+            if (!float.IsFinite(center.X) || !float.IsFinite(center.Y) || !float.IsFinite(radii.X) ||
+                !float.IsFinite(radii.Y) || !double.IsFinite(rotation) || !double.IsFinite(startAngle) || !double.IsFinite(endAngle))
+                return this;
+            if (radii.X < 0 || radii.Y < 0) throw new ArgumentOutOfRangeException(nameof(radii));
+
+            var delta = endAngle - startAngle;
+            var start = startAngle % Math.Tau;
+            var sweep = (double.IsFinite(delta) ? delta : endAngle % Math.Tau - start) % Math.Tau;
+            // An exact nonzero turn in the other direction wraps to a full turn too,
+            // as in Path2D; it is distinct from identical input angles.
+            var wholeTurn = (counterclockwise ? delta <= -Math.Tau : delta >= Math.Tau) || (delta != 0 && sweep == 0);
+            if (wholeTurn) sweep = counterclockwise ? -Math.Tau : Math.Tau;
+            if (counterclockwise && sweep > 0) sweep -= Math.Tau;
+            if (!counterclockwise && sweep < 0) sweep += Math.Tau;
+
+            var cosine = (float)Math.Cos(rotation);
+            var sine = (float)Math.Sin(rotation);
+            var first = Point(start);
+            if (!_hasOpenContour) MoveTo(_commands.Count == 0 ? first : _current);
+            if (_current != first) LineTo(first);
+            if (sweep != 0 && radii != Vector2.Zero)
+            {
+                var end = wholeTurn ? first : Point(start + sweep);
+                if (radii.X != 0 && radii.Y != 0)
+                    AddArcCubics(center, radii.X, radii.Y, cosine, sine, (float)start, (float)sweep, end);
+                else
+                {
+                    // A collapsed ellipse is a line traced back and forth. Keep its turning points
+                    // rather than allowing the cubic flattener to discard collinear excursions.
+                    var quarter = Math.PI * .5;
+                    var step = counterclockwise ? -quarter : quarter;
+                    var next = (counterclockwise ? Math.Ceiling(start / quarter) : Math.Floor(start / quarter)) * quarter + step;
+                    var finish = start + sweep;
+                    for (var angle = next; counterclockwise ? angle > finish : angle < finish; angle += step)
+                        LineTo(Point(angle));
+                    LineTo(end);
+                }
+            }
+            ResetCurveState();
+            return this;
+
+            Vector2 Point(double angle) => ArcPoint(center, radii.X, radii.Y, cosine, sine, (float)angle);
+        }
+
         public DrawingPath ArcTo(Vector2 radius, float rotationDegrees, bool isLargeArc, bool sweepClockwise, Vector2 end)
         {
             RequireOpenContour();
@@ -644,6 +697,14 @@ namespace Forma
             if (!sweepClockwise && sweepAngle > 0) sweepAngle -= MathHelper.TwoPi;
             else if (sweepClockwise && sweepAngle < 0) sweepAngle += MathHelper.TwoPi;
 
+            AddArcCubics(center, radiusX, radiusY, cosine, sine, startAngle, sweepAngle, end);
+            ResetCurveState();
+            return this;
+        }
+
+        private void AddArcCubics(Vector2 center, float radiusX, float radiusY, float cosine, float sine,
+            float startAngle, float sweepAngle, Vector2 end)
+        {
             var segmentCount = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(sweepAngle) / (MathF.PI * .5f)));
             var segmentAngle = sweepAngle / segmentCount;
             for (var segment = 0; segment < segmentCount; segment++)
@@ -657,8 +718,6 @@ namespace Forma
                 var endTangent = ArcTangent(radiusX, radiusY, cosine, sine, nextAngle);
                 AddCubic(segmentStart + startTangent * alpha, segmentEnd - endTangent * alpha, segmentEnd);
             }
-            ResetCurveState();
-            return this;
         }
 
         public DrawingPath ArcToRelative(Vector2 radius, float rotationDegrees, bool isLargeArc, bool sweepClockwise, Vector2 end) =>

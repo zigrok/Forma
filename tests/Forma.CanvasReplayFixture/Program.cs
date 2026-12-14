@@ -25,7 +25,7 @@ var textFont = textFace is null ? null : new DynamicUIFont(textFace, fontData.Ge
 var textLayout = new TextLayoutEngine();
 var paths = fixture.GetProperty("paths").EnumerateObject().ToDictionary(entry => entry.Name, entry =>
 {
-    var path = DrawingPath.Parse(entry.Value.GetString());
+    var path = ReadPath(entry.Value);
     path.Freeze();
     return path;
 });
@@ -112,6 +112,31 @@ CanvasCommand.FillTextLine TextLine(JsonElement operation)
 }
 
 DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("path").GetString()!];
+static DrawingPath ReadPath(JsonElement definition)
+{
+    if (definition.ValueKind == JsonValueKind.String) return DrawingPath.Parse(definition.GetString());
+    var path = new DrawingPath();
+    foreach (var segment in definition.EnumerateArray())
+    {
+        var args = segment.GetProperty("args");
+        switch (segment.GetProperty("op").GetString())
+        {
+            case "moveTo": path.MoveTo(Vector(args)); break;
+            case "lineTo": path.LineTo(Vector(args)); break;
+            case "closePath": path.Close(); break;
+            case "arc":
+                path.Arc(Vector(args), args[2].GetSingle(), args[3].GetDouble(), args[4].GetDouble(), args[5].GetBoolean());
+                break;
+            case "ellipse":
+                path.Ellipse(Vector(args), new Vector2(args[2].GetSingle(), args[3].GetSingle()), args[4].GetDouble(),
+                    args[5].GetDouble(), args[6].GetDouble(), args[7].GetBoolean());
+                break;
+            default: throw new InvalidDataException("Unsupported Canvas path segment.");
+        }
+    }
+    return path;
+}
+
 static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()));
 static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", out var value) && value.GetString() == "evenodd"
     ? FillRule.EvenOdd : FillRule.NonZero;

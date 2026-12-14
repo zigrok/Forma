@@ -50,7 +50,28 @@
     "clear-repaint": "M73 16 H85 V24 H73 Z",
     "erase-first": "M4 0 H28 V18 H4 Z",
     "erase-second": "M4 0 H16 V18 H4 Z",
-    "erase-opaque": "M64 8 H80 V22 H64 Z M-4 44 H6 V52 H-4 Z"
+    "erase-opaque": "M64 8 H80 V22 H64 Z M-4 44 H6 V52 H-4 Z",
+    "angle-quarter": [
+      { "op": "moveTo", "args": [13, 12] },
+      { "op": "arc", "args": [13, 12, 7, 0, 1.5707963267948966, false] }
+    ],
+    "angle-full-turn": [
+      { "op": "arc", "args": [52, 13, 6, 0, 12.566370614359172, false] }
+    ],
+    "angle-rotated-ellipse": [
+      { "op": "ellipse", "args": [73, 14, 7, 4, 1.5707963267948966, 0, 6.283185307179586, true] }
+    ],
+    "angle-zero-connector": [
+      { "op": "moveTo", "args": [4, 4] },
+      { "op": "lineTo", "args": [14, 4] },
+      { "op": "arc", "args": [8, 12, 6, 0, 0, false] },
+      { "op": "lineTo", "args": [4, 12] },
+      { "op": "closePath", "args": [] }
+    ],
+    "angle-wrapped-counterclockwise": [
+      { "op": "moveTo", "args": [51, 36] },
+      { "op": "arc", "args": [51, 36, 6, 0, 4.71238898038469, true] }
+    ]
   },
   "commands": [
     { "op": "save" },
@@ -203,6 +224,19 @@
         { "op": "fillText", "text": "AB", "position": [46, 6], "align": "center", "baseline": "top", "color": "#00ff00" },
         { "op": "setTransform", "matrix": [1, 0, 0, 1, 4, 20] },
         { "op": "fillText", "text": "AB", "position": [82, 18], "align": "right", "baseline": "alphabetic", "color": "#0000ff" }
+      ]
+    },
+    {
+      "id": "angle-based-arcs",
+      "commands": [
+        { "op": "fill", "path": "angle-quarter", "color": "#ff0000" },
+        { "op": "fill", "path": "angle-full-turn", "color": "#00ff00" },
+        { "op": "fill", "path": "angle-rotated-ellipse", "color": "#0000ff" },
+        { "op": "fill", "path": "angle-wrapped-counterclockwise", "color": "#00ffff" },
+        { "op": "setTransform", "matrix": [-1, 0, 0, 1, 42, 24] },
+        { "op": "fill", "path": "angle-quarter", "color": "#ffff00" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 25] },
+        { "op": "fill", "path": "angle-zero-connector", "color": "#ff00ff" }
       ]
     }
   ]

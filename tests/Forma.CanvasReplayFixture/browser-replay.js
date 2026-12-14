@@ -7,8 +7,24 @@ function createReplayBitmap({ width, height, rgba }) {
   return bitmap;
 }
 
+function createReplayPath(definition) {
+  if (typeof definition === 'string') return new Path2D(definition);
+  const path = new Path2D();
+  for (const { op, args } of definition) {
+    switch (op) {
+      case 'moveTo': path.moveTo(...args); break;
+      case 'lineTo': path.lineTo(...args); break;
+      case 'arc': path.arc(...args); break;
+      case 'ellipse': path.ellipse(...args); break;
+      case 'closePath': path.closePath(); break;
+      default: throw new Error('Unsupported Canvas path segment: ' + op);
+    }
+  }
+  return path;
+}
+
 function createCanvasReplay(pathDefinitions, commands, bitmap, textFont) {
-  const paths = new Map(Object.entries(pathDefinitions).map(([name, svg]) => [name, new Path2D(svg)]));
+  const paths = new Map(Object.entries(pathDefinitions).map(([name, definition]) => [name, createReplayPath(definition)]));
   let depth = 0;
   for (const command of commands) {
     if (command.op === 'save') depth++;

@@ -9,6 +9,83 @@ namespace Forma.Tests
 {
     public sealed class DrawingContextTest
     {
+        // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-ellipse
+        [TestCase(0, false)]
+        [TestCase(0, true)]
+        public void ZeroSweepStillStartsOrConnectsTheSubpath(double endAngle, bool counterclockwise)
+        {
+            var center = new Vector2(8, 12);
+            var start = new Vector2(14, 12);
+            var empty = new DrawingPath().Arc(center, 6, 0, endAngle, counterclockwise);
+            Assert.That(empty.Commands.Select(command => (command.Kind, command.First)),
+                Is.EqualTo(new[] { (DrawingPathCommandKind.Move, start) }));
+
+            var initial = new Vector2(4, 4);
+            var afterClose = new DrawingPath().MoveTo(initial).LineTo(new Vector2(14, 4)).Close()
+                .Arc(center, 6, 0, endAngle, counterclockwise).LineTo(new Vector2(4, 12));
+            Assert.That(afterClose.Commands.Skip(3).Select(command => (command.Kind, command.First)),
+                Is.EqualTo(new[] { (DrawingPathCommandKind.Move, initial), (DrawingPathCommandKind.Line, start),
+                    (DrawingPathCommandKind.Line, new Vector2(4, 12)) }));
+        }
+
+        [TestCase(Math.Tau, false)]
+        [TestCase(Math.Tau * 2, false)]
+        [TestCase(-Math.Tau, true)]
+        [TestCase(-Math.Tau * 2, true)]
+        [TestCase(-Math.Tau, false)]
+        [TestCase(Math.Tau, true)]
+        public void FullSweepReturnsToItsExactStartWithoutClosing(double endAngle, bool counterclockwise)
+        {
+            var path = new DrawingPath().Arc(new Vector2(16, 16), 8, 0, endAngle, counterclockwise);
+            var closedSubpaths = new List<bool>();
+            var contour = DrawingPathFlattener.Flatten(path, Matrix.Identity, .125f, closedSubpaths)[0];
+            Assert.That(path.Commands.Skip(1).Select(command => command.Kind),
+                Is.EqualTo(Enumerable.Repeat(DrawingPathCommandKind.Cubic, 4)));
+            Assert.That(path.Commands[1].Third.Y, Is.EqualTo(counterclockwise ? 8f : 24f).Within(.001f));
+            Assert.That(contour[0], Is.EqualTo(new Vector2(24, 16)));
+            Assert.That(contour[^1], Is.EqualTo(contour[0]));
+            Assert.That(closedSubpaths, Is.EqualTo(new[] { false }));
+        }
+
+        [Test]
+        public void WrappedCounterclockwiseSectorReflectsWithItsConnector()
+        {
+            var center = new Vector2(12, 12);
+            var path = new DrawingPath().MoveTo(center).Arc(center, 8, 0, Math.PI * 1.5, counterclockwise: true);
+            var reflection = Matrix.CreateScale(-1, 1, 1) * Matrix.CreateTranslation(30, 0, 0);
+            Assert.That(path.Commands[1].Kind, Is.EqualTo(DrawingPathCommandKind.Line));
+            Assert.That(path.ContainsPoint(new Vector2(16, 9), Matrix.Identity), Is.True);
+            Assert.That(path.ContainsPoint(new Vector2(16, 15), Matrix.Identity), Is.False);
+            Assert.That(path.ContainsPoint(new Vector2(14, 9), reflection), Is.True);
+            Assert.That(path.ContainsPoint(new Vector2(22, 9), reflection), Is.False);
+        }
+
+        [Test]
+        public void CollapsedEllipseKeepsTheTurningPointAndZeroRadiusArcOnlyConnects()
+        {
+            var center = new Vector2(12, 12);
+            var path = new DrawingPath().Ellipse(center, new Vector2(8, 0), Math.PI * .5, -Math.PI * .25, Math.PI * .25);
+            Assert.That(path.Commands.Select(command => command.Kind),
+                Is.EqualTo(new[] { DrawingPathCommandKind.Move, DrawingPathCommandKind.Line, DrawingPathCommandKind.Line }));
+            Assert.That(path.Commands[1].First.X, Is.EqualTo(12).Within(.001f));
+            Assert.That(path.Commands[1].First.Y, Is.EqualTo(20).Within(.001f));
+
+            var point = new DrawingPath().MoveTo(Vector2.Zero).Arc(center, 0, 0, Math.Tau);
+            Assert.That(point.Commands.Select(command => (command.Kind, command.First)),
+                Is.EqualTo(new[] { (DrawingPathCommandKind.Move, Vector2.Zero), (DrawingPathCommandKind.Line, center) }));
+        }
+
+        [Test]
+        public void InvalidAngleArgumentsDoNotModifyThePath()
+        {
+            var path = new DrawingPath().MoveTo(Vector2.One);
+            Assert.DoesNotThrow(() => path.Arc(Vector2.Zero, -1, double.NaN, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => path.Arc(Vector2.Zero, -1, 0, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => path.Ellipse(Vector2.Zero, new Vector2(4, -1), 0, 0, 1));
+            Assert.That(path.Commands.Select(command => (command.Kind, command.First)),
+                Is.EqualTo(new[] { (DrawingPathCommandKind.Move, Vector2.One) }));
+        }
+
         // https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_dstout
         [Test]
         public void DestinationOutAttenuatesPremultipliedColorAndAlphaByTheSameFactor()

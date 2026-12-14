@@ -93,6 +93,16 @@ const probes = {
     [48,12,'00ff00'], [52,19,'00ff00'], [54,15,backdrop],
     [68,30,backdrop], [70,28,'0000ff'], [74,30,backdrop], [75,37,'0000ff'],
     [79,32,'0000ff'], [83,39,'0000ff'], [85,38,backdrop]],
+  // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-arc
+  // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-ellipse
+  'angle-based-arcs': [
+    [14,13,'ff0000'], [16,16,'ff0000'], [14,10,backdrop], [11,15,backdrop],
+    [48,13,'00ff00'], [52,9,'00ff00'], [55,15,'00ff00'], [52,17,'00ff00'], [45,13,backdrop],
+    [72,9,'0000ff'], [72,18,'0000ff'], [71,14,'0000ff'], [78,14,backdrop], [73,22,backdrop],
+    [53,33,'00ffff'], [53,37,backdrop], [49,33,backdrop],
+    [27,37,'ffff00'], [25,40,'ffff00'], [28,41,'ffff00'], [22,41,backdrop], [30,39,backdrop], [28,34,backdrop],
+    [8,31,'ff00ff'], [11,35,'ff00ff'], [14,34,backdrop], [9,39,backdrop],
+  ],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
