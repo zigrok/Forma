@@ -12,7 +12,7 @@ public sealed class FormaHtmlSourceMap
 {
     private readonly SortedDictionary<int, (string? Path, int Line, int Column, int EndLine, int EndColumn)> _lines = new();
 
-    /// <summary>Project-relative paths of the stylesheets the view links; a change to one of them reconverts the view.</summary>
+    /// <summary>Project-relative stylesheet and asset manifest paths that can trigger view reconversion.</summary>
     public List<string> Dependencies { get; } = new();
 
     internal void Add(int generatedLine, int line, int column, string? path = null, int endLine = 0, int endColumn = 0) =>
@@ -230,6 +230,7 @@ public sealed class FormaHtmlConverter
     private readonly Dictionary<string, Token> _tokens = new(StringComparer.Ordinal);
 
     private readonly FormaHtmlProject? _project;
+    private bool _usesBitmapManifest;
     private readonly List<FormaFcssSheet> _sheets = new();
     private readonly List<(string Text, int Line, int Column)> _rawResources = new();
     private readonly List<HtmlNode> _templates = new();
@@ -291,6 +292,7 @@ public sealed class FormaHtmlConverter
 
         var map = new FormaHtmlSourceMap();
         foreach (var sheet in _sheets) map.Dependencies.Add(sheet.Path);
+        if (_usesBitmapManifest) map.Dependencies.Add(StandardHtmlBitmapAssets.ManifestName);
         var resources = BuildResources(rules, _tokens.Values);
         var writer = new Writer(map, _namespaces);
         var xaml = writer.Write(root, resources, _rawResources);
@@ -1135,7 +1137,8 @@ public sealed class FormaHtmlConverter
             case "select": return "OptionButton";
             case "img":
                 var source = element.Attributes.FirstOrDefault(attribute => attribute.Name == "src");
-                if (source?.Value.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) == true) return "Image";
+                if (source is not null && (IsStandardDocument || source.Value.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)))
+                    return "Image";
                 Error(FormaHtmlDiagnosticCodes.RejectedConstruct,
                     "<img> needs src=\"file.svg\": Forma draws SVG images through its asset pipeline. Help: convert the image to SVG, or use f-control type=\"prefix:Type\" for an application image control.",
                     AttributeValueLocation(element, source));
@@ -1255,8 +1258,18 @@ public sealed class FormaHtmlConverter
                 return;
             case "title": Add("TooltipText", Escape(value)); return;
             case "src" when element.Name == "img":
-                if (!IsStandardDocument) Add("ScalableSource", value);
-                else if (type == "Image" && ResolveImageSource(attribute) is { } imagePath) Add("ScalableSource", Escape(imagePath));
+                if (!IsStandardDocument)
+                    Add("ScalableSource", value);
+                else if (value.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (ResolveImageSource(attribute) is { } imagePath)
+                        Add("ScalableSource", Escape(imagePath));
+                }
+                else if (StandardHtmlBitmapAssets.Resolve(_project, _path, attribute, _diagnostics) is { } key)
+                {
+                    _usesBitmapManifest = true;
+                    Add("Texture", "{DynamicResource " + key + "}");
+                }
                 return;
             case "alt" when element.Name == "img": Add("AccessibilityLabel", Escape(value)); return;
             case "template": Add("Template", "{StaticResource " + value + "}"); return;
@@ -1590,6 +1603,14 @@ public sealed class FormaHtmlConverter
                     yield return ("ScrollBarColors", value == "auto" ? value : colors.Length == 2
                         ? $"{Color(colors[0], d)} {Color(colors[1], d)}"
                         : Invalid(d, "scrollbar-color on f-scroll requires auto or a thumb color followed by a track color."), d);
+                    break;
+                case "object-fit" when IsStandardDocument && type == "Image":
+                    yield return ("Stretch", value.ToLowerInvariant() switch
+                    {
+                        "contain" => "Contain",
+                        "scale-down" => "ScaleDown",
+                        _ => Invalid(d, "object-fit on img supports contain and scale-down.")
+                    }, d);
                     break;
                 case "justify-content":
                     if (!isBox) { Error(FormaHtmlDiagnosticCodes.RejectedProperty, "justify-content applies to display: flex containers.", d); break; }
@@ -2498,8 +2519,10 @@ public sealed class FormaHtmlConverter
                 rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows");
             var borderSideRule = IsStandardStylesheet && rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
             var textRendering = IsStandardStylesheet && rule.Declarations.Any(declaration => declaration.Name == "text-rendering");
+            var imageObjectFit = IsStandardDocument && rule.Declarations.Any(declaration => declaration.Name == "object-fit");
             var selector = LowerSelector(rule, out var subjectType,
-                inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null, inputSelection, textRendering);
+                inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null,
+                inputSelection, textRendering, imageObjectFit);
             if (selector == null) continue;
             var style = new XNode { Type = "Style", Line = rule.Line, Column = rule.Column, Path = rule.Path };
             style.Attrs.Add(new Attr("x:Key", $"FormaHtmlStyle{index++}", rule.Line, rule.Column, rule.Path));
@@ -2695,7 +2718,7 @@ public sealed class FormaHtmlConverter
     }
 
     private string? LowerSelector(CssRule rule, out string subjectType, string? requiredSubjectType = null, bool inputSelection = false,
-        bool textRendering = false)
+        bool textRendering = false, bool imageObjectFit = false)
     {
         subjectType = "Control";
         var arms = new List<string>();
@@ -2784,6 +2807,12 @@ public sealed class FormaHtmlConverter
             {
                 Error(FormaHtmlDiagnosticCodes.UnsupportedSelector,
                     "text-rendering requires a text element in every selector. Help: write span.title or label.title.", rule);
+                return null;
+            }
+            if (imageObjectFit && last != "Image")
+            {
+                Error(FormaHtmlDiagnosticCodes.UnsupportedSelector,
+                    "object-fit requires an img element in every selector. Help: write img.icon.", rule);
                 return null;
             }
             if (last.Length > 0) subjectType = last;

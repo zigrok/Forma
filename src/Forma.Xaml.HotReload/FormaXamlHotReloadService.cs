@@ -48,12 +48,14 @@ public sealed class FormaXamlArtifactPreparationContext
 
 public sealed class FormaXamlHotReloadService : IDisposable
 {
+    private const string BitmapManifestName = "forma-bitmap-assets.json";
     private readonly UIContext _context;
     private readonly string _developmentRoot;
     private readonly ConcurrentDictionary<FormaXamlArtifactId, ArtifactRegistration> _artifacts = new();
     private readonly ConcurrentQueue<ReplacementSet> _replacements = new();
     private readonly FileSystemWatcher? _watcher;
     private readonly IDisposable _frameCallback;
+    private int _bitmapManifestChangeVersion;
     private bool _disposed;
 
     public FormaXamlHotReloadService(UIContext context, string developmentRoot, bool watchFiles = true)
@@ -75,6 +77,7 @@ public sealed class FormaXamlHotReloadService : IDisposable
             };
             _watcher.Changed += FileChanged;
             _watcher.Created += FileChanged;
+            _watcher.Deleted += FileDeleted;
             _watcher.Renamed += FileRenamed;
         }
         _frameCallback = context.RegisterFrameBoundaryCallback(_ => DrainReplacements());
@@ -292,6 +295,12 @@ public sealed class FormaXamlHotReloadService : IDisposable
 
     private void FileChanged(object sender, FileSystemEventArgs args)
     {
+        if (IsBitmapManifest(args.FullPath))
+        {
+            _ = ReloadBitmapManifestAfterChangeAsync();
+            return;
+        }
+
         var extension = Path.GetExtension(args.FullPath);
         if (extension.Equals(".xaml", StringComparison.OrdinalIgnoreCase))
             _ = RequestReloadAsync(NormalizeSource(Path.GetRelativePath(_developmentRoot, args.FullPath)), null, TimeSpan.FromMilliseconds(150));
@@ -302,6 +311,24 @@ public sealed class FormaXamlHotReloadService : IDisposable
         else if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
             _ = RequestAllReloadsAsync(TimeSpan.FromMilliseconds(150));
     }
+
+    private bool IsBitmapManifest(string path) =>
+        Path.GetRelativePath(_developmentRoot, path).Equals(BitmapManifestName, StringComparison.Ordinal);
+
+    private void FileDeleted(object sender, FileSystemEventArgs args)
+    {
+        if (IsBitmapManifest(args.FullPath))
+            _ = ReloadBitmapManifestAfterChangeAsync();
+    }
+
+    private async Task ReloadBitmapManifestAfterChangeAsync()
+    {
+        var version = Interlocked.Increment(ref _bitmapManifestChangeVersion);
+        await Task.Delay(150).ConfigureAwait(false);
+        if (_disposed || version != Volatile.Read(ref _bitmapManifestChangeVersion)) return;
+        await ReloadHtmlDependencyAsync(BitmapManifestName).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Reloads every view that links a changed .fcss stylesheet: each linking view is reconverted and reloaded. A sheet that does not
     /// convert reports diagnostics at the .fcss line and leaves every live tree untouched.
@@ -318,6 +345,11 @@ public sealed class FormaXamlHotReloadService : IDisposable
             return;
         }
 
+        await ReloadHtmlDependencyAsync(normalized).ConfigureAwait(false);
+    }
+
+    private async Task ReloadHtmlDependencyAsync(string normalized)
+    {
         foreach (var sidecar in Directory.EnumerateFiles(_developmentRoot, "*.fhtmlmap", SearchOption.AllDirectories).ToArray())
         {
             if (Forma.Xaml.Compiler.Html.FormaHtmlSourceMap.Parse(await File.ReadAllTextAsync(sidecar).ConfigureAwait(false)) is not { } parsed ||
@@ -326,7 +358,12 @@ public sealed class FormaXamlHotReloadService : IDisposable
         }
     }
 
-    private void FileRenamed(object sender, RenamedEventArgs args) => FileChanged(sender, args);
+    private void FileRenamed(object sender, RenamedEventArgs args)
+    {
+        if (IsBitmapManifest(args.OldFullPath) && !IsBitmapManifest(args.FullPath))
+            _ = ReloadBitmapManifestAfterChangeAsync();
+        FileChanged(sender, args);
+    }
 
     private async Task RequestAllReloadsAsync(TimeSpan debounce)
     {

@@ -11,6 +11,8 @@
     <_FormaXamlCompilationInputsFile>$(FormaXamlIntermediateDirectory)/compilation-inputs.txt</_FormaXamlCompilationInputsFile>
     <_FormaXamlAuthoringIdentityFile Condition="'$(FormaXamlAuthoring)' == 'true'">$(FormaXamlIntermediateDirectory)/source-root.txt</_FormaXamlAuthoringIdentityFile>
     <FormaXamlDevelopmentOutputDirectory Condition="'$(FormaXamlDevelopmentOutputDirectory)' == ''">$(BaseOutputPath)$(Configuration)/$(TargetFramework)/xaml</FormaXamlDevelopmentOutputDirectory>
+    <_FormaBitmapManifest>$(MSBuildProjectDirectory)/forma-bitmap-assets.json</_FormaBitmapManifest>
+    <_FormaBitmapDevelopmentManifest>$(FormaXamlDevelopmentOutputDirectory)/forma-bitmap-assets.json</_FormaBitmapDevelopmentManifest>
   </PropertyGroup>
 
   <UsingTask TaskName="Forma.Xaml.Build.ConvertFormaHtml" AssemblyFile="$(FormaXamlBuildAssembly)" />
@@ -46,9 +48,12 @@
       <!-- XAML resolves implementation assemblies, not only Roslyn's API-only reference assemblies. -->
       <CustomAdditionalCompileInputs Include="@(ReferencePath)" />
     </ItemGroup>
+    <ItemGroup Condition="'$(_FormaBitmapManifestHash)' != ''">
+      <_FormaBitmapCompilationInput Include="BitmapManifest=$(_FormaBitmapManifestHash)" />
+    </ItemGroup>
     <MakeDir Directories="$(FormaXamlIntermediateDirectory)" />
     <WriteLinesToFile File="$(_FormaXamlCompilationInputsFile)"
-                      Lines="Compiler=$(FormaXamlBuildAssembly);Authoring=$(FormaXamlAuthoring);Bindings=$(FormaXamlRequireCompiledBindings);ValidateOnly=$(FormaXamlValidateOnly);@(FormaXaml->'%(FullPath)')"
+                      Lines="Compiler=$(FormaXamlBuildAssembly);Authoring=$(FormaXamlAuthoring);Bindings=$(FormaXamlRequireCompiledBindings);ValidateOnly=$(FormaXamlValidateOnly);@(_FormaBitmapCompilationInput);@(FormaXaml->'%(FullPath)')"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
@@ -80,6 +85,21 @@
   <Target Name="FormaHtmlConvert"
           BeforeTargets="FormaXamlAuthoringIdentity;FormaXamlCompilationInputs;FormaXamlDiscover;FormaXamlValidateSvgAssets"
           Condition="'@(FormaHtml)' != '' or '@(FormaFcss)' != ''">
+    <GetFileHash Files="$(_FormaBitmapManifest)" Condition="Exists('$(_FormaBitmapManifest)')">
+      <Output TaskParameter="Hash" PropertyName="_FormaBitmapManifestHash" />
+    </GetFileHash>
+    <!-- Give the development watcher the edit or removal even when conversion below fails. -->
+    <Delete Files="$(_FormaBitmapDevelopmentManifest)"
+            Condition="'$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and
+                       '$(_FormaBitmapManifestHash)' == '' and Exists('$(_FormaBitmapDevelopmentManifest)')" />
+    <GetFileHash Files="$(_FormaBitmapDevelopmentManifest)"
+                 Condition="'$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and
+                            '$(_FormaBitmapManifestHash)' != '' and Exists('$(_FormaBitmapDevelopmentManifest)')">
+      <Output TaskParameter="Hash" PropertyName="_FormaBitmapDevelopmentManifestHash" />
+    </GetFileHash>
+    <Copy SourceFiles="$(_FormaBitmapManifest)" DestinationFiles="$(_FormaBitmapDevelopmentManifest)"
+          Condition="'$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and
+                     '$(_FormaBitmapManifestHash)' != '$(_FormaBitmapDevelopmentManifestHash)'" />
     <ConvertFormaHtml HtmlFiles="@(FormaHtml)" StylesheetFiles="@(FormaFcss)" SvgFiles="@(FormaSvg)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
       <Output TaskParameter="XamlFiles" ItemName="_FormaHtmlGenerated" />
       <Output TaskParameter="LinkedStylesheets" ItemName="_FormaWebStylesheets" />

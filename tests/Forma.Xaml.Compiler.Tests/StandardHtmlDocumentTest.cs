@@ -10,6 +10,24 @@ namespace Forma.Xaml.Compiler.Tests;
 public sealed class StandardHtmlDocumentTest
 {
     [Test]
+    public void SvgObjectFitReportsUnsupportedValuesAndSelectorSubjects()
+    {
+        var value = FormaHtmlConverter.Convert(
+            """<img src="local.svg" style="object-fit: cover">""", "Image.html");
+        var selector = FormaHtmlConverter.Convert(
+            """<style>div, img { object-fit: scale-down; }</style><img src="local.svg">""", "Image.html");
+        var legacy = FormaHtmlConverter.Convert(
+            """<img src="local.svg" style="object-fit: scale-down" />""", "Image.fhtml");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(value.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.InvalidValue));
+            Assert.That(selector.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.UnsupportedSelector));
+            Assert.That(legacy.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.UnknownProperty));
+        });
+    }
+
+    [Test]
     public void MetadataLinksPreserveTheRenderedTreeAndDependencies()
     {
         const string body = "<main><p>Rendered text</p></main>";

@@ -1464,7 +1464,7 @@ public class FormaXamlCompilerTest
                 .Where(method => method.HasBody).SelectMany(method => method.Body.Instructions)
                 .Select(instruction => instruction.Operand).OfType<MethodReference>()
                 .Where(method => method.DeclaringType.FullName == "Forma.Xaml.XamlValueConverter" && method.Name == "ParseSvgAsset")
-                .Select(method => method.Parameters.Count), Is.EqualTo(new[] { 2, 2 }));
+                .Select(method => method.Parameters.Count), Is.EqualTo(new[] { 2, 2, 2 }));
             Assert.That(calls, Has.None.StartsWith("System.Activator."));
             Assert.That(calls, Has.None.EqualTo("System.Type.GetType"));
         });

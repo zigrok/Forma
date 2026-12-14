@@ -7,12 +7,30 @@ using Forma;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+#if THORVG
+if (args is ["--compiled-object-fit-model"])
+{
+    Forma.SvgRenderSmoke.CompiledSvgObjectFit.Verify();
+    return;
+}
+#endif
+
 using var game = new Game();
 _ = new GraphicsDeviceManager(game) { GraphicsProfile = GraphicsProfile.HiDef };
 var manager = (IGraphicsDeviceManager)game.Services.GetService(typeof(IGraphicsDeviceManager));
 manager.CreateDevice();
 var graphicsDevice = game.GraphicsDevice;
 #if THORVG
+if (args is ["--compiled-bitmap"])
+{
+    Forma.Xaml.Build.Integration.Views.BitmapAssetView.VerifyPixels(graphicsDevice);
+    return;
+}
+if (args is ["--compiled-object-fit"])
+{
+    Forma.SvgRenderSmoke.CompiledSvgObjectFit.Verify(graphicsDevice);
+    return;
+}
 SvgThorvgBackendDefaults.Verify();
 #else
 SvgSkiaBackendDefaults.Verify();

@@ -196,6 +196,73 @@ macOS linker reported duplicate C++ `operator delete` symbols from ThorVG and th
 Native AOT runtime shim. Resolve that allocator overlap and verify an authorized target
 before choosing static ThorVG for a console build.
 
+## Compiled HTML SVG object-fit fixture
+
+After installing the locked harness dependencies and Chromium, run:
+
+```sh
+node tests/Forma.HtmlFidelity/harness/svg-object-fit.mjs
+dotnet run --project tests/Forma.Xaml.Build.Integration -c Release -p:FormaRuntime=MonoGame
+dotnet run --project tests/Forma.Xaml.Build.Integration -c Release -p:FormaRuntime=FNA
+```
+
+Both paths use `SvgObjectFitView.html` and its local SVG. Chromium checks the
+element boxes and paint pixels at six device scales. The compiled integration
+host checks the embedded source, element boxes and image destinations as the
+viewport crosses the breakpoint in both directions.
+
+The SVG smoke host uses the same compiled fixture on both peers. Stage the
+ThorVG ABI 1 library in `artifacts/native/thorvg/<rid>/output/`, where
+`<rid>` is `osx-arm64` or `linux-x64`, then build and run the CPU model:
+
+```sh
+dotnet build tests/Forma.SvgRenderSmoke -c Release -p:FormaRuntime=MonoGame
+dotnet build tests/Forma.SvgRenderSmoke -c Release -p:FormaRuntime=FNA
+dotnet tests/Forma.SvgRenderSmoke/bin/MonoGame/Release/net10.0/Forma.RenderSmoke.dll --compiled-object-fit-model
+dotnet tests/Forma.SvgRenderSmoke/bin/FNA/Release/net10.0/Forma.RenderSmoke.dll --compiled-object-fit-model
+```
+
+The model calls ThorVG and inspects the CPU atlas without creating a graphics
+device. For native capture on an authorized graphics host, pass
+`--compiled-object-fit` instead. On the Linux OpenGL runner, with the same
+system dependencies as `scripts/check-runtime-svg-linux.sh`, use:
+
+```sh
+smoke=tests/Forma.SvgRenderSmoke/bin
+LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11 xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' \
+  dotnet "$smoke/MonoGame/Release/net10.0/Forma.RenderSmoke.dll" --compiled-object-fit
+env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES LIBGL_ALWAYS_SOFTWARE=1 \
+  SDL_VIDEODRIVER=offscreen FNA3D_FORCE_DRIVER=OpenGL FNA3D_OPENGL_WINDOW_DEPTHSTENCILFORMAT=None \
+  xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' \
+  dotnet "$smoke/FNA/Release/net10.0/Forma.RenderSmoke.dll" --compiled-object-fit
+```
+
+The native fixture compares exact RGBA pixels inside and outside both placed
+images, before and after tint. It checks the 18 viewport/scale combinations
+and draws into a replacement target after a real graphics-device reset, then
+returns to the original 1× scale.
+Cache diagnostics require 14 exact-size rasters from one parse, uploads on
+deferred redraw, no extra work on warm tint redraw, and reupload without
+rerasterization after reset.
+
+## Compiled HTML bitmap fixture
+
+`BitmapAssetView.html` references a 4×2 PNG. The build maps its source through
+`forma-bitmap-assets.json` to a host `Texture2D` resource. The headless compiled
+integration host verifies resource arrival, replacement, and removal. The native
+smoke host uses the same `Texture2D.FromStream` loader as Forma's bitmap theme
+atlases, supplies the result as that resource, and requires exact RGBA for all
+eight image pixels and the transparent pixels around them. It also verifies
+that this draw created no SVG cache entry.
+
+With the smoke host built as above, run the macOS peer commands serially:
+
+```sh
+for peer in MonoGame FNA; do
+  dotnet "tests/Forma.SvgRenderSmoke/bin/$peer/Release/net10.0/Forma.RenderSmoke.dll" --compiled-bitmap || exit $?
+done
+```
+
 ## Architecture recommendation for review
 
 Carry the build-time parsing and typed runtime boundary forward. Keep CSS grid track sizing

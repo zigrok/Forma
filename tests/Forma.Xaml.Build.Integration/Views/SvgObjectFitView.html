@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>SVG object fit</title>
+    <style>
+        img.fit { object-fit: contain; }
+        @media (max-width: 200px) {
+            img.fit { object-fit: SCALE-DOWN; }
+        }
+    </style>
+</head>
+<body>
+    <main data-class="Forma.Xaml.Build.Integration.Views.SvgObjectFitView">
+        <div style="display: grid; grid-template-columns: 64px 16px; gap: 0">
+            <img class="fit" id="Roomy" src="../Assets/object-fit.svg" alt="Roomy"
+                 style="width: 64px; height: 40px">
+            <img class="fit" id="Narrow" src="../Assets/object-fit.svg" alt="Narrow"
+                 style="width: 16px; height: 40px">
+        </div>
+    </main>
+</body>
+</html>

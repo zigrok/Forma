@@ -33,6 +33,8 @@ internal static class Program
             return 0;
         }
         MapWebView.Verify();
+        SvgObjectFitView.Verify();
+        BitmapAssetView.VerifyResourceBinding();
         var classlessButton = FormaXamlLoader.Load<Button>();
         if (classlessButton.Name != "ClasslessButton" || classlessButton.Text != "Compiled factory" || classlessButton.CustomMinimumSize != new Vector2(180, 40))
             throw new InvalidOperationException("Classless compiled Forma XAML factory was not registered.");
@@ -42,7 +44,7 @@ internal static class Program
         var svgImage = NameScope.GetNameScope(svgView)?.Find<Image>("RuntimeSvg")
             ?? throw new InvalidOperationException("Compiled SVG image was not registered.");
         var embeddedSvgNames = typeof(SvgAssetView).Assembly.GetManifestResourceNames().Where(name => name.Contains(".FormaSvg.", StringComparison.Ordinal)).ToArray();
-        if (svgImage.ScalableSource is not SvgImageSource compiledSvg || compiledSvg.IntrinsicSize != new Vector2(18, 12) || compiledSvg.SourceLength == 0 || embeddedSvgNames.Length != 1)
+        if (svgImage.ScalableSource is not SvgImageSource compiledSvg || compiledSvg.IntrinsicSize != new Vector2(18, 12) || compiledSvg.SourceLength == 0 || embeddedSvgNames.Length != 2)
             throw new InvalidOperationException("Compiled SVG asset did not preserve source-relative bytes and intrinsic metadata.");
         using var compiledSvgBytes = compiledSvg.OpenStream();
         var csharpSvg = SvgImageSource.FromStream(compiledSvgBytes);
