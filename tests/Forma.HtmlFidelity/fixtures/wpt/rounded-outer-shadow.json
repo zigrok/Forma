@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "upstreamRevision": "1beb4dfc5458e59185d814add60107b0a48fdee3",
+  "license": "LICENSE.md",
+  "test": "css/css-backgrounds/box-shadow-radius-000.html",
+  "reference": "css/css-backgrounds/box-shadow-radius-000-ref.html",
+  "files": {
+    "LICENSE.md": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+    "css/css-backgrounds/box-shadow-radius-000.html": "99508590428f919919139bc3f96ea2842ba7b29a50a2c5d256240a3a500b6ced",
+    "css/css-backgrounds/box-shadow-radius-000-ref.html": "8f3faff435d4e953dbd8d88c3cc775ce5b7838a193c5b73ecd96a975eb9e91af"
+  },
+  "axis": ["computed-style", "bounds", "paint"],
+  "adaptation": "RoundedOuterShadow.html preserves the dimensions, radius, spread, zero blur and centered geometry of the fourth and eighth WPT examples. A flex row and fixed margins place typed f-border boxes without float or absolute positioning; opaque interior and exterior pixels replace the WPT floor/trap overlays."
+}

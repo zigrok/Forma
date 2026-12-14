@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 using Forma;
+using Forma.Tests;
+using Forma.Xaml.Compiler.Tests;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using NUnit.Framework;
@@ -12,6 +14,61 @@ namespace Forma.RenderTests;
 [Platform(Exclude = "MacOsX", Reason = "SDL graphics-device creation must run on the macOS main thread; compilation remains validated here.")]
 internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
 {
+    [Test]
+    public void SharpOuterShadowWptAdaptationPaintsOnlyOutsideTheBorderBox()
+    {
+        const int width = SharpOuterShadowFixture.Width;
+        const int height = SharpOuterShadowFixture.Height;
+        using var ui = new UIContext { DisplayScale = 1, ViewportSize = new Vector2(width, height) };
+        ui.Add(SharpOuterShadowFixture.Load());
+
+        var actual = Draw(ui, gd, width, height, 1, Color.White, Environment.GetEnvironmentVariable("FORMA_WPT_SHADOW_PNG"));
+
+        var expected = new Color[width * height];
+        Array.Fill(expected, Color.White);
+        for (int index = 0; index < SharpOuterShadowFixture.Cases.Length; index++)
+        {
+            var (_, x, y, spread) = SharpOuterShadowFixture.Cases[index];
+            var box = SharpOuterShadowFixture.Bounds(index);
+            var shadow = box;
+            shadow.Offset(x, y);
+            shadow.Inflate(spread, spread);
+            for (int row = shadow.Top; row < shadow.Bottom; row++)
+            for (int column = shadow.Left; column < shadow.Right; column++)
+            {
+                if (!box.Contains(column, row))
+                    expected[row * width + column] = Color.Black;
+            }
+        }
+
+        Assert.That(actual, Is.EqualTo(expected), "Sharp outside-only shadow mask (zero pixel tolerance).");
+    }
+
+    [Test]
+    public void RoundedOuterShadowWptAdaptationPaintsSmallCorners()
+    {
+        const int width = RoundedOuterShadowFixture.Width;
+        const int height = RoundedOuterShadowFixture.Height;
+        using var ui = new UIContext();
+        ui.Add(RoundedOuterShadowFixture.Load());
+        var pixels = Draw(ui, gd, width, height, 1, Color.White, Environment.GetEnvironmentVariable("FORMA_WPT_ROUNDED_SHADOW_PNG"));
+
+        Assert.Multiple(() =>
+        {
+            Check(0, 26, 26);
+            Check(100, 23, 23);
+        });
+
+        void Check(int offset, int cornerX, int cornerY)
+        {
+            Assert.That(pixels[cornerY * width + cornerX + offset], Is.EqualTo(Color.Black), "small radius, not radius plus spread");
+            Assert.That(pixels[20 * width + 20 + offset], Is.EqualTo(Color.White), "outside rounded corner");
+            Assert.That(pixels[20 * width + 50 + offset], Is.EqualTo(Color.Black), "at the straight edge");
+            Assert.That(pixels[19 * width + 50 + offset], Is.EqualTo(Color.White), "outside the spread extent");
+            Assert.That(pixels[50 * width + 50 + offset], Is.EqualTo(Color.White), "inside the border-box knockout");
+        }
+    }
+
     [TestCase(1, 0)]
     [TestCase(2, 0)]
     [TestCase(1, 6)]
@@ -423,7 +480,8 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         Color Pixel(Color[] pixels, int x, int y) => pixels[y * width * scale + x];
     }
 
-    private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale)
+    private static Color[] Draw(UIContext ui, GraphicsDevice device, int width, int height, int scale,
+        Color? backdrop = null, string capture = null)
     {
         ui.DisplayScale = scale;
         ui.ViewportSize = new Vector2(width, height);
@@ -432,10 +490,16 @@ internal sealed class BoxShadowRenderTest : GraphicsDeviceTestFixtureBase
         device.SetRenderTarget(target);
         try
         {
-            device.Clear(new Color(52, 72, 90));
+            device.Clear(backdrop ?? new Color(52, 72, 90));
             ui.Draw(device);
         }
         finally { device.SetRenderTarget(null); }
+
+        if (!string.IsNullOrEmpty(capture))
+        {
+            using var stream = File.Create(capture);
+            target.SaveAsPng(stream, target.Width, target.Height);
+        }
 
         var pixels = new Color[target.Width * target.Height];
         target.GetData(pixels);

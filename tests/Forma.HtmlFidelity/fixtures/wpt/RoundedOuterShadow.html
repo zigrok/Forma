@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Adapted from Web Platform Tests by Elika J. Etemad.
+     Copyright © web-platform-tests contributors. BSD-3-Clause; see
+     ../../../Forma.Xaml.Compiler.Tests/Fixtures/Wpt/LICENSE.md. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Small rounded outer shadow corners</title>
+  <style>
+    .layout { display: flex; flex-direction: column; align-items: start; gap: 0; }
+    .row { display: flex; align-items: start; gap: 0; }
+    f-border.swatch { box-sizing: border-box; }
+    f-border#Fourth {
+      border-radius: 5px;
+      box-shadow: 0 0 0 20px #000000;
+    }
+    f-border#Eighth {
+      border-radius: 2px;
+      box-shadow: 0 0 0 16px #000000;
+    }
+  </style>
+</head>
+<body style="margin: 0">
+  <main class="layout">
+    <div class="row">
+      <f-border class="swatch" id="Fourth" style="width: 20px; height: 20px; margin: 40px"></f-border>
+      <f-border class="swatch" id="Eighth" style="width: 28px; height: 28px; margin: 36px"></f-border>
+    </div>
+  </main>
+</body>
+</html>

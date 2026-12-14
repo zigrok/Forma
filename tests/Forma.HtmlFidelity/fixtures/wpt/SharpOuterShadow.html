@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Adapted from Web Platform Tests by Zhang Xiaochong and Gérard Talbot.
+     Copyright © web-platform-tests contributors. BSD-3-Clause; see
+     ../../../Forma.Xaml.Compiler.Tests/Fixtures/Wpt/LICENSE.md. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sharp rectangular outer shadow</title>
+  <style>
+    .layout { display: flex; flex-direction: column; align-items: start; gap: 0; }
+    .row { display: flex; align-items: start; gap: 0; }
+    f-border.shadow {
+      box-sizing: border-box;
+      width: 80px;
+      height: 80px;
+      margin: 26px;
+      border-width: 8px;
+      border-style: solid;
+      border-color: #00000000;
+      padding: 16px;
+    }
+    f-border#DownRight { box-shadow: 10px 10px 0 0 #000000; }
+    f-border#DownRightSpread { box-shadow: 10px 10px 0 15px #000000; }
+    f-border#UpRight { box-shadow: 10px -10px 0 0 #000000; }
+    f-border#UpRightSpread { box-shadow: 10px -10px 0 15px #000000; }
+    f-border#DownLeft { box-shadow: -10px 10px 0 0 #000000; }
+    f-border#DownLeftSpread { box-shadow: -10px 10px 0 15px #000000; }
+    f-border#UpLeft { box-shadow: -10px -10px 0 0 #000000; }
+    f-border#UpLeftSpread { box-shadow: -10px -10px 0 15px #000000; }
+  </style>
+</head>
+<body style="margin: 0">
+  <main class="layout">
+    <div class="row">
+      <f-border class="shadow" id="DownRight"></f-border>
+      <f-border class="shadow" id="DownRightSpread"></f-border>
+      <f-border class="shadow" id="UpRight"></f-border>
+      <f-border class="shadow" id="UpRightSpread"></f-border>
+    </div>
+    <div class="row">
+      <f-border class="shadow" id="DownLeft"></f-border>
+      <f-border class="shadow" id="DownLeftSpread"></f-border>
+      <f-border class="shadow" id="UpLeft"></f-border>
+      <f-border class="shadow" id="UpLeftSpread"></f-border>
+    </div>
+  </main>
+</body>
+</html>

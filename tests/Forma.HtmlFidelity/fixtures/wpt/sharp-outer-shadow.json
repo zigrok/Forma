@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "upstreamRevision": "1beb4dfc5458e59185d814add60107b0a48fdee3",
+  "license": "LICENSE.md",
+  "test": "css/css-backgrounds/box-shadow-outset-without-border-radius-001.html",
+  "reference": "css/css-backgrounds/reference/box-shadow-outset-without-border-radius-001-ref.html",
+  "files": {
+    "LICENSE.md": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+    "css/css-backgrounds/box-shadow-outset-without-border-radius-001.html": "a7adfb2ba8633af095d8d5969e272fa0f326f1c02f42f9dfbd6723d26d9010aa",
+    "css/css-backgrounds/reference/box-shadow-outset-without-border-radius-001-ref.html": "91c9cde7f6719a6705fbdee03df491c3d85803a759395936fc27d945599cb2d0"
+  },
+  "axis": ["computed-style", "bounds", "paint"],
+  "adaptation": "SharpOuterShadow.html preserves the eight signed offset and spread combinations and transparent 80px border boxes; it substitutes fixed-size flex layout, f-border, and supported declaration spellings for WPT inline-block placement, border shorthand, and color-first shadow syntax."
+}

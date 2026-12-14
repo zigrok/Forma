@@ -9,6 +9,37 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class CssBoxShadowTest
 {
+    [Test]
+    public void SharpOuterShadowWptAdaptationPreservesStyleAndBorderBox()
+    {
+        var root = SharpOuterShadowFixture.Load();
+        using var context = new UIContext
+        {
+            ViewportSize = new Vector2(SharpOuterShadowFixture.Width, SharpOuterShadowFixture.Height),
+        };
+        context.Add(root);
+        context.Layout();
+
+        for (int index = 0; index < SharpOuterShadowFixture.Cases.Length; index++)
+        {
+            var (name, x, y, spread) = SharpOuterShadowFixture.Cases[index];
+            var border = root.FindName<Border>(name)!;
+            var shadow = border.Shadows.Single();
+            var expected = SharpOuterShadowFixture.Bounds(index);
+            Assert.Multiple(() =>
+            {
+                Assert.That(border.GlobalPosition, Is.EqualTo(new Vector2(expected.X, expected.Y)), name);
+                Assert.That(border.Size, Is.EqualTo(new Vector2(expected.Width, expected.Height)), name);
+                Assert.That(shadow.Offset, Is.EqualTo(new Vector2(x, y)), name);
+                Assert.That(shadow.BlurRadius, Is.Zero, name);
+                Assert.That(shadow.SpreadRadius, Is.EqualTo(spread), name);
+                Assert.That(shadow.Color, Is.EqualTo(Color.Black), name);
+                Assert.That(shadow.Inset, Is.False, name);
+                Assert.That(shadow.ExcludeBorderBox, Is.True, name);
+            });
+        }
+    }
+
     [TestCase("paint.html", true)]
     [TestCase("paint.fhtml", false)]
     public void StandardOuterShadowOptsIntoKnockoutAndInsetAndNativeShadowsKeepTheirModes(string path, bool knockout)

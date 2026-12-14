@@ -237,14 +237,11 @@ namespace Forma
         {
             var spread = shadow.SpreadRadius;
             var shadowSize = new Vector2(MathF.Max(0, Size.X + spread * 2), MathF.Max(0, Size.Y + spread * 2));
-            var shadowRadius = new CornerRadius(
-                MathF.Max(0, CornerRadius.TopLeft + spread),
-                MathF.Max(0, CornerRadius.TopRight + spread),
-                MathF.Max(0, CornerRadius.BottomRight + spread),
-                MathF.Max(0, CornerRadius.BottomLeft + spread));
+            var sharpKnockout = shadow.ExcludeBorderBox && shadow.BlurRadius == 0;
+            var shadowRadius = GetOuterShadowCornerRadius(CornerRadius, spread, sharpKnockout);
             var shadowPath = GeometryPaths.Rectangle(shadowSize, shadowRadius);
             var shadowTransform = Matrix.CreateTranslation(GlobalPosition.X - spread, GlobalPosition.Y - spread, 0);
-            if (shadow.ExcludeBorderBox && shadow.BlurRadius == 0)
+            if (sharpKnockout)
             {
                 context.DrawSharpOuterShadow(color, shadowPath,
                     shadowTransform * Matrix.CreateTranslation(shadow.Offset.X, shadow.Offset.Y, 0), outer, transform);
@@ -258,6 +255,24 @@ namespace Forma
                 knockoutBorder: shadow.ExcludeBorderBox
                     ? new UIRenderContext.ShadowKnockoutBorder(GlobalPosition, Size, CornerRadius)
                     : null);
+        }
+
+        internal static CornerRadius GetOuterShadowCornerRadius(CornerRadius borderRadius, float spread, bool sharpKnockout)
+        {
+            return new CornerRadius(
+                SpreadCorner(borderRadius.TopLeft), SpreadCorner(borderRadius.TopRight),
+                SpreadCorner(borderRadius.BottomRight), SpreadCorner(borderRadius.BottomLeft));
+
+            float SpreadCorner(float radius)
+            {
+                // CSS Backgrounds §6.1.1: keep small corners sharp as the shadow grows.
+                if (sharpKnockout && spread > 0 && radius < spread)
+                {
+                    var ratio = radius / spread - 1;
+                    return radius + spread * (1 + ratio * ratio * ratio);
+                }
+                return MathF.Max(0, radius + spread);
+            }
         }
 
         private void DrawInsetShadow(UIRenderContext context, BoxShadow shadow, DrawingPath outer, Matrix transform)
