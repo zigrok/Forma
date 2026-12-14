@@ -207,6 +207,7 @@ jobs:
           FormaCatalogViewportHeight: 646
         run: SvgBackend=Skia bash scripts/retry.sh bash scripts/check-catalog-render-parity.sh
   parity:
+    needs: lint
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Linux, X64, yiazmat-linux-x64-emulated]
     steps:
