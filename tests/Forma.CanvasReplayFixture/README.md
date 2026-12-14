@@ -18,6 +18,8 @@ The `path-fill-and-clip` case checks [SVG path data passed to `Path2D`](https://
 
 The `opaque-horizontal-gradient-stops` case checks [`addColorStop()`](https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop) ordering, duplicate offsets, opaque sRGB interpolation, endpoint padding, and reflection. It compares one `FillHorizontalGradientRect` command with a browser gradient created and filled under the same transform. This command takes a fixed list of typed opaque stops and spans the rectangle from left to right. It does not expose mutable `CanvasGradient` state, translucent stops, or general linear, radial, or conic gradients.
 
+The `opaque-bitmap-nearest-crop` case checks [`drawImage()`](https://html.spec.whatwg.org/multipage/canvas.html#drawing-images) with a 2×2 crop of an opaque 4×4 RGBA bitmap and [image smoothing disabled](https://html.spec.whatwg.org/multipage/canvas.html#image-smoothing). It paints the crop into a 24×16 destination, then repeats it under reflection. The magenta border detects source overread; probes on either side of texel boundaries detect smoothing or incorrect scaling. Chromium creates a canvas source from the same raw pixels Forma uploads to a texture. This fixture covers positive, in-bounds rectangles and already available pixels; it does not exercise image decoding, origin restrictions, out-of-bounds crops, or compositing.
+
 To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
 
 ```sh

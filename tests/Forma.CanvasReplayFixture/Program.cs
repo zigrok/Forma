@@ -28,6 +28,11 @@ using var game = new Game();
 _ = new GraphicsDeviceManager(game) { GraphicsProfile = GraphicsProfile.HiDef };
 ((IGraphicsDeviceManager)game.Services.GetService(typeof(IGraphicsDeviceManager))).CreateDevice();
 var device = game.GraphicsDevice;
+using var bitmap = fixture.TryGetProperty("bitmap", out var bitmapData)
+    ? new Texture2D(device, bitmapData.GetProperty("width").GetInt32(), bitmapData.GetProperty("height").GetInt32())
+    : null;
+if (bitmap != null)
+    bitmap.SetData(BitmapPixels(bitmapData, bitmap.Width * bitmap.Height));
 foreach (var sample in fixture.GetProperty("cases").EnumerateArray())
 {
     var commands = sample.TryGetProperty("commands", out var sampleCommands) ? sampleCommands : fixture.GetProperty("commands");
@@ -62,6 +67,10 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "clip" => new CanvasCommand.Clip(ResolvePath(operation), Rule(operation)),
         "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
         "fillHorizontalGradientRect" => GradientRect(operation),
+        "drawImage" => operation.GetProperty("sampling").GetString() == "nearest"
+            ? new CanvasCommand.DrawBitmapNearest(bitmap ?? throw new InvalidDataException("drawImage needs a fixture bitmap."),
+                Rect(operation.GetProperty("source")), Rect(operation.GetProperty("destination")))
+            : throw new InvalidDataException("The drawImage fixture requires explicit nearest sampling."),
         "stroke" => new CanvasCommand.StrokePath(ResolvePath(operation), Brush(operation), operation.GetProperty("width").GetSingle(), Stroke(operation)),
         _ => throw new InvalidDataException($"Unknown Canvas command '{name}'."),
     };
@@ -74,11 +83,23 @@ static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", 
 
 static CanvasCommand.FillHorizontalGradientRect GradientRect(JsonElement operation)
 {
-    var rect = operation.GetProperty("rect");
-    var bounds = new Rectangle(rect[0].GetInt32(), rect[1].GetInt32(), rect[2].GetInt32(), rect[3].GetInt32());
+    var bounds = Rect(operation.GetProperty("rect"));
     var stops = operation.GetProperty("stops").EnumerateArray().Select(stop =>
         new GradientStop(stop[0].GetSingle(), XamlValueConverter.ParseColor(stop[1].GetString())));
     return new CanvasCommand.FillHorizontalGradientRect(bounds, stops);
+}
+
+static Color[] BitmapPixels(JsonElement bitmap, int count)
+{
+    var rgba = bitmap.GetProperty("rgba");
+    if (rgba.GetArrayLength() != count * 4) throw new InvalidDataException("Incorrect RGBA length for fixture bitmap.");
+    var pixels = new Color[count];
+    for (var i = 0; i < pixels.Length; i++)
+    {
+        var offset = i * 4;
+        pixels[i] = new Color(rgba[offset].GetByte(), rgba[offset + 1].GetByte(), rgba[offset + 2].GetByte(), rgba[offset + 3].GetByte());
+    }
+    return pixels;
 }
 
 static StrokeStyle Stroke(JsonElement operation)
@@ -115,6 +136,7 @@ static Matrix Transform(JsonElement source, JsonElement sample)
     return matrix;
 }
 static Vector2 Vector(JsonElement source) => new Vector2(source[0].GetSingle(), source[1].GetSingle());
+static Rectangle Rect(JsonElement source) => new Rectangle(source[0].GetInt32(), source[1].GetInt32(), source[2].GetInt32(), source[3].GetInt32());
 
 namespace Probe
 {

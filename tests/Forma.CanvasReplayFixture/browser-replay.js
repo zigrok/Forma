@@ -1,5 +1,13 @@
 /* Standalone fixture adapter for the shared Canvas command subset. */
-function createCanvasReplay(pathDefinitions, commands) {
+function createReplayBitmap({ width, height, rgba }) {
+  const bitmap = document.createElement('canvas');
+  bitmap.width = width;
+  bitmap.height = height;
+  bitmap.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  return bitmap;
+}
+
+function createCanvasReplay(pathDefinitions, commands, bitmap) {
   const paths = new Map(Object.entries(pathDefinitions).map(([name, svg]) => [name, new Path2D(svg)]));
   let depth = 0;
   for (const command of commands) {
@@ -43,6 +51,11 @@ function createCanvasReplay(pathDefinitions, commands) {
             context.fillRect(x, y, width, height);
             break;
           }
+          case 'drawImage':
+            if (command.sampling !== 'nearest') throw new Error('The drawImage fixture requires explicit nearest sampling');
+            context.imageSmoothingEnabled = false;
+            context.drawImage(bitmap, ...command.source, ...command.destination);
+            break;
           case 'stroke':
             context.strokeStyle = command.color;
             context.lineWidth = command.width;

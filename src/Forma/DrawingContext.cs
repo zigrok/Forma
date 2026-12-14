@@ -293,17 +293,25 @@ namespace Forma
             if (_state.Clip != null) mesh = DrawingPathClipper.Clip(mesh, _state.Clip);
             var inverse = Matrix.Invert(transform);
             var sourceBounds = sourceRectangle ?? new Rectangle(0, 0, source.Width, source.Height);
+            var destinationSize = new Point(bounds.Width, bounds.Height);
+            var textureSize = new Point(source.Width, source.Height);
             _renderer.DrawTextured(mesh, source, point =>
             {
-                var local = Vector2.Transform(point, inverse);
-                var coordinate = new Vector2(
-                    (sourceBounds.X + local.X / bounds.Width * sourceBounds.Width) / source.Width,
-                    (sourceBounds.Y + local.Y / bounds.Height * sourceBounds.Height) / source.Height);
+                var coordinate = GetImageTextureCoordinate(point, inverse, sourceBounds, destinationSize, textureSize);
                 var color = tint;
                 if (_state.OpacityMask != null) color *= _state.OpacityMask.Sample(point).A / 255f;
                 color *= _state.Opacity;
                 return (coordinate, _state.Effect?.Apply(color) ?? color);
             }, samplingMode, ImageTileMode.None);
+        }
+
+        internal static Vector2 GetImageTextureCoordinate(Vector2 point, Matrix inverseTransform,
+            Rectangle source, Point destinationSize, Point textureSize)
+        {
+            var local = Vector2.Transform(point, inverseTransform);
+            return new Vector2(
+                (source.X + local.X / destinationSize.X * source.Width) / textureSize.X,
+                (source.Y + local.Y / destinationSize.Y * source.Height) / textureSize.Y);
         }
 
         internal void DrawImageUncomposited(Texture2D source, Rectangle bounds, DrawingPath clipPath = null, Matrix clipTransform = default)

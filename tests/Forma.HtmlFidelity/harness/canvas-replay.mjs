@@ -53,6 +53,13 @@ const probes = {
     [36,12,'00e000'], [42,12,'00e000'], [48,12,'00627e'], [56,12,'0000e0'], [68,12,backdrop],
     [53,36,backdrop], [56,36,'0000e0'], [69,36,'00e000'], [70,36,'ff0000'],
     [84,36,'ff0000'], [86,36,backdrop]],
+  // https://html.spec.whatwg.org/multipage/canvas.html#drawing-images
+  // The edge probes exclude the magenta border; probes at the color split require nearest sampling.
+  'opaque-bitmap-nearest-crop': [[7,6,backdrop], [8,5,backdrop], [8,6,'ff0000'],
+    [19,13,'ff0000'], [20,13,'00ff00'], [19,14,'0000ff'], [20,14,'ffff00'],
+    [31,21,'ffff00'], [32,21,backdrop], [31,22,backdrop],
+    [47,27,backdrop], [48,27,'00ff00'], [59,34,'00ff00'], [60,34,'ff0000'],
+    [59,35,'ffff00'], [60,35,'0000ff'], [71,42,'0000ff'], [72,42,backdrop]],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
@@ -62,11 +69,12 @@ try {
   await page.goto(pathToFileURL(join(fixturePath, 'ReplayView.html')).href);
   await page.addStyleTag({ content: 'body { margin: ' + oy + 'px 0 0 ' + ox + 'px; background: #102032; } canvas { display: block; }' });
   await page.addScriptTag({ path: join(fixturePath, 'browser-replay.js') });
-  await page.evaluate(({ paths, commands, canvas }) => {
+  await page.evaluate(({ paths, commands, canvas, bitmap }) => {
     const element = document.querySelector('canvas');
+    const image = bitmap ? createReplayBitmap(bitmap) : undefined;
     window.renderSample = sample => {
       [element.width, element.height] = canvas;
-      const replay = createCanvasReplay(paths, sample.commands ?? commands);
+      const replay = createCanvasReplay(paths, sample.commands ?? commands, image);
       replay(element.getContext('2d'), { sample: sample.matrix });
     };
   }, fixture);

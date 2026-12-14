@@ -250,6 +250,21 @@ namespace Forma.Tests
             Assert.DoesNotThrow(() => DrawingPathTessellator.TessellateFill(group.CreatePath(new Vector2(10)), Matrix.Identity, .25f, group.FillRule));
         }
 
+        // https://html.spec.whatwg.org/multipage/canvas.html#drawing-images
+        // Both crop edges and texel centers retain their UVs on a reflected, nonuniform destination.
+        [TestCase(72, 27, .125f, .25f)]
+        [TestCase(66, 31, .1875f, .375f)]
+        [TestCase(54, 39, .3125f, .625f)]
+        [TestCase(48, 43, .375f, .75f)]
+        public void DrawImageMapsTransformedDestinationToTheSourceCrop(float x, float y, float u, float v)
+        {
+            var transform = Matrix.CreateScale(-1, 1, 1) * Matrix.CreateTranslation(72, 27, 0);
+            var coordinate = DrawingContext.GetImageTextureCoordinate(new Vector2(x, y), Matrix.Invert(transform),
+                new Rectangle(1, 1, 2, 2), new Point(24, 16), new Point(8, 4));
+
+            Assert.That(coordinate, Is.EqualTo(new Vector2(u, v)));
+        }
+
         [Test]
         public void ImageBrushCalculatesStretchAlignmentAndTileCoordinates()
         {

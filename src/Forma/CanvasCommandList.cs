@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
@@ -22,6 +23,28 @@ namespace Forma
         public sealed record TransformBy(Matrix Transform) : CanvasCommand;
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
+
+        /// <summary>Draws an in-bounds texture region into a positive-size rectangle with nearest sampling.</summary>
+        /// <remarks>The caller owns the texture and must keep it valid for every replay.</remarks>
+        public sealed record DrawBitmapNearest : CanvasCommand
+        {
+            public DrawBitmapNearest(Texture2D texture, Rectangle source, Rectangle destination)
+            {
+                ArgumentNullException.ThrowIfNull(texture);
+                if (source.X < 0 || source.Y < 0 || source.Width <= 0 || source.Height <= 0 ||
+                    source.X > texture.Width - source.Width || source.Y > texture.Height - source.Height)
+                    throw new ArgumentOutOfRangeException(nameof(source));
+                if (destination.Width <= 0 || destination.Height <= 0)
+                    throw new ArgumentOutOfRangeException(nameof(destination));
+                Texture = texture;
+                Source = source;
+                Destination = destination;
+            }
+
+            public Texture2D Texture { get; }
+            public Rectangle Source { get; }
+            public Rectangle Destination { get; }
+        }
 
         /// <summary>Fills a positive-size rectangle with an opaque horizontal sRGB gradient from its left to right edge.</summary>
         /// <remarks>
@@ -152,6 +175,12 @@ namespace Forma
                         break;
                     case CanvasCommand.FillPath fill when HasArea(transform):
                         drawing.FillPath(fill.Path, fill.Brush, Rectangle.Empty, transform, fill.FillRule);
+                        break;
+                    case CanvasCommand.DrawBitmapNearest bitmap when HasArea(transform):
+                        var destination = bitmap.Destination;
+                        var bitmapTransform = Matrix.CreateTranslation(destination.X, destination.Y, 0) * transform;
+                        var localBounds = new Rectangle(0, 0, destination.Width, destination.Height);
+                        drawing.DrawImage(bitmap.Texture, bitmap.Source, localBounds, bitmapTransform, Color.White, ImageSamplingMode.Nearest);
                         break;
                     case CanvasCommand.FillHorizontalGradientRect fill when HasArea(transform):
                         var bounds = fill.Bounds;
