@@ -25,8 +25,13 @@ public sealed class HudView : Control
 
 internal static class Program
 {
-    private static int Main()
+    private static int Main(string[] args)
     {
+        if (args is ["--wpt-viewport-media", var contract, var output])
+        {
+            ViewportMediaView.Capture(contract, output);
+            return 0;
+        }
         MapWebView.Verify();
         var classlessButton = FormaXamlLoader.Load<Button>();
         if (classlessButton.Name != "ClasslessButton" || classlessButton.Text != "Compiled factory" || classlessButton.CustomMinimumSize != new Vector2(180, 40))

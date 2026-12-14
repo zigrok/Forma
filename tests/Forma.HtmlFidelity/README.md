@@ -49,6 +49,82 @@ licenses. Original prototype source SHA-256 values identify the extraction point
 | `hud-preview.js` | `65c3446103818cfbfa448a16017e80787e728792ba554b81bc0525cd1e01cb83` |
 | `hud.css` | `fa3c00a97e3fbb0f5677b61fe03ba3920b078d6f387ccf0d0f7626b4899880ee` |
 
+## Pinned Web Platform Tests subset
+
+[`fixtures/wpt/inventory.json`](fixtures/wpt/inventory.json) pins seven original WPT
+pages, their dependencies and the upstream BSD-3-Clause notice. Restore those files
+into a test-only cache, then verify the same cache offline. The importer reports
+expected and actual SHA-256 per file and fails for missing or modified inputs.
+`--fetch` only downloads missing files.
+
+```sh
+mkdir -p artifacts/wpt
+python3 tests/Forma.HtmlFidelity/harness/wpt-fixtures.py artifacts/wpt/upstream --fetch \
+  > artifacts/wpt/import.json
+python3 tests/Forma.HtmlFidelity/harness/wpt-fixtures.py artifacts/wpt/upstream \
+  > artifacts/wpt/verify.json
+```
+
+### Paired viewport-media regression
+
+`ViewportMedia.html` is an adaptation of the four immediate-update min/max
+width and height assertions in `media-query-matches-in-iframe.html`. The runner
+executes those assertions in the original Chromium page and reports them separately.
+It then loads the adaptation unchanged in Chromium and through Forma's build-time
+compiled integration host on MonoGame and FNA. Each path keeps the same view open
+through `100 → 150 → 200 → 100` CSS pixels on each axis, with the other axis held
+at 100. Probe heights and computed opacity must match
+[`viewport-media.json`](fixtures/wpt/viewport-media.json) and each other exactly.
+The compiled capture uses CPU layout only. Iframes, DOM events, `matchMedia`,
+orientation and aspect-ratio behavior are outside the Forma adaptation. The
+[upstream notice](../Forma.Xaml.Compiler.Tests/Fixtures/Wpt/LICENSE.md) applies.
+
+With the pinned Playwright dependencies and Chromium installed (as in the Phase 0
+command above), build the two test hosts and run the paired check from the Forma root:
+
+```sh
+project=tests/Forma.Xaml.Build.Integration
+dotnet build "$project" -c Release -p:FormaRuntime=MonoGame
+dotnet build "$project" -c Release -p:FormaRuntime=FNA
+node tests/Forma.HtmlFidelity/harness/wpt-viewport-media.mjs \
+  artifacts/wpt/upstream artifacts/wpt/viewport-media \
+  "$project/bin/MonoGame/Release/net10.0/Forma.Xaml.Build.Integration.dll" \
+  "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
+```
+
+The runner verifies the cache offline and intercepts Chromium requests so it can
+only read the verified files and the local adaptation. It writes `report.json`
+with the exact expected and observed values and exits nonzero on a mismatch.
+This CPU report is separate from the Phase 0 paint and interaction comparisons.
+
+### Paired regressions in CI
+
+The `WPT fidelity` jobs run the viewport-media CPU lane for MonoGame and FNA on
+Linux x64, macOS arm64 and Windows x64. Linux x64 also runs the
+[sharp](fixtures/wpt/sharp-outer-shadow.json) and [rounded](fixtures/wpt/rounded-outer-shadow.json)
+shadow smoke on both peers with Xvfb and software OpenGL. The native peers run
+serially and both comparisons run even if a capture or assertion fails. Sharp
+pixels compare exactly. Rounded builds use the upstream reftest's pinned
+`0-25;0-90` fuzzy bounds in Chromium and ten exact paint probes away from the
+antialiased edges per native peer. The jobs upload available reports, capture
+pairs, overlays and logs even when a comparison fails.
+
+To reproduce the combined Linux native lane after installing Chromium, Xvfb and
+Mesa, populate the two shadow manifests in the cache and invoke the same runner:
+
+```sh
+mkdir -p artifacts/wpt
+for shape in sharp rounded; do
+  python3 tests/Forma.HtmlFidelity/harness/wpt-fixtures.py artifacts/wpt/upstream \
+    --fetch --inventory "tests/Forma.HtmlFidelity/fixtures/wpt/$shape-outer-shadow.json"
+done
+bash scripts/test-wpt-fidelity.sh shadow-linux artifacts/wpt/upstream artifacts/wpt/shadows
+```
+
+The native shadow lane covers Linux software OpenGL. The native shadow test
+fixture is skipped on macOS because its SDL graphics creation needs the main
+thread. Windows native pairing and Linux DesktopVK are outside this lane.
+
 ## Rendering path
 
 The build host uses parse5 and PostCSS to translate the shared files into element, selector,

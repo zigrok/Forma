@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Derived from WPT media-query-matches-in-iframe.html (BSD-3-Clause).
+     See inventory.json and ../../../Forma.Xaml.Compiler.Tests/Fixtures/Wpt/LICENSE.md. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    .layout { display: flex; flex-direction: column; }
+    .probe { height: 10px; opacity: 1; }
+    @media (min-width: 150px) { .min-width { height: 20px; opacity: 0.5; } }
+    @media (max-width: 150px) { .max-width { height: 20px; opacity: 0.5; } }
+    @media (min-height: 150px) { .min-height { height: 20px; opacity: 0.5; } }
+    @media (max-height: 150px) { .max-height { height: 20px; opacity: 0.5; } }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.ViewportMediaView">
+    <div class="layout">
+      <div id="MinWidth" class="probe min-width"></div>
+      <div id="MaxWidth" class="probe max-width"></div>
+      <div id="MinHeight" class="probe min-height"></div>
+      <div id="MaxHeight" class="probe max-height"></div>
+    </div>
+  </main>
+</body>
+</html>

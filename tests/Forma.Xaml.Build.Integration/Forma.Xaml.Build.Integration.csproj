@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <FormaWebView Include="Views/MapWebView.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/wpt/ViewportMedia.html" />
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" />

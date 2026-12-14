@@ -299,6 +299,76 @@ jobs:
       - name: Compare Canvas command replay on both graphics peers
         run: bash scripts/test-canvas-replay.sh
 
+  wpt-fidelity:
+    needs: lint
+    name: WPT fidelity / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Linux
+            labels: [self-hosted, Linux, X64, yiazmat-linux-x64-native]
+          - os: Windows
+            labels: [self-hosted, Windows, X64]
+          - os: macOS
+            labels: [self-hosted, macOS, ARM64]
+    runs-on: ${{ matrix.labels }}
+    env:
+      WPT_ROOT: artifacts/wpt-ci/${{ github.run_id }}-${{ github.run_attempt }}
+      FORMA_WPT_PYTHON: python
+      PLAYWRIGHT_SKIP_BROWSER_GC: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned Chromium
+        id: chromium
+        shell: bash
+        working-directory: tests/Forma.HtmlFidelity/harness
+        run: |
+          npm ci
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            npx playwright install chromium --only-shell --with-deps
+          else
+            npx playwright install chromium --only-shell
+          fi
+      - name: Compare viewport media on both compiled peers
+        shell: bash
+        run: |
+          out="$WPT_ROOT/results/viewport-media"
+          mkdir -p "$out"
+          python tests/Forma.HtmlFidelity/harness/wpt-fixtures.py "$WPT_ROOT/upstream" --fetch > "$out/import.json"
+          bash scripts/test-wpt-fidelity.sh viewport-media "$WPT_ROOT/upstream" "$out"
+      - name: Compare native shadows on both Linux peers
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.chromium.outcome == 'success' }}
+        shell: bash
+        run: |
+          out="$WPT_ROOT/results/shadows"
+          mkdir -p "$out"
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libglx-mesa0 xvfb xauth 2>&1 | tee "$out/dependencies.log"
+          importer=tests/Forma.HtmlFidelity/harness/wpt-fixtures.py
+          for shape in sharp rounded; do
+            python "$importer" "$WPT_ROOT/upstream" --fetch \
+              --inventory "tests/Forma.HtmlFidelity/fixtures/wpt/$shape-outer-shadow.json" > "$out/import-$shape.json"
+          done
+          bash scripts/test-wpt-fidelity.sh shadow-linux "$WPT_ROOT/upstream" "$out"
+      - name: Upload paired WPT results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wpt-fidelity-${{ matrix.os }}-${{ github.run_attempt }}
+          path: ${{ env.WPT_ROOT }}/results/
+
   thorvg-linux:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # The ThorVG adapter renders through Vulkan on the CPU: only real x64 Linux does that (the emulated runner was canceled there).
