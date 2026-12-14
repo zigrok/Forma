@@ -75,10 +75,9 @@ inspect_package() {
 
   if [[ "$assembly_name" == "Forma" ]]; then
     # MonoGame embeds one compiled Alpha8Coverage effect per graphics backend (OpenGL, DirectX11,
-    # DirectX12, Vulkan) and FNA a single fxb, so MonoGame was budgeted higher. The FNA assembly
-    # crossed 2 MiB in September and stayed there, so both are budgeted 2.25 MiB now: the tighter
-    # figure was stale, not a regression to chase.
-    local core_budget_bytes=$((2 * 1024 * 1024 + 256 * 1024))
+    # DirectX12, Vulkan) and FNA a single fxb. The integrated standard HTML/CSS renderer added
+    # selector, CSS value and text controls; both peers are reviewed and budgeted 2.5 MiB.
+    local core_budget_bytes=$((2 * 1024 * 1024 + 512 * 1024))
     assembly_bytes="$(unzip -p "$package_path" "lib/net10.0/$assembly_name.dll" | wc -c | tr -d ' ')"
     if (( assembly_bytes > core_budget_bytes )); then
       printf '%s exceeds the 2.25 MiB core managed assembly budget (%s bytes).\n' \
