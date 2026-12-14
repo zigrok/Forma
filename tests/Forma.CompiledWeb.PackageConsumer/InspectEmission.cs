@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
 #:package Mono.Cecil@0.11.6
 
 using Mono.Cecil;
