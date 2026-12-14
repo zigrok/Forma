@@ -24,3 +24,8 @@ public sealed class RowFlexHeightView : ScrollGeometryReplay
 {
     public RowFlexHeightView() => FormaXamlLoader.Load(this);
 }
+
+public sealed class WrappedFlexTextView : ScrollGeometryReplay
+{
+    public WrappedFlexTextView() => FormaXamlLoader.Load(this);
+}

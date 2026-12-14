@@ -295,9 +295,33 @@ empty, undecorated flex items. Percentage coverage is limited to grid
 tracks in a definite-width grid. General containing-block percentages, math on
 percentages, replaced-element ratios, ratio from an indefinite axis, intrinsic
 content, padding/border interactions, grid item stretching, and stylesheet
-cross-axis sizing for wrapped flex remain open. The compiler
+cross-axis sizing for wrapped flex outside the slice below remain open. The compiler
 diagnoses combined `auto <ratio>`, ratio math functions, and degenerate ratios
 outside this slice.
+
+## Wrapped rows, explicit text breaks, and scrolling
+
+`WrappedFlexText.html` covers a definite-width CSS row that wraps to two or
+three rows as the viewport changes. It checks the used height of the wrapped
+box and the following footer, fixed height under `stretch`, capped automatic
+stretch, `align-self: end`, and retained and clamped scrolling. One item uses
+mixed inline runs with an explicit `<br>`; each capture checks exact line
+text and character line positions using the same bundled Exo 2 face.
+The published 1 CSS px geometry tolerance is unchanged.
+
+```sh
+project=tests/Forma.Xaml.Build.Integration
+dotnet build "$project" -c Release -p:FormaRuntime=MonoGame
+dotnet build "$project" -c Release -p:FormaRuntime=FNA
+node tests/Forma.HtmlFidelity/harness/wrapped-flex-text.mjs artifacts/wrapped-flex-text \
+  "$project/bin/MonoGame/Release/net10.0/Forma.Xaml.Build.Integration.dll" \
+  "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
+```
+
+This fixture covers fixed item widths and automatic row heights. It does not
+qualify wrapped columns, automatic-width wrapped rows, soft text wrapping,
+cross-axis distribution in a fixed-height wrapped box, or the broader layout
+matrix.
 
 ## Compiled HTML SVG object-fit fixture
 

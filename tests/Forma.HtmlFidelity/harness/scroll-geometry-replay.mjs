@@ -16,6 +16,7 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     const html = await readFile(new URL(contract.fixture, contractFile), 'utf8');
     const toleranceBytes = await readFile(new URL('tolerances.json', import.meta.url));
     const { boundsCssPx } = JSON.parse(toleranceBytes);
+    const font = contract.textProbe && await readFile(new URL('../fixtures/assets/Exo2-Variable.ttf', import.meta.url));
     const expected = expectedSamples(contract);
     const compare = (actual, reference) => compareSamples(actual, reference, contract.steps, boundsCssPx);
 
@@ -26,7 +27,7 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     const chromiumVersion = browser.version();
     let browserSamples;
     try {
-        browserSamples = await captureChromium(browser, html, contract);
+        browserSamples = await captureChromium(browser, html, contract, font);
     } finally {
         await browser.close();
     }
@@ -55,7 +56,10 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     const report = {
         matrixRow: contract.matrixRow,
         chromiumVersion,
-        inputs: { fixtureSha256: sha256(html), contractSha256: sha256(contractBytes), toleranceSha256: sha256(toleranceBytes) },
+        inputs: {
+            fixtureSha256: sha256(html), contractSha256: sha256(contractBytes), toleranceSha256: sha256(toleranceBytes),
+            ...(font && { fontSha256: sha256(font) }),
+        },
         boundsCssPx,
         steps: contract.steps,
         expected,
@@ -71,18 +75,26 @@ export async function replayScrollGeometry(contractFile, output, hosts, command,
     return passed;
 }
 
-async function captureChromium(browser, html, contract) {
+async function captureChromium(browser, html, contract, font) {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
     await page.setContent(html);
     // The browser document shell is outside the compiled Forma view.
     await page.addStyleTag({ content: 'body { margin: 0; }' });
+    if (font) {
+        await page.evaluate(async bytes => {
+            const face = new FontFace('Exo Fixture', `url(data:font/ttf;base64,${bytes})`, { weight: '100 900' });
+            document.fonts.add(await face.load());
+            document.body.style.fontFamily = face.family;
+            await document.fonts.ready;
+        }, font.toString('base64'));
+    }
     const samples = [];
     for (const { width, height = contract.height, scrollTop } of contract.steps) {
         await page.setViewportSize({ width, height });
-        samples.push(await page.evaluate(({ scrollTop, ids }) => {
+        samples.push(await page.evaluate(({ scrollTop, ids, textProbe }) => {
             const scrollport = document.getElementById('Scrollport');
             if (scrollTop !== undefined) scrollport.scrollTop = scrollTop;
-            return {
+            const sample = {
                 scrollTop: scrollport.scrollTop,
                 maxScrollTop: scrollport.scrollHeight - scrollport.clientHeight,
                 boxes: Object.fromEntries(ids.map(id => {
@@ -90,7 +102,26 @@ async function captureChromium(browser, html, contract) {
                     return [id, [x, y, width, height]];
                 })),
             };
-        }, { scrollTop, ids: contract.probes }));
+            if (textProbe) {
+                const element = document.getElementById(textProbe.id);
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const tops = new Map();
+                while (walker.nextNode()) {
+                    const node = walker.currentNode;
+                    for (const token of textProbe.tokens) {
+                        const start = node.textContent.indexOf(token);
+                        if (start < 0 || tops.has(token)) continue;
+                        const range = document.createRange();
+                        range.setStart(node, start);
+                        range.setEnd(node, start + 1);
+                        tops.set(token, range.getBoundingClientRect().top);
+                    }
+                }
+                const first = tops.get(textProbe.tokens[0]);
+                sample.text = { value: element.innerText, lineTops: textProbe.tokens.map(token => tops.get(token) - first) };
+            }
+            return sample;
+        }, { scrollTop, ids: contract.probes, textProbe: contract.textProbe }));
     }
     return samples;
 }
@@ -109,6 +140,12 @@ function compareSamples(actual, reference, steps, boundsCssPx) {
             for (const [component, field] of ['x', 'y', 'width', 'height'].entries()) {
                 check(`${id}.${field}`, observed?.boxes?.[id]?.[component], box[component]);
             }
+        }
+        if (sample.text) {
+            if (observed?.text?.value !== sample.text.value)
+                mismatches.push({ step, field: 'text.value', actual: observed?.text?.value ?? null, expected: sample.text.value });
+            for (const [index, top] of sample.text.lineTops.entries())
+                check(`text.lineTops.${index}`, observed?.text?.lineTops?.[index], top);
         }
 
         function check(field, value, expected) {

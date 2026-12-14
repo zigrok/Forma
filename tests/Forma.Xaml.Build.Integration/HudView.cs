@@ -57,6 +57,7 @@ internal static class Program
                 "mutation" => new AspectSizingScrollMutationView(),
                 "column-flex-width" => new ColumnFlexWidthView(),
                 "row-flex-height" => new RowFlexHeightView(),
+                "wrapped-flex-text" => new WrappedFlexTextView(),
                 _ => throw new ArgumentException($"Unknown aspect-sizing variant: {variant}"),
             };
             sizingView.Capture(sizingContract, sizingOutput);

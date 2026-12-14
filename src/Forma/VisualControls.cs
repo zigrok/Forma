@@ -752,6 +752,7 @@ namespace Forma
         private FlowAlignment _alignment;
         private FlowLastWrapAlignment _lastWrapAlignment;
         private bool _reverseFill;
+        private FlexAlign _cssBoxAlignItems;
         /// <summary>Cross-axis extent (perpendicular to flow direction) needed to show every wrapped line, cached from the last layout pass, matching Godot's FlowContainer::cached_size.</summary>
         private float _cachedCrossAxisExtent;
         public FlowContainer(Orientation orientation) { _orientation = orientation; }
@@ -771,6 +772,8 @@ namespace Forma
         public FlowAlignment Alignment { get => _alignment; set { if (_alignment == value) return; _alignment = value; QueueLayout(); } }
         public FlowLastWrapAlignment LastWrapAlignment { get => _lastWrapAlignment; set { if (_lastWrapAlignment == value) return; _lastWrapAlignment = value; QueueLayout(); } }
         public bool ReverseFill { get => _reverseFill; set { if (_reverseFill == value) return; _reverseFill = value; QueueLayout(); } }
+        /// <summary>Cross-axis alignment for a standard CSS wrapped row; Auto keeps native flow sizing.</summary>
+        public FlexAlign CssBoxAlignItems { get => _cssBoxAlignItems; set { if (_cssBoxAlignItems == value) return; _cssBoxAlignItems = value; QueueLayout(); } }
         public int LineCount { get; private set; }
         public int LineMaxChildCount { get; private set; }
         protected void SetFixedOrientation() => _fixedOrientation = true;
@@ -785,10 +788,43 @@ namespace Forma
                 var min = child.GetMinimumSize();
                 mainMax = Math.Max(mainMax, Orientation == Orientation.Horizontal ? min.X : min.Y);
             }
+            var minimum = CustomMinimumSize;
+            // A definite CSS width is available during measurement, before the scroll
+            // viewport arranges its content. Do not use the previous viewport's row count.
+            var crossExtent = Orientation == Orientation.Horizontal && CssBoxAlignItems != FlexAlign.Auto && !EffectiveCssWidth.IsAuto
+                ? MeasureCssRows(minimum.X)
+                : _cachedCrossAxisExtent;
             return Orientation == Orientation.Horizontal
-                ? Vector2.Max(CustomMinimumSize, new Vector2(mainMax, _cachedCrossAxisExtent))
-                : Vector2.Max(CustomMinimumSize, new Vector2(_cachedCrossAxisExtent, mainMax));
+                ? Vector2.Max(minimum, new Vector2(mainMax, crossExtent))
+                : Vector2.Max(minimum, new Vector2(crossExtent, mainMax));
         }
+
+        private float MeasureCssRows(float width)
+        {
+            var height = 0f;
+            var rowWidth = 0f;
+            var rowHeight = 0f;
+            var hasItem = false;
+            foreach (var child in Children)
+            {
+                if (!child.Visible) continue;
+                var size = child.GetBoundDesiredSize();
+                if (hasItem && Wraps(rowWidth, size.X, width))
+                {
+                    height += rowHeight + Separation;
+                    rowWidth = rowHeight = 0;
+                    hasItem = false;
+                }
+                if (hasItem) rowWidth += Separation;
+                rowWidth += size.X;
+                rowHeight = Math.Max(rowHeight, size.Y);
+                hasItem = true;
+            }
+            return height + rowHeight;
+        }
+
+        private bool Wraps(float lineMain, float itemMain, float available) => lineMain + Separation + itemMain > available;
+
         protected override void ArrangeChildren()
         {
             var visible = new List<Control>(); foreach (var child in Children) if (child.Visible) visible.Add(child);
@@ -798,7 +834,7 @@ namespace Forma
             {
                 var childSize = child.GetBoundDesiredSize();
                 var childMain = Orientation == Orientation.Horizontal ? childSize.X : childSize.Y;
-                if (current.Count > 0 && main + Separation + childMain > available) { lines.Add(current); current = new List<Control>(); main = 0; }
+                if (current.Count > 0 && Wraps(main, childMain, available)) { lines.Add(current); current = new List<Control>(); main = 0; }
                 if (current.Count > 0) main += Separation;
                 current.Add(child); main += childMain;
             }
@@ -926,8 +962,26 @@ namespace Forma
                     var childMain = Orientation == Orientation.Horizontal ? minimum.X : minimum.Y;
                     if ((flags & SizeFlags.Expand) != 0) childMain += Math.Max(stretchBonuses[lineIndex][child], 0);
                     var crossFlags = Orientation == Orientation.Horizontal ? child.VerticalSizeFlags : child.HorizontalSizeFlags;
-                    var childCross = (crossFlags & SizeFlags.Fill) != 0 ? lineCross : Math.Min(lineCross, Orientation == Orientation.Horizontal ? minimum.Y : minimum.X);
-                    var crossOffset = Align((int)lineCross, (int)childCross, crossFlags);
+                    float childCross, crossOffset;
+                    var selfAlignment = child.EffectiveCssAlignSelf;
+                    if (Orientation == Orientation.Horizontal && CssBoxAlignItems != FlexAlign.Auto &&
+                        ((crossFlags & SizeFlags.Fill) != 0 || selfAlignment != FlexAlign.Auto))
+                    {
+                        var alignment = selfAlignment == FlexAlign.Auto ? CssBoxAlignItems : selfAlignment;
+                        childCross = child.ResolveCssFlexCrossSize(lineCross, alignment == FlexAlign.Stretch, horizontal: false);
+                        var remaining = lineCross - childCross;
+                        crossOffset = alignment switch
+                        {
+                            FlexAlign.Center => remaining / 2,
+                            FlexAlign.End => remaining,
+                            _ => 0,
+                        };
+                    }
+                    else
+                    {
+                        childCross = (crossFlags & SizeFlags.Fill) != 0 ? lineCross : Math.Min(lineCross, Orientation == Orientation.Horizontal ? minimum.Y : minimum.X);
+                        crossOffset = Align((int)lineCross, (int)childCross, crossFlags);
+                    }
                     if (Orientation == Orientation.Horizontal) { child.Position = new Vector2(mainCursor, crossCursor + crossOffset); child.Size = new Vector2(childMain, childCross); }
                     else { child.Position = new Vector2(crossCursor + crossOffset, mainCursor); child.Size = new Vector2(childCross, childMain); }
                     mainCursor += childMain + Separation;

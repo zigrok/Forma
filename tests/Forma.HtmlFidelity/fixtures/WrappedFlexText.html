@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wrapped flex rows with mixed inline text during resize and scroll</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 64px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: calc(100vw - 24px); }
+    .cards { display: flex; flex-wrap: wrap; width: calc(100vw - 24px); gap: 8px; }
+    .card { width: 72px; }
+    span.readout { font-size: 14px; line-height: 20px; }
+    .fixed { height: 20px; align-self: stretch; }
+    .capped { min-height: 28px; max-height: 34px; }
+    .end { height: 26px; align-self: end; }
+    .tail { height: 30px; }
+    .footer { height: 64px; }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.WrappedFlexTextView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="Cards" class="cards">
+          <span id="Readout" class="readout" style="width: 96px; white-space: nowrap">ALPHA <strong>ONE</strong><br>BETA TWO</span>
+          <div id="Fixed" class="card fixed"></div>
+          <div id="Capped" class="card capped"></div>
+          <div id="End" class="card end"></div>
+          <div id="Tail" class="card tail"></div>
+        </div>
+        <div id="Footer" class="footer"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

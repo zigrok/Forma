@@ -22,6 +22,8 @@
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/AspectSizingScrollMutation.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/ColumnFlexWidth.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/RowFlexHeight.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/WrappedFlexText.html" />
+    <None Include="../Forma.HtmlFidelity/fixtures/assets/Exo2-Variable.ttf" Link="Exo2-Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/wpt/ViewportMedia.html" />
     <FormaWebView Include="Views/SvgObjectFitView.html" />
     <FormaWebView Include="Views/SvgObjectFitCoverView.html" />
@@ -34,6 +36,7 @@
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" />
     <ProjectReference Include="$(FnaProjectPath)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' != ''" />
     <ProjectReference Include="../../src/Forma/Forma.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
+    <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
     <ProjectReference Include="../../src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" ReferenceOutputAssembly="false"
                       Condition="'$(FormaBuildTarget)' != 'Browser' and '$(BuildLocalXamlTask)' == 'true'" />
   </ItemGroup>

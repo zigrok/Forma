@@ -696,7 +696,7 @@ public sealed class FormaHtmlConverter
             display.Value == "flex" && !target.Attrs.Any(attr => attr.Name == "Separation"))
             target.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
 
-        var standardFlexBox = IsStandardDocument && type is ("HBoxContainer" or "VBoxContainer") &&
+        var standardFlexBox = IsStandardDocument && type is ("HBoxContainer" or "VBoxContainer" or "HFlowContainer") &&
             declared.GetValueOrDefault("display") is { Value: "flex" };
         var alignItems = declared.GetValueOrDefault("align-items");
         if (standardFlexBox)

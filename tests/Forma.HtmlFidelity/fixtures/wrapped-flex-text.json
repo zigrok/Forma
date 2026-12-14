@@ -1,0 +1,27 @@
+{
+  "fixture": "WrappedFlexText.html",
+  "matrixRow": "Wrapped CSS rows and explicit mixed-inline line breaks during resize and scroll",
+  "height": 180,
+  "probes": ["Scrollport", "Flow", "Cards", "Readout", "Fixed", "Capped", "End", "Tail", "Footer"],
+  "textProbe": {
+    "id": "Readout",
+    "tokens": ["ALPHA", "ONE", "BETA", "TWO"],
+    "expected": { "value": "ALPHA ONE\nBETA TWO", "lineTops": [0, 0, 20, 20] }
+  },
+  "layouts": {
+    "wide": { "cardsHeight": 78, "Fixed": [104, 0, 72, 20], "Capped": [184, 0, 72, 34], "End": [264, 14, 72, 26], "Tail": [0, 48, 72, 30] },
+    "narrow": { "cardsHeight": 114, "Fixed": [104, 0, 72, 20], "Capped": [0, 48, 72, 28], "End": [80, 50, 72, 26], "Tail": [0, 84, 72, 30] },
+    "threshold": { "cardsHeight": 78, "Fixed": [104, 0, 72, 20], "Capped": [184, 0, 72, 34], "End": [0, 52, 72, 26], "Tail": [80, 48, 72, 30] },
+    "underThreshold": { "cardsHeight": 78, "Fixed": [104, 0, 72, 20], "Capped": [0, 48, 72, 30], "End": [80, 52, 72, 26], "Tail": [160, 48, 72, 30] }
+  },
+  "steps": [
+    { "id": "wide", "width": 360, "layout": "wide", "expectedScrollTop": 0 },
+    { "id": "scrolled", "width": 360, "layout": "wide", "scrollTop": 25, "expectedScrollTop": 25 },
+    { "id": "narrow-adds-a-row", "width": 222, "layout": "narrow", "expectedScrollTop": 25 },
+    { "id": "one-pixel-under-threshold", "width": 279, "layout": "underThreshold", "expectedScrollTop": 25 },
+    { "id": "exact-wrap-threshold", "width": 280, "layout": "threshold", "expectedScrollTop": 25 },
+    { "id": "narrow-overscroll", "width": 222, "layout": "narrow", "scrollTop": 999, "expectedScrollTop": 114 },
+    { "id": "wide-clamps-retained-scroll", "width": 360, "layout": "wide", "expectedScrollTop": 78 },
+    { "id": "wide-restored", "width": 360, "layout": "wide", "scrollTop": 0, "expectedScrollTop": 0 }
+  ]
+}
