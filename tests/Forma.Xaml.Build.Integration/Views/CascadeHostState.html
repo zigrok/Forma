@@ -1,0 +1,23 @@
+<!doctype html>
+<style>
+  :root { --sample-opacity: 0.75; }
+  .stack { display: flex; flex-direction: column; }
+  .sample { opacity: var(--sample-opacity); }
+  [data-density="high"] .panel { --sample-opacity: 0.5; }
+  [data-locale="pt-BR"] .panel { --sample-opacity: 0.625; }
+  [data-density="high"][data-locale="pt-BR"] .panel { --sample-opacity: 0.375; }
+  button { width: 400px; height: 32px; }
+  button:focus { opacity: 0.875; }
+  [data-input="gamepad"] button:focus { opacity: 0.25; }
+</style>
+<style data-forma-browser-only>body { margin: 0; }</style>
+<main id="CascadeHostState" class="stack" data-class="Forma.Xaml.Build.Integration.Views.CascadeHostStateView">
+  <div class="panel stack">
+    <span id="Sample" class="sample">Scoped sample</span>
+    <button id="First">First</button>
+    <button id="Second">Second</button>
+    <button id="Third">Third</button>
+  </div>
+  <span id="Outside" class="sample">Unscoped sample</span>
+</main>
+<script src="cascade-host-state.js" data-forma-browser-only></script>

@@ -1,0 +1,16 @@
+[
+  { "scale": 1, "locale": "en-US", "pointer": "First", "expected": ["First", "pointer", 0.75, 0.875, 1] },
+  { "scale": 2, "pointer": "First", "expected": ["First", "pointer", 0.5, 0.875, 1] },
+  { "scale": 1, "expected": ["First", "pointer", 0.75, 0.875, 1] },
+  { "locale": "pt-BR", "expected": ["First", "pointer", 0.625, 0.875, 1] },
+  { "locale": "en-US", "expected": ["First", "pointer", 0.75, 0.875, 1] },
+  { "scale": 2, "locale": "pt-BR", "expected": ["First", "pointer", 0.375, 0.875, 1] },
+  { "pad": "Down", "expected": ["Second", "gamepad", 0.375, 1, 0.25] },
+  { "pad": "Down", "expected": ["Second", "gamepad", 0.375, 1, 0.25] },
+  { "pad": "Neutral", "expected": ["Second", "gamepad", 0.375, 1, 0.25] },
+  { "scale": 1, "expected": ["Second", "gamepad", 0.625, 1, 0.25] },
+  { "locale": "en-US", "expected": ["Second", "gamepad", 0.75, 1, 0.25] },
+  { "pad": "Up", "expected": ["First", "gamepad", 0.75, 0.25, 1] },
+  { "pad": "Neutral", "expected": ["First", "gamepad", 0.75, 0.25, 1] },
+  { "pointer": "First", "expected": ["First", "pointer", 0.75, 0.875, 1] }
+]

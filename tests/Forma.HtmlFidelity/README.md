@@ -31,6 +31,34 @@ contain browser and Forma captures over the same frozen race frame. The three `m
 cases deliberately fail different checks. `shared-css-edit` changes `--surface` in a copy of
 the common stylesheet and renders again using the same host binary.
 
+## Host state cascade replay
+
+`CascadeHostState.html` and `cascade-host-state.json` in `Forma.Xaml.Build.Integration/Views`
+share the authored CSS and exact expected snapshots between Chromium and the compiled
+Forma integration view. The 14 steps keep the logical viewport at 400 × 240 and the
+button at 400 × 32 logical pixels while changing DPR/display scale from 1 to 2 and back
+and switching the application locale between `en-US` and `pt-BR` (both LTR). The two
+attributes each change the inherited opacity token, and their combined selector wins
+when both apply. The unscoped consumer stays at `.75`.
+
+Chromium polls the standard Gamepad API mapping while the harness supplies virtual D-pad
+button states. Forma consumes equivalent `GamePadState` snapshots and routes rising edges
+through its normal directional focus dispatcher. The test does not assign focus on those
+steps. The host maps gamepad modality to `data-input="gamepad"`; shared CSS uses
+`[data-input="gamepad"] button:focus`. Press, hold, release, reverse, and pointer return
+verify both the focus target and winning opacity, including restoration on a control
+that keeps focus. The third button makes a repeated Down edge observable. The fixture
+tests host-adapted density and locale selectors, without claiming native CSS resolution
+or `:lang()` support or physical-device input certification.
+
+```sh
+for peer in MonoGame FNA; do
+  dotnet test tests/Forma.Xaml.Compiler.Tests -m:1 -p:FormaHostPropsPath= -p:FormaRuntime="$peer" \
+    --filter FullyQualifiedName~CascadeHostStateTest --logger 'console;verbosity=detailed'
+done
+node tests/Forma.HtmlFidelity/harness/cascade-host-state.mjs
+```
+
 ## Fixture provenance
 
 The fixtures extract the approved Trace Arena prototype’s map picker, Circuit 08 map, and
