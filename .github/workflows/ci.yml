@@ -308,14 +308,17 @@ jobs:
         include:
           - os: Linux
             labels: [self-hosted, Linux, X64, yiazmat-linux-x64-native]
+            python: python3
           - os: Windows
             labels: [self-hosted, Windows, X64]
+            python: python
           - os: macOS
             labels: [self-hosted, macOS, ARM64]
+            python: python3
     runs-on: ${{ matrix.labels }}
     env:
       WPT_ROOT: artifacts/wpt-ci/${{ github.run_id }}-${{ github.run_attempt }}
-      FORMA_WPT_PYTHON: python
+      FORMA_WPT_PYTHON: ${{ matrix.python }}
       PLAYWRIGHT_SKIP_BROWSER_GC: 1
     steps:
       - uses: actions/checkout@v7
@@ -328,6 +331,7 @@ jobs:
         with:
           node-version: 24
       - uses: actions/setup-python@v7
+        if: runner.os != 'macOS'
         with:
           python-version: "3.12"
       - name: Install pinned Chromium
@@ -346,7 +350,7 @@ jobs:
         run: |
           out="$WPT_ROOT/results/viewport-media"
           mkdir -p "$out"
-          python tests/Forma.HtmlFidelity/harness/wpt-fixtures.py "$WPT_ROOT/upstream" --fetch > "$out/import.json"
+          "$FORMA_WPT_PYTHON" tests/Forma.HtmlFidelity/harness/wpt-fixtures.py "$WPT_ROOT/upstream" --fetch > "$out/import.json"
           bash scripts/test-wpt-fidelity.sh viewport-media "$WPT_ROOT/upstream" "$out"
       - name: Compare native shadows on both Linux peers
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.chromium.outcome == 'success' }}
@@ -358,7 +362,7 @@ jobs:
             libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libglx-mesa0 xvfb xauth 2>&1 | tee "$out/dependencies.log"
           importer=tests/Forma.HtmlFidelity/harness/wpt-fixtures.py
           for shape in sharp rounded; do
-            python "$importer" "$WPT_ROOT/upstream" --fetch \
+            "$FORMA_WPT_PYTHON" "$importer" "$WPT_ROOT/upstream" --fetch \
               --inventory "tests/Forma.HtmlFidelity/fixtures/wpt/$shape-outer-shadow.json" > "$out/import-$shape.json"
           done
           bash scripts/test-wpt-fidelity.sh shadow-linux "$WPT_ROOT/upstream" "$out"
