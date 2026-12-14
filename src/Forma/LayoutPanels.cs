@@ -21,7 +21,7 @@ namespace Forma
             return MathF.Round(value * scale) / scale;
         }
 
-        public static void Arrange(Control owner, Control child, float x, float y, float width, float height)
+        public static void Arrange(Control owner, Control child, float x, float y, float width, float height, bool cssColumnSnapping = false)
         {
             if (!child.IsPixelSnappingEnabled)
             {
@@ -29,12 +29,20 @@ namespace Forma
                 child.Size = new Vector2(Math.Max(0, width), Math.Max(0, height));
                 return;
             }
-            var left = Snap(owner, x);
+            var left = SnapColumnEdge(x);
             var top = Snap(owner, y);
-            var right = Snap(owner, x + Math.Max(0, width));
+            var right = SnapColumnEdge(x + Math.Max(0, width));
             var bottom = Snap(owner, y + Math.Max(0, height));
             child.Position = new Vector2(left, top);
             child.Size = new Vector2(Math.Max(0, right - left), Math.Max(0, bottom - top));
+
+            float SnapColumnEdge(float edge)
+            {
+                if (!cssColumnSnapping) return Snap(owner, edge);
+                var scale = owner.Context?.DisplayScale ?? 1;
+                var origin = owner.GlobalPosition.X;
+                return MathF.Floor((origin + edge) * scale + .5f) / scale - origin;
+            }
         }
     }
 
@@ -905,6 +913,7 @@ namespace Forma
         private bool _useCssTrackSizing;
         private bool _useFixedColumnLayout;
         private bool _autoPlaceChildren;
+        private bool _cssColumnSnapping;
         private string _columnTemplateOverride = string.Empty;
         private GridTrackSize[] _overriddenColumns = [];
         private string _rowTemplateOverride = string.Empty;
@@ -930,6 +939,13 @@ namespace Forma
         {
             get => _useCssTrackSizing;
             set { if (_useCssTrackSizing == value) return; _useCssTrackSizing = value; QueueLayout(); }
+        }
+
+        /// <summary>Snap column edges in physical coordinates, with half-pixel ties toward the right as in CSS border painting.</summary>
+        public bool CssColumnSnapping
+        {
+            get => _cssColumnSnapping;
+            set { if (_cssColumnSnapping == value) return; _cssColumnSnapping = value; QueueLayout(); }
         }
 
         /// <summary>Flows visible children through the effective columns in document order.</summary>
@@ -1010,7 +1026,8 @@ namespace Forma
                 var y = placement.Vertical == VerticalAlignment.Center ? (availableHeight - height) / 2 : placement.Vertical == VerticalAlignment.Bottom ? availableHeight - height : 0;
                 if (rtl && (placement.Horizontal is HorizontalAlignment.Left or HorizontalAlignment.Right ||
                     placement.Horizontal == HorizontalAlignment.Fill && !child.CssWidth.IsAuto)) x = availableWidth - x - width;
-                LayoutMath.Arrange(this, child, cellX + child.Margins.Left + x, rowOffsets[row] + child.Margins.Top + y, width, height);
+                LayoutMath.Arrange(this, child, cellX + child.Margins.Left + x, rowOffsets[row] + child.Margins.Top + y,
+                    width, height, CssColumnSnapping);
             }
         }
 
