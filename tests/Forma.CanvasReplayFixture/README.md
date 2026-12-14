@@ -20,6 +20,8 @@ The `opaque-horizontal-gradient-stops` case checks [`addColorStop()`](https://ht
 
 The `opaque-bitmap-nearest-crop` case checks [`drawImage()`](https://html.spec.whatwg.org/multipage/canvas.html#drawing-images) with a 2×2 crop of an opaque 4×4 RGBA bitmap and [image smoothing disabled](https://html.spec.whatwg.org/multipage/canvas.html#image-smoothing). It paints the crop into a 24×16 destination, then repeats it under reflection. The magenta border detects source overread; probes on either side of texel boundaries detect smoothing or incorrect scaling. Chromium creates a canvas source from the same raw pixels Forma uploads to a texture. This fixture covers positive, in-bounds rectangles and already available pixels; it does not exercise image decoding, origin restrictions, out-of-bounds crops, or compositing.
 
+The `opaque-rectangle-hard-shadow` case checks [Canvas shadows](https://html.spec.whatwg.org/multipage/canvas.html#shadows) and the [drawing model](https://html.spec.whatwg.org/multipage/canvas.html#drawing-model). It checks that a nonuniform scale does not scale the offset, that the foreground covers an overlapping shadow, and that a source entirely outside a clip can still cast a shadow inside it. The next plain fill checks that shadow paint is local to the command. `FillOpaqueRectWithHardShadow` uses opaque colors and zero blur under the usual unmodified paint state. It does not implement persistent Canvas shadow settings or effects for other drawing primitives.
+
 To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
 
 ```sh

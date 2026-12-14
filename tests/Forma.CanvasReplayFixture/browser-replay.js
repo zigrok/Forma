@@ -43,6 +43,18 @@ function createCanvasReplay(pathDefinitions, commands, bitmap) {
             context.fillStyle = command.color;
             context.fill(paths.get(command.path), command.rule ?? 'nonzero');
             break;
+          case 'fillOpaqueRectWithHardShadow':
+            context.save();
+            try {
+              context.shadowColor = command.shadowColor;
+              context.shadowBlur = 0;
+              [context.shadowOffsetX, context.shadowOffsetY] = command.shadowOffset;
+              context.fillStyle = command.color;
+              context.fillRect(...command.rect);
+            } finally {
+              context.restore();
+            }
+            break;
           case 'fillHorizontalGradientRect': {
             const [x, y, width, height] = command.rect;
             const gradient = context.createLinearGradient(x, y, x + width, y);

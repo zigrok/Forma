@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Microsoft.Xna.Framework;
+using System.Runtime.CompilerServices;
 
 namespace Forma.Tests;
 
@@ -125,5 +126,54 @@ public sealed class CanvasCommandListTest
             [new GradientStop(.5f, Color.Red), new GradientStop(.5f, Color.Transparent)]));
         Assert.Throws<ArgumentOutOfRangeException>(() => new CanvasCommand.FillHorizontalGradientRect(Rectangle.Empty,
             [new GradientStop(.5f, Color.Red)]));
+    }
+
+    // https://html.spec.whatwg.org/multipage/canvas.html#shadows
+    [Test]
+    public void HardShadowOffsetsTransformedGeometryInCanvasCoordinates()
+    {
+        var fill = new CanvasCommand.FillOpaqueRectWithHardShadow(new Rectangle(6, 8, 8, 8), Color.Red, Color.Lime,
+            new Vector2(6, -4));
+        var transform = Matrix.CreateScale(2, 3, 1) * Matrix.CreateTranslation(8, 11, 0);
+        var (source, shadow) = fill.GetTransforms(transform);
+
+        Assert.That(Measure(source), Is.EqualTo((20f, 35f, 36f, 59f)));
+        Assert.That(Measure(shadow), Is.EqualTo((26f, 31f, 42f, 55f)));
+
+        (float Left, float Top, float Right, float Bottom) Measure(Matrix placement)
+        {
+            var contour = DrawingPathFlattener.Flatten(fill.Path, placement, .25f)[0];
+            return (contour.Min(point => point.X), contour.Min(point => point.Y),
+                contour.Max(point => point.X), contour.Max(point => point.Y));
+        }
+    }
+
+    [Test]
+    public void HardShadowRequiresOpaquePaintAndOmitsTheShadowAtAZeroOffset()
+    {
+        var rect = new Rectangle(4, 6, 8, 8);
+        Assert.That(new CanvasCommand.FillOpaqueRectWithHardShadow(rect, Color.Red, Color.Lime, Vector2.Zero).CastsShadow,
+            Is.False);
+        Assert.Throws<ArgumentException>(() => new CanvasCommand.FillOpaqueRectWithHardShadow(rect, Color.Transparent, Color.Lime,
+            Vector2.One));
+        Assert.Throws<ArgumentException>(() => new CanvasCommand.FillOpaqueRectWithHardShadow(rect, Color.Red, Color.Transparent,
+            Vector2.One));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CanvasCommand.FillOpaqueRectWithHardShadow(rect, Color.Red, Color.Lime,
+            new Vector2(float.NaN, 2)));
+    }
+
+    [Test]
+    public void ReplayAcceptsClippingButRejectsModifiedPaintForHardShadows()
+    {
+        var fill = new CanvasCommand.FillOpaqueRectWithHardShadow(new Rectangle(4, 6, 8, 8), Color.Red, Color.Lime,
+            Vector2.One);
+        // The collapsed transform keeps the accepted replay off the renderer.
+        var list = new CanvasCommandList(new CanvasCommand.SetTransform(Matrix.CreateScale(0, 1, 1)), fill);
+        var drawing = new DrawingContext((UIRenderContext)RuntimeHelpers.GetUninitializedObject(typeof(UIRenderContext)));
+        drawing.Clip(fill.Path, Matrix.Identity);
+        Assert.DoesNotThrow(() => list.Replay(drawing, Vector2.Zero));
+
+        drawing.MultiplyOpacity(.5f);
+        Assert.Throws<InvalidOperationException>(() => list.Replay(drawing, Vector2.Zero));
     }
 }

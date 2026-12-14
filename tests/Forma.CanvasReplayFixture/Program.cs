@@ -66,6 +66,9 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "transform" => new CanvasCommand.TransformBy(Transform(operation.GetProperty("matrix"), sample)),
         "clip" => new CanvasCommand.Clip(ResolvePath(operation), Rule(operation)),
         "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
+        "fillOpaqueRectWithHardShadow" => new CanvasCommand.FillOpaqueRectWithHardShadow(
+            Rect(operation.GetProperty("rect")), XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()),
+            XamlValueConverter.ParseColor(operation.GetProperty("shadowColor").GetString()), Vector(operation.GetProperty("shadowOffset"))),
         "fillHorizontalGradientRect" => GradientRect(operation),
         "drawImage" => operation.GetProperty("sampling").GetString() == "nearest"
             ? new CanvasCommand.DrawBitmapNearest(bitmap ?? throw new InvalidDataException("drawImage needs a fixture bitmap."),

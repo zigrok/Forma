@@ -24,6 +24,39 @@ namespace Forma
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
 
+        /// <summary>Fills a positive-size opaque rectangle with an opaque, zero-blur shadow.</summary>
+        /// <remarks>The shadow offset is in canvas coordinates and affects only this fill. A zero offset suppresses the shadow.</remarks>
+        public sealed record FillOpaqueRectWithHardShadow : CanvasCommand
+        {
+            public FillOpaqueRectWithHardShadow(Rectangle bounds, Color color, Color shadowColor, Vector2 shadowOffset)
+            {
+                if (bounds.Width <= 0 || bounds.Height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
+                if (color.A != 255) throw new ArgumentException("The rectangle must be opaque.", nameof(color));
+                if (shadowColor.A != 255) throw new ArgumentException("The shadow must be opaque.", nameof(shadowColor));
+                if (!float.IsFinite(shadowOffset.X) || !float.IsFinite(shadowOffset.Y))
+                    throw new ArgumentOutOfRangeException(nameof(shadowOffset));
+                Bounds = bounds;
+                Color = color;
+                ShadowColor = shadowColor;
+                ShadowOffset = shadowOffset;
+                Path = GeometryPaths.Rectangle(new Vector2(bounds.Width, bounds.Height), 0, 0);
+                Path.Freeze();
+            }
+
+            public Rectangle Bounds { get; }
+            public Color Color { get; }
+            public Color ShadowColor { get; }
+            public Vector2 ShadowOffset { get; }
+            internal DrawingPath Path { get; }
+            internal bool CastsShadow => ShadowOffset != Vector2.Zero;
+
+            internal (Matrix Source, Matrix Shadow) GetTransforms(Matrix transform)
+            {
+                var source = Matrix.CreateTranslation(Bounds.X, Bounds.Y, 0) * transform;
+                return (source, source * Matrix.CreateTranslation(ShadowOffset.X, ShadowOffset.Y, 0));
+            }
+        }
+
         /// <summary>Draws an in-bounds texture region into a positive-size rectangle with nearest sampling.</summary>
         /// <remarks>The caller owns the texture and must keep it valid for every replay.</remarks>
         public sealed record DrawBitmapNearest : CanvasCommand
@@ -96,6 +129,7 @@ namespace Forma
         private static readonly StrokeStyle DefaultStrokeStyle = new StrokeStyle { MiterLimit = 10 };
         private readonly CanvasCommand[] _commands;
         private readonly int _maximumStateDepth;
+        private readonly bool _requiresUnmodifiedPaint;
 
         public CanvasCommandList(params CanvasCommand[] commands)
         {
@@ -134,19 +168,25 @@ namespace Forma
                             throw new ArgumentException("The composed Canvas transform exceeds the finite 2D affine matrix range.", nameof(commands));
                         _commands[index] = new CanvasCommand.SetTransform(transform);
                         break;
+                    case CanvasCommand.FillOpaqueRectWithHardShadow { CastsShadow: true }:
+                        _requiresUnmodifiedPaint = true;
+                        break;
                 }
             }
             if (depth != 0) throw new ArgumentException("Canvas save requires a matching restore.", nameof(commands));
         }
 
         /// <summary>Draws relative to the canvas origin and restores the caller's drawing state.</summary>
-        /// <exception cref="InvalidOperationException">The caller has too few remaining drawing state slots.</exception>
+        /// <exception cref="InvalidOperationException">The caller has too few remaining drawing state slots, or uses opacity,
+        /// an opacity mask, or a color effect when the list contains a nonzero hard shadow.</exception>
         public void Replay(DrawingContext drawing, Vector2 origin)
         {
             ArgumentNullException.ThrowIfNull(drawing);
             if (!float.IsFinite(origin.X) || !float.IsFinite(origin.Y)) throw new ArgumentOutOfRangeException(nameof(origin));
             if (_maximumStateDepth > drawing.RemainingStateDepth)
                 throw new InvalidOperationException("Canvas replay exceeds the remaining drawing state depth.");
+            if (_requiresUnmodifiedPaint && !drawing.HasUnmodifiedPaint)
+                throw new InvalidOperationException("Hard Canvas shadows require full opacity and no opacity mask or color effect.");
             drawing.Isolate(() => ReplayCommands(drawing, Matrix.CreateTranslation(origin.X, origin.Y, 0)));
         }
 
@@ -175,6 +215,12 @@ namespace Forma
                         break;
                     case CanvasCommand.FillPath fill when HasArea(transform):
                         drawing.FillPath(fill.Path, fill.Brush, Rectangle.Empty, transform, fill.FillRule);
+                        break;
+                    case CanvasCommand.FillOpaqueRectWithHardShadow fill when HasArea(transform):
+                        var (source, shadow) = fill.GetTransforms(transform);
+                        if (fill.CastsShadow)
+                            drawing.FillPath(fill.Path, fill.ShadowColor, shadow);
+                        drawing.FillPath(fill.Path, fill.Color, source);
                         break;
                     case CanvasCommand.DrawBitmapNearest bitmap when HasArea(transform):
                         var destination = bitmap.Destination;

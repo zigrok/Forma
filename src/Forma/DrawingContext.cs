@@ -27,8 +27,8 @@ namespace Forma
         }
 
         internal int RemainingStateDepth => DrawingContextLimits.MaximumStateDepth - _states.Count;
-        internal bool HasDefaultPaintState =>
-            _state.Clip == null && _state.OpacityMask == null && _state.Effect == null && _state.Opacity == 1;
+        internal bool HasDefaultPaintState => _state.Clip == null && HasUnmodifiedPaint;
+        internal bool HasUnmodifiedPaint => _state.OpacityMask == null && _state.Effect == null && _state.Opacity == 1;
 
         /// <summary>Fills a solid axis-aligned rectangle in logical viewport coordinates.</summary>
         public void FillRectangle(Rectangle bounds, Color color)

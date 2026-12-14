@@ -27,7 +27,10 @@
     "open-arc": "M4 16 A8 6 0 0 1 20 16",
     "same-winding": "M4 4 H24 V20 H4 Z M10 8 H18 V16 H10 Z",
     "opposite-winding": "M4 4 H24 V20 H4 Z M10 8 V16 H18 V8 Z",
-    "clip-band": "M0 6 H28 V18 H0 Z"
+    "clip-band": "M0 6 H28 V18 H0 Z",
+    "plain-after-shadow": "M42 7 H48 V13 H42 Z",
+    "shadow-clip": "M22 28 H34 V40 H22 Z",
+    "plain-after-shadow-clip": "M37 29 H43 V35 H37 Z"
   },
   "commands": [
     { "op": "save" },
@@ -126,6 +129,21 @@
         { "op": "drawImage", "source": [1, 1, 2, 2], "destination": [8, 6, 24, 16], "sampling": "nearest" },
         { "op": "setTransform", "matrix": [-1, 0, 0, 1, 80, 21] },
         { "op": "drawImage", "source": [1, 1, 2, 2], "destination": [8, 6, 24, 16], "sampling": "nearest" }
+      ]
+    },
+    {
+      "id": "opaque-rectangle-hard-shadow",
+      "commands": [
+        { "op": "setTransform", "matrix": [2, 0, 0, 1, 0, 0] },
+        { "op": "fillOpaqueRectWithHardShadow", "rect": [6, 8, 8, 8], "color": "#ff0000", "shadowColor": "#00ff00", "shadowOffset": [6, 4] },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 0, 0] },
+        { "op": "fill", "path": "plain-after-shadow", "color": "#ffff00" },
+        { "op": "save" },
+        { "op": "clip", "path": "shadow-clip" },
+        { "op": "fillOpaqueRectWithHardShadow", "rect": [10, 30, 10, 8], "color": "#ff0000", "shadowColor": "#0000ff", "shadowOffset": [16, -2] },
+        { "op": "restore" },
+        { "op": "fill", "path": "plain-after-shadow-clip", "color": "#ffff00" },
+        { "op": "fillOpaqueRectWithHardShadow", "rect": [54, 26, 8, 6], "color": "#ffff00", "shadowColor": "#ff00ff", "shadowOffset": [0, 0] }
       ]
     }
   ]

@@ -60,6 +60,13 @@ const probes = {
     [31,21,'ffff00'], [32,21,backdrop], [31,22,backdrop],
     [47,27,backdrop], [48,27,'00ff00'], [59,34,'00ff00'], [60,34,'ff0000'],
     [59,35,'ffff00'], [60,35,'0000ff'], [71,42,'0000ff'], [72,42,backdrop]],
+  // https://html.spec.whatwg.org/multipage/canvas.html#shadows
+  // The fill covers its shadow; the offset ignores the transform and the source can lie outside the clip.
+  'opaque-rectangle-hard-shadow': [[12,8,'ff0000'], [19,13,'ff0000'], [19,18,'00ff00'],
+    [33,15,'00ff00'], [34,15,backdrop], [17,18,backdrop], [29,20,backdrop],
+    [44,9,'ffff00'], [50,14,backdrop], [12,33,backdrop], [25,34,backdrop], [26,29,'0000ff'],
+    [33,35,'0000ff'], [34,34,backdrop], [28,36,backdrop], [39,31,'ffff00'],
+    [54,26,'ffff00'], [62,31,backdrop]],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
