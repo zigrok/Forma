@@ -1211,6 +1211,45 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void StandardInlineTransformListMatchesStylesheetPaintBounds()
+    {
+        const string fixture = "InlineTransformOrder.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        using var context = new UIContext { ViewportSize = new Vector2(96, 80) };
+        context.Add(root);
+        context.Layout();
+
+        CheckTile("Inline", 0);
+        CheckTile("Stylesheet", 36);
+
+        void CheckTile(string id, int y)
+        {
+            var tile = root.FindName<Border>(id)!;
+            Assert.That(tile.Background, Is.TypeOf<SolidColorBrush>());
+            Assert.That(((SolidColorBrush)tile.Background!).Color, Is.EqualTo(new Color(43, 196, 122)));
+            Assert.That(tile.RenderTransform!.Value, Is.EqualTo(Matrix.CreateScale(2, 2, 1) * Matrix.CreateTranslation(12, 4, 0)));
+            Assert.That(tile.Bounds, Is.EqualTo(new Rectangle(0, y, 16, 12)));
+            Assert.That(tile.VisualBounds, Is.EqualTo(new Rectangle(12, y + 4, 32, 24)));
+            Assert.That(context.HitTest(new Point(16, y + 12)), Is.SameAs(tile));
+            Assert.That(context.HitTest(new Point(48, y + 12)), Is.Not.SameAs(tile));
+        }
+    }
+
+    [Test]
+    public void LegacyInlineTransformListKeepsNativeCompositionOrder()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <f-border style="transform: translate(12px, 4px) scale(2)"></f-border>
+            """, "legacy.fhtml");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var border = (Border)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "legacy.xaml").Build(null);
+        Assert.That(border.RenderTransform!.Value, Is.EqualTo(Matrix.CreateTranslation(12, 4, 0) * Matrix.CreateScale(2, 2, 1)));
+    }
+
+    [Test]
     public void StandardScopedFieldUsesSpecificityAcrossSharedStylesheets()
     {
         const string fixture = "CrossStylesheetSpecificity.html";

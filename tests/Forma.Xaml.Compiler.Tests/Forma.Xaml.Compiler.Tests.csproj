@@ -23,6 +23,7 @@
   <ItemGroup>
     <Using Include="NUnit.Framework" />
     <None Update="Fixtures/RoundInline.html;Fixtures/RoundInline.chromium.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/InlineTransformOrder.html" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Forma.HtmlFidelity/fixtures/assets/Exo2-Variable.ttf" Link="Fixtures/Exo2-Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Forma.HtmlFidelity/fixtures/wpt/SharpOuterShadow.html" Link="Fixtures/SharpOuterShadow.html" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/Wpt/FixedTableColumnPrecedence.html;Fixtures/Wpt/LICENSE.md" CopyToOutputDirectory="PreserveNewest" />

@@ -2145,7 +2145,7 @@ public sealed class FormaHtmlConverter
         }
         if (transforms.Count == 1) return transforms[0];
         // CSS matrices compose right to left. TransformGroup uses row-vector matrices.
-        if (stylesheet) transforms.Reverse();
+        if (IsStandardStylesheet) transforms.Reverse();
         var group = new XNode { Type = "TransformGroup", Line = d.Line, Column = d.Column, Path = d.Path };
         group.PropertyElements.Add(("TransformGroup.Children", new XNode { Type = "TransformGroup.Children", Children = transforms }));
         return group;
