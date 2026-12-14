@@ -35,7 +35,7 @@ internal static class StandardHtmlBitmapAssets
         string? Report(string code, string message)
         {
             diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message,
-                new FormaSourceLocation(document, source.Line, source.Column)));
+                source.ValueSource ?? new FormaSourceLocation(document, source.Line, source.Column)));
             return null;
         }
     }

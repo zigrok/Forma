@@ -50,7 +50,7 @@ public sealed class StandardHtmlBitmapAssetTest
 
         Assert.That(error.Code, Is.EqualTo(FormaHtmlDiagnosticCodes.LinkTarget));
         Assert.That(error.Message, Does.Contain(message));
-        Assert.That(error.Location, Is.EqualTo(new FormaSourceLocation(HtmlPath, 4, 8)));
+        Assert.That(error.Location, Is.EqualTo(new FormaSourceLocation(HtmlPath, 4, 13, 4, 13 + source.Length)));
     }
 
     [TestCase("[]", "Expected a JSON object")]
@@ -62,11 +62,12 @@ public sealed class StandardHtmlBitmapAssetTest
     {
         WriteManifest(manifest);
 
-        var error = Convert("../assets/badge.png").Diagnostics.Single();
+        const string source = "../assets/badge.png";
+        var error = Convert(source).Diagnostics.Single();
 
         Assert.That(error.Code, Is.EqualTo(FormaHtmlDiagnosticCodes.LinkTarget));
         Assert.That(error.Message, Does.Contain(message));
-        Assert.That(error.Location, Is.EqualTo(new FormaSourceLocation(HtmlPath, 4, 8)));
+        Assert.That(error.Location, Is.EqualTo(new FormaSourceLocation(HtmlPath, 4, 13, 4, 13 + source.Length)));
     }
 
     [Test]
@@ -80,6 +81,9 @@ public sealed class StandardHtmlBitmapAssetTest
         Assert.That(legacy.Diagnostics.Single().Code, Is.EqualTo(FormaHtmlDiagnosticCodes.RejectedConstruct));
 
         WriteManifest("{ invalid");
+        var assets = _projectDirectory.CreateSubdirectory("assets");
+        File.WriteAllText(Path.Combine(assets.FullName, "badge.svg"),
+            """<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"/>""");
         var svg = Convert("../assets/badge.svg");
         Assert.That(svg.Succeeded, Is.True, string.Join("\n", svg.Diagnostics));
         Assert.That(svg.Xaml, Does.Contain("ScalableSource=\"../assets/badge.svg\""));
