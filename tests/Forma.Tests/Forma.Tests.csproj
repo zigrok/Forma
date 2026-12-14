@@ -44,6 +44,7 @@
     <None Include="../Forma.HtmlFidelity/fixtures/assets/Orbitron-Regular.ttf" Link="Fonts/Orbitron-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/Inter_Regular.ttf" Link="Fonts/Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/OverlapProbe.ttf" Link="Fonts/OverlapProbe.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Forma.CanvasReplayFixture/canvas-text-face.b64" Link="Fonts/canvas-text-face.b64" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/NotoSansArabic_Variable.ttf" Link="Fonts/NotoSansArabic_Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/NotoSansDevanagari_Subset.ttf" Link="Fonts/NotoSansDevanagari_Subset.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/Fonts/NotoSansThai_Subset.ttf" Link="Fonts/NotoSansThai_Subset.ttf" CopyToOutputDirectory="PreserveNewest" />

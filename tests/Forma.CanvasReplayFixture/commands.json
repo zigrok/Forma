@@ -2,6 +2,20 @@
   "viewport": [116, 64],
   "origin": [8, 8],
   "canvas": [96, 48],
+  "font": {
+    "file": "canvas-text-face.b64",
+    "size": 16,
+    "probeText": "AB",
+    "metrics": {
+      "width": 18,
+      "fontBoundingBoxAscent": 12,
+      "fontBoundingBoxDescent": 4,
+      "actualBoundingBoxAscent": 10,
+      "actualBoundingBoxDescent": 2,
+      "actualBoundingBoxLeft": -2,
+      "actualBoundingBoxRight": 16
+    }
+  },
   "bitmap": {
     "width": 4,
     "height": 4,
@@ -180,6 +194,15 @@
         { "op": "restore" },
         { "op": "fill", "path": "plain-after-shadow-clip", "color": "#ffff00" },
         { "op": "fillOpaqueRectWithHardShadow", "rect": [54, 26, 8, 6], "color": "#ffff00", "shadowColor": "#ff00ff", "shadowOffset": [0, 0] }
+      ]
+    },
+    {
+      "id": "opaque-text-line-anchors",
+      "commands": [
+        { "op": "fillText", "text": "AB", "position": [8, 18], "align": "left", "baseline": "alphabetic", "color": "#ff0000" },
+        { "op": "fillText", "text": "AB", "position": [46, 6], "align": "center", "baseline": "top", "color": "#00ff00" },
+        { "op": "setTransform", "matrix": [1, 0, 0, 1, 4, 20] },
+        { "op": "fillText", "text": "AB", "position": [82, 18], "align": "right", "baseline": "alphabetic", "color": "#0000ff" }
       ]
     }
   ]

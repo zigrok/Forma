@@ -7,10 +7,12 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(CanvasReplayPackageSource)' == ''">
     <ProjectReference Include="../../src/Forma/Forma.csproj" />
+    <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" />
     <ProjectReference Include="../../src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(CanvasReplayPackageSource)' != ''">
     <PackageReference Include="Forma.$(FormaRuntime)" Version="$(FormaVersion)" />
+    <PackageReference Include="Forma.DynamicText.$(FormaRuntime)" Version="$(FormaVersion)" />
     <PackageReference Include="Forma.Xaml.Build.$(FormaRuntime)" Version="$(FormaVersion)" PrivateAssets="All" />
   </ItemGroup>
   <ItemGroup>

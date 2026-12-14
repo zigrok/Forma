@@ -17,6 +17,12 @@ var fixture = json.RootElement;
 var viewport = Vector(fixture.GetProperty("viewport"));
 var origin = Vector(fixture.GetProperty("origin"));
 var canvasSize = Vector(fixture.GetProperty("canvas"));
+using var textFace = fixture.TryGetProperty("font", out var fontData)
+    ? UIFontFace.FromMemory(Convert.FromBase64String(File.ReadAllText(
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(commandFile))!, fontData.GetProperty("file").GetString()!))))
+    : null;
+var textFont = textFace is null ? null : new DynamicUIFont(textFace, fontData.GetProperty("size").GetSingle(), UIFontHinting.None);
+var textLayout = new TextLayoutEngine();
 var paths = fixture.GetProperty("paths").EnumerateObject().ToDictionary(entry => entry.Name, entry =>
 {
     var path = DrawingPath.Parse(entry.Value.GetString());
@@ -68,6 +74,7 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "fill" => new CanvasCommand.FillPath(ResolvePath(operation), Brush(operation), Rule(operation)),
         "fillPathDestinationOut" => new CanvasCommand.FillPathDestinationOut(
             ResolvePath(operation), operation.GetProperty("alpha").GetByte(), Rule(operation)),
+        "fillText" => TextLine(operation),
         "fillOpaqueRectWithHardShadow" => new CanvasCommand.FillOpaqueRectWithHardShadow(
             Rect(operation.GetProperty("rect")), XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()),
             XamlValueConverter.ParseColor(operation.GetProperty("shadowColor").GetString()), Vector(operation.GetProperty("shadowOffset"))),
@@ -80,6 +87,28 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "stroke" => new CanvasCommand.StrokePath(ResolvePath(operation), Brush(operation), operation.GetProperty("width").GetSingle(), Stroke(operation)),
         _ => throw new InvalidDataException($"Unknown Canvas command '{name}'."),
     };
+}
+
+CanvasCommand.FillTextLine TextLine(JsonElement operation)
+{
+    var font = textFont ?? throw new InvalidDataException("fillText needs a pinned fixture face.");
+    var layout = textLayout.Layout(font, operation.GetProperty("text").GetString()!,
+        new TextLayoutOptions(direction: TextDirection.LeftToRight));
+    var alignment = operation.GetProperty("align").GetString() switch
+    {
+        "left" => HorizontalAlignment.Left,
+        "center" => HorizontalAlignment.Center,
+        "right" => HorizontalAlignment.Right,
+        _ => throw new InvalidDataException("Unsupported fillText alignment."),
+    };
+    var baseline = operation.GetProperty("baseline").GetString() switch
+    {
+        "top" => CanvasTextBaseline.Top,
+        "alphabetic" => CanvasTextBaseline.Alphabetic,
+        _ => throw new InvalidDataException("Unsupported fillText baseline."),
+    };
+    return new CanvasCommand.FillTextLine(layout, Vector(operation.GetProperty("position")),
+        XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()), alignment, baseline);
 }
 
 DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("path").GetString()!];

@@ -7,7 +7,7 @@ function createReplayBitmap({ width, height, rgba }) {
   return bitmap;
 }
 
-function createCanvasReplay(pathDefinitions, commands, bitmap) {
+function createCanvasReplay(pathDefinitions, commands, bitmap, textFont) {
   const paths = new Map(Object.entries(pathDefinitions).map(([name, svg]) => [name, new Path2D(svg)]));
   let depth = 0;
   for (const command of commands) {
@@ -53,6 +53,14 @@ function createCanvasReplay(pathDefinitions, commands, bitmap) {
             } finally {
               context.restore();
             }
+            break;
+          case 'fillText':
+            context.font = textFont;
+            context.direction = 'ltr';
+            context.textAlign = command.align;
+            context.textBaseline = command.baseline;
+            context.fillStyle = command.color;
+            context.fillText(command.text, ...command.position);
             break;
           case 'fillOpaqueRectWithHardShadow':
             context.save();

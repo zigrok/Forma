@@ -14,6 +14,7 @@ if (!outputArgument || (!browserOnly && (targets.length === 0 || targets.some(ta
 const runtimeLabels = browserOnly ? [] : targets;
 const output = resolve(outputArgument);
 const fixture = JSON.parse(await readFile(join(fixturePath, 'commands.json'), 'utf8'));
+const fontBytes = fixture.font ? await readFile(join(fixturePath, fixture.font.file), 'utf8') : null;
 const [width, height] = fixture.viewport;
 const [ox, oy] = fixture.origin;
 const crop = [...fixture.origin, ...fixture.canvas];
@@ -84,6 +85,14 @@ const probes = {
     [44,9,'ffff00'], [50,14,backdrop], [12,33,backdrop], [25,34,backdrop], [26,29,'0000ff'],
     [33,35,'0000ff'], [34,34,backdrop], [28,36,backdrop], [39,31,'ffff00'],
     [54,26,'ffff00'], [62,31,backdrop]],
+  // https://html.spec.whatwg.org/multipage/canvas.html#drawing-text-to-the-bitmap
+  // Exact probes use fully covered ink and background outside Chromium's one-pixel edge fringe.
+  'opaque-text-line-anchors': [[8,10,backdrop], [10,8,'ff0000'], [13,8,backdrop],
+    [15,17,'ff0000'], [19,12,'ff0000'], [23,19,'ff0000'], [25,16,backdrop], [20,20,backdrop],
+    [37,9,backdrop], [39,8,'00ff00'], [40,17,'00ff00'], [43,10,backdrop],
+    [48,12,'00ff00'], [52,19,'00ff00'], [54,15,backdrop],
+    [68,30,backdrop], [70,28,'0000ff'], [74,30,backdrop], [75,37,'0000ff'],
+    [79,32,'0000ff'], [83,39,'0000ff'], [85,38,backdrop]],
 };
 
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
@@ -93,15 +102,30 @@ try {
   await page.goto(pathToFileURL(join(fixturePath, 'ReplayView.html')).href);
   await page.addStyleTag({ content: 'body { margin: ' + oy + 'px 0 0 ' + ox + 'px; background: #102032; } canvas { display: block; }' });
   await page.addScriptTag({ path: join(fixturePath, 'browser-replay.js') });
-  await page.evaluate(({ paths, commands, canvas, bitmap }) => {
+  report.fontMetrics = await page.evaluate(async ({ fixture: { paths, commands, canvas, bitmap, font }, fontBytes }) => {
     const element = document.querySelector('canvas');
     const image = bitmap ? createReplayBitmap(bitmap) : undefined;
+    let textFont;
+    let metrics = null;
+    if (font) {
+      const name = 'Forma Canvas Probe';
+      const face = new FontFace(name, Uint8Array.from(atob(fontBytes), ch => ch.charCodeAt(0)));
+      document.fonts.add(await face.load());
+      textFont = `${font.size}px "${name}"`;
+      const context = element.getContext('2d');
+      context.font = textFont;
+      context.textAlign = 'left';
+      context.textBaseline = 'alphabetic';
+      const measured = context.measureText(font.probeText);
+      metrics = Object.fromEntries(Object.keys(font.metrics).map(key => [key, measured[key]]));
+    }
     window.renderSample = sample => {
       [element.width, element.height] = canvas;
-      const replay = createCanvasReplay(paths, sample.commands ?? commands, image);
+      const replay = createCanvasReplay(paths, sample.commands ?? commands, image, textFont);
       replay(element.getContext('2d'), { sample: sample.matrix });
     };
-  }, fixture);
+    return metrics;
+  }, { fixture, fontBytes });
   for (const sample of fixture.cases) {
     const id = sample.id;
     await page.evaluate(sample => window.renderSample(sample), sample);
@@ -123,6 +147,10 @@ try {
 }
 
 await writeFile(join(output, 'canvas-replay-report.json'), JSON.stringify(report, null, 2) + '\n');
+for (const [key, expected] of Object.entries(fixture.font?.metrics ?? {})) {
+  if (report.fontMetrics[key] !== expected)
+    throw new Error(`Chromium Canvas text metric ${key}: expected ${expected}, got ${report.fontMetrics[key]}`);
+}
 for (const [id, samples] of Object.entries(report.browserProbes)) {
   const mismatch = samples.find(probe => probe.browser !== probe.expected);
   if (mismatch) throw new Error('Chromium ' + id + ' control pixel ' + JSON.stringify(mismatch));

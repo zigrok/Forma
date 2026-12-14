@@ -9,6 +9,8 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
+    public enum CanvasTextBaseline { Top, Alphabetic }
+
     /// <summary>A typed operation in an opt-in Canvas replay.</summary>
     public abstract record CanvasCommand
     {
@@ -23,6 +25,44 @@ namespace Forma
         public sealed record TransformBy(Matrix Transform) : CanvasCommand;
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
+
+        /// <summary>Paints one prepared left-to-right text line at a left, center or right anchor.</summary>
+        /// <remarks>Uses the line's advance and alphabetic baseline. Replay supports translation and canvas bounds clipping.</remarks>
+        public sealed record FillTextLine : CanvasCommand
+        {
+            public FillTextLine(TextLayout layout, Vector2 anchor, Color color, HorizontalAlignment alignment, CanvasTextBaseline baseline)
+            {
+                ArgumentNullException.ThrowIfNull(layout);
+                if (layout.Lines.Count != 1 || layout.Lines[0].Origin != Vector2.Zero || layout.Lines[0].IsTrimmed ||
+                    layout.VisibleRange.Length != layout.Text.Length || layout.Options.Wrapping != TextWrapping.NoWrap ||
+                    layout.Options.Alignment != HorizontalAlignment.Left || layout.Options.Direction != TextDirection.LeftToRight)
+                    throw new ArgumentException("Expected one untrimmed left-to-right text line laid out at the origin.", nameof(layout));
+                if (!float.IsFinite(anchor.X) || !float.IsFinite(anchor.Y)) throw new ArgumentOutOfRangeException(nameof(anchor));
+                if (color.A != 255) throw new ArgumentException("The text color must be opaque.", nameof(color));
+
+                var line = layout.Lines[0];
+                var x = alignment switch
+                {
+                    HorizontalAlignment.Left => 0,
+                    HorizontalAlignment.Center => line.Size.X / 2,
+                    HorizontalAlignment.Right => line.Size.X,
+                    _ => throw new ArgumentOutOfRangeException(nameof(alignment)),
+                };
+                var y = baseline switch
+                {
+                    CanvasTextBaseline.Top => 0,
+                    CanvasTextBaseline.Alphabetic => line.Baseline,
+                    _ => throw new ArgumentOutOfRangeException(nameof(baseline)),
+                };
+                Layout = layout;
+                Color = color;
+                Origin = anchor - new Vector2(x, y);
+            }
+
+            public TextLayout Layout { get; }
+            public Color Color { get; }
+            internal Vector2 Origin { get; }
+        }
 
         /// <summary>Fills a positive-size opaque rectangle with an opaque, zero-blur shadow.</summary>
         /// <remarks>The shadow offset is in canvas coordinates and affects only this fill. A zero offset suppresses the shadow.</remarks>
@@ -140,13 +180,16 @@ namespace Forma
         private readonly int _maximumStateDepth;
         private readonly bool _requiresUnmodifiedPaint;
         private readonly bool _requiresCanvasBacking;
+        private readonly bool _requiresDefaultPaint;
 
         public CanvasCommandList(params CanvasCommand[] commands)
         {
             ArgumentNullException.ThrowIfNull(commands);
             _commands = (CanvasCommand[])commands.Clone();
             Span<Matrix> savedTransforms = stackalloc Matrix[DrawingContextLimits.MaximumStateDepth];
+            Span<bool> savedClips = stackalloc bool[DrawingContextLimits.MaximumStateDepth];
             var transform = Matrix.Identity;
+            var hasClip = false;
             var depth = 0;
             for (var index = 0; index < _commands.Length; index++)
             {
@@ -164,12 +207,14 @@ namespace Forma
                     case CanvasCommand.Save:
                         if (depth == DrawingContextLimits.MaximumStateDepth)
                             throw new ArgumentException("Canvas commands exceed the drawing state depth limit.", nameof(commands));
+                        savedClips[depth] = hasClip;
                         savedTransforms[depth++] = transform;
                         _maximumStateDepth = Math.Max(_maximumStateDepth, depth);
                         break;
                     case CanvasCommand.Restore:
                         if (depth == 0) throw new ArgumentException("Canvas restore requires a matching save.", nameof(commands));
                         transform = savedTransforms[--depth];
+                        hasClip = savedClips[depth];
                         break;
                     case CanvasCommand.SetTransform set:
                         if (!IsFiniteAffine2D(set.Transform))
@@ -188,6 +233,14 @@ namespace Forma
                     case CanvasCommand.FillOpaqueRectWithHardShadow { CastsShadow: true }:
                         _requiresUnmodifiedPaint = true;
                         break;
+                    case CanvasCommand.Clip when HasArea(transform):
+                        hasClip = true;
+                        break;
+                    case CanvasCommand.FillTextLine:
+                        if (hasClip || transform.M11 != 1 || transform.M12 != 0 || transform.M21 != 0 || transform.M22 != 1)
+                            throw new ArgumentException("Canvas text lines require translation only and no path clip.", nameof(commands));
+                        _requiresDefaultPaint = true;
+                        break;
                 }
             }
             if (depth != 0) throw new ArgumentException("Canvas save requires a matching restore.", nameof(commands));
@@ -195,7 +248,7 @@ namespace Forma
 
         /// <summary>Draws relative to the canvas origin and restores the caller's drawing state.</summary>
         /// <exception cref="InvalidOperationException">There are too few remaining drawing state slots,
-        /// a command requires an unavailable isolated backing or unmodified paint.</exception>
+        /// a command requires an unavailable isolated backing, or the caller's paint state is incompatible with a command.</exception>
         public void Replay(DrawingContext drawing, Vector2 origin)
         {
             ArgumentNullException.ThrowIfNull(drawing);
@@ -206,6 +259,8 @@ namespace Forma
                 throw new InvalidOperationException("This Canvas replay requires full opacity and no opacity mask or color effect.");
             if (_requiresCanvasBacking && !drawing.HasCanvasBacking)
                 throw new InvalidOperationException("This Canvas replay requires a CanvasView rendering to its isolated antialiased backing.");
+            if (_requiresDefaultPaint && !drawing.HasDefaultPaintState)
+                throw new InvalidOperationException("Canvas text lines require full opacity and no path clip, opacity mask, or color effect.");
             drawing.Isolate(() => ReplayCommands(drawing, Matrix.CreateTranslation(origin.X, origin.Y, 0)));
         }
 
@@ -234,6 +289,9 @@ namespace Forma
                         break;
                     case CanvasCommand.FillPath fill when HasArea(transform):
                         drawing.FillPath(fill.Path, fill.Brush, Rectangle.Empty, transform, fill.FillRule);
+                        break;
+                    case CanvasCommand.FillTextLine fill:
+                        drawing.DrawTextLayout(fill.Layout, Vector2.Transform(fill.Origin, transform), fill.Color);
                         break;
                     case CanvasCommand.FillOpaqueRectWithHardShadow fill when HasArea(transform):
                         var (source, shadow) = fill.GetTransforms(transform);
