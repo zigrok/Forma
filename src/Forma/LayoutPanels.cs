@@ -243,6 +243,7 @@ namespace Forma
         {
             public float WidthFraction = float.NaN;
             public float HeightFraction = float.NaN;
+            public Vector2? CssAbsolutePosition;
         }
 
         private static readonly ConditionalWeakTable<Control, RelativePlacement> Placement = new();
@@ -290,6 +291,18 @@ namespace Forma
             child.VisualParent?.QueueLayout();
         }
 
+        /// <summary>Physical left/top fractions for an out-of-flow CSS item in a positioned overlay.</summary>
+        public static Vector2 GetCssAbsolutePosition(Control child) =>
+            Placement.GetOrCreateValue(child).CssAbsolutePosition ?? new Vector2(float.NaN);
+        public static void SetCssAbsolutePosition(Control child, Vector2 value)
+        {
+            var placement = Placement.GetOrCreateValue(child);
+            placement.CssAbsolutePosition = float.IsNaN(value.X) && float.IsNaN(value.Y) ? null
+                : value.X is >= 0 and <= 1 && value.Y is >= 0 and <= 1 ? value
+                : throw new ArgumentOutOfRangeException(nameof(value));
+            child.VisualParent?.QueueLayout();
+        }
+
         private static float ValidateFraction(float value) => float.IsNaN(value) || value is >= 0 and <= 1
             ? value : throw new ArgumentOutOfRangeException(nameof(value));
 
@@ -320,24 +333,36 @@ namespace Forma
         {
             var contentMinimum = Vector2.Zero;
             foreach (var child in VisualChildren)
-                if (child.Visible) contentMinimum = Vector2.Max(contentMinimum, child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical));
+                if (child.Visible && (!Placement.TryGetValue(child, out var placement) || placement.CssAbsolutePosition == null))
+                    contentMinimum = Vector2.Max(contentMinimum, child.GetBoundDesiredSize() + new Vector2(child.Margins.Horizontal, child.Margins.Vertical));
             return Vector2.Max(CustomMinimumSize, contentMinimum + new Vector2(SafeInsets.Horizontal, SafeInsets.Vertical));
         }
 
         protected override void ArrangeChildren()
         {
             var rtl = IsLayoutRtl();
+            var content = Vector2.Max(Vector2.Zero, Size - new Vector2(SafeInsets.Horizontal, SafeInsets.Vertical));
             SetData("width-profile", WideAt == 0 ? null
                 : Size.X - SafeInsets.Horizontal >= WideAt ? "wide" : "compact");
             foreach (var child in VisualChildren)
             {
                 if (!child.Visible) continue;
+                var placement = Placement.GetOrCreateValue(child);
+                var maximum = child.GetCombinedMaximumSize();
+                if (placement.CssAbsolutePosition is { } position)
+                {
+                    var minimum = child.CustomMinimumSize;
+                    var absoluteWidth = ResolveExtent(content.X, minimum.X, maximum.X, placement.WidthFraction, fill: false);
+                    var absoluteHeight = ResolveExtent(content.Y, minimum.Y, maximum.Y, placement.HeightFraction, fill: false);
+                    LayoutMath.Arrange(this, child, SafeInsets.Left + child.Margins.Left + content.X * position.X,
+                        SafeInsets.Top + child.Margins.Top + content.Y * position.Y, absoluteWidth, absoluteHeight);
+                    continue;
+                }
                 var horizontal = rtl ? child.HorizontalAlignment switch { HorizontalAlignment.Left => HorizontalAlignment.Right, HorizontalAlignment.Right => HorizontalAlignment.Left, _ => child.HorizontalAlignment } : child.HorizontalAlignment;
                 var desired = child.GetBoundDesiredSize();
                 var available = Vector2.Max(Vector2.Zero, Size - new Vector2(SafeInsets.Horizontal + child.Margins.Horizontal, SafeInsets.Vertical + child.Margins.Vertical));
-                var maximum = child.GetCombinedMaximumSize();
-                var width = ResolveExtent(available.X, desired.X, maximum.X, GetWidthFraction(child), horizontal == HorizontalAlignment.Fill);
-                var height = ResolveExtent(available.Y, desired.Y, maximum.Y, GetHeightFraction(child), child.VerticalAlignment == VerticalAlignment.Fill);
+                var width = ResolveExtent(available.X, desired.X, maximum.X, placement.WidthFraction, horizontal == HorizontalAlignment.Fill);
+                var height = ResolveExtent(available.Y, desired.Y, maximum.Y, placement.HeightFraction, child.VerticalAlignment == VerticalAlignment.Fill);
                 var x = horizontal == HorizontalAlignment.Center ? (available.X - width) / 2 : horizontal == HorizontalAlignment.Right ? available.X - width : 0;
                 var y = child.VerticalAlignment == VerticalAlignment.Center ? (available.Y - height) / 2 : child.VerticalAlignment == VerticalAlignment.Bottom ? available.Y - height : 0;
                 LayoutMath.Arrange(this, child, SafeInsets.Left + child.Margins.Left + x, SafeInsets.Top + child.Margins.Top + y, width, height);

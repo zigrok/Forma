@@ -89,9 +89,9 @@ async function captureChromium(browser, html, contract, font) {
         }, font.toString('base64'));
     }
     const samples = [];
-    for (const { width, height = contract.height, scrollTop } of contract.steps) {
+    for (const { width, height = contract.height, scrollTop, hitProbes } of contract.steps) {
         await page.setViewportSize({ width, height });
-        samples.push(await page.evaluate(({ scrollTop, ids, textProbe }) => {
+        samples.push(await page.evaluate(({ scrollTop, ids, textProbe, hitProbes }) => {
             const scrollport = document.getElementById('Scrollport');
             if (scrollTop !== undefined) scrollport.scrollTop = scrollTop;
             const sample = {
@@ -120,8 +120,12 @@ async function captureChromium(browser, html, contract, font) {
                 const first = tops.get(textProbe.tokens[0]);
                 sample.text = { value: element.innerText, lineTops: textProbe.tokens.map(token => tops.get(token) - first) };
             }
+            if (hitProbes) {
+                sample.hits = Object.fromEntries(hitProbes.map(({ id, x, y, target }) =>
+                    [id, document.getElementById(target).contains(document.elementFromPoint(x, y))]));
+            }
             return sample;
-        }, { scrollTop, ids: contract.probes, textProbe: contract.textProbe }));
+        }, { scrollTop, ids: contract.probes, textProbe: contract.textProbe, hitProbes }));
     }
     return samples;
 }
@@ -146,6 +150,10 @@ function compareSamples(actual, reference, steps, boundsCssPx) {
                 mismatches.push({ step, field: 'text.value', actual: observed?.text?.value ?? null, expected: sample.text.value });
             for (const [index, top] of sample.text.lineTops.entries())
                 check(`text.lineTops.${index}`, observed?.text?.lineTops?.[index], top);
+        }
+        for (const [id, expected] of Object.entries(sample.hits ?? {})) {
+            const actual = observed?.hits?.[id];
+            if (actual !== expected) mismatches.push({ step, field: `hits.${id}`, actual: actual ?? null, expected });
         }
 
         function check(field, value, expected) {

@@ -29,3 +29,8 @@ public sealed class WrappedFlexTextView : ScrollGeometryReplay
 {
     public WrappedFlexTextView() => FormaXamlLoader.Load(this);
 }
+
+public sealed class PositionedClipView : ScrollGeometryReplay
+{
+    public PositionedClipView() => FormaXamlLoader.Load(this);
+}

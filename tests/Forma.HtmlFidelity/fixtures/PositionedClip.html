@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Map preview selection overlay during resize and scroll</title>
+  <style>
+    f-scroll { display: block; width: 100vw; height: 96px; overflow-y: auto; }
+    .flow { display: flex; flex-direction: column; width: calc(100vw - 64px); }
+    .lead { height: 12px; }
+    f-overlay.preview { display: block; width: calc(100vw - 64px); height: 40vh; overflow: hidden; }
+    .footer { height: 62px; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main data-class="Forma.Xaml.Build.Integration.Views.PositionedClipView">
+    <f-scroll id="Scrollport" data-horizontal="Disabled">
+      <div id="Flow" class="flow">
+        <div id="Lead" class="lead"></div>
+        <f-overlay id="Preview" class="preview" style="position: relative">
+          <div style="position: absolute; left: 0%; top: 0%; width: 100%; height: 100%; background-color: #162940"></div>
+          <div id="Selection" style="position: absolute; left: 62%; top: 45%; width: 55%; height: 70%; background-color: #6391bd"></div>
+        </f-overlay>
+        <div id="Footer" class="footer"></div>
+      </div>
+    </f-scroll>
+  </main>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "fixture": "PositionedClip.html",
+  "matrixRow": "Percentage-sized absolute preview selection, clipped overflow, resize and scroll",
+  "height": 200,
+  "probes": ["Scrollport", "Flow", "Lead", "Preview", "Selection", "Footer"],
+  "steps": [
+    { "id": "wide", "width": 360, "expectedScrollTop": 0, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 200, "y": 68, "expected": true },
+      { "id": "before-left", "target": "Selection", "x": 178, "y": 68, "expected": false },
+      { "id": "past-right", "target": "Selection", "x": 302, "y": 68, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 200, "y": 95, "expected": false }
+    ] },
+    { "id": "wide-scrolled", "width": 360, "scrollTop": 22, "expectedScrollTop": 22, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 200, "y": 32, "expected": true },
+      { "id": "past-right", "target": "Selection", "x": 302, "y": 40, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 200, "y": 74, "expected": false }
+    ] },
+    { "id": "narrow-retains-scroll", "width": 224, "height": 140, "expectedScrollTop": 22, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 120, "y": 24, "expected": true },
+      { "id": "past-right", "target": "Selection", "x": 168, "y": 30, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 120, "y": 50, "expected": false }
+    ] },
+    { "id": "fractional-resize", "width": 273, "height": 177, "expectedScrollTop": 22, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 150, "y": 28, "expected": true },
+      { "id": "past-right", "target": "Selection", "x": 216, "y": 36, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 150, "y": 65, "expected": false }
+    ] },
+    { "id": "wide-overscroll", "width": 360, "scrollTop": 999, "expectedScrollTop": 58, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 200, "y": 4, "expected": true },
+      { "id": "past-scroll-top", "target": "Selection", "x": 200, "y": -4, "expected": false },
+      { "id": "past-right", "target": "Selection", "x": 302, "y": 16, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 200, "y": 38, "expected": false }
+    ] },
+    { "id": "narrow-clamps-scroll", "width": 224, "height": 140, "expectedScrollTop": 34, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 120, "y": 8, "expected": true },
+      { "id": "past-right", "target": "Selection", "x": 168, "y": 14, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 120, "y": 38, "expected": false }
+    ] },
+    { "id": "wide-restored", "width": 360, "scrollTop": 0, "expectedScrollTop": 0, "hitProbes": [
+      { "id": "inside", "target": "Selection", "x": 200, "y": 68, "expected": true },
+      { "id": "before-left", "target": "Selection", "x": 178, "y": 68, "expected": false },
+      { "id": "past-right", "target": "Selection", "x": 302, "y": 68, "expected": false },
+      { "id": "past-bottom", "target": "Selection", "x": 200, "y": 95, "expected": false }
+    ] }
+  ]
+}

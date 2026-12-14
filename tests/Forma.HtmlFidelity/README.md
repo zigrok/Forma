@@ -323,6 +323,29 @@ qualify wrapped columns, automatic-width wrapped rows, soft text wrapping,
 cross-axis distribution in a fixed-height wrapped box, or the broader layout
 matrix.
 
+## Percentage-positioned selection in a clipped preview
+
+`PositionedClip.html` uses a map-preview selection that is wider and taller
+than the space left after its percentage offset. The shared replay checks
+the full selection bounds, the preview and footer bounds and scroll range,
+and paired point hits inside and beyond the preview's right and bottom clip
+edges. The same selection is measured at wide, narrow, and fractional sizes
+and through retained, clamped, and restored scrolling. Hit checks are exact;
+geometry keeps the published 1 CSS px limit.
+
+```sh
+project=tests/Forma.Xaml.Build.Integration
+dotnet build "$project" -c Release -p:FormaRuntime=MonoGame
+dotnet build "$project" -c Release -p:FormaRuntime=FNA
+node tests/Forma.HtmlFidelity/harness/positioned-clip.mjs artifacts/positioned-clip \
+  "$project/bin/MonoGame/Release/net10.0/Forma.Xaml.Build.Integration.dll" \
+  "$project/bin/FNA/Release/net10.0/Forma.Xaml.Build.Integration.dll"
+```
+
+This exercises the existing hosted scroll and overlay controls. It covers
+inline physical left/top and size percentages for direct children of a
+definite-size positioned overlay, with rectangular hit clipping.
+
 ## Compiled HTML SVG object-fit fixture
 
 After installing the locked harness dependencies and Chromium, run:

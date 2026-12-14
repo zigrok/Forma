@@ -23,6 +23,7 @@
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/ColumnFlexWidth.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/RowFlexHeight.html" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/WrappedFlexText.html" />
+    <FormaWebView Include="../Forma.HtmlFidelity/fixtures/PositionedClip.html" />
     <None Include="../Forma.HtmlFidelity/fixtures/assets/Exo2-Variable.ttf" Link="Exo2-Variable.ttf" CopyToOutputDirectory="PreserveNewest" />
     <FormaWebView Include="../Forma.HtmlFidelity/fixtures/wpt/ViewportMedia.html" />
     <FormaWebView Include="Views/SvgObjectFitView.html" />

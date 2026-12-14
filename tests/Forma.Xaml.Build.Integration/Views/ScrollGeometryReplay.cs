@@ -56,6 +56,8 @@ public abstract class ScrollGeometryReplay : Container
                     return new[] { control.GlobalPosition.X, control.GlobalPosition.Y, control.Size.X, control.Size.Y };
                 }),
                 text = hasText ? CaptureText(scope.Find<Label>(textProbe.GetProperty("id").GetString()!), textProbe) : null,
+                hits = step.TryGetProperty("hitProbes", out var hitProbes)
+                    ? CaptureHits(context, scope, hitProbes) : null,
             };
         }).ToArray();
         File.WriteAllText(outputPath, JsonSerializer.Serialize(samples, new JsonSerializerOptions
@@ -64,6 +66,16 @@ public abstract class ScrollGeometryReplay : Container
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         }));
     }
+
+    private static Dictionary<string, bool> CaptureHits(UIContext context, NameScope scope, JsonElement probes) =>
+        probes.EnumerateArray().ToDictionary(probe => probe.GetProperty("id").GetString()!, probe =>
+        {
+            var point = new Point(probe.GetProperty("x").GetInt32(), probe.GetProperty("y").GetInt32());
+            var target = scope.Find<Control>(probe.GetProperty("target").GetString()!);
+            for (var hit = context.HitTest(point); hit != null; hit = hit.VisualParent)
+                if (hit == target) return true;
+            return false;
+        });
 
     private static object CaptureText(Label label, JsonElement probe)
     {

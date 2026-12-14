@@ -58,6 +58,7 @@ internal static class Program
                 "column-flex-width" => new ColumnFlexWidthView(),
                 "row-flex-height" => new RowFlexHeightView(),
                 "wrapped-flex-text" => new WrappedFlexTextView(),
+                "positioned-clip" => new PositionedClipView(),
                 _ => throw new ArgumentException($"Unknown aspect-sizing variant: {variant}"),
             };
             sizingView.Capture(sizingContract, sizingOutput);

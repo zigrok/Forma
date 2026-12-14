@@ -194,6 +194,7 @@ public sealed class FormaHtmlConverter
         public string? Path;
         public string? Text;
         public IReadOnlyList<(string Text, int Line, int Column)>? RawBlocks;
+        public bool IsCssPositionedOverlay;
     }
 
     private static readonly Dictionary<string, string> TextElements = new(StringComparer.Ordinal)
@@ -676,6 +677,9 @@ public sealed class FormaHtmlConverter
             itemsPanel = BuildItemsPanel(element, inline);
             inline = inline.Where(d => d.Name is not ("display" or "flex-direction" or "gap")).ToList();
         }
+
+        if (IsStandardDocument && declared.GetValueOrDefault("position") is { } position)
+            LowerPositionedOverlay(element, target, parent, position, inline, declared);
 
         if (parent?.Type is "OverlayPanel" or "FocusGroup")
         {
@@ -1675,6 +1679,44 @@ public sealed class FormaHtmlConverter
 
     private static string? DirectionOf(XNode node) => node.Type switch { "VBoxContainer" or "VFlowContainer" => "column", "HBoxContainer" or "HFlowContainer" => "row", _ => null };
 
+    private void LowerPositionedOverlay(HtmlNode element, XNode target, XNode? parent, CssDeclaration position,
+        List<CssDeclaration> inline, Dictionary<string, CssDeclaration> declared)
+    {
+        if (element.Name == "f-overlay" && position.Value == "relative")
+        {
+            target.IsCssPositionedOverlay = true;
+            inline.Remove(position);
+            return;
+        }
+        if (position.Value != "absolute" || parent?.IsCssPositionedOverlay != true) return;
+
+        var left = declared.GetValueOrDefault("left");
+        var top = declared.GetValueOrDefault("top");
+        if (!TryFraction(left, out var x) || !TryFraction(top, out var y) ||
+            !TryFraction(declared.GetValueOrDefault("width"), out _) || !TryFraction(declared.GetValueOrDefault("height"), out _))
+        {
+            Invalid(position, "Absolute children of a positioned f-overlay require inline left, top, width and height percentages from 0 to 100.");
+            inline.Remove(position);
+            return;
+        }
+
+        target.Attrs.Add(new Attr("OverlayPanel.CssAbsolutePosition", $"{FormatNumber(x)},{FormatNumber(y)}",
+            position.Line, position.Column, position.Path));
+        inline.Remove(position);
+        inline.Remove(left!);
+        inline.Remove(top!);
+
+        static bool TryFraction(CssDeclaration? declaration, out double fraction)
+        {
+            fraction = 0;
+            if (declaration?.Value is not { } value || !value.EndsWith('%') ||
+                !double.TryParse(value[..^1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var percent) ||
+                percent is < 0 or > 100) return false;
+            fraction = percent / 100;
+            return true;
+        }
+    }
+
     private void AddOverlayExtent(string axis, string value, CssDeclaration source, List<CssDeclaration> inline, XNode target)
     {
         const string percentage = @"([0-9]+(?:\.[0-9]+)?)%";
@@ -2382,7 +2424,7 @@ public sealed class FormaHtmlConverter
 
     private static string RejectionReason(string property) => property switch
     {
-        "position" => "absolute and fixed positioning have no defined overlay mapping yet. Help: use display: flex or grid; for overlays use <dialog> or f-control type=\"OverlayPanel\"",
+        "position" => "positioning is limited to inline relative on a standard f-overlay and absolute on its direct children with inline left, top, width and height percentages. Help: use that overlay pattern, or use display: flex or grid",
         "float" => "use display: flex",
         "box-shadow" or "text-shadow" or "filter" or "backdrop-filter" => "the renderer has no such effect",
         "background" or "background-image" => "use background-color; gradients and images are not supported",
