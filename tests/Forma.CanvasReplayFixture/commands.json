@@ -30,7 +30,10 @@
     "clip-band": "M0 6 H28 V18 H0 Z",
     "plain-after-shadow": "M42 7 H48 V13 H42 Z",
     "shadow-clip": "M22 28 H34 V40 H22 Z",
-    "plain-after-shadow-clip": "M37 29 H43 V35 H37 Z"
+    "plain-after-shadow-clip": "M37 29 H43 V35 H37 Z",
+    "clear-field": "M0 0 H96 V48 H0 Z",
+    "clear-mask": "M8 10 H60 V40 H8 Z M24 20 H32 V28 H24 Z",
+    "clear-repaint": "M73 16 H85 V24 H73 Z"
   },
   "commands": [
     { "op": "save" },
@@ -121,6 +124,21 @@
           "rect": [4, 6, 64, 12],
           "stops": [[0.75, "#0000e0"], [0.5, "#ff0000"], [0.25, "#ff0000"], [0.5, "#00e000"], [0.625, "#00e000"]]
         }
+      ]
+    },
+    {
+      "id": "clear-transformed-and-clipped",
+      "commands": [
+        { "op": "fill", "path": "clear-field", "color": "#ff0000" },
+        { "op": "save" },
+        { "op": "clip", "path": "clear-mask", "rule": "evenodd" },
+        { "op": "setTransform", "matrix": [-1, 0, 0, 2, 48, 8] },
+        { "op": "clearRect", "rect": [28, 0, -24, 18] },
+        { "op": "restore" },
+        { "op": "clearRect", "rect": [66, 8, 14, 14] },
+        { "op": "clearRect", "rect": [-4, 44, 10, 8] },
+        { "op": "clearRect", "rect": [48, 0, 0, 48] },
+        { "op": "fill", "path": "clear-repaint", "color": "#0000ff" }
       ]
     },
     {

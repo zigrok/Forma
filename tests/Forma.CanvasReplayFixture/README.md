@@ -22,6 +22,8 @@ The `opaque-bitmap-nearest-crop` case checks [`drawImage()`](https://html.spec.w
 
 The `opaque-rectangle-hard-shadow` case checks [Canvas shadows](https://html.spec.whatwg.org/multipage/canvas.html#shadows) and the [drawing model](https://html.spec.whatwg.org/multipage/canvas.html#drawing-model). It checks that a nonuniform scale does not scale the offset, that the foreground covers an overlapping shadow, and that a source entirely outside a clip can still cast a shadow inside it. The next plain fill checks that shadow paint is local to the command. `FillOpaqueRectWithHardShadow` uses opaque colors and zero blur under the usual unmodified paint state. It does not implement persistent Canvas shadow settings or effects for other drawing primitives.
 
+The `clear-transformed-and-clipped` case checks [`clearRect()`](https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect). A reflected, vertically scaled rectangle with negative width erases earlier paint within a fixed even-odd clip. Probes check the preserved hole, zero-width clear, clearing after restoring state, repaint after a clear, and clipping to the Canvas edge. `CanvasCommand.ClearRect` requires the isolated backing captured by `CanvasView.Antialias`. A replay containing a clear fails before painting if that backing is unavailable (for example, when the parent render target uses `DiscardContents`). The operation does not expose general compositing modes.
+
 To capture and validate just Chromium when the pinned harness dependencies and Chromium shell are already installed:
 
 ```sh

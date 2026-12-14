@@ -8,6 +8,48 @@ namespace Forma.Tests
 {
     public sealed class DrawingContextTest
     {
+        // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect
+        [Test]
+        public void ClearRectangleIntersectsTheTransformedAreaWithTheFixedClip()
+        {
+            var path = DrawingPath.Parse("M8 10 H60 V40 H8 Z M24 20 H32 V28 H24 Z");
+            var clip = DrawingPathClipper.NormalizeContours(
+                DrawingPathFlattener.Flatten(path, Matrix.Identity, .25f), FillRule.EvenOdd);
+            var transform = Matrix.CreateScale(-1, 2, 1) * Matrix.CreateTranslation(48, 8, 0);
+            var mesh = DrawingContext.BuildCanvasClearMesh(28, 0, -24, 18, transform, clip);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(mesh.Vertices.Min(p => p.X), Is.EqualTo(20f));
+                Assert.That(mesh.Vertices.Max(p => p.X), Is.EqualTo(44f));
+                Assert.That(mesh.Vertices.Min(p => p.Y), Is.EqualTo(10f));
+                Assert.That(mesh.Vertices.Max(p => p.Y), Is.EqualTo(40f));
+                Assert.That(Area(mesh), Is.EqualTo(24f * 30f - 8f * 8f), "The clip's hole must preserve earlier paint.");
+            });
+
+            static float Area(DrawingMesh mesh)
+            {
+                var area = 0f;
+                for (var index = 0; index < mesh.Indices.Length; index += 3)
+                {
+                    var a = mesh.Vertices[mesh.Indices[index]];
+                    var b = mesh.Vertices[mesh.Indices[index + 1]] - a;
+                    var c = mesh.Vertices[mesh.Indices[index + 2]] - a;
+                    area += MathF.Abs(b.X * c.Y - b.Y * c.X) / 2;
+                }
+                return area;
+            }
+        }
+
+        [TestCase(0f, 2f, 1f)]
+        [TestCase(2f, 0f, 1f)]
+        [TestCase(float.NaN, 2f, 1f)]
+        [TestCase(2f, float.PositiveInfinity, 1f)]
+        [TestCase(2f, 2f, 0f)]
+        public void ClearRectangleWithNoFiniteAreaProducesNoMesh(float width, float height, float scaleX)
+            => Assert.That(DrawingContext.BuildCanvasClearMesh(0, 0, width, height, Matrix.CreateScale(scaleX, 1, 1), null).Indices,
+                Is.Null);
+
         [Test]
         public void CubicPathFlattensDeterministicallyAfterTransform()
         {

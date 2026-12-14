@@ -57,6 +57,10 @@ namespace Forma
             }
         }
 
+        /// <summary>Clears the transformed rectangle to transparent black within the current clip.</summary>
+        /// <remarks>Requires an active isolated Canvas backing. Negative sizes extend in the opposite direction.</remarks>
+        public sealed record ClearRect(float X, float Y, float Width, float Height) : CanvasCommand;
+
         /// <summary>Draws an in-bounds texture region into a positive-size rectangle with nearest sampling.</summary>
         /// <remarks>The caller owns the texture and must keep it valid for every replay.</remarks>
         public sealed record DrawBitmapNearest : CanvasCommand
@@ -130,6 +134,7 @@ namespace Forma
         private readonly CanvasCommand[] _commands;
         private readonly int _maximumStateDepth;
         private readonly bool _requiresUnmodifiedPaint;
+        private readonly bool _requiresCanvasBacking;
 
         public CanvasCommandList(params CanvasCommand[] commands)
         {
@@ -144,6 +149,9 @@ namespace Forma
                 {
                     case null:
                         throw new ArgumentException("Canvas commands cannot be null.", nameof(commands));
+                    case CanvasCommand.ClearRect:
+                        _requiresCanvasBacking = true;
+                        break;
                     case CanvasCommand.Save:
                         if (depth == DrawingContextLimits.MaximumStateDepth)
                             throw new ArgumentException("Canvas commands exceed the drawing state depth limit.", nameof(commands));
@@ -177,8 +185,8 @@ namespace Forma
         }
 
         /// <summary>Draws relative to the canvas origin and restores the caller's drawing state.</summary>
-        /// <exception cref="InvalidOperationException">The caller has too few remaining drawing state slots, or uses opacity,
-        /// an opacity mask, or a color effect when the list contains a nonzero hard shadow.</exception>
+        /// <exception cref="InvalidOperationException">There are too few remaining drawing state slots,
+        /// a clear requires an unavailable isolated backing, or a nonzero hard shadow requires unmodified paint.</exception>
         public void Replay(DrawingContext drawing, Vector2 origin)
         {
             ArgumentNullException.ThrowIfNull(drawing);
@@ -187,6 +195,8 @@ namespace Forma
                 throw new InvalidOperationException("Canvas replay exceeds the remaining drawing state depth.");
             if (_requiresUnmodifiedPaint && !drawing.HasUnmodifiedPaint)
                 throw new InvalidOperationException("Hard Canvas shadows require full opacity and no opacity mask or color effect.");
+            if (_requiresCanvasBacking && !drawing.HasCanvasBacking)
+                throw new InvalidOperationException("Canvas clear requires a CanvasView rendering to its isolated antialiased backing.");
             drawing.Isolate(() => ReplayCommands(drawing, Matrix.CreateTranslation(origin.X, origin.Y, 0)));
         }
 
@@ -221,6 +231,9 @@ namespace Forma
                         if (fill.CastsShadow)
                             drawing.FillPath(fill.Path, fill.ShadowColor, shadow);
                         drawing.FillPath(fill.Path, fill.Color, source);
+                        break;
+                    case CanvasCommand.ClearRect clear:
+                        drawing.ClearCanvasRectangle(clear.X, clear.Y, clear.Width, clear.Height, transform);
                         break;
                     case CanvasCommand.DrawBitmapNearest bitmap when HasArea(transform):
                         var destination = bitmap.Destination;

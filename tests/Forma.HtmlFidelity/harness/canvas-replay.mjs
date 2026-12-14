@@ -53,6 +53,14 @@ const probes = {
     [36,12,'00e000'], [42,12,'00e000'], [48,12,'00627e'], [56,12,'0000e0'], [68,12,backdrop],
     [53,36,backdrop], [56,36,'0000e0'], [69,36,'00e000'], [70,36,'ff0000'],
     [84,36,'ff0000'], [86,36,backdrop]],
+  // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect
+  'clear-transformed-and-clipped': [
+    [19,16,'ff0000'], [20,16,backdrop], [43,16,backdrop], [44,16,'ff0000'],
+    [20,9,'ff0000'], [20,10,backdrop], [20,40,'ff0000'],
+    [23,24,backdrop], [24,24,'ff0000'], [31,24,'ff0000'], [32,24,backdrop],
+    [69,12,backdrop], [78,18,'0000ff'], [82,18,'0000ff'], [82,12,'ff0000'],
+    [48,2,'ff0000'], [-1,45,backdrop], [0,45,backdrop], [6,45,'ff0000'], [0,43,'ff0000'],
+  ],
   // https://html.spec.whatwg.org/multipage/canvas.html#drawing-images
   // The edge probes exclude the magenta border; probes at the color split require nearest sampling.
   'opaque-bitmap-nearest-crop': [[7,6,backdrop], [8,5,backdrop], [8,6,'ff0000'],

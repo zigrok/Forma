@@ -69,6 +69,7 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
         "fillOpaqueRectWithHardShadow" => new CanvasCommand.FillOpaqueRectWithHardShadow(
             Rect(operation.GetProperty("rect")), XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()),
             XamlValueConverter.ParseColor(operation.GetProperty("shadowColor").GetString()), Vector(operation.GetProperty("shadowOffset"))),
+        "clearRect" => ClearRect(operation.GetProperty("rect")),
         "fillHorizontalGradientRect" => GradientRect(operation),
         "drawImage" => operation.GetProperty("sampling").GetString() == "nearest"
             ? new CanvasCommand.DrawBitmapNearest(bitmap ?? throw new InvalidDataException("drawImage needs a fixture bitmap."),
@@ -83,6 +84,9 @@ DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("p
 static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()));
 static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", out var value) && value.GetString() == "evenodd"
     ? FillRule.EvenOdd : FillRule.NonZero;
+
+static CanvasCommand.ClearRect ClearRect(JsonElement rect)
+    => new(rect[0].GetSingle(), rect[1].GetSingle(), rect[2].GetSingle(), rect[3].GetSingle());
 
 static CanvasCommand.FillHorizontalGradientRect GradientRect(JsonElement operation)
 {

@@ -55,6 +55,9 @@ function createCanvasReplay(pathDefinitions, commands, bitmap) {
               context.restore();
             }
             break;
+          case 'clearRect':
+            context.clearRect(...command.rect);
+            break;
           case 'fillHorizontalGradientRect': {
             const [x, y, width, height] = command.rect;
             const gradient = context.createLinearGradient(x, y, x + width, y);

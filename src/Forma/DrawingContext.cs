@@ -27,6 +27,7 @@ namespace Forma
         }
 
         internal int RemainingStateDepth => DrawingContextLimits.MaximumStateDepth - _states.Count;
+        internal bool HasCanvasBacking => _renderer.HasCanvasBacking;
         internal bool HasDefaultPaintState => _state.Clip == null && HasUnmodifiedPaint;
         internal bool HasUnmodifiedPaint => _state.OpacityMask == null && _state.Effect == null && _state.Opacity == 1;
 
@@ -175,10 +176,22 @@ namespace Forma
 
         internal void DrawCanvas(Rectangle bounds, bool antialias, Action draw)
         {
-            if (antialias)
-                _renderer.DrawAntialiasedCanvas(bounds, () => Isolate(draw));
-            else
-                Isolate(draw);
+            _renderer.DrawCanvas(bounds, antialias, () => Isolate(draw));
+        }
+
+        internal void ClearCanvasRectangle(float x, float y, float width, float height, Matrix transform)
+            => _renderer.ClearCanvasMesh(BuildCanvasClearMesh(x, y, width, height, transform, _state.Clip));
+
+        internal static DrawingMesh BuildCanvasClearMesh(float x, float y, float width, float height, Matrix transform, PathsD clip)
+        {
+            // https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-clearrect
+            if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(width) || !float.IsFinite(height) ||
+                width == 0 || height == 0 ||
+                (double)transform.M11 * transform.M22 == (double)transform.M12 * transform.M21)
+                return default;
+            var rectangleTransform = Matrix.CreateScale(width, height, 1) * Matrix.CreateTranslation(x, y, 0) * transform;
+            var mesh = DrawingPathTessellator.TessellateFill(UnitRectangle, rectangleTransform, .25f);
+            return clip == null ? mesh : DrawingPathClipper.Clip(mesh, clip);
         }
 
         /// <summary>Intersects subsequent meshes with one transformed geometry path.</summary>

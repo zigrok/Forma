@@ -28,6 +28,8 @@ namespace Forma
         public CanvasView() => ClipToBounds = true;
 
         /// <summary>Paints at twice the physical resolution and filters the result to the canvas bounds.</summary>
+        /// <remarks>When the renderer cannot isolate the canvas, it draws directly. A retained replay
+        /// containing <see cref="CanvasCommand.ClearRect"/> requires the isolated backing.</remarks>
         public bool Antialias { get; set; }
 
         public event EventHandler<CanvasDrawEventArgs> Rendering;

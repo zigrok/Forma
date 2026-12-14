@@ -42,6 +42,7 @@ namespace Forma
         private Vector2 _captureOrigin;
         private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
+        private RenderTarget2D _canvasBacking;
         private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
         private TextShadowMaskCache _textShadowMasks;
         private GlyphHaloAtlas _glyphHalos;
@@ -489,7 +490,23 @@ namespace Forma
             if (!TryCaptureToTarget(draw, sourceBounds, out var target, out _)) return;
             Drawing.DrawImageUncomposited(target, new Rectangle(0, 0, target.Width, target.Height), destinationBounds, samplingMode);
         }
-        internal void DrawAntialiasedCanvas(Rectangle bounds, Action draw)
+        internal bool HasCanvasBacking => _canvasBacking != null &&
+            GraphicsDevice.GetRenderTargets() is { Length: 1 } targets &&
+            ReferenceEquals(targets[0].RenderTarget, _canvasBacking);
+
+        internal void DrawCanvas(Rectangle bounds, bool antialias, Action draw)
+        {
+            var previousBacking = _canvasBacking;
+            _canvasBacking = null;
+            try
+            {
+                if (antialias) DrawAntialiasedCanvas(bounds, draw);
+                else draw();
+            }
+            finally { _canvasBacking = previousBacking; }
+        }
+
+        private void DrawAntialiasedCanvas(Rectangle bounds, Action draw)
         {
             var clippedBounds = Rectangle.Intersect(bounds, GetLogicalTargetBounds());
             if (clippedBounds.Width <= 0 || clippedBounds.Height <= 0) return;
@@ -883,6 +900,18 @@ namespace Forma
             BeginBatch();
         }
         internal void Draw(DrawingMesh mesh, Func<Vector2, Color> colorAt)
+            => DrawMesh(mesh, colorAt, BlendState.AlphaBlend);
+
+        internal void ClearCanvasMesh(DrawingMesh mesh)
+        {
+            if (!HasCanvasBacking) throw new InvalidOperationException("Canvas clear requires an isolated backing.");
+            if (_currentClip is { } clip && ToPhysicalRectangle(clip).IsEmpty) return;
+            // Replacement writes transparent black only at covered samples. A source-over
+            // draw with the same color would leave the destination unchanged.
+            DrawMesh(mesh, _ => Color.Transparent, BlendState.Opaque);
+        }
+
+        private void DrawMesh(DrawingMesh mesh, Func<Vector2, Color> colorAt, BlendState blendState)
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
@@ -892,29 +921,36 @@ namespace Forma
                 var point = mesh.Vertices[mesh.Indices[index]];
                 vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
             }
-            DrawTriangles(vertices, vertices.Length);
+            DrawTriangles(vertices, vertices.Length, blendState);
         }
 
-        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount)
+        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount, BlendState blendState = null)
         {
             _spriteBatch.End();
-            _basicEffect.TextureEnabled = false;
-            _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
-            _basicEffect.View = Matrix.Identity;
-            _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
-            GraphicsDevice.BlendState = BlendState.AlphaBlend;
-            GraphicsDevice.DepthStencilState = DepthStencilState.None;
-            GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
-            foreach (var pass in _basicEffect.CurrentTechnique.Passes)
+            _begun = false;
+            try
             {
-                pass.Apply();
-                GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                _basicEffect.TextureEnabled = false;
+                _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
+                _basicEffect.View = Matrix.Identity;
+                _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
+                GraphicsDevice.BlendState = blendState ?? BlendState.AlphaBlend;
+                GraphicsDevice.DepthStencilState = DepthStencilState.None;
+                GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
+                foreach (var pass in _basicEffect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                }
             }
-            _basicEffect.Texture = null;
-            _basicEffect.TextureEnabled = false;
-            GraphicsDevice.Textures[0] = null;
-            GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
-            BeginBatch();
+            finally
+            {
+                _basicEffect.Texture = null;
+                _basicEffect.TextureEnabled = false;
+                GraphicsDevice.Textures[0] = null;
+                GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
+                BeginBatch();
+            }
         }
         internal void DrawTextured(DrawingMesh mesh, Texture2D texture, Func<Vector2, (Vector2 Coordinate, Color Color)> sampleAt, ImageSamplingMode samplingMode, ImageTileMode tileMode)
         {
@@ -1220,7 +1256,13 @@ namespace Forma
                 DisplayScale = previousDisplayScale * factor;
                 GraphicsDevice.Clear(Color.Transparent);
                 BeginBatch();
-                draw();
+                if (supersample)
+                {
+                    _canvasBacking = target;
+                    try { draw(); }
+                    finally { _canvasBacking = null; }
+                }
+                else draw();
                 _spriteBatch.End();
                 _begun = false;
                 GraphicsDevice.RasterizerState = RasterizerState.CullNone;
