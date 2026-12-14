@@ -1,6 +1,4 @@
-:root {
-  --map-ink: #47e4ff;
-}
+@import "map-label.css";
 @media (prefers-color-scheme: dark) {
   :root { --map-ink: #44668880; }
 }

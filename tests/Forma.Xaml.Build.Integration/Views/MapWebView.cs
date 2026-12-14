@@ -30,11 +30,14 @@ public sealed class MapWebView : Container
         var grid = (GridPanel)card.VisualParent!;
         var name = scope.Find<Label>("MapName");
         var open = scope.Find<Button>("OpenMap");
+        var symbol = scope.Find<Image>("MapSymbol");
+        if (symbol.ScalableSource is not SvgImageSource source || source.IntrinsicSize != new Vector2(18, 12))
+            throw new InvalidOperationException("Compiled HTML must resolve its project-root SVG reference to the embedded asset.");
         using var ui = new UIContext { ViewportSize = new Vector2(640, 360) };
         ui.Add(view);
         ui.Layout();
         if (name.Text != "Signal Yard" || name.FontColor != new Color(0x47, 0xe4, 0xff))
-            throw new InvalidOperationException("Compiled HTML must bind typed data and apply its linked CSS.");
+            throw new InvalidOperationException("Compiled HTML must bind typed data and apply its imported CSS.");
         ThemeResources.Apply(view, "dark");
         if (name.FontColor != new Color(34, 51, 68, 128) ||
             !Equals(view.Resources["map-ink.color"], new Color(68, 102, 136, 128)))

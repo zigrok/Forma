@@ -49,6 +49,7 @@ public sealed class ConvertFormaHtml : FormaXamlTask
 {
     [Required] public ITaskItem[] HtmlFiles { get; set; } = [];
     public ITaskItem[] StylesheetFiles { get; set; } = [];
+    public ITaskItem[] SvgFiles { get; set; } = [];
     [Required] public string OutputDirectory { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
     public bool EmitOrigins { get; set; } = true;
@@ -58,7 +59,8 @@ public sealed class ConvertFormaHtml : FormaXamlTask
     public override bool Execute()
     {
         Directory.CreateDirectory(OutputDirectory);
-        var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(ProjectDirectory) { EmitOrigins = EmitOrigins };
+        var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(ProjectDirectory, SvgFiles.Select(file => file.GetMetadata("FullPath")))
+            { EmitOrigins = EmitOrigins };
         var generated = new List<ITaskItem>();
         var success = true;
         var reported = new HashSet<string>(StringComparer.Ordinal);

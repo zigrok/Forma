@@ -80,7 +80,7 @@
   <Target Name="FormaHtmlConvert"
           BeforeTargets="FormaXamlAuthoringIdentity;FormaXamlCompilationInputs;FormaXamlDiscover;FormaXamlValidateSvgAssets"
           Condition="'@(FormaHtml)' != '' or '@(FormaFcss)' != ''">
-    <ConvertFormaHtml HtmlFiles="@(FormaHtml)" StylesheetFiles="@(FormaFcss)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
+    <ConvertFormaHtml HtmlFiles="@(FormaHtml)" StylesheetFiles="@(FormaFcss)" SvgFiles="@(FormaSvg)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
       <Output TaskParameter="XamlFiles" ItemName="_FormaHtmlGenerated" />
       <Output TaskParameter="LinkedStylesheets" ItemName="_FormaWebStylesheets" />
     </ConvertFormaHtml>

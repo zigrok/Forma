@@ -698,8 +698,8 @@ public sealed class StandardHtmlDocumentTest
 
             File.WriteAllText(Path.Combine(directory.FullName, "base.css"), "@import 'menu.css';");
             var cycle = FormaHtmlConverter.Convert(document, "menu.html", new FormaHtmlProject(directory.FullName));
-            Assert.That(cycle.Diagnostics.Single(diagnostic => diagnostic.Code == FormaHtmlDiagnosticCodes.LinkTarget).Location.FilePath,
-                Is.EqualTo("base.css"));
+            Assert.That(cycle.Diagnostics.Single(diagnostic => diagnostic.Code == FormaHtmlDiagnosticCodes.LinkTarget).Location,
+                Is.EqualTo(new FormaSourceLocation("base.css", 1, 10, 1, 18)));
         }
         finally { directory.Delete(recursive: true); }
     }
@@ -727,10 +727,42 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Is.All.EqualTo(FormaHtmlDiagnosticCodes.RejectedProperty));
         Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Location), Is.EqualTo(new[]
         {
-            new FormaSourceLocation("style-locations.html", 3, 34),
-            new FormaSourceLocation("style-locations.html", 5, 29),
-            new FormaSourceLocation("style-locations.html", 7, 5),
+            new FormaSourceLocation("style-locations.html", 3, 34, 3, 40),
+            new FormaSourceLocation("style-locations.html", 5, 29, 5, 35),
+            new FormaSourceLocation("style-locations.html", 7, 5, 7, 11),
         }));
+    }
+
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    [TestCase("\r")]
+    public void ImportedDeclarationsKeepTheirNameAndValueRangesThroughLowering(string newline)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            const string html = "<link rel=stylesheet href=theme.css><main><p>Text</p></main>";
+            File.WriteAllText(Path.Combine(directory.FullName, "theme.css"), "@import 'details.css';");
+            var path = Path.Combine(directory.FullName, "details.css");
+            File.WriteAllText(path, string.Join(newline, "p {", "  opacity  :", "    0.5  ;", "}"));
+
+            var result = FormaHtmlConverter.Convert(html, "index.html", new FormaHtmlProject(directory.FullName));
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            var xaml = result.Xaml.Split('\n');
+            var propertyLine = Array.FindIndex(xaml, line => line.Contains("Property=\"Opacity\"", StringComparison.Ordinal)) + 1;
+            Assert.That(propertyLine, Is.Positive);
+            Assert.That(xaml[propertyLine], Does.Contain("Value=\"0.5\""));
+            var (_, map) = FormaHtmlSourceMap.Parse(result.Map.Serialize("index.html"))!.Value;
+            Assert.That(map.Map("index.html", propertyLine), Is.EqualTo(new FormaSourceLocation("details.css", 2, 3, 2, 10)));
+            Assert.That(map.Map("index.html", propertyLine + 1), Is.EqualTo(new FormaSourceLocation("details.css", 3, 5, 3, 8)));
+
+            File.WriteAllText(path, string.Join(newline, "p {", "  font-size :", "    12ch  ;", "}"));
+            var rejected = FormaHtmlConverter.Convert(html, "index.html", new FormaHtmlProject(directory.FullName));
+            Assert.That(rejected.Succeeded, Is.False);
+            var diagnostic = rejected.Diagnostics.Single(d => d.Code == FormaHtmlDiagnosticCodes.UnsupportedUnit);
+            Assert.That(diagnostic.Location, Is.EqualTo(new FormaSourceLocation("details.css", 3, 5, 3, 9)));
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     [Test]

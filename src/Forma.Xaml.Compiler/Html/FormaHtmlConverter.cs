@@ -10,19 +10,22 @@ namespace Forma.Xaml.Compiler.Html;
 /// <summary>Maps lines of the generated XAML back to the HTML or CSS location that produced them.</summary>
 public sealed class FormaHtmlSourceMap
 {
-    private readonly SortedDictionary<int, (string? Path, int Line, int Column)> _lines = new();
+    private readonly SortedDictionary<int, (string? Path, int Line, int Column, int EndLine, int EndColumn)> _lines = new();
 
     /// <summary>Project-relative paths of the stylesheets the view links; a change to one of them reconverts the view.</summary>
     public List<string> Dependencies { get; } = new();
 
-    internal void Add(int generatedLine, int line, int column, string? path = null) => _lines[generatedLine] = (path, line, column);
+    internal void Add(int generatedLine, int line, int column, string? path = null, int endLine = 0, int endColumn = 0) =>
+        _lines[generatedLine] = (path, line, column, endLine, endColumn);
 
     public FormaSourceLocation? Map(string htmlPath, int generatedLine)
     {
-        (string? Path, int Line, int Column)? best = null;
+        (string? Path, int Line, int Column, int EndLine, int EndColumn)? best = null;
         foreach (var pair in _lines)
         {
             if (pair.Key > generatedLine) break;
+            if (pair.Key == generatedLine && pair.Value.EndLine > 0)
+                return new FormaSourceLocation(pair.Value.Path ?? htmlPath, pair.Value.Line, pair.Value.Column, pair.Value.EndLine, pair.Value.EndColumn);
             best = pair.Value;
         }
 
@@ -31,7 +34,8 @@ public sealed class FormaHtmlSourceMap
 
     public string Serialize(string htmlPath) =>
         "source=" + htmlPath + "\n" + string.Concat(Dependencies.Select(d => "dep=" + d + "\n")) +
-        string.Join('\n', _lines.Select(p => $"{p.Key}\t{p.Value.Line}\t{p.Value.Column}\t{p.Value.Path}"));
+        string.Join('\n', _lines.Select(p => $"{p.Key}\t{p.Value.Line}\t{p.Value.Column}\t{p.Value.Path}" +
+            (p.Value.EndLine > 0 ? $"\t{p.Value.EndLine}\t{p.Value.EndColumn}" : string.Empty)));
 
     /// <summary>Reads a sidecar written by <see cref="Serialize"/>; returns null when the text is not a map.</summary>
     public static (string HtmlPath, FormaHtmlSourceMap Map)? Parse(string text)
@@ -43,8 +47,12 @@ public sealed class FormaHtmlSourceMap
         {
             if (line.StartsWith("dep=", StringComparison.Ordinal)) { map.Dependencies.Add(line.Substring(4)); continue; }
             var parts = line.Split('\t');
-            if (parts.Length >= 3 && int.TryParse(parts[0], out var gen) && int.TryParse(parts[1], out var src) && int.TryParse(parts[2], out var col))
-                map.Add(gen, src, col, parts.Length > 3 && parts[3].Length > 0 ? parts[3] : null);
+            if (parts.Length < 3 || !int.TryParse(parts[0], out var gen) || !int.TryParse(parts[1], out var src) || !int.TryParse(parts[2], out var col)) continue;
+            var path = parts.Length > 3 && parts[3].Length > 0 ? parts[3] : null;
+            if (parts.Length >= 6 && int.TryParse(parts[4], out var endLine) && int.TryParse(parts[5], out var endColumn))
+                map.Add(gen, src, col, path, endLine, endColumn);
+            else
+                map.Add(gen, src, col, path);
         }
 
         return (lines[0].Substring("source=".Length), map);
@@ -96,8 +104,16 @@ public sealed class FormaFcssSheet
 public sealed class FormaHtmlProject
 {
     private readonly Dictionary<string, FormaFcssSheet> _sheets = new(StringComparer.Ordinal);
+    private readonly HashSet<string>? _packagedSvgFiles;
 
-    public FormaHtmlProject(string baseDirectory) => BaseDirectory = System.IO.Path.GetFullPath(baseDirectory);
+    public FormaHtmlProject(string baseDirectory) : this(baseDirectory, null) { }
+
+    /// <summary>When supplied, restricts SVG references to the files packaged by the host.</summary>
+    public FormaHtmlProject(string baseDirectory, IEnumerable<string>? packagedSvgFiles)
+    {
+        BaseDirectory = System.IO.Path.GetFullPath(baseDirectory);
+        _packagedSvgFiles = packagedSvgFiles?.Select(path => System.IO.Path.GetFullPath(path, BaseDirectory)).ToHashSet(StringComparer.Ordinal);
+    }
 
     public string BaseDirectory { get; }
     /// <summary>Whether generated styles carry their source location (theme.fcss:12) for the inspector. Debug builds only; release artifacts omit it.</summary>
@@ -105,6 +121,9 @@ public sealed class FormaHtmlProject
     /// <summary>Whether an <c>f:Property</c> that has an HTML or CSS spelling gets an <c>FHTML3001</c> info diagnostic naming it. Off by default so a build is unchanged; <c>forma-xaml validate</c> turns it on.</summary>
     public bool SuggestHtmlSpellings { get; set; }
     public IReadOnlyCollection<FormaFcssSheet> Sheets => _sheets.Values;
+
+    internal bool IsPackagedSvg(string fullPath) =>
+        File.Exists(fullPath) && (_packagedSvgFiles == null || _packagedSvgFiles.Contains(fullPath));
 
     /// <summary>Resolves a link target relative to the linking file; null when it escapes the project.</summary>
     public static string? Resolve(string linkingFile, string href)
@@ -158,6 +177,7 @@ public sealed class FormaHtmlConverter
         public string Value { get; set; }
         public int Line { get; }
         public int Column { get; }
+        public FormaSourceLocation? ValueSource { get; set; }
     }
 
     private sealed class XNode
@@ -367,31 +387,35 @@ public sealed class FormaHtmlConverter
     private void ReadLink(HtmlNode node)
     {
         var rel = node.Attr("rel");
-        var href = node.Attr("href");
+        var hrefAttribute = node.Attributes.FirstOrDefault(attribute => attribute.Name == "href");
+        var href = hrefAttribute?.Value;
         var relation = IsStandardDocument ? rel?.Trim(' ', '\t', '\n', '\r', '\f').ToLowerInvariant() : rel;
         // These hyperlinks are document metadata, including WPT's reference declarations. They never load resources.
         if (IsStandardDocument && relation is "author" or "help" or "license" or "canonical" or "match" or "mismatch") return;
         if (relation != "stylesheet") { Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"<link rel=\"{rel}\"> is not part of the dialect; only <link rel=\"stylesheet\" href=\"theme.fcss\"> is supported.", node); return; }
-        if (string.IsNullOrWhiteSpace(href)) { Error(FormaHtmlDiagnosticCodes.Structure, "<link rel=\"stylesheet\"> needs an href.", node); return; }
+        if (string.IsNullOrWhiteSpace(href)) { LinkError(FormaHtmlDiagnosticCodes.Structure, "<link rel=\"stylesheet\"> needs an href."); return; }
         var standardStylesheet = IsStandardDocument && href.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
         if (!standardStylesheet && !href.EndsWith(".fcss", StringComparison.Ordinal))
         {
-            Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"Stylesheet '{href}' must be a local {(IsStandardDocument ? ".css or .fcss" : ".fcss")} file.", node);
+            LinkError(FormaHtmlDiagnosticCodes.RejectedConstruct, $"Stylesheet '{href}' must be a local {(IsStandardDocument ? ".css or .fcss" : ".fcss")} file.");
             return;
         }
         if (href.StartsWith("//", StringComparison.Ordinal) || href.Contains(':', StringComparison.Ordinal))
         {
-            Error(FormaHtmlDiagnosticCodes.LinkTarget, "Stylesheets must be packaged project files.", node);
+            LinkError(FormaHtmlDiagnosticCodes.LinkTarget, "Stylesheets must be packaged project files.");
             return;
         }
-        if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "A <link> needs a project to resolve files; convert the view through a FormaHtmlProject.", node); return; }
+        if (_project == null) { LinkError(FormaHtmlDiagnosticCodes.Structure, "A <link> needs a project to resolve files; convert the view through a FormaHtmlProject."); return; }
         var resolved = FormaHtmlProject.Resolve(_path, href);
-        if (resolved == null) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Stylesheet '{href}' is outside the project.", node); return; }
+        if (resolved == null) { LinkError(FormaHtmlDiagnosticCodes.LinkTarget, $"Stylesheet '{href}' is outside the project."); return; }
         var sheet = _project.Load(resolved);
-        if (!sheet.Exists) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Stylesheet '{href}' was not found (looked for '{resolved}').", node); return; }
+        if (!sheet.Exists) { LinkError(FormaHtmlDiagnosticCodes.LinkTarget, $"Stylesheet '{href}' was not found (looked for '{resolved}')."); return; }
         AddStylesheet(sheet);
         if (IsStandardDocument)
             _rules.AddRange(ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { resolved }));
+
+        void LinkError(string code, string message) =>
+            Error(code, message, AttributeValueLocation(node, hrefAttribute));
     }
 
     private void AddStylesheet(FormaFcssSheet sheet)
@@ -449,12 +473,14 @@ public sealed class FormaHtmlConverter
     private void ReadMeta(HtmlNode node)
     {
         var name = node.Attr("name");
-        var content = node.Attr("content") ?? string.Empty;
+        var contentAttribute = node.Attributes.FirstOrDefault(attribute => attribute.Name == "content");
+        var content = contentAttribute?.Value ?? string.Empty;
         if (name == "f-i18n-keys")
         {
-            if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "<meta name=\"f-i18n-keys\"> needs a project to resolve the key file.", node); return; }
+            var location = AttributeValueLocation(node, contentAttribute);
+            if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "<meta name=\"f-i18n-keys\"> needs a project to resolve the key file.", location); return; }
             var keyFile = Path.GetFullPath(Path.Combine(_project.BaseDirectory, content.Replace('/', Path.DirectorySeparatorChar)));
-            if (!File.Exists(keyFile)) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Localization key file '{content}' was not found. Help: the path is relative to the project directory.", node); return; }
+            if (!File.Exists(keyFile)) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Localization key file '{content}' was not found. Help: the path is relative to the project directory.", location); return; }
             try
             {
                 using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(keyFile), new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
@@ -603,7 +629,7 @@ public sealed class FormaHtmlConverter
             // <details> is collapsed unless it has the open attribute, as in a browser.
             if (element.Attr("open") == null) target.Attrs.Add(new Attr("Folded", "True", element.Line, element.Column));
             var summary = children.FirstOrDefault(c => !c.IsText && c.Name == "summary");
-            var title = summary == null ? string.Empty : string.Join(" ", summary.Children.Where(c => c.IsText).Select(c => c.Text));
+            var title = summary == null ? string.Empty : string.Join(" ", summary.Children.Where(c => c.IsText && c.Text.Length > 0).Select(c => c.Text));
             if (title.Length > 0) target.Attrs.Add(new Attr("Title", Escape(title), summary!.Line, summary.Column));
             foreach (var child in children.Where(c => c != summary))
             {
@@ -683,8 +709,9 @@ public sealed class FormaHtmlConverter
     private List<CssDeclaration> ElementDeclarations(HtmlNode element, List<FormaDiagnostic>? diagnostics = null)
     {
         var attr = element.Attributes.FirstOrDefault(a => a.Name == "style");
-        var inline = attr == null ? new List<CssDeclaration>() : CssParser.ParseDeclarations(attr.Value,
-            _path, attr.Line, attr.Column + "style=\"".Length, diagnostics ?? _diagnostics);
+        var inline = attr == null ? new List<CssDeclaration>() : IsStandardDocument
+            ? CssParser.ParseInlineStyle(attr, _path, diagnostics ?? _diagnostics)
+            : CssParser.ParseDeclarations(attr.Value, _path, attr.Line, attr.Column + "style=\"".Length, diagnostics ?? _diagnostics);
         if (!IsStandardDocument) return inline;
 
         var declarations = new Dictionary<string, CssDeclaration>(StringComparer.Ordinal);
@@ -721,12 +748,14 @@ public sealed class FormaHtmlConverter
         node.Attrs.Add(new Attr("x:Key", keyHint, template.Line, template.Column));
         node.Attrs.Add(new Attr("x:DataType", dataType, template.Line, template.Column));
         var row = new XNode();
-        if (template.Attr("src") is { } src)
+        if (template.Attributes.FirstOrDefault(attribute => attribute.Name == "src") is { } srcAttribute)
         {
-            if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "<template src> needs a project to resolve files.", template); return null; }
+            var src = srcAttribute.Value;
+            var location = AttributeValueLocation(template, srcAttribute);
+            if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "<template src> needs a project to resolve files.", location); return null; }
             var resolved = FormaHtmlProject.Resolve(_path, src);
             var full = resolved == null ? null : System.IO.Path.Combine(_project.BaseDirectory, resolved.Replace('/', System.IO.Path.DirectorySeparatorChar));
-            if (full == null || !File.Exists(full)) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Row view '{src}' was not found. Help: the path is relative to the linking file.", template); return null; }
+            if (full == null || !File.Exists(full)) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Row view '{src}' was not found. Help: the path is relative to the linking file.", location); return null; }
             var dataClass = new Regex("data-class=\"([^\"]+)\"").Match(File.ReadAllText(full)).Groups[1].Value;
             if (dataClass.Length == 0) { Error(FormaHtmlDiagnosticCodes.Structure, $"Row view '{src}' declares no data-class. Help: add data-class=\"Namespace.RowView\" to its root element.", template); return null; }
             var dot = dataClass.LastIndexOf('.');
@@ -788,7 +817,7 @@ public sealed class FormaHtmlConverter
             column.Attrs.Add(new Attr("Width", width ?? "*", widthSource.Line, widthSource.Column));
             if (header?.Attr("data-sort-by") != null) Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "Column sorting needs a typed sort binding, which the dialect does not support yet. Help: sort the items source in the view model.", header);
             column.Attrs.Add(new Attr("CanUserSort", "False", cells[index].Line, cells[index].Column));
-            var headerText = header == null ? string.Empty : string.Join(" ", header.Children.Where(c => c.IsText).Select(c => c.Text));
+            var headerText = header == null ? string.Empty : string.Join(" ", header.Children.Where(c => c.IsText && c.Text.Length > 0).Select(c => c.Text));
             if (headerText.Length > 0) column.Attrs.Add(new Attr("Header", Escape(headerText), header!.Line, header.Column));
             var cellTemplate = new XNode { Type = "DataTemplate", Line = cells[index].Line, Column = cells[index].Column };
             cellTemplate.Attrs.Add(new Attr("x:DataType", dataType, cells[index].Line, cells[index].Column));
@@ -979,8 +1008,12 @@ public sealed class FormaHtmlConverter
             target.Line = cell.Line;
             target.Column = cell.Column;
             foreach (var attr in cell.Attributes.Where(a => a.Name is "id" or "class")) ApplyAttribute(cell, attr, target, "Label");
-            if (cell.Attr("style") is { } style)
-                ApplyDeclarations(CssParser.ParseDeclarations(style, _path, cell.Line, cell.Column, _diagnostics), "Label", target, null, cell);
+            if (cell.Attributes.FirstOrDefault(attribute => attribute.Name == "style") is { } style)
+            {
+                var declarations = IsStandardDocument ? CssParser.ParseInlineStyle(style, _path, _diagnostics)
+                    : CssParser.ParseDeclarations(style.Value, _path, cell.Line, cell.Column, _diagnostics);
+                ApplyDeclarations(declarations, "Label", target, null, cell);
+            }
             if (cell.Name == "th" && !target.Attrs.Any(a => a.Name == "FontWeight")) target.Attrs.Add(new Attr("FontWeight", "Bold", cell.Line, cell.Column));
             var text = string.Join(" ", content.Select(c => c.Text));
             if (text.Length > 0) target.Attrs.Add(new Attr("Text", Escape(text), cell.Line, cell.Column));
@@ -1101,9 +1134,12 @@ public sealed class FormaHtmlConverter
             case "textarea": return "TextEdit";
             case "select": return "OptionButton";
             case "img":
-                if (element.Attr("src") is not { } imgSrc || !imgSrc.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
-                    return Reject(element, "<img> needs src=\"file.svg\": Forma draws SVG images through its asset pipeline. Help: convert the image to SVG, or use f-control type=\"prefix:Type\" for an application image control.");
-                return "Image";
+                var source = element.Attributes.FirstOrDefault(attribute => attribute.Name == "src");
+                if (source?.Value.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) == true) return "Image";
+                Error(FormaHtmlDiagnosticCodes.RejectedConstruct,
+                    "<img> needs src=\"file.svg\": Forma draws SVG images through its asset pipeline. Help: convert the image to SVG, or use f-control type=\"prefix:Type\" for an application image control.",
+                    AttributeValueLocation(element, source));
+                return string.Empty;
             case "svg": return Reject(element, "Inline <svg> is not supported. Help: save the drawing as a .svg file and reference it with <img src=\"icon.svg\" alt=\"…\">.");
         }
 
@@ -1156,11 +1192,37 @@ public sealed class FormaHtmlConverter
         return string.Empty;
     }
 
+    private string? ResolveImageSource(HtmlAttribute attribute)
+    {
+        var value = attribute.Value;
+        if (_project == null) return value;
+
+        var url = value.Replace('\\', '/');
+        var resolved = url.StartsWith("//", StringComparison.Ordinal) || url.Contains(':')
+            ? null : FormaHtmlProject.Resolve(_path, url);
+        var location = attribute.ValueSource ?? new FormaSourceLocation(_path, attribute.Line, attribute.Column);
+        if (resolved == null || !resolved.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Image source '{value}' must refer to a local project SVG asset.", location);
+            return null;
+        }
+
+        var fullPath = Path.GetFullPath(resolved, _project.BaseDirectory);
+        if (!_project.IsPackagedSvg(fullPath))
+        {
+            Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Image source '{value}' was not found among packaged SVG assets (looked for '{resolved}').", location);
+            return null;
+        }
+
+        var documentDirectory = Path.GetDirectoryName(Path.GetFullPath(_path, _project.BaseDirectory))!;
+        return Path.GetRelativePath(documentDirectory, fullPath).Replace('\\', '/');
+    }
+
     private void ApplyAttribute(HtmlNode element, HtmlAttribute attribute, XNode target, string type)
     {
         var name = attribute.Name;
         var value = attribute.Value;
-        void Add(string property, string text) => target.Attrs.Add(new Attr(property, text, attribute.Line, attribute.Column));
+        void Add(string property, string text) => target.Attrs.Add(LowerAttribute(property, text, attribute));
 
         switch (name)
         {
@@ -1192,7 +1254,10 @@ public sealed class FormaHtmlConverter
                 else Error(FormaHtmlDiagnosticCodes.InvalidValue, "tabindex must be 0 (focusable) or -1 (not focusable).", attribute);
                 return;
             case "title": Add("TooltipText", Escape(value)); return;
-            case "src" when element.Name == "img": Add("ScalableSource", value); return;
+            case "src" when element.Name == "img":
+                if (!IsStandardDocument) Add("ScalableSource", value);
+                else if (type == "Image" && ResolveImageSource(attribute) is { } imagePath) Add("ScalableSource", Escape(imagePath));
+                return;
             case "alt" when element.Name == "img": Add("AccessibilityLabel", Escape(value)); return;
             case "template": Add("Template", "{StaticResource " + value + "}"); return;
             case "selectable": Add("SelectionMode", "Single"); return;
@@ -1252,7 +1317,8 @@ public sealed class FormaHtmlConverter
             if (value is not ("ltr" or "rtl" or "auto")) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "dir supports ltr, rtl and auto.", attribute); return; }
             if (value != "auto") { Add("LayoutDirection", value == "rtl" ? "RightToLeft" : "LeftToRight"); }
             var dirExisting = target.Attrs.FirstOrDefault(a => a.Name == "DataSet");
-            if (dirExisting == null) target.Attrs.Add(new Attr("DataSet", "dir=" + value, attribute.Line, attribute.Column)); else dirExisting.Value += ";dir=" + value;
+            if (dirExisting == null) target.Attrs.Add(LowerAttribute("DataSet", "dir=" + value, attribute));
+            else AppendAttribute(dirExisting, ";dir=" + value);
             return;
         }
 
@@ -1262,8 +1328,8 @@ public sealed class FormaHtmlConverter
         if (name.StartsWith("data-", StringComparison.Ordinal) && name.Length > 5)
         {
             var existing = target.Attrs.FirstOrDefault(a => a.Name == "DataSet");
-            if (existing == null) target.Attrs.Add(new Attr("DataSet", name.Substring(5) + "=" + value, attribute.Line, attribute.Column));
-            else existing.Value += ";" + name.Substring(5) + "=" + value;
+            if (existing == null) target.Attrs.Add(LowerAttribute("DataSet", name.Substring(5) + "=" + value, attribute));
+            else AppendAttribute(existing, ";" + name.Substring(5) + "=" + value);
             return;
         }
 
@@ -1289,7 +1355,8 @@ public sealed class FormaHtmlConverter
             Add(name.Substring(2), value);
             if (_project?.SuggestHtmlSpellings == true && FormaHtmlReference.Replacements.FirstOrDefault(r => r.FProperty.Split(" / ").Any(p => p.Split(' ')[0] == name.Substring(2)) && (r.OnlyForValue == null || r.OnlyForValue == value)) is { } replacement)
                 _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.PreferHtmlSpelling, FormaDiagnosticSeverity.Info,
-                    $"{name} has an HTML or CSS spelling: {replacement.Spelling}. Help: docs/html-css-support-matrix.md, \"Replacing f: properties\".", new FormaSourceLocation(_path, attribute.Line, attribute.Column)));
+                    $"{name} has an HTML or CSS spelling: {replacement.Spelling}. Help: docs/html-css-support-matrix.md, \"Replacing f: properties\".",
+                    attribute.NameSource ?? new FormaSourceLocation(_path, attribute.Line, attribute.Column)));
             return;
         }
 
@@ -1313,8 +1380,18 @@ public sealed class FormaHtmlConverter
     private static void AddClass(XNode target, string value, HtmlAttribute attribute)
     {
         var existing = target.Attrs.FirstOrDefault(a => a.Name == "Classes");
-        if (existing == null) target.Attrs.Add(new Attr("Classes", value, attribute.Line, attribute.Column));
-        else existing.Value += " " + value;
+        if (existing == null) target.Attrs.Add(LowerAttribute("Classes", value, attribute));
+        else AppendAttribute(existing, " " + value);
+    }
+
+    private static Attr LowerAttribute(string property, string value, HtmlAttribute source) =>
+        new(property, value, source.Line, source.Column) { ValueSource = source.ValueSource ?? source.NameSource };
+
+    private static void AppendAttribute(Attr target, string suffix)
+    {
+        target.Value += suffix;
+        // A value assembled from several HTML attributes has no single exact span.
+        target.ValueSource = null;
     }
 
     private string BindingText(string value, HtmlAttribute attribute)
@@ -1407,7 +1484,7 @@ public sealed class FormaHtmlConverter
                     target.PropertyElements.Add(("Control.RenderTransform", transform));
                 continue;
             }
-            target.Attrs.Add(new Attr(property, value, declaration.Line, declaration.Column));
+            target.Attrs.Add(new Attr(property, value, declaration.Line, declaration.Column) { ValueSource = declaration.ValueSource });
         }
     }
 
@@ -1557,7 +1634,7 @@ public sealed class FormaHtmlConverter
                     }
                     else if (value.StartsWith('#') || IsTransparentCssColor(value))
                         yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d);
-                    else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}: {value}' is not supported. Help: use background-color or linear-gradient()/radial-gradient(); images use <img> or <svg>.", d);
+                    else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}: {value}' is not supported. Help: use background-color or linear-gradient()/radial-gradient(); use <img> with a local SVG for images.", d, atValue: true);
                     break;
                 case "transform": yield return ("RenderTransform.Spec", value, d); break;
                 case "transform-origin": yield return ("TransformOrigin", TransformOrigin(value, d), d); break;
@@ -2489,8 +2566,8 @@ public sealed class FormaHtmlConverter
                 }
 
                 var setter = new XNode { Type = "Setter", Line = source.Line, Column = source.Column, Path = source.Path };
-                setter.Attrs.Add(new Attr("Property", setterProperty, source.Line, source.Column, source.Path));
-                setter.Attrs.Add(new Attr("Value", setterValue, source.Line, source.Column, source.Path));
+                setter.Attrs.Add(new Attr("Property", setterProperty, source.Line, source.Column, source.Path) { ValueSource = source.NameSource });
+                setter.Attrs.Add(new Attr("Value", setterValue, source.Line, source.Column, source.Path) { ValueSource = source.ValueSource });
                 style.Children.Add(setter);
             }
 
@@ -2886,12 +2963,24 @@ public sealed class FormaHtmlConverter
     // A value that starts with { would be read as a markup extension; XAML escapes it with a leading {}.
     private static string Escape(string text) => text.StartsWith('{') ? "{}" + text : text;
 
-    private void Error(string code, string message, HtmlNode node) => Error(code, message, node.Line, node.Column);
-    private void Error(string code, string message, HtmlAttribute attribute) => Error(code, message, attribute.Line, attribute.Column);
-    private void Error(string code, string message, CssDeclaration declaration) =>
-        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, DeclarationLocation(declaration)));
+    private void Error(string code, string message, HtmlNode node) =>
+        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message,
+            node.TextSource ?? new FormaSourceLocation(_path, node.Line, node.Column)));
+    private FormaSourceLocation AttributeValueLocation(HtmlNode node, HtmlAttribute? attribute) =>
+        attribute?.ValueSource ?? attribute?.NameSource ?? new FormaSourceLocation(_path, node.Line, node.Column);
+    private void Error(string code, string message, HtmlAttribute attribute)
+    {
+        var valueSource = code == FormaHtmlDiagnosticCodes.InvalidValue ? attribute.ValueSource : null;
+        Error(code, message, valueSource ?? attribute.NameSource ?? new FormaSourceLocation(_path, attribute.Line, attribute.Column));
+    }
+    private void Error(string code, string message, CssDeclaration declaration, bool atValue = false)
+    {
+        var valueSource = atValue || code is FormaHtmlDiagnosticCodes.InvalidValue or FormaHtmlDiagnosticCodes.UnsupportedUnit
+            ? declaration.ValueSource : null;
+        Error(code, message, valueSource ?? DeclarationLocation(declaration));
+    }
     private FormaSourceLocation DeclarationLocation(CssDeclaration declaration) =>
-        new FormaSourceLocation(declaration.Path.Length > 0 ? declaration.Path : _path, declaration.Line, declaration.Column);
+        declaration.NameSource ?? new FormaSourceLocation(declaration.Path.Length > 0 ? declaration.Path : _path, declaration.Line, declaration.Column);
     // Every error says what to do next. Messages that already name the nearest supported alternative end in "Help: …"; the others get the
     // default for their code, which points at the generated support matrix and cookbook.
     private static List<FormaDiagnostic> WithHelp(List<FormaDiagnostic> diagnostics)
@@ -2923,9 +3012,11 @@ public sealed class FormaHtmlConverter
     };
 
     private void Error(string code, string message, CssRule rule) =>
-        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, new FormaSourceLocation(rule.Path.Length > 0 ? rule.Path : _path, rule.Line, rule.Column)));
+        Error(code, message, rule.ImportSource ?? new FormaSourceLocation(rule.Path.Length > 0 ? rule.Path : _path, rule.Line, rule.Column));
+    private void Error(string code, string message, FormaSourceLocation location) =>
+        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, location));
     private void Error(string code, string message, int line, int column) =>
-        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, new FormaSourceLocation(_path, line, column)));
+        Error(code, message, new FormaSourceLocation(_path, line, column));
 
     // ---------------------------------------------------------------- writer
 
@@ -2986,10 +3077,10 @@ public sealed class FormaHtmlConverter
             return _out.ToString();
         }
 
-        private void Line(string text, int indent, int srcLine, int srcColumn, string? path = null)
+        private void Line(string text, int indent, int srcLine, int srcColumn, string? path = null, int endLine = 0, int endColumn = 0)
         {
             _out.Append(' ', indent * 4).Append(text).Append('\n');
-            if (srcLine > 0) _map.Add(_line, srcLine, srcColumn, path ?? _defaultPath);
+            if (srcLine > 0) _map.Add(_line, srcLine, srcColumn, path ?? _defaultPath, endLine, endColumn);
             _line++;
         }
 
@@ -3010,7 +3101,10 @@ public sealed class FormaHtmlConverter
                 var attr = node.Attrs[i];
                 var last = i == node.Attrs.Count - 1;
                 var text = $"{attr.Name}=\"{EscapeAttr(attr.Value)}\"" + (last ? (hasBody ? ">" : " />") : string.Empty);
-                Line(text, indent + 1, attr.Line, attr.Column, attr.Path ?? node.Path);
+                if (attr.ValueSource is { } source)
+                    Line(text, indent + 1, source.Line, source.Column, source.FilePath, source.EndLine, source.EndColumn);
+                else
+                    Line(text, indent + 1, attr.Line, attr.Column, attr.Path ?? node.Path);
             }
 
             if (node.Attrs.Count == 0) { _out.Length -= 1; _out.Append(hasBody ? ">\n" : " />\n"); }

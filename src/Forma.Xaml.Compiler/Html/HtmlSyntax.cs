@@ -38,6 +38,9 @@ public sealed class HtmlAttribute
     public string Value { get; }
     public int Line { get; }
     public int Column { get; }
+    internal FormaSourceLocation? NameSource { get; init; }
+    internal FormaSourceLocation? ValueSource { get; init; }
+    internal InlineStyleSource? InlineStyleSource { get; init; }
 }
 
 public sealed class HtmlNode
@@ -50,6 +53,9 @@ public sealed class HtmlNode
     public int Column { get; init; }
     public List<HtmlAttribute> Attributes { get; } = new();
     public List<HtmlNode> Children { get; } = new();
+    // Standard HTML keeps decoded DOM text as well as the normalized Text consumed by the lowerer.
+    internal string? DomText { get; init; }
+    internal FormaSourceLocation? TextSource { get; init; }
     internal IReadOnlyList<CssDeclaration> StructuralStyles { get; set; } = [];
 
     public string? Attr(string name) => Attributes.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal))?.Value;
@@ -70,6 +76,8 @@ public sealed class CssDeclaration
     public int Line { get; }
     public int Column { get; }
     public string Path { get; set; } = string.Empty;
+    internal FormaSourceLocation? NameSource { get; init; }
+    internal FormaSourceLocation? ValueSource { get; init; }
 }
 
 public sealed class CssRule
@@ -81,6 +89,7 @@ public sealed class CssRule
     public List<CssDeclaration> Declarations { get; } = new();
     public string? Media { get; init; }
     internal string? ImportPath { get; init; }
+    internal FormaSourceLocation? ImportSource { get; init; }
     /// <summary>The @keyframes block this rule is a frame of (its selector is from, to or a percentage).</summary>
     public string? Keyframes { get; set; }
 }
@@ -290,6 +299,7 @@ public sealed class CssParser
     private readonly int _baseColumn;
     private readonly bool _standard;
     private readonly List<FormaDiagnostic> _diagnostics;
+    private HtmlAttribute? _inlineAttribute;
     private int _index;
 
     public CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics)
@@ -299,7 +309,7 @@ public sealed class CssParser
 
     internal CssParser(string source, string path, int firstLine, List<FormaDiagnostic> diagnostics, bool standard, int firstColumn = 1)
     {
-        _source = source;
+        _source = standard ? source.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : source;
         _path = path;
         _lineOffset = firstLine - 1;
         _baseColumn = firstColumn;
@@ -322,6 +332,14 @@ public sealed class CssParser
         return list;
     }
 
+    internal static List<CssDeclaration> ParseInlineStyle(HtmlAttribute attribute, string path, List<FormaDiagnostic> diagnostics)
+    {
+        var parser = new CssParser(attribute.Value, path, attribute.Line, diagnostics, standard: false) { _inlineAttribute = attribute };
+        var list = new List<CssDeclaration>();
+        parser.ParseDeclarationList(list, topLevel: true);
+        return list;
+    }
+
     private void ParseRules(List<CssRule> rules, string? media)
     {
         while (true)
@@ -337,9 +355,13 @@ public sealed class CssParser
                     var import = Regex.Match(remaining, """\A@import\s+(?:url\(\s*(?:'([^']+)'|"([^"]+)"|([^\s)'"]+))\s*\)|'([^']+)'|"([^"]+)")\s*;""", RegexOptions.IgnoreCase);
                     if (import.Success)
                     {
-                        var path = import.Groups.Cast<Group>().Skip(1).Single(group => group.Success).Value;
+                        var url = import.Groups.Cast<Group>().Skip(1).Single(group => group.Success);
                         if (media == null && rules.All(rule => rule.ImportPath != null))
-                            rules.Add(new CssRule { Path = _path, Line = LineOf(start), Column = ColumnOf(start), ImportPath = path });
+                            rules.Add(new CssRule
+                            {
+                                Path = _path, Line = LineOf(start), Column = ColumnOf(start), ImportPath = url.Value,
+                                ImportSource = SourceRange(start + url.Index, start + url.Index + url.Length),
+                            });
                         else
                             Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "@import must precede style rules and appear outside @media.", start);
                         _index += import.Length;
@@ -418,11 +440,22 @@ public sealed class CssParser
                 continue;
             }
 
-            var name = _source.Substring(_index, colon - _index).Trim();
-            var value = _source.Substring(colon + 1, end - colon - 1).Trim();
+            var name = _source.AsSpan(start, colon - start).TrimEnd().ToString();
+            var rawValue = _source.AsSpan(colon + 1, end - colon - 1);
+            var trimmedValue = rawValue.TrimStart();
+            var valueStart = end - trimmedValue.Length;
+            var value = trimmedValue.TrimEnd().ToString();
             if (value.EndsWith("!important", StringComparison.Ordinal))
                 Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "!important is not part of the dialect; Forma orders rules by specificity and declaration order.", start);
-            into.Add(new CssDeclaration(name, value, LineOf(start), ColumnOf(start)) { Path = _path });
+            var nameSource = SourceRange(start, start + name.Length);
+            var valueSource = SourceRange(valueStart, valueStart + value.Length);
+            var anchor = nameSource ?? SourcePoint(start);
+            into.Add(new CssDeclaration(name, value, anchor.Line, anchor.Column)
+            {
+                Path = _path,
+                NameSource = nameSource,
+                ValueSource = valueSource,
+            });
             _index = end;
             if (_index < _source.Length && _source[_index] == ';') _index++;
         }
@@ -463,11 +496,23 @@ public sealed class CssParser
 
     private int ColumnOf(int index)
     {
-        var lineStart = _source.LastIndexOf('\n', Math.Max(0, Math.Min(index, _source.Length - 1)));
+        var lineStart = _source.AsSpan(0, index).LastIndexOf('\n');
         var column = index - (lineStart + 1) + 1;
         return LineOf(index) == _lineOffset + 1 ? column + _baseColumn - 1 : column;
     }
 
+    private FormaSourceLocation? SourceRange(int start, int end) =>
+        _inlineAttribute != null ? _inlineAttribute.InlineStyleSource?.Range(start, end)
+            : _standard ? new(_path, LineOf(start), ColumnOf(start), LineOf(end), ColumnOf(end))
+            : null;
+
+    private FormaSourceLocation SourcePoint(int offset)
+    {
+        if (_inlineAttribute is not { } attribute) return new(_path, LineOf(offset), ColumnOf(offset));
+        var anchor = attribute.InlineStyleSource?.Range(offset, offset) ?? attribute.ValueSource ?? attribute.NameSource;
+        return new(_path, anchor?.Line ?? attribute.Line, anchor?.Column ?? attribute.Column);
+    }
+
     private void Error(string code, string message, int index) =>
-        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, new FormaSourceLocation(_path, LineOf(index), ColumnOf(index))));
+        _diagnostics.Add(new FormaDiagnostic(code, FormaDiagnosticSeverity.Error, message, SourcePoint(index)));
 }

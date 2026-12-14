@@ -1423,13 +1423,13 @@ public class FormaXamlCompilerTest
             Assert.That(calls, Does.Contain("Forma.DataGrid.set_SelectionUnit"));
             Assert.That(calls, Does.Contain("Forma.ItemsControl.set_ItemTemplate"));
             Assert.That(
-                calls.Where(call => call.StartsWith("System.Reflection.", StringComparison.Ordinal)).Order(),
+                calls.Where(call => call.StartsWith("System.Reflection.", StringComparison.Ordinal)).Distinct().Order(),
                 Is.EqualTo(new[] { "System.Reflection.Assembly.GetExecutingAssembly", "System.Reflection.Assembly.GetManifestResourceNames" }));
             Assert.That(fixture.MainModule.Types.SelectMany(AllTypes).SelectMany(type => type.Methods)
                 .Where(method => method.HasBody).SelectMany(method => method.Body.Instructions)
                 .Select(instruction => instruction.Operand).OfType<MethodReference>()
                 .Where(method => method.DeclaringType.FullName == "Forma.Xaml.XamlValueConverter" && method.Name == "ParseSvgAsset")
-                .Select(method => method.Parameters.Count), Is.EqualTo(new[] { 2 }));
+                .Select(method => method.Parameters.Count), Is.EqualTo(new[] { 2, 2 }));
             Assert.That(calls, Has.None.StartsWith("System.Activator."));
             Assert.That(calls, Has.None.EqualTo("System.Type.GetType"));
         });

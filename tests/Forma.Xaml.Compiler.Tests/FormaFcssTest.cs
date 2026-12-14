@@ -354,14 +354,16 @@ public sealed class FormaFcssBuildTaskTest
     [SetUp] public void SetUp() { _directory = Path.Combine(Path.GetTempPath(), "forma-fcss-task-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(_directory); }
     [TearDown] public void TearDown() { if (Directory.Exists(_directory)) Directory.Delete(_directory, true); }
 
-    private (bool Success, RecordingBuildEngine Engine) Run()
+    private (bool Success, RecordingBuildEngine Engine) Run(params string[] packagedSvgFiles)
     {
         var engine = new RecordingBuildEngine();
         var task = new Forma.Xaml.Build.ConvertFormaHtml
         {
             BuildEngine = engine,
-            HtmlFiles = Directory.GetFiles(_directory, "*.fhtml").Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
+            HtmlFiles = Directory.GetFiles(_directory).Where(f => Path.GetExtension(f) is ".fhtml" or ".html")
+                .Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
             StylesheetFiles = Directory.GetFiles(_directory, "*.fcss").Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
+            SvgFiles = packagedSvgFiles.Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
             OutputDirectory = Path.Combine(_directory, "obj"),
             ProjectDirectory = _directory,
         };
@@ -403,6 +405,64 @@ public sealed class FormaFcssBuildTaskTest
         Assert.That(errors, Does.Contain("broken.fcss(2) FHTML2005"));
         Assert.That(errors, Does.Contain("a.fhtml(2) FHTML1006"));
     }
+
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    [TestCase("\r")]
+    public void MissingStylesheetAndNestedImportReportTheAuthoredUrlRanges(string newline)
+    {
+        Directory.CreateDirectory(Path.Combine(_directory, "nested"));
+        File.WriteAllText(Path.Combine(_directory, "theme.css"), "@import 'nested/first.css';");
+        File.WriteAllText(Path.Combine(_directory, "nested", "first.css"),
+            string.Join(newline, "/* header */", "@import url(", "  \"missing.css\");"));
+        File.WriteAllText(Path.Combine(_directory, "index.html"), string.Join(newline,
+            "<link rel=stylesheet", "  href =", "    'missing.css'>",
+            "<link rel=stylesheet href=theme.css>", "<main></main>"));
+
+        var (success, engine) = Run();
+        Assert.That(success, Is.False);
+        Assert.That(engine.Errors.Select(e => e.Code), Is.EqualTo(new[] { "FHTML1006", "FHTML1006" }));
+        Assert.That(engine.Errors.Select(ErrorLocation), Is.EqualTo(new[]
+        {
+            new FormaSourceLocation("index.html", 3, 6, 3, 17),
+            new FormaSourceLocation("nested/first.css", 3, 4, 3, 15),
+        }));
+    }
+
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    [TestCase("\r")]
+    public void MissingOrUnpackagedSvgReportsTheSourceValueAndPackagedSvgKeepsItsRange(string newline)
+    {
+        var asset = Path.Combine(_directory, "assets", "a&b.svg");
+        Directory.CreateDirectory(Path.GetDirectoryName(asset)!);
+        File.WriteAllText(Path.Combine(_directory, "index.html"), string.Join(newline,
+            "<main><img", " src=", " 'assets/a&amp;b.svg'></main>"));
+        var expected = new FormaSourceLocation("index.html", 3, 3, 3, 21);
+
+        AssertUnresolved(Run(asset)); // Included in MSBuild items but absent on disk.
+        File.WriteAllText(asset, """<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"/>""");
+        AssertUnresolved(Run()); // Exists on disk but excluded from FormaSvg.
+
+        var (success, engine) = Run(asset);
+        Assert.That(success, Is.True, string.Join("\n", engine.Errors.Select(e => e.Message)));
+        var xamlPath = Path.Combine(_directory, "obj", "index.html.xaml");
+        var xaml = File.ReadAllLines(xamlPath);
+        var generatedLine = Array.FindIndex(xaml, line => line.Contains("ScalableSource=\"assets/a&amp;b.svg\"", StringComparison.Ordinal)) + 1;
+        Assert.That(generatedLine, Is.Positive);
+        Assert.That(FormaHtmlSourceMap.Remap(new FormaSourceLocation(xamlPath, generatedLine, 1)), Is.EqualTo(expected));
+
+        void AssertUnresolved((bool Success, RecordingBuildEngine Engine) result)
+        {
+            Assert.That(result.Success, Is.False);
+            var error = result.Engine.Errors.Single();
+            Assert.That(error.Code, Is.EqualTo(FormaHtmlDiagnosticCodes.LinkTarget));
+            Assert.That(ErrorLocation(error), Is.EqualTo(expected));
+        }
+    }
+
+    private static FormaSourceLocation ErrorLocation(Microsoft.Build.Framework.BuildErrorEventArgs error) =>
+        new(error.File, error.LineNumber, error.ColumnNumber, error.EndLineNumber, error.EndColumnNumber);
 
     private sealed class RecordingBuildEngine : Microsoft.Build.Framework.IBuildEngine
     {
