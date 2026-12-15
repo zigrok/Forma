@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "upstreamRevision": "1beb4dfc5458e59185d814add60107b0a48fdee3",
+  "license": "LICENSE.md",
+  "files": {
+    "LICENSE.md": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+    "css/CSS2/cascade/specificity-002.xht": "4a183d391e6192be40c6db77bde113cc461a5198d900aa6b2e9d0d34aaf26518",
+    "css/CSS2/reference/filler-text-below-green.xht": "c3763b3724b4b38af8d3b46302e5b9163eb26c04446b917f28907fbcfb8c683a",
+    "css/CSS2/tables/fixed-table-layout-010.xht": "aa190e8143b1b31c592956cf64e7fc169a437823256c387d50d3caa54c1a1abd",
+    "css/CSS2/tables/fixed-table-layout-012.xht": "c7d04ee29f0758b6a0b97f8b55df2697fa67088358ba921cc8b64866cd4b35ab",
+    "css/mediaqueries/media-query-matches-in-iframe.html": "fd2dba1ed80dd6ed8bedd9c02433d84d9e6d09a8d967825cb269a641a78babd3",
+    "html/canvas/element/the-canvas-state/2d.state.saverestore.clip.2.html": "dd9f7ecbb6fc66ef6e7091c1bb72081617dd516c1faf56b5e1320ee03a324623",
+    "html/canvas/element/the-canvas-state/2d.state.saverestore.clip.html": "5c6b7983669eec2b4aef28bec5fc149a748616bb3a182aca231ab0827b0812d9",
+    "html/canvas/element/the-canvas-state/2d.state.saverestore.transformation.html": "53d1a29444d9b0e2a87bd0f94741036186f9190a9f3ce4ec35f97009efe15b8e",
+    "html/canvas/resources/canvas-tests.css": "37e89138416f325f4818486de35724b51e75337356daac367873710f09540afc",
+    "html/canvas/resources/canvas-tests.js": "5e0b9852d7661acc64bd32390498e0510d56cea75f6395ea402e5c8daeea0988",
+    "html/canvas/tools/yaml/the-canvas-state.yaml": "43af340178ffb81283a3f10f2448cbe19f1f3f2555802bb3ae292e8f01ca5df8",
+    "images/green-100x50.png": "c72b864387aae082f76e76c85be95a3542815475cd3419070a47048f16aaaed9",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "cases": [
+    {
+      "path": "css/CSS2/cascade/specificity-002.xht",
+      "axis": "computed-style",
+      "browserObservation": "Computed color of #id1 is rgb(0, 128, 0); this observation does not run the full reftest.",
+      "nativeStatus": "proposed",
+      "nativeScope": "Single-run label whose inline color wins over a matching ID rule; SRE and compiled view."
+    },
+    {
+      "path": "css/CSS2/tables/fixed-table-layout-012.xht",
+      "axis": "bounds",
+      "browserObservation": "Column and first cell are 50px wide in a 200px table.",
+      "nativeStatus": "adapted",
+      "nativeScope": "StandardHtmlDocumentTest.FixedBoundTablePrefersColumnWidthOverHeaderWidth checks 50/150px bound-table tracks with the explicit col width and 175/25px without it."
+    },
+    {
+      "path": "css/CSS2/tables/fixed-table-layout-010.xht",
+      "axis": "bounds",
+      "browserObservation": "Both rows have 100/100px cells and the table grows to 200px.",
+      "nativeStatus": "unmapped",
+      "nativeScope": "Upstream requires later-row sizing and overflow in static HTML tables."
+    },
+    {
+      "path": "css/mediaqueries/media-query-matches-in-iframe.html",
+      "axis": "computed-style",
+      "browserObservation": "Four immediate-update width and height queries pass at the 150px threshold.",
+      "nativeStatus": "proposed",
+      "nativeScope": "Drive UIContext.ViewportSize across the threshold and back, checking restyled colors. Related viewport tests do not exercise the original iframe or matchMedia API."
+    },
+    {
+      "path": "html/canvas/element/the-canvas-state/2d.state.saverestore.transformation.html",
+      "axis": "paint",
+      "browserObservation": "Passing save/restore assertion with opaque green pixel at (50, 25).",
+      "nativeStatus": "adapted",
+      "nativeScope": "UIRenderTest.CanvasReplayRestoresTransformAndClipBeforeLaterCommands checks equivalent transform restoration with explicit paths and brushes."
+    },
+    {
+      "path": "html/canvas/element/the-canvas-state/2d.state.saverestore.clip.html",
+      "axis": "paint",
+      "browserObservation": "Passing single-clip restoration assertion with opaque green pixel at (50, 25).",
+      "nativeStatus": "adapted",
+      "nativeScope": "UIRenderTest.CanvasReplayRestoresTransformAndClipBeforeLaterCommands(1) probes before and after restoration."
+    },
+    {
+      "path": "html/canvas/element/the-canvas-state/2d.state.saverestore.clip.2.html",
+      "axis": "paint",
+      "browserObservation": "Passing repeated-clip restoration assertion with opaque green pixel at (50, 25).",
+      "nativeStatus": "adapted",
+      "nativeScope": "UIRenderTest.CanvasReplayRestoresTransformAndClipBeforeLaterCommands(2) probes before and after restoration."
+    }
+  ]
+}

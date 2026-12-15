@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Forma.Xaml.Compiler;
+using Forma.Xaml.Compiler.Html;
 
 namespace Forma.Xaml.Tool;
 
@@ -23,6 +24,7 @@ internal static class Program
                 "format" => Format(args.Skip(1).ToArray()),
                 "docs" => Docs(args.Skip(1).ToArray()),
                 "preview" => Preview(args.Skip(1).ToArray()),
+                "inspect" => InspectCommand.Run(args.Skip(1).ToArray()),
                 "agent" => AgentCommands.Run(args.Skip(1).ToArray()),
                 "mcp" => McpServer.Run(),
                 "new" => NewCommand.Run(args.Skip(1).ToArray()),
@@ -292,8 +294,8 @@ internal static class Program
             var extension = Path.GetExtension(file);
             if (IsWebSource(extension))
             {
-                diagnostics.AddRange(ValidateHtmlDialect(file, extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) ||
-                    extension.Equals(".css", StringComparison.OrdinalIgnoreCase), source.ProjectRoot));
+                var (result, _) = ConvertWebSource(file, source.ProjectRoot);
+                diagnostics.AddRange(result.Diagnostics);
                 continue;
             }
 
@@ -303,19 +305,19 @@ internal static class Program
     }
 
     // Evaluated web views use their declaring project. Explicit paths and legacy discovery keep the nearest project rule.
-    private static IReadOnlyList<FormaDiagnostic> ValidateHtmlDialect(string file, bool stylesheet, string? projectRoot)
+    internal static (FormaHtmlResult Result, string RelativePath) ConvertWebSource(string file, string? projectRoot = null)
     {
         var directory = Path.GetDirectoryName(file)!;
         var root = projectRoot ?? directory;
         if (projectRoot == null)
             for (var probe = new DirectoryInfo(directory); probe != null; probe = probe.Parent)
                 if (probe.EnumerateFiles("*.csproj").Any()) { root = probe.FullName; break; }
-        var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(root) { SuggestHtmlSpellings = true };
+        var project = new FormaHtmlProject(root) { SuggestHtmlSpellings = true };
         var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-        var result = stylesheet
+        var result = relative.EndsWith(".css", StringComparison.OrdinalIgnoreCase) || relative.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase)
             ? project.ConvertSheet(relative)
-            : Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert(File.ReadAllText(file), relative, project);
-        return result.Diagnostics;
+            : FormaHtmlConverter.Convert(File.ReadAllText(file), relative, project);
+        return (result, relative);
     }
 
     internal static IEnumerable<string> DiscoverFiles(IEnumerable<string> paths)
@@ -425,6 +427,7 @@ internal static class Program
         Console.Error.WriteLine("       forma-xaml lsp --stdio");
         Console.Error.WriteLine("       forma-xaml format [--check] <directory|file.fhtml...>");
         Console.Error.WriteLine("       forma-xaml preview <View.fhtml> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n]");
+        Console.Error.WriteLine(InspectCommand.Usage);
         Console.Error.WriteLine("       forma-xaml docs --out <dir> [--check]");
         Console.Error.WriteLine("       forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user]");
         Console.Error.WriteLine("       forma-xaml mcp");

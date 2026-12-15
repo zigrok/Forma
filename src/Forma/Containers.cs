@@ -45,10 +45,20 @@ namespace Forma
     {
         private BoxAlignment _alignment;
         private bool _reverseSort;
+        private float _separation = float.NaN;
         public BoxContainer() : this(Orientation.Vertical) { }
         public BoxContainer(Orientation orientation) { Orientation = orientation; }
         public Orientation Orientation { get; }
-        public float Separation { get; set; } = float.NaN;
+        public float Separation
+        {
+            get => _separation;
+            set
+            {
+                if (_separation.Equals(value)) return;
+                _separation = value;
+                QueueLayout();
+            }
+        }
         public BoxAlignment Alignment { get => _alignment; set { if (_alignment == value) return; _alignment = value; QueueLayout(); } }
         /// <summary>Arranges visible children in reverse order while preserving their ownership order.</summary>
         public bool ReverseSort { get => _reverseSort; set { if (_reverseSort == value) return; _reverseSort = value; QueueLayout(); } }

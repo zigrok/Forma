@@ -707,6 +707,7 @@ namespace Forma
 
     internal sealed class SliderPresenter : Control
     {
+        private static readonly DrawingPath AccentThumbPath = GeometryPaths.Ellipse(new Vector2(Slider.AccentThumbDiameter));
         private readonly Slider _owner;
 
         internal SliderPresenter(Slider owner)
@@ -764,7 +765,9 @@ namespace Forma
             }
             var thumbColor = _owner.Enabled && _owner.Editable && _owner.IsGrabberHighlighted
                 ? Color.Lerp(accent, Color.White, .12f) : accent;
-            context.FillRounded(thumb, thumbColor, thumbDiameter / 2);
+            var transform = Matrix.CreateTranslation(thumb.X, thumb.Y, 0);
+            context.Drawing.DrawCanvas(thumb, antialias: true,
+                () => context.Drawing.FillPath(AccentThumbPath, thumbColor, transform, tolerance: .0625f));
         }
 
         private void DrawTicks(UIRenderContext context, Rectangle rect)

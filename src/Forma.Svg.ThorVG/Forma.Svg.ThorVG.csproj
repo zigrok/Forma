@@ -28,21 +28,23 @@
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.111" PrivateAssets="All" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(FormaThorvgStaticLink)' != 'true' and $([MSBuild]::IsOSPlatform('OSX')) and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'osx-arm64') and Exists('$(ThorvgNativeRoot)/osx-arm64/output/libforma_thorvg.dylib')">
+  <!-- Pack all staged RID assets, but copy only the matching host asset to build output. -->
+  <ItemGroup Condition="'$(FormaThorvgStaticLink)' != 'true'">
     <None Include="$(ThorvgNativeRoot)/osx-arm64/output/libforma_thorvg.dylib"
+          Condition="Exists('$(ThorvgNativeRoot)/osx-arm64/output/libforma_thorvg.dylib')"
           Link="libforma_thorvg.dylib"
-          CopyToOutputDirectory="PreserveNewest"
           Pack="true"
-          PackagePath="runtimes/osx-arm64/native/" />
+          PackagePath="runtimes/osx-arm64/native/">
+      <CopyToOutputDirectory Condition="$([MSBuild]::IsOSPlatform('OSX')) and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'osx-arm64')">PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="$(ThorvgNativeRoot)/linux-x64/output/libforma_thorvg.so"
+          Condition="Exists('$(ThorvgNativeRoot)/linux-x64/output/libforma_thorvg.so')"
+          Link="libforma_thorvg.so"
+          Pack="true"
+          PackagePath="runtimes/linux-x64/native/">
+      <CopyToOutputDirectory Condition="$([MSBuild]::IsOSPlatform('Linux')) and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'linux-x64')">PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
-
-          <ItemGroup Condition="'$(FormaThorvgStaticLink)' != 'true' and $([MSBuild]::IsOSPlatform('Linux')) and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'linux-x64') and Exists('$(ThorvgNativeRoot)/linux-x64/output/libforma_thorvg.so')">
-            <None Include="$(ThorvgNativeRoot)/linux-x64/output/libforma_thorvg.so"
-            Link="libforma_thorvg.so"
-            CopyToOutputDirectory="PreserveNewest"
-            Pack="true"
-            PackagePath="runtimes/linux-x64/native/" />
-          </ItemGroup>
 
   <ItemGroup>
     <None Include="../../LICENSE" Pack="true" PackagePath="" />

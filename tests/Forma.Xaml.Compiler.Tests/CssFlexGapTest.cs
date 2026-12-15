@@ -108,12 +108,53 @@ public sealed class CssFlexGapTest
     }
 
     [Test]
-    public void ResponsiveFlexGapStillReportsItsStructuralLimitation()
+    public void ResponsiveFlexGapRestoresBaseAndPreservesInlineAndSpecificity()
     {
         var result = FormaHtmlConverter.Convert("""
             <style>
               div.flex { display: flex; gap: 8px; }
-              @media (max-width: 300px) { div.flex { gap: 4px; } }
+              #Specific { gap: 6px; }
+              @media (max-width: 300px) {
+                div.flex { gap: 5px; }
+                .flex.clear { gap: normal; }
+              }
+            </style>
+            <main>
+              <div id="Row" class="flex"><div style="width: 24px"></div><div style="width: 24px"></div></div>
+              <div id="Normal" class="flex clear"><div style="width: 24px"></div><div style="width: 24px"></div></div>
+              <div id="Inline" class="flex" style="gap: 3px"><div style="width: 24px"></div><div style="width: 24px"></div></div>
+              <div id="Specific" class="flex"><div style="width: 24px"></div><div style="width: 24px"></div></div>
+              <div id="Decorated" class="flex" style="padding: 2px"><div style="width: 24px"></div><div style="width: 24px"></div></div>
+            </main>
+            """, "flex.html");
+        var root = Build(result);
+        using var context = new UIContext();
+        context.Theme.Separation = 13;
+        context.Add(root);
+        foreach (var (width, rowGap, normalGap) in new[] { (360, 8, 8), (300, 5, 0), (360, 8, 8) })
+        {
+            context.ViewportSize = new Vector2(width, 220);
+            context.Layout();
+            AssertGap(root.FindName<HBoxContainer>("Row")!, rowGap);
+            AssertGap(root.FindName<HBoxContainer>("Normal")!, normalGap);
+            AssertGap(root.FindName<HBoxContainer>("Inline")!, 3);
+            AssertGap(root.FindName<HBoxContainer>("Specific")!, 6);
+            AssertGap(root.FindName<Border>("Decorated")!.Children[0], rowGap);
+        }
+
+        static void AssertGap(Control row, int gap)
+        {
+            Assert.That(row.Children[1].Bounds.Left - row.Children[0].Bounds.Right, Is.EqualTo(gap), row.Name);
+        }
+    }
+
+    [Test]
+    public void StateDependentFlexGapStillReportsItsStructuralLimitation()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              div.flex { display: flex; gap: 8px; }
+              div.flex:hover { gap: 4px; }
             </style>
             <div class="flex"></div>
             """, "flex.html");

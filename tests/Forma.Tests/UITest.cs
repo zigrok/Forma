@@ -2796,6 +2796,41 @@ namespace Forma.Tests
             Assert.That(first.Bounds.X, Is.EqualTo(57));
         }
 
+        [TestCase(Orientation.Horizontal)]
+        [TestCase(Orientation.Vertical)]
+        public void BoxContainer_SeparationChangesRelayoutChildrenAndParent(Orientation orientation)
+        {
+            using var context = new UIContext { ViewportSize = new Vector2(100, 100) };
+            context.Theme.Separation = 4;
+            var parent = new VBoxContainer();
+            var box = new BoxContainer(orientation) { Separation = 8 };
+            var first = new Control { CustomMinimumSize = new Vector2(20, 20) };
+            var second = new Control { CustomMinimumSize = new Vector2(20, 20) };
+            box.AddChild(first);
+            box.AddChild(second);
+            parent.AddChild(box);
+            context.Add(parent);
+
+            context.Layout();
+            AssertLayout(8);
+            box.Separation = 0;
+            context.Layout();
+            AssertLayout(0);
+            box.Separation = float.NaN;
+            context.Layout();
+            AssertLayout(4);
+
+            void AssertLayout(int expectedGap)
+            {
+                var gap = orientation == Orientation.Horizontal
+                    ? second.Bounds.Left - first.Bounds.Right
+                    : second.Bounds.Top - first.Bounds.Bottom;
+                var expectedHeight = orientation == Orientation.Vertical ? 40 + expectedGap : 20;
+                Assert.That(gap, Is.EqualTo(expectedGap));
+                Assert.That(box.Bounds.Height, Is.EqualTo(expectedHeight));
+            }
+        }
+
         [Test]
         public void BoxContainer_CustomMinimumSizeIsAFloorRatherThanAddedToChildren()
         {

@@ -874,10 +874,22 @@ namespace Forma.Xaml
 
     public static class StyleEngine
     {
+        private static long _nextRuleOrder;
+
+        /// <summary>
+        /// Attaches rules in declaration order. At equal specificity, later rule sets
+        /// take precedence over earlier sets attached to the same control or its ancestors.
+        /// </summary>
         public static IDisposable Attach(Control root, IEnumerable<Style> styles)
         {
             var snapshot = styles?.ToArray() ?? throw new ArgumentNullException(nameof(styles));
-            return XamlAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot));
+            if (root == null) throw new ArgumentNullException(nameof(root));
+            // Reserve declaration order once so reactivating an attachment cannot reorder it.
+            var endOrder = Interlocked.Add(ref _nextRuleOrder, snapshot.Length);
+            if (endOrder > (long)uint.MaxValue + 1)
+                throw new InvalidOperationException("The process has exhausted its style rule positions.");
+            var firstOrder = endOrder - snapshot.Length;
+            return XamlAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot, firstOrder));
         }
 
         /// <summary>
@@ -921,6 +933,9 @@ namespace Forma.Xaml
         internal bool IsApplied(Control control, int styleIndex) =>
             _controls.TryGetValue(control, out var registration) && registration.Applied.ContainsKey(styleIndex);
         internal bool Disposed => _disposed;
+        // Specificity must outweigh declaration order across all attached stylesheets.
+        internal long GetPriority(int specificity, int styleIndex) => ((long)specificity << 32) | (_firstRuleOrder + styleIndex);
+
         internal bool Matches(Control control, int styleIndex, out int specificity)
         {
             specificity = -1;
@@ -950,6 +965,7 @@ namespace Forma.Xaml
         }
 
         private readonly Style[] _styles;
+        private readonly long _firstRuleOrder;
         private readonly Control _root;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
         private UIContext _context;
@@ -958,10 +974,11 @@ namespace Forma.Xaml
         private bool _evaluating;
         private bool _disposed;
 
-        public StyleAttachment(Control root, Style[] styles)
+        public StyleAttachment(Control root, Style[] styles, long firstRuleOrder)
         {
             _root = root;
             _styles = styles;
+            _firstRuleOrder = firstRuleOrder;
             _hasStructural = styles.Any(style => style.Selector.Arms.Any(arm => arm.Compounds.Any(compound => compound.HasStructuralPredicates)));
             Registry.GetOrCreateValue(root).Add(this);
             try
@@ -1186,7 +1203,7 @@ namespace Forma.Xaml
                 if (registration.Applied.Remove(styleIndex, out var previous))
                     for (var index = previous.Values.Count - 1; index >= 0; index--) previous.Values[index].Dispose();
                 if (!registration.IsAttached) return;
-                var priority = (long)specificity * (_styles.Length + 1L) + styleIndex;
+                var priority = GetPriority(specificity, styleIndex);
                 var applied = new List<IDisposable>();
                 using var scope = StyleApplicationScope.Enter(_root);
                 try

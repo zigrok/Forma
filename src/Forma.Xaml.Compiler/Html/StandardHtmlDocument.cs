@@ -7,6 +7,7 @@ using AngleSharp.Css.Parser;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using AngleSharp.Html.Parser.Tokens;
 using AngleSharp.Text;
 
 namespace Forma.Xaml.Compiler.Html;
@@ -22,15 +23,21 @@ internal sealed partial class StandardHtmlDocument : IDisposable
     internal StandardHtmlDocument(string source, string path, List<FormaDiagnostic> diagnostics)
     {
         var styleContentPositions = new Dictionary<int, TextPosition>();
+        var attributePositions = new Dictionary<(int TagIndex, string Name), TextPosition>();
         _document = new AngleSharp.Html.Parser.HtmlParser(new()
         {
             IsKeepingSourceReferences = true,
             IsPreservingAttributeNames = true,
             OnToken = (token, range) =>
             {
+                if (token is not HtmlTagToken tag || tag.Type != HtmlTokenType.StartTag) return;
+
                 // The start tag ends where its raw CSS text begins.
-                if (token.Type == HtmlTokenType.StartTag && token.Name == "style")
-                    styleContentPositions[token.Position.Index] = range.End;
+                if (tag.Name == "style")
+                    styleContentPositions[tag.Position.Index] = range.End;
+
+                foreach (var attribute in tag.Attributes)
+                    attributePositions.TryAdd((tag.Position.Index, attribute.Name), attribute.Position);
             },
         }).ParseDocument(source);
 
@@ -58,17 +65,23 @@ internal sealed partial class StandardHtmlDocument : IDisposable
             var (line, column) = Position(element);
             var node = new HtmlNode { Name = element.LocalName, Line = line, Column = column };
             _elements.Add(node, element);
+            var sourceReference = element.SourceReference;
             foreach (var attribute in element.Attributes)
             {
                 var name = attribute.Name;
                 if (name.StartsWith("data-bind-", StringComparison.Ordinal)) name = "bind:" + name[10..];
                 else if (name.StartsWith("data-on-", StringComparison.Ordinal)) name = "on" + name[8..].Replace("-", "", StringComparison.Ordinal);
                 else if (name == "data-forma-browser-only") continue;
-                node.Attributes.Add(new HtmlAttribute(name, attribute.Value, line, column));
+
+                var (attributeLine, attributeColumn) = sourceReference is not null &&
+                    attributePositions.TryGetValue((sourceReference.Position.Index, attribute.Name), out var position)
+                    ? (position.Line, position.Column)
+                    : (line, column);
+                node.Attributes.Add(new HtmlAttribute(name, attribute.Value, attributeLine, attributeColumn));
             }
 
             var (textLine, textColumn) = (line, column);
-            if (element.LocalName == "style" && element.SourceReference is { } sourceReference &&
+            if (element.LocalName == "style" && sourceReference is not null &&
                 styleContentPositions.TryGetValue(sourceReference.Position.Index, out var contentPosition))
                 (textLine, textColumn) = (contentPosition.Line, contentPosition.Column);
 
