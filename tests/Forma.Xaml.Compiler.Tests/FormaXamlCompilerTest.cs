@@ -718,7 +718,9 @@ public class FormaXamlCompilerTest
                         <Style x:Key="Dimmed" Selector="Control.dimmed">
                             <Setter Property="Opacity" Value="0.4" />
                             <Style.Transitions>
+                                <FloatTransition Property="FontSize" Duration="00:00:00" />
                                 <FloatTransition Property="Opacity" Duration="00:00:01" Easing="Linear" />
+                                <FloatTransition Property="Opacity" Duration="00:00:00" />
                             </Style.Transitions>
                         </Style>
                     </ResourceDictionary>

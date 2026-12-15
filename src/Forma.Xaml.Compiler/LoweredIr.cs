@@ -59,7 +59,30 @@ public sealed record FormaBindingValue(
 public sealed record FormaResourceValue(
     string RawText,
     string Key,
-    bool IsDynamic) : FormaLoweredValue(RawText);
+    bool IsDynamic) : FormaLoweredValue(RawText)
+{
+    public bool PremultiplyCssColor { get; init; }
+
+    internal static bool TryParse(string text, out FormaResourceValue resource)
+    {
+        const string paint = "{CssPaintResource ";
+        const string dynamic = "{DynamicResource ";
+        const string @static = "{StaticResource ";
+        var premultiply = text.StartsWith(paint, StringComparison.Ordinal);
+        var prefix = premultiply ? paint : text.StartsWith(dynamic, StringComparison.Ordinal) ? dynamic : @static;
+        if (text.StartsWith(prefix, StringComparison.Ordinal) && text.EndsWith('}'))
+        {
+            resource = new FormaResourceValue(text, text[prefix.Length..^1].Trim(), prefix != @static)
+            {
+                PremultiplyCssColor = premultiply
+            };
+            return true;
+        }
+
+        resource = null!;
+        return false;
+    }
+}
 
 public sealed record FormaLoweredMember(
     FormaSymbolId SymbolId,
@@ -332,7 +355,8 @@ public sealed class FormaXamlLowerer
     private static FormaLoweredOperationKind ClassifyMember(FormaXamlMember member)
     {
         if (member.Value.StartsWith("{Binding", StringComparison.Ordinal)) return FormaLoweredOperationKind.Binding;
-        if (member.Value.StartsWith("{StaticResource", StringComparison.Ordinal) || member.Value.StartsWith("{DynamicResource", StringComparison.Ordinal))
+        if (member.Value.StartsWith("{StaticResource", StringComparison.Ordinal) || member.Value.StartsWith("{DynamicResource", StringComparison.Ordinal) ||
+            member.Value.StartsWith("{CssPaintResource", StringComparison.Ordinal))
             return FormaLoweredOperationKind.ResourceReference;
         return member.Name.Contains('.', StringComparison.Ordinal)
             ? FormaLoweredOperationKind.AttachedProperty
@@ -356,10 +380,7 @@ public sealed class FormaXamlLowerer
             return new FormaBindingValue(value, path, new ReadOnlyDictionary<string, string>(options), ResolveBindingSource(document, node, options));
         }
 
-        var dynamic = value.StartsWith("{DynamicResource ", StringComparison.Ordinal);
-        var prefix = dynamic ? "{DynamicResource " : "{StaticResource ";
-        if (value.StartsWith(prefix, StringComparison.Ordinal) && value.EndsWith('}'))
-            return new FormaResourceValue(value, value.Substring(prefix.Length, value.Length - prefix.Length - 1).Trim(), dynamic);
+        if (FormaResourceValue.TryParse(value, out var resource)) return resource;
         return new FormaLiteralValue(value);
     }
 

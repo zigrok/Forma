@@ -49,6 +49,34 @@ licenses. Original prototype source SHA-256 values identify the extraction point
 | `hud-preview.js` | `65c3446103818cfbfa448a16017e80787e728792ba554b81bc0525cd1e01cb83` |
 | `hud.css` | `fa3c00a97e3fbb0f5677b61fe03ba3920b078d6f387ccf0d0f7626b4899880ee` |
 
+## Pinned Web Platform Tests subset
+
+[`fixtures/wpt/inventory.json`](fixtures/wpt/inventory.json) lists seven reviewed upstream
+pages, their observed Chromium assertions, and the corresponding Forma coverage or gaps.
+It also pins the offline browser dependencies and the upstream BSD-3-Clause notice. The
+original pages are restored byte for byte to a test-only cache; this cache is not part of the
+Forma host or publish output. The bound-table adaptation keeps its upstream notice in
+[`Forma.Xaml.Compiler.Tests/Fixtures/Wpt`](../Forma.Xaml.Compiler.Tests/Fixtures/Wpt).
+
+From the Forma repository root:
+
+```sh
+# Populate a new cache, retaining the upstream paths and license.
+mkdir -p artifacts/wpt
+python3 tests/Forma.HtmlFidelity/harness/wpt-fixtures.py artifacts/wpt/upstream --fetch \
+  > artifacts/wpt/import.json
+
+# Verify the same cache offline, or point this at a checkout at the pinned revision.
+python3 tests/Forma.HtmlFidelity/harness/wpt-fixtures.py artifacts/wpt/upstream \
+  > artifacts/wpt/verify.json
+```
+
+Both commands emit a `wpt-fixture-integrity` JSON report with the upstream revision, overall
+verdict, and expected/actual SHA-256 for each file. Missing or changed inputs produce a
+nonzero exit status. `--fetch` downloads only missing files and does not replace modified
+files. This report verifies source integrity; browser observations and adapted runtime
+results must be collected separately.
+
 ## Rendering path
 
 The build host uses parse5 and PostCSS to translate the shared files into element, selector,

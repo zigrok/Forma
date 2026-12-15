@@ -12,6 +12,11 @@ namespace Forma
     public sealed class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
+        private const int MaximumCachedShadowKnockouts = 32;
+        private const int MaximumCachedOuterShadowMasks = 8;
+        private const int MaximumCachedOuterShadowTiles = 24;
+        private const int MaximumCachedOuterShadowTileArea = 8192;
+        private const float MaximumCachedOuterShadowLogicalSize = 32;
 
         private readonly SpriteBatch _spriteBatch;
         private readonly Texture2D _pixel;
@@ -30,12 +35,18 @@ namespace Forma
         private readonly List<string> _compositorDiagnostics = new List<string>();
         private readonly HashSet<string> _reportedCompositorDiagnostics = new HashSet<string>(StringComparer.Ordinal);
         private TextLayoutEngine _textLayoutEngine = new TextLayoutEngine();
+        private bool _useUnadjustedGlyphCoverage;
         private bool _begun;
         private int _compositorDepth;
         private Rectangle? _currentClip;
         private Vector2 _captureOrigin;
         private readonly List<RenderTarget2D> _canvasTargets = new List<RenderTarget2D>(MaximumCachedCanvasTargets);
         private bool _capturingCanvas;
+        private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
+        private TextShadowMaskCache _textShadowMasks;
+        private GlyphHaloAtlas _glyphHalos;
+        private Dictionary<OuterShadowMaskKey, ushort[]> _outerShadowMasks;
+        private Dictionary<(OuterShadowMaskKey Mask, Color Tint, Color? Fill), Texture2D> _outerShadowTiles;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
         {
             GraphicsDevice = graphicsDevice;
@@ -264,6 +275,18 @@ namespace Forma
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             layout.Font.Draw(this, layout, position, color);
         }
+        internal void Text(TextLayout layout, Vector2 position, Color color, bool useUnadjustedGlyphCoverage)
+        {
+            if (!useUnadjustedGlyphCoverage)
+            {
+                Text(layout, position, color);
+                return;
+            }
+            var previous = _useUnadjustedGlyphCoverage;
+            _useUnadjustedGlyphCoverage = true;
+            try { Text(layout, position, color); }
+            finally { _useUnadjustedGlyphCoverage = previous; }
+        }
         internal void DrawSpriteFont(SpriteFont font, string text, Vector2 position, Color color, float scale)
         {
             if (font == null || string.IsNullOrEmpty(text) || scale <= 0) return;
@@ -276,14 +299,36 @@ namespace Forma
             if (Math.Abs(scale - 1f) < .0001f) { _spriteBatch.DrawString(font, text, position, color); return; }
             _spriteBatch.DrawString(font, text, position, color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
         }
+        internal bool TryDrawTextShadow(TextLayout layout, Vector2 position, Vector2 offset, Color tint, float blur,
+            bool useUnadjustedGlyphCoverage, bool useIndividualGlyphShadows)
+        {
+            if (!layout.Font.SupportsGlyphRasterization) return false;
+            if (tint.A == 0 || layout.VisibleGlyphs.Count == 0) return true;
+            var options = Theme.DynamicGlyphRasterization;
+            if (useIndividualGlyphShadows && (_glyphHalos ??= new GlyphHaloAtlas(GraphicsDevice, _dynamicGlyphCache)).TryDraw(
+                _spriteBatch, layout, position, offset, tint, blur, DisplayScale, options, useUnadjustedGlyphCoverage))
+                return true;
+            if (!(_textShadowMasks ??= new TextShadowMaskCache(GraphicsDevice, _dynamicGlyphCache, RestartBatch)).TryGet(
+                layout, position, blur, DisplayScale, options, useUnadjustedGlyphCoverage,
+                out var texture, out var destination, out var source))
+                return false;
+            _spriteBatch.Draw(texture, destination + offset, source, tint, 0, Vector2.Zero,
+                1 / DisplayScale, SpriteEffects.None, 0);
+            return true;
+        }
+
         internal void DrawDynamicGlyph(UIFont font, uint glyphId, Vector2 baselinePosition, Color color)
         {
             font = GlyphRasterTuning.Apply(font);
             var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, font.Size);
-            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale);
+            var options = Theme.DynamicGlyphRasterization;
+            var placement = GetHorizontalGlyphPlacement(font, baselinePosition.X, DisplayScale, options);
+            var glyph = _dynamicGlyphCache.GetOrAdd(font, glyphId, rasterScale, placement.OutlinePhase,
+                _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
+                options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
             if (glyph.PageIndex < 0 || !glyph.Uploaded) return;
             var texture = _dynamicGlyphCache.GetTexture(glyph);
-            var topLeft = GetDynamicGlyphPosition(baselinePosition, glyph.BearingX, glyph.BearingY, DisplayScale);
+            var topLeft = GetDynamicGlyphPosition(new Vector2(placement.GetAnchor(glyph.UsesSeededCoverage), baselinePosition.Y), glyph.BearingX, glyph.BearingY, DisplayScale);
             _spriteBatch.Draw(texture, topLeft, glyph.Bounds, color, 0, Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
         }
         internal static float GetDynamicGlyphRasterScale(float displayScale, float fontSize)
@@ -297,11 +342,56 @@ namespace Forma
                 MathF.Round(baselinePosition.X * displayScale) / displayScale + bearingX / displayScale,
                 MathF.Round(baselinePosition.Y * displayScale) / displayScale - bearingY / displayScale);
         }
-        internal void BeginDynamicGlyphs(TextLayout layout)
+        internal readonly record struct HorizontalGlyphPlacement(float OutlineAnchor, byte OutlinePhase, float SeedAnchor, byte SeedPhase)
+        {
+            internal float GetAnchor(bool seeded) => seeded ? SeedAnchor : OutlineAnchor;
+        }
+
+        internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
+            DynamicGlyphRasterOptions options) =>
+            GetHorizontalGlyphPlacement(font, x, displayScale, options.SubpixelPositioning,
+                options.UseFixedPointSubpixelOrigin, options.MaskSource != null);
+
+        internal static HorizontalGlyphPlacement GetHorizontalGlyphPlacement(UIFont font, float x, float displayScale,
+            bool subpixelOutline, bool fixedPointOutline, bool hasSeed)
+        {
+            subpixelOutline &= font.SupportsGlyphRasterPhase;
+            if (!subpixelOutline && !hasSeed)
+                return new HorizontalGlyphPlacement(x, 0, x, 0);
+
+            var physicalX = x * displayScale;
+            var outlineAnchor = x;
+            byte outlinePhase = 0;
+            if (subpixelOutline)
+            {
+                var outline = GetQuarterPixelPhase(physicalX, fixedPointOutline);
+                outlineAnchor = outline.PixelAnchor / displayScale;
+                outlinePhase = outline.Phase;
+            }
+            if (!hasSeed) return new HorizontalGlyphPlacement(outlineAnchor, outlinePhase, x, 0);
+
+            var seed = GetQuarterPixelPhase(physicalX, useFixedPointSubpixelOrigin: false, roundHalfUp: true);
+            return new HorizontalGlyphPlacement(outlineAnchor, outlinePhase, seed.PixelAnchor / displayScale, seed.Phase);
+        }
+
+        internal static (float PixelAnchor, byte Phase) GetQuarterPixelPhase(float physicalX, bool useFixedPointSubpixelOrigin,
+            bool roundHalfUp = false)
+        {
+            if (useFixedPointSubpixelOrigin)
+                physicalX = MathF.Round(physicalX * 64) / 64;
+            var steps = physicalX * 4;
+            var quarter = (roundHalfUp ? MathF.Floor(steps + .5f) : MathF.Round(steps)) / 4;
+            var pixel = MathF.Floor(quarter);
+            return (pixel, (byte)((quarter - pixel) * 4));
+        }
+
+        internal void BeginDynamicGlyphs(TextLayout layout, Vector2 position)
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before drawing dynamic glyphs.");
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             _spriteBatch.End();
+            var options = Theme.DynamicGlyphRasterization;
+            var coverageGamma = _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
             {
                 var run = layout.Runs[runIndex];
@@ -311,7 +401,10 @@ namespace Forma
                     if (layout.IsVisible(glyph))
                     {
                         var tuned = GlyphRasterTuning.Apply(run.Font);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size));
+                        var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
+                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
+                            placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
+                            options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
                     }
                 }
             }
@@ -523,7 +616,184 @@ namespace Forma
             Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest);
             _activeTransientTextures.Add(processed);
         }
-        internal void DrawShadow(DropShadowEffect shadow, Rectangle contentBounds, Action drawMask, DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false)
+        internal void DrawSharpOuterShadow(Color color, DrawingPath path, Matrix transform, DrawingPath border, Matrix borderTransform)
+        {
+            if (color.A == 0) return;
+            Drawing.FillPathOutside(path, transform,
+                Color.FromNonPremultiplied(color.R, color.G, color.B, color.A), border, borderTransform);
+        }
+
+        internal bool TryDrawCachedOuterShadow(ShadowKnockoutBorder border, float blur, Color color, Color? fill,
+            bool useCenteredCssBlur = false, CenteredBoxShadowMask precomputedMask = null)
+        {
+            if (border.Size.X <= 0 || border.Size.Y <= 0) return false;
+
+            // A capture at the viewport origin uses the same physical grid.
+            // Keep the same fill coverage when the shadow is suppressed during compositing.
+            var smoothCenteredFill = useCenteredCssBlur && fill is { A: 255 } &&
+                _captureOrigin == Vector2.Zero;
+            var fillOnly = smoothCenteredFill && color.A == 0;
+            if (color.A == 0 && !fillOnly) return !fill.HasValue;
+            if (smoothCenteredFill)
+            {
+                var position = border.Position * DisplayScale;
+                var opposite = (border.Position + border.Size) * DisplayScale;
+                static float Snap(float value) => MathF.Floor(value + .5f);
+                var leftTop = new Vector2(Snap(position.X), Snap(position.Y));
+                var rightBottom = new Vector2(Snap(opposite.X), Snap(opposite.Y));
+                if (rightBottom.X <= leftTop.X || rightBottom.Y <= leftTop.Y)
+                    return false;
+                border = new ShadowKnockoutBorder(leftTop / DisplayScale,
+                    (rightBottom - leftTop) / DisplayScale, border.Radius);
+            }
+
+            var padding = (int)MathF.Ceiling(useCenteredCssBlur ? blur * 1.5f : blur);
+            var bounds = new Rectangle((int)MathF.Floor(border.Position.X) - padding,
+                (int)MathF.Floor(border.Position.Y) - padding,
+                (int)MathF.Ceiling(border.Size.X) + padding * 2, (int)MathF.Ceiling(border.Size.Y) + padding * 2);
+            var cacheEligible = _compositorDepth == 0 &&
+                border.Size.X <= MaximumCachedOuterShadowLogicalSize && border.Size.Y <= MaximumCachedOuterShadowLogicalSize &&
+                GetLogicalTargetBounds().Contains(bounds) && (_currentClip == null || _currentClip.Value.Contains(bounds));
+            if (!cacheEligible && !useCenteredCssBlur) return false;
+
+            var physical = ToPhysicalRectangle(bounds, clipToViewport: !useCenteredCssBlur);
+            var viewport = GraphicsDevice.Viewport.Bounds;
+            if (physical.Width <= 0 || physical.Height <= 0) return false;
+            if (useCenteredCssBlur && Rectangle.Intersect(viewport, physical).IsEmpty) return true;
+            var pixels = (long)physical.Width * physical.Height;
+            cacheEligible &= pixels <= MaximumCachedOuterShadowTileArea;
+            if (!cacheEligible && (!useCenteredCssBlur || physical.Width > DrawingContextLimits.MaximumRenderTargetDimension ||
+                physical.Height > DrawingContextLimits.MaximumRenderTargetDimension || pixels > DrawingContextLimits.MaximumRenderTargetArea ||
+                !TryMakeRoomForTransientTarget(pixels * 4))) return false;
+
+            var destination = GetCapturedDestination(physical, viewport.Location, _captureOrigin, DisplayScale);
+            var localOrigin = border.Position - new Vector2(destination.X, destination.Y);
+            var radius = (int)MathF.Ceiling(blur * DisplayScale);
+            var physicalSize = new Point(physical.Width, physical.Height);
+            var shapeOrigin = localOrigin * DisplayScale;
+            var shapeSize = border.Size * DisplayScale;
+            var suppliedCoverage = smoothCenteredFill ? precomputedMask?.FindCoverage(new CenteredBoxShadowGeometry(
+                physicalSize, shapeOrigin, shapeSize, border.Radius, DisplayScale, blur)) : null;
+            var key = new OuterShadowMaskKey(physicalSize, border.Size, border.Radius,
+                localOrigin, DisplayScale, radius, useCenteredCssBlur ? blur : 0, smoothCenteredFill,
+                suppliedCoverage != null ? precomputedMask.Id : 0);
+            Texture2D texture;
+            if (cacheEligible)
+            {
+                var tiles = _outerShadowTiles ??= new();
+                if (!tiles.TryGetValue((key, color, fill), out texture))
+                {
+                    // The precomputed source already owns its coverage. Keep the generated-mask
+                    // cache for tiles that actually need runtime rasterization.
+                    var masks = suppliedCoverage == null ? _outerShadowMasks ??= new() : null;
+                    var mask = suppliedCoverage;
+                    var hasMask = mask != null || masks?.TryGetValue(key, out mask) == true;
+                    if (tiles.Count == MaximumCachedOuterShadowTiles ||
+                        (!hasMask && !fillOnly && masks?.Count == MaximumCachedOuterShadowMasks))
+                    {
+                        // Submit queued sprites before disposing their source textures.
+                        RestartBatch();
+                        ClearOuterShadowTiles();
+                        mask = suppliedCoverage;
+                        hasMask = mask != null;
+                    }
+
+                    if (!hasMask)
+                    {
+                        mask = useCenteredCssBlur ? CreateCssMask() : CaptureOuterShadowMask(border, bounds, radius);
+                        if (mask == null) return false;
+                        // A fill-only mask has the same high byte and zero halo. Cache its colored tile,
+                        // but leave the shared mask cache for a complete halo if a later draw enables paint.
+                        if (!fillOnly) masks.Add(key, mask);
+                    }
+
+                    texture = UploadOuterShadowTile(physical.Width, physical.Height, mask, color, fill, smoothCenteredFill);
+                    tiles.Add((key, color, fill), texture);
+                }
+            }
+            else
+            {
+                texture = UploadOuterShadowTile(physical.Width, physical.Height, CreateCssMask(), color, fill, smoothCenteredFill);
+                _activeTransientTextures.Add(texture);
+            }
+
+            _spriteBatch.Draw(texture, new Vector2(destination.X, destination.Y), null, Color.White, 0,
+                Vector2.Zero, 1f / DisplayScale, SpriteEffects.None, 0);
+            return true;
+
+            ushort[] CreateCssMask() => suppliedCoverage ?? (fillOnly
+                ? CssCenteredShadowRaster.CreateFillMask(physical.Width, physical.Height,
+                    shapeOrigin, shapeSize, border.Radius, DisplayScale)
+                : CssCenteredShadowRaster.CreateMask(physical.Width, physical.Height,
+                    shapeOrigin, shapeSize, border.Radius, DisplayScale, blur,
+                    InsideOuterShadowMask, smoothCenteredFill));
+        }
+
+        private Texture2D UploadOuterShadowTile(int width, int height, ushort[] mask, Color color, Color? fill,
+            bool smoothCenteredFill)
+        {
+            var pixels = new Color[mask.Length];
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                if (smoothCenteredFill)
+                {
+                    var fillColor = fill.GetValueOrDefault();
+                    var fillCoverage = mask[i] >> 8;
+                    const int combinedByteScale = 255 * 255;
+                    var shadowAlpha = ((mask[i] & 255) * color.A * (255 - fillCoverage) + combinedByteScale / 2) / combinedByteScale;
+                    pixels[i] = new Color(
+                        (fillColor.R * fillCoverage + color.R * shadowAlpha + 127) / 255,
+                        (fillColor.G * fillCoverage + color.G * shadowAlpha + 127) / 255,
+                        (fillColor.B * fillCoverage + color.B * shadowAlpha + 127) / 255,
+                        fillCoverage + shadowAlpha);
+                }
+                else if (mask[i] == InsideOuterShadowMask) pixels[i] = fill.GetValueOrDefault();
+                else
+                {
+                    var alpha = mask[i] * color.A / 255;
+                    pixels[i] = new Color(color.R * alpha / 255, color.G * alpha / 255, color.B * alpha / 255, alpha);
+                }
+            }
+
+            var texture = new Texture2D(GraphicsDevice, width, height, false, SurfaceFormat.Color);
+            try { texture.SetData(pixels); }
+            catch { texture.Dispose(); throw; }
+            return texture;
+        }
+
+        private const ushort InsideOuterShadowMask = 256;
+
+        private ushort[] CaptureOuterShadowMask(ShadowKnockoutBorder border, Rectangle bounds, int pixelRadius)
+        {
+            var path = GeometryPaths.Rectangle(border.Size, border.Radius);
+            var transform = Matrix.CreateTranslation(border.Position.X, border.Position.Y, 0);
+            if (!TryCaptureToTarget(() => Drawing.FillPath(path, Color.White, transform), bounds, out var target, out _))
+                return null;
+
+            var source = new Color[target.Width * target.Height];
+            target.GetData(source);
+            var filtered = BoxBlur(source, target.Width, target.Height, pixelRadius);
+            var mask = new ushort[source.Length];
+            for (var i = 0; i < source.Length; i++)
+                mask[i] = source[i].A == 0 ? filtered[i].A : InsideOuterShadowMask;
+            return mask;
+        }
+
+        private readonly record struct OuterShadowMaskKey(Point PhysicalSize, Vector2 Size, CornerRadius CornerRadius,
+            Vector2 LocalOrigin, float Scale, int BlurRadius, float CssBlurRadius, bool SmoothCenteredFill, long SourceId);
+
+        private void ClearOuterShadowTiles()
+        {
+            if (_outerShadowTiles != null)
+            {
+                foreach (var texture in _outerShadowTiles.Values) texture.Dispose();
+                _outerShadowTiles.Clear();
+            }
+            _outerShadowMasks?.Clear();
+        }
+
+        internal void DrawShadow(DropShadowEffect shadow, Rectangle contentBounds, Action drawMask,
+            DrawingPath clipPath = null, Matrix clipTransform = default, bool inset = false, ShadowKnockoutBorder? knockoutBorder = null)
         {
             if (shadow == null) throw new ArgumentNullException(nameof(shadow));
             if (drawMask == null) throw new ArgumentNullException(nameof(drawMask));
@@ -544,13 +814,31 @@ namespace Forma
             var processed = new Texture2D(GraphicsDevice, target.Width, target.Height, false, SurfaceFormat.Color);
             processed.SetData(CreateShadow(filtered, target.Width, target.Height, shadow.Color,
                 (int)MathF.Round(shadow.Offset.X * DisplayScale), (int)MathF.Round(shadow.Offset.Y * DisplayScale)));
-            if (clipPath != null)
-            {
-                Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest, clipPath, clipTransform);
-            }
-            else Drawing.DrawImageUncomposited(processed, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest);
+            var destination = GetCapturedDestination(capturedBounds);
+            var knockoutMesh = knockoutBorder is { } border ? GetShadowKnockoutMesh(destination, border) : (DrawingMesh?)null;
+            Drawing.DrawImageUncomposited(processed, null, destination,
+                ImageSamplingMode.Nearest, clipPath, clipTransform, knockoutMesh);
             _activeTransientTextures.Add(processed);
         }
+
+        internal readonly record struct ShadowKnockoutBorder(Vector2 Position, Vector2 Size, CornerRadius Radius);
+
+        private DrawingMesh GetShadowKnockoutMesh(Vector4 destination, ShadowKnockoutBorder border)
+        {
+            // Keep only CPU geometry. Textures, color and opacity still follow the current draw.
+            var cache = _shadowKnockouts ??= new();
+            var key = (destination, border);
+            if (cache.TryGetValue(key, out var mesh)) return mesh;
+            mesh = DrawingPathTessellator.TessellateOutside(
+                GeometryPaths.Rectangle(new Vector2(destination.Z, destination.W), default),
+                Matrix.CreateTranslation(destination.X, destination.Y, 0),
+                GeometryPaths.Rectangle(border.Size, border.Radius),
+                Matrix.CreateTranslation(border.Position.X, border.Position.Y, 0));
+            if (cache.Count == MaximumCachedShadowKnockouts) cache.Clear();
+            cache.Add(key, mesh);
+            return mesh;
+        }
+
         private static Rectangle GetInsetShadowProcessingBounds(DropShadowEffect shadow, Rectangle contentBounds, Rectangle viewportBounds)
         {
             var horizontalPadding = (int)MathF.Ceiling(shadow.BlurRadius + MathF.Abs(shadow.Offset.X));
@@ -595,13 +883,18 @@ namespace Forma
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
-            _spriteBatch.End();
             var vertices = new VertexPositionColor[mesh.Indices.Length];
             for (var index = 0; index < mesh.Indices.Length; index++)
             {
                 var point = mesh.Vertices[mesh.Indices[index]];
                 vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
             }
+            DrawTriangles(vertices, vertices.Length);
+        }
+
+        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount)
+        {
+            _spriteBatch.End();
             _basicEffect.TextureEnabled = false;
             _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
             _basicEffect.View = Matrix.Identity;
@@ -612,7 +905,7 @@ namespace Forma
             foreach (var pass in _basicEffect.CurrentTechnique.Passes)
             {
                 pass.Apply();
-                GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertices.Length / 3);
+                GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
             }
             _basicEffect.Texture = null;
             _basicEffect.TextureEnabled = false;
@@ -745,14 +1038,15 @@ namespace Forma
             var destination = GetCapturedDestination(capturedBounds);
             return Matrix.CreateScale(destination.Z / capturedBounds.Width, destination.W / capturedBounds.Height, 1f) * Matrix.CreateTranslation(destination.X, destination.Y, 0);
         }
-        private Rectangle ToPhysicalRectangle(Rectangle rectangle)
+        private Rectangle ToPhysicalRectangle(Rectangle rectangle, bool clipToViewport = true)
         {
             var viewport = GraphicsDevice.Viewport;
             var left = viewport.X + (int)MathF.Floor((rectangle.Left - _captureOrigin.X) * DisplayScale);
             var top = viewport.Y + (int)MathF.Floor((rectangle.Top - _captureOrigin.Y) * DisplayScale);
             var right = viewport.X + (int)MathF.Ceiling((rectangle.Right - _captureOrigin.X) * DisplayScale);
             var bottom = viewport.Y + (int)MathF.Ceiling((rectangle.Bottom - _captureOrigin.Y) * DisplayScale);
-            return Rectangle.Intersect(viewport.Bounds, new Rectangle(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top)));
+            var physical = new Rectangle(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
+            return clipToViewport ? Rectangle.Intersect(viewport.Bounds, physical) : physical;
         }
         private Rectangle GetLogicalTargetBounds()
         {
@@ -859,6 +1153,10 @@ namespace Forma
         }
         private void OnDeviceReset(object sender, EventArgs args)
         {
+            _shadowKnockouts?.Clear();
+            ClearOuterShadowTiles();
+            _textShadowMasks?.Dispose();
+            _glyphHalos?.Dispose();
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);
             DisposeTextures(_canvasTargets);
@@ -1032,6 +1330,10 @@ namespace Forma
         }
         public void Dispose()
         {
+            _shadowKnockouts?.Clear();
+            ClearOuterShadowTiles();
+            _textShadowMasks?.Dispose();
+            _glyphHalos?.Dispose();
             GraphicsDevice.DeviceReset -= OnDeviceReset;
             DisposeTextures(_canvasTargets);
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;

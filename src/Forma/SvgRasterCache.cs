@@ -117,21 +117,24 @@ namespace Forma
 
     internal readonly struct SvgRasterKey : IEquatable<SvgRasterKey>
     {
-        internal SvgRasterKey(string contentIdentity, int width, int height, int renderOptionsKey = 0)
+        internal SvgRasterKey(string contentIdentity, int width, int height, int renderOptionsKey = 0, bool smallIconCoverage = false)
         {
             ContentIdentity = contentIdentity ?? throw new ArgumentNullException(nameof(contentIdentity));
             Width = width;
             Height = height;
             RenderOptionsKey = renderOptionsKey;
+            SmallIconCoverage = smallIconCoverage;
         }
 
         internal string ContentIdentity { get; }
         internal int Width { get; }
         internal int Height { get; }
         internal int RenderOptionsKey { get; }
-        public bool Equals(SvgRasterKey other) => Width == other.Width && Height == other.Height && RenderOptionsKey == other.RenderOptionsKey && StringComparer.Ordinal.Equals(ContentIdentity, other.ContentIdentity);
+        private bool SmallIconCoverage { get; }
+        public bool Equals(SvgRasterKey other) => Width == other.Width && Height == other.Height && RenderOptionsKey == other.RenderOptionsKey &&
+            SmallIconCoverage == other.SmallIconCoverage && StringComparer.Ordinal.Equals(ContentIdentity, other.ContentIdentity);
         public override bool Equals(object obj) => obj is SvgRasterKey other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(ContentIdentity), Width, Height, RenderOptionsKey);
+        public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(ContentIdentity), Width, Height, RenderOptionsKey, SmallIconCoverage);
     }
 
     internal sealed class SvgRasterAtlasEntry
@@ -200,7 +203,7 @@ namespace Forma
             if (source == null) throw new ArgumentNullException(nameof(source));
             if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
-            var key = new SvgRasterKey(source.ContentIdentity, width, height, renderOptionsKey);
+            var key = new SvgRasterKey(source.ContentIdentity, width, height, renderOptionsKey, source.UsesSmallIconCoverage);
             if (_entries.TryGetValue(key, out var existing))
             {
                 _hits++;
@@ -212,12 +215,20 @@ namespace Forma
             if (width > _options.PageWidth - _options.Padding * 2 || height > _options.PageHeight - _options.Padding * 2)
                 return Failure(key, "SVG raster does not fit an empty atlas page.");
 
-            var document = GetDocument(source);
+            var backend = SvgBackendRegistry.Backend;
+            byte[] prepared = null;
+            if (source.UsesSmallIconCoverage && backend.Health.BackendId == "thorvg")
+                SvgSmallIconCoverage.TryPrepare(source, width, height, out prepared);
+            var document = prepared == null ? GetDocument(source) : null;
+            using var icon = prepared == null ? null : ParseSmallIcon(backend, prepared);
             SvgRasterData raster;
             var rasterStarted = Stopwatch.GetTimestamp();
             try
             {
-                raster = SvgBackendRegistry.Backend.Rasterize(document.Document, width, height);
+                var scale = SvgSmallIconCoverage.SamplingScale;
+                raster = icon != null
+                    ? SvgSmallIconCoverage.Downsample(backend.Rasterize(icon, width * scale, height * scale))
+                    : backend.Rasterize(document.Document, width, height);
                 _rasterizations++;
             }
             catch (Exception exception)
@@ -242,6 +253,27 @@ namespace Forma
             page.Keys.Add(key);
             _entries.Add(key, entry);
             return entry;
+        }
+
+        private ISvgBackendDocument ParseSmallIcon(ISvgRasterizerBackend backend, byte[] prepared)
+        {
+            var started = Stopwatch.GetTimestamp();
+            try
+            {
+                var document = backend.Parse(prepared);
+                _parses++;
+                return document;
+            }
+            catch (Exception exception)
+            {
+                _failures++;
+                _lastDiagnostic = $"SVG small icon parse failed: {exception.GetType().Name}.";
+                throw;
+            }
+            finally
+            {
+                _parseTicks = checked(_parseTicks + Stopwatch.GetTimestamp() - started);
+            }
         }
 
         internal bool Contains(SvgRasterKey key) => _entries.ContainsKey(key);

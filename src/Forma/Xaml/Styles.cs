@@ -50,6 +50,14 @@ namespace Forma.Xaml
         public IList<IStyleTransition> Transitions { get; } = new List<IStyleTransition>();
         public void AddSetter(IStyleSetter setter) => Setters.Add(setter ?? throw new ArgumentNullException(nameof(setter)));
         public void AddTransition(IStyleTransition transition) => Transitions.Add(transition ?? throw new ArgumentNullException(nameof(transition)));
+
+        internal IStyleTransitionRuntime FindTransition(IStyleSetter setter)
+        {
+            for (var index = 0; index < Transitions.Count; index++)
+                if (Transitions[index] is IStyleTransitionRuntime transition && transition.Matches(setter))
+                    return transition;
+            return null;
+        }
     }
 
     public sealed class AdaptiveCondition
@@ -434,6 +442,8 @@ namespace Forma.Xaml
             if (arms.Count == 0) throw new ArgumentException("A selector requires at least one arm.", nameof(arms));
             Arms = Array.AsReadOnly(arms.ToArray());
             Specificity = arms.Max(arm => arm.Specificity);
+            // The copied arms and their compounds are read-only for the selector lifetime.
+            HasAncestorDependencies = Arms.Any(arm => arm.Compounds.Count > 1);
         }
 
         public IReadOnlyList<StyleSelectorArm> Arms { get; }
@@ -473,13 +483,25 @@ namespace Forma.Xaml
             foreach (var negation in compound.Negations) text += ":not(" + FormatCompound(negation) + ")";
             return text;
         }
-        internal bool HasAncestorDependencies => Arms.Any(arm => arm.Compounds.Count > 1);
+        internal bool HasAncestorDependencies { get; }
 
-        internal bool CouldMatchSubject(Control control) =>
-            Arms.Any(arm => CouldMatchCompound(arm.Subject, control));
+        internal bool CouldMatchSubject(Control control)
+        {
+            for (var index = 0; index < Arms.Count; index++)
+                if (CouldMatchCompound(Arms[index].Subject, control)) return true;
+            return false;
+        }
 
-        internal bool CouldDependOnAncestor(Control control) => Arms.Any(arm =>
-            arm.Compounds.Take(arm.Compounds.Count - 1).Any(compound => CouldMatchCompound(compound, control)));
+        internal bool CouldDependOnAncestor(Control control)
+        {
+            for (var index = 0; index < Arms.Count; index++)
+            {
+                var compounds = Arms[index].Compounds;
+                for (var ancestor = 0; ancestor < compounds.Count - 1; ancestor++)
+                    if (CouldMatchCompound(compounds[ancestor], control)) return true;
+            }
+            return false;
+        }
 
         public static StyleSelector Parse(string selector) => new Parser(selector).Parse();
 
@@ -488,8 +510,11 @@ namespace Forma.Xaml
         internal bool TryMatch(Control control, Control scopeRoot, Func<Control, StyleControlState> stateFor, out int specificity)
         {
             specificity = -1;
-            foreach (var arm in Arms)
+            for (var index = 0; index < Arms.Count; index++)
+            {
+                var arm = Arms[index];
                 if (MatchesArm(arm, control, scopeRoot, stateFor)) specificity = Math.Max(specificity, arm.Specificity);
+            }
             return specificity >= 0;
         }
 
@@ -531,13 +556,14 @@ namespace Forma.Xaml
         {
             if (compound.TypeName != null && !MatchesType(control.GetType(), compound.TypeName)) return false;
             if (compound.Name != null && control.Name != compound.Name) return false;
-            foreach (var className in compound.Classes) if (!control.Classes.Contains(className)) return false;
-            foreach (var pseudoState in compound.PseudoStates)
-                if (!control.IsPseudoStateActive(pseudoState)) return false;
-            foreach (var predicate in compound.Predicates)
-                if (!predicate.Matches(control)) return false;
-            foreach (var negation in compound.Negations)
-                if (MatchesCompound(negation, control, state)) return false;
+            for (var index = 0; index < compound.Classes.Count; index++)
+                if (!control.Classes.Contains(compound.Classes[index])) return false;
+            for (var index = 0; index < compound.PseudoStates.Count; index++)
+                if (!control.IsPseudoStateActive(compound.PseudoStates[index])) return false;
+            for (var index = 0; index < compound.Predicates.Count; index++)
+                if (!compound.Predicates[index].Matches(control)) return false;
+            for (var index = 0; index < compound.Negations.Count; index++)
+                if (MatchesCompound(compound.Negations[index], control, state)) return false;
             return true;
         }
 
@@ -545,13 +571,14 @@ namespace Forma.Xaml
         {
             if (compound.TypeName != null && !MatchesType(control.GetType(), compound.TypeName)) return false;
             if (compound.Name != null && control.Name != compound.Name) return false;
-            foreach (var className in compound.Classes) if (!control.Classes.Contains(className)) return false;
-            foreach (var pseudoState in compound.PseudoStates)
-                if (!control.IsPseudoStateActive(pseudoState)) return false;
-            foreach (var predicate in compound.Predicates)
-                if (!predicate.Matches(control)) return false;
-            foreach (var negation in compound.Negations)
-                if (CouldMatchCompound(negation, control)) return false;
+            for (var index = 0; index < compound.Classes.Count; index++)
+                if (!control.Classes.Contains(compound.Classes[index])) return false;
+            for (var index = 0; index < compound.PseudoStates.Count; index++)
+                if (!control.IsPseudoStateActive(compound.PseudoStates[index])) return false;
+            for (var index = 0; index < compound.Predicates.Count; index++)
+                if (!compound.Predicates[index].Matches(control)) return false;
+            for (var index = 0; index < compound.Negations.Count; index++)
+                if (CouldMatchCompound(compound.Negations[index], control)) return false;
             return true;
         }
 
@@ -847,10 +874,22 @@ namespace Forma.Xaml
 
     public static class StyleEngine
     {
+        private static long _nextRuleOrder;
+
+        /// <summary>
+        /// Attaches rules in declaration order. At equal specificity, later rule sets
+        /// take precedence over earlier sets attached to the same control or its ancestors.
+        /// </summary>
         public static IDisposable Attach(Control root, IEnumerable<Style> styles)
         {
             var snapshot = styles?.ToArray() ?? throw new ArgumentNullException(nameof(styles));
-            return XamlAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot));
+            if (root == null) throw new ArgumentNullException(nameof(root));
+            // Reserve declaration order once so reactivating an attachment cannot reorder it.
+            var endOrder = Interlocked.Add(ref _nextRuleOrder, snapshot.Length);
+            if (endOrder > (long)uint.MaxValue + 1)
+                throw new InvalidOperationException("The process has exhausted its style rule positions.");
+            var firstOrder = endOrder - snapshot.Length;
+            return XamlAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot, firstOrder));
         }
 
         /// <summary>
@@ -894,6 +933,9 @@ namespace Forma.Xaml
         internal bool IsApplied(Control control, int styleIndex) =>
             _controls.TryGetValue(control, out var registration) && registration.Applied.ContainsKey(styleIndex);
         internal bool Disposed => _disposed;
+        // Specificity must outweigh declaration order across all attached stylesheets.
+        internal long GetPriority(int specificity, int styleIndex) => ((long)specificity << 32) | (_firstRuleOrder + styleIndex);
+
         internal bool Matches(Control control, int styleIndex, out int specificity)
         {
             specificity = -1;
@@ -906,6 +948,8 @@ namespace Forma.Xaml
             public readonly StyleControlState State = new StyleControlState();
             public readonly Dictionary<int, AppliedStyle> Applied = new Dictionary<int, AppliedStyle>();
             public readonly List<Action> Unsubscribe = new List<Action>();
+            public bool IsAttached = true;
+            public bool EvaluationQueued;
         }
 
         private sealed class AppliedStyle
@@ -921,15 +965,20 @@ namespace Forma.Xaml
         }
 
         private readonly Style[] _styles;
+        private readonly long _firstRuleOrder;
         private readonly Control _root;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
         private UIContext _context;
+        private List<Control> _childSnapshots;
+        private Queue<(Control Control, ControlRegistration Registration)> _pendingEvaluations;
+        private bool _evaluating;
         private bool _disposed;
 
-        public StyleAttachment(Control root, Style[] styles)
+        public StyleAttachment(Control root, Style[] styles, long firstRuleOrder)
         {
             _root = root;
             _styles = styles;
+            _firstRuleOrder = firstRuleOrder;
             _hasStructural = styles.Any(style => style.Selector.Arms.Any(arm => arm.Compounds.Any(compound => compound.HasStructuralPredicates)));
             Registry.GetOrCreateValue(root).Add(this);
             try
@@ -946,12 +995,18 @@ namespace Forma.Xaml
 
         private void AttachTree(Control control)
         {
-            if (_controls.ContainsKey(control)) return;
+            if (_disposed || _controls.ContainsKey(control)) return;
             var registration = new ControlRegistration();
             _controls.Add(control, registration);
             Subscribe(control, registration);
             Evaluate(control, registration);
-            foreach (var child in control.VisualChildren) AttachTree(child);
+            if (!registration.IsAttached) return;
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) AttachTree(child);
+            }
         }
 
         private void DetachTree(Control control)
@@ -963,22 +1018,27 @@ namespace Forma.Xaml
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
             }
             if (!_controls.Remove(control, out var registration)) return;
+            registration.IsAttached = false;
             foreach (var unsubscribe in registration.Unsubscribe)
             {
                 try { unsubscribe(); }
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
             }
-            foreach (var applied in registration.Applied.Values)
-                for (var index = applied.Values.Count - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        if (applied.Values[index] is IStyleAttachmentValue attachmentValue) attachmentValue.DisposeImmediately();
-                        else applied.Values[index].Dispose();
-                    }
-                    catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
-                }
+            foreach (var applied in registration.Applied.Values) DisposeStyleImmediately(applied.Values, ref failure);
             failure?.Throw();
+        }
+
+        private static void DisposeStyleImmediately(List<IDisposable> values, ref ExceptionDispatchInfo failure)
+        {
+            for (var index = values.Count - 1; index >= 0; index--)
+            {
+                try
+                {
+                    if (values[index] is IStyleAttachmentValue attachmentValue) attachmentValue.DisposeImmediately();
+                    else values[index].Dispose();
+                }
+                catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
+            }
         }
 
         private void Subscribe(Control control, ControlRegistration registration)
@@ -1023,25 +1083,106 @@ namespace Forma.Xaml
         private void EvaluateChangedControl(Control control, ControlRegistration registration)
         {
             Evaluate(control, registration, false);
-            foreach (var child in control.VisualChildren) EvaluateAncestorDependents(child, control);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, control);
+            }
         }
 
         private void EvaluateAncestorDependents(Control control, Control changedAncestor)
         {
             if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, true, changedAncestor);
-            foreach (var child in control.VisualChildren) EvaluateAncestorDependents(child, changedAncestor);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, changedAncestor);
+            }
         }
 
         private void EvaluateTree(Control control)
         {
             if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, false);
-            foreach (var child in control.VisualChildren) EvaluateTree(child);
+            using var children = SnapshotChildren(control);
+            for (var index = 0; index < children.Count; index++)
+            {
+                var child = children[index];
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateTree(child);
+            }
+        }
+
+        private ChildSnapshot SnapshotChildren(Control control)
+        {
+            var children = control.VisualChildren;
+            var count = children.Count;
+            if (count == 0) return default;
+            // Each active traversal owns a suffix. Nested traversals return their suffix first.
+            var items = _childSnapshots ??= new List<Control>();
+            var start = items.Count;
+            for (var index = 0; index < count; index++) items.Add(children[index]);
+            return new ChildSnapshot(items, start, count);
+        }
+
+        private readonly struct ChildSnapshot : IDisposable
+        {
+            private readonly List<Control> _items;
+            private readonly int _start;
+            public int Count { get; }
+
+            public ChildSnapshot(List<Control> items, int start, int count)
+            {
+                _items = items;
+                _start = start;
+                Count = count;
+            }
+
+            public Control this[int index] => _items[_start + index];
+
+            public void Dispose()
+            {
+                if (Count > 0) _items.RemoveRange(_start, Count);
+            }
         }
 
         private void Evaluate(Control control, ControlRegistration registration, bool ancestorOnly = false, Control changedAncestor = null)
         {
-            if (_disposed) return;
-            for (var styleIndex = 0; styleIndex < _styles.Length; styleIndex++)
+            if (_disposed || !registration.IsAttached) return;
+            if (_evaluating)
+            {
+                // Setters can synchronously change visibility, pseudo state, classes and ancestry.
+                // Recheck the current state only after the in-flight style contribution is registered.
+                if (!registration.EvaluationQueued)
+                {
+                    registration.EvaluationQueued = true;
+                    (_pendingEvaluations ??= new Queue<(Control, ControlRegistration)>()).Enqueue((control, registration));
+                }
+                return;
+            }
+
+            _evaluating = true;
+            try
+            {
+                EvaluateCore(control, registration, ancestorOnly, changedAncestor);
+                while (!_disposed && _pendingEvaluations != null && _pendingEvaluations.TryDequeue(out var pending))
+                {
+                    pending.Registration.EvaluationQueued = false;
+                    EvaluateCore(pending.Control, pending.Registration, ancestorOnly: false, changedAncestor: null);
+                }
+            }
+            finally
+            {
+                _evaluating = false;
+                // An exception aborts this evaluation. Do not leave registrations marked as queued.
+                while (_pendingEvaluations != null && _pendingEvaluations.TryDequeue(out var pending))
+                    pending.Registration.EvaluationQueued = false;
+            }
+        }
+
+        private void EvaluateCore(Control control, ControlRegistration registration, bool ancestorOnly, Control changedAncestor)
+        {
+            for (var styleIndex = 0; registration.IsAttached && styleIndex < _styles.Length; styleIndex++)
             {
                 if (ancestorOnly && !_styles[styleIndex].Selector.HasAncestorDependencies) continue;
                 if (ancestorOnly && changedAncestor != null &&
@@ -1061,16 +1202,16 @@ namespace Forma.Xaml
                 }
                 if (registration.Applied.Remove(styleIndex, out var previous))
                     for (var index = previous.Values.Count - 1; index >= 0; index--) previous.Values[index].Dispose();
-                var priority = (long)specificity * (_styles.Length + 1L) + styleIndex;
+                if (!registration.IsAttached) return;
+                var priority = GetPriority(specificity, styleIndex);
                 var applied = new List<IDisposable>();
                 using var scope = StyleApplicationScope.Enter(_root);
                 try
                 {
                     foreach (var setter in _styles[styleIndex].Setters)
                     {
-                        var transition = _styles[styleIndex].Transitions
-                            .OfType<IStyleTransitionRuntime>()
-                            .FirstOrDefault(candidate => candidate.Matches(setter));
+                        if (!registration.IsAttached) break;
+                        var transition = _styles[styleIndex].FindTransition(setter);
                         applied.Add(transition == null
                             ? setter.Apply(control, priority)
                             : transition.Apply(control, setter, priority));
@@ -1084,6 +1225,14 @@ namespace Forma.Xaml
                         catch { }
                     }
                     throw;
+                }
+                if (!registration.IsAttached)
+                {
+                    // Detachment can happen before these contributions have been added to Applied.
+                    ExceptionDispatchInfo failure = null;
+                    DisposeStyleImmediately(applied, ref failure);
+                    failure?.Throw();
+                    return;
                 }
                 registration.Applied.Add(styleIndex, new AppliedStyle(specificity, applied));
             }

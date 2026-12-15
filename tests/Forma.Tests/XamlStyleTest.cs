@@ -323,6 +323,44 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Styles_UseStableRegistrationAndDeclarationOrderForEqualSpecificity()
+        {
+            var outer = new Control();
+            var inner = new Control();
+            var button = new Button { TooltipText = "base" };
+            button.Classes.Add("shared");
+            button.Classes.Add("first");
+            button.Classes.Add("second");
+            outer.AddChild(inner);
+            inner.AddChild(button);
+
+            using var early = StyleEngine.Attach(outer, new[]
+            {
+                CreateStyle("Button.shared", "earlier rule"),
+                CreateStyle("Button.first", "later rule in first sheet"),
+            });
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+
+            using var late = StyleEngine.Attach(inner, new[] { CreateStyle("Button.second", "later sheet") });
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            button.Classes.Remove("first");
+            button.Classes.Add("first");
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            button.Classes.Remove("second");
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+            button.Classes.Add("second");
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+
+            var scope = XamlAttachment.PromoteTemplateScope(outer);
+            scope.Activate();
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            Assert.That(StyleInspector.Inspect(button).Winners.Single(winner => winner.Property == "TooltipText").Source,
+                Is.EqualTo("Button.second"));
+            late.Dispose();
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+        }
+
+        [Test]
         public void Styles_TrackPseudoStatesAndNewChildren()
         {
             using var context = new UIContext { ViewportSize = new Vector2(200, 100) };
@@ -413,6 +451,43 @@ namespace Forma.Tests
                 Assert.That(button.TooltipText, Is.EqualTo("matched"));
                 Assert.That(probe.PseudoStateQueryCount, Is.Zero);
             });
+        }
+
+        [Test]
+        public void SelectorCandidateAndMatchingTraversalsAvoidPerMatchAllocations()
+        {
+            const int iterations = 10_000;
+            var root = new Control();
+            root.Classes.Add("scope");
+            var button = new Button();
+            button.Classes.Add("primary");
+            root.AddChild(button);
+
+            var selector = StyleSelector.Parse("Border.missing, Control.scope > Button.primary");
+            var single = StyleSelector.Parse("Button.primary");
+            var state = new StyleControlState();
+            Func<Control, StyleControlState> stateFor = _ => state;
+            _ = Evaluate(256);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var matches = Evaluate(iterations);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.Out.WriteLine($"{iterations} selector rounds allocated {allocated} bytes.");
+            Assert.That(matches, Is.EqualTo(iterations * 4));
+            // Allow runtime bookkeeping while catching per-match allocations over 10,000 rounds.
+            Assert.That(allocated, Is.LessThan(64 * 1024));
+
+            int Evaluate(int count)
+            {
+                var matched = 0;
+                for (var index = 0; index < count; index++)
+                {
+                    if (selector.HasAncestorDependencies && !single.HasAncestorDependencies) matched++;
+                    if (selector.CouldMatchSubject(button) && !selector.CouldMatchSubject(root)) matched++;
+                    if (selector.CouldDependOnAncestor(root) && !selector.CouldDependOnAncestor(button)) matched++;
+                    if (selector.TryMatch(button, root, stateFor, out var specificity) && specificity > 0) matched++;
+                }
+                return matched;
+            }
         }
 
         [Test]

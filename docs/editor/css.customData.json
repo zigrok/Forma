@@ -15,7 +15,7 @@
     },
     {
       "name": "gap",
-      "description": "flex containers and grids; a grid media rule can change gaps alongside its tracks. Example: display: flex; gap: 8px"
+      "description": "a single static flex gap; standard flex treats normal as zero; a grid media rule can change gaps alongside its tracks. Example: display: flex; gap: 8px"
     },
     {
       "name": "justify-content",
@@ -47,11 +47,11 @@
     },
     {
       "name": "width",
-      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: width: 120px"
+      "description": "fixed size; standard HTML/CSS supports vw, vh, pixel-bounded clamp() and viewport-plus-pixel calc(); inline % under f-overlay. Example: width: 120px"
     },
     {
       "name": "height",
-      "description": "fixed size; standard HTML/CSS also supports vw, vh and pixel-bounded clamp(); inline % under f-overlay. Example: height: 40px"
+      "description": "fixed size; standard HTML/CSS supports vw, vh, pixel-bounded clamp() and viewport-plus-pixel calc(); inline % under f-overlay. Example: height: 40px"
     },
     {
       "name": "min-width",
@@ -91,7 +91,7 @@
     },
     {
       "name": "background-color",
-      "description": "#RRGGBB or #RRGGBBAA. Example: background-color: #112233"
+      "description": "#RRGGBB or #RRGGBBAA; standard solid brushes and ColorRect backgrounds use premultiplied alpha. Example: background-color: #112233"
     },
     {
       "name": "accent-color",
@@ -115,7 +115,7 @@
     },
     {
       "name": "color",
-      "description": "text color. Example: color: #E0F8FF"
+      "description": "text color; standard labels, text blocks, buttons, and single-line text inputs use premultiplied alpha. Example: color: #E0F8FF"
     },
     {
       "name": "font-size",
@@ -123,7 +123,7 @@
     },
     {
       "name": "font-weight",
-      "description": "normal, bold, 400, 700. Example: font-weight: bold"
+      "description": "normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700. Example: font-weight: bold"
     },
     {
       "name": "font-variant-numeric",
@@ -143,7 +143,7 @@
     },
     {
       "name": "box-shadow",
-      "description": "x y [blur [spread]] color [inset]. Example: box-shadow: 0 2px 4px #80000000"
+      "description": "x y [blur [spread]] color [inset]; in standard CSS, outer shadow paint excludes the rounded border box. Example: box-shadow: 0 2px 4px #00000080"
     },
     {
       "name": "text-shadow",
@@ -158,12 +158,16 @@
       "description": "ellipsis or clip. Example: text-overflow: ellipsis"
     },
     {
+      "name": "text-rendering",
+      "description": "standard HTML text elements support geometricPrecision for original glyph coverage, and auto for the theme\u0027s coverage. Example: text-rendering: geometricPrecision"
+    },
+    {
       "name": "white-space",
       "description": "nowrap or normal. Example: white-space: nowrap"
     },
     {
       "name": "transform",
-      "description": "translate(), scale(), rotate(). Example: transform: scale(1.1)"
+      "description": "translate(), scale(), rotate(); standard CSS stylesheets also support translateX() and translateY(). Example: transform: scale(1.1)"
     },
     {
       "name": "transform-origin",

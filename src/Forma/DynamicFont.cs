@@ -12,6 +12,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 #if !FORMA_EXTERNAL_DYNAMIC_TEXT_BACKEND
+using Clipper2Lib;
 using FreeTypeSharp;
 using HarfBuzzSharp;
 using Microsoft.Win32.SafeHandles;
@@ -110,13 +111,15 @@ namespace Forma
         private UIFontFace(byte[] source, int faceIndex)
         {
             _source = source;
-            Identity = new UIFontIdentity("font-face", $"{Convert.ToHexString(SHA256.HashData(source))}:{faceIndex}");
+            SourceSha256 = Convert.ToHexString(SHA256.HashData(source));
+            Identity = new UIFontIdentity("font-face", $"{SourceSha256}:{faceIndex}");
             _backend = DynamicTextBackendRegistry.Backend.CreateFace(source, faceIndex);
         }
 
         public int FaceCount => _backend.FaceCount;
         public int FaceIndex => _backend.FaceIndex;
         public UIFontIdentity Identity { get; }
+        internal string SourceSha256 { get; }
         public int GlyphCount => _backend.GlyphCount;
         public string FamilyName => _backend.FamilyName;
         public string StyleName => _backend.StyleName;
@@ -203,6 +206,21 @@ namespace Forma
         public UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction = TextDirection.Auto, string locale = null, string script = null, IReadOnlyList<UIFontOpenTypeFeature> features = null, IReadOnlyList<UIFontVariationCoordinate> variations = null)
             => _backend.Shape(text, logicalSize, direction, locale, script, features, variations);
 
+        internal UIFontShapedRun ShapeForLayout(string text, float logicalSize, TextDirection direction, string locale,
+            string script, IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations,
+            bool highPrecision) => highPrecision && _backend is IHighPrecisionGlyphShaping precise
+                ? precise.ShapeHighPrecision(text, logicalSize, direction, locale, script, features, variations)
+                : _backend.Shape(text, logicalSize, direction, locale, script, features, variations);
+
+        internal bool SupportsGlyphRasterPhase => _backend is IGlyphRasterPhase;
+        internal UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float size, float scale, UIFontHinting hinting,
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
+            => _backend is IGlyphRasterPhase phased
+                ? phased.RasterizeGlyphAtPhase(glyphId, size, scale, hinting, variations, synthesis, phase,
+                    normalizeRectangularOverlaps, verticalRasterOffset64, filteredSyntheticBold)
+                : _backend.RasterizeGlyph(glyphId, size, scale, hinting, variations, synthesis);
+
         public void Dispose() => _backend.Dispose();
 
         internal static bool IsNativeDependencyFailure(Exception exception)
@@ -238,7 +256,7 @@ namespace Forma
         public IDynamicTextFaceBackend CreateFace(byte[] source, int faceIndex) => new FreeTypeHarfBuzzFaceBackend(source, faceIndex);
     }
 
-    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend
+    internal sealed unsafe partial class FreeTypeHarfBuzzFaceBackend : IDynamicTextFaceBackend, IGlyphRasterPhase, IHighPrecisionGlyphShaping
     {
         private static int _activePinnedMemories;
         private static int _activeFreeTypeLibraries;
@@ -394,7 +412,13 @@ namespace Forma
         public UIFontGlyphBitmap RasterizeCharacter(int unicodeScalar, float logicalSize, float displayScale = 1, UIFontHinting hinting = UIFontHinting.Default, IReadOnlyList<UIFontVariationCoordinate> variations = null)
             => RasterizeGlyph(GetGlyphId(unicodeScalar), logicalSize, displayScale, hinting, variations);
 
-        public UIFontGlyphBitmap RasterizeGlyph(uint glyphId, float logicalSize, float displayScale = 1, UIFontHinting hinting = UIFontHinting.Default, IReadOnlyList<UIFontVariationCoordinate> variations = null, UIFontSynthesis synthesis = UIFontSynthesis.None)
+        public UIFontGlyphBitmap RasterizeGlyph(uint glyphId, float logicalSize, float displayScale, UIFontHinting hinting,
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis = UIFontSynthesis.None)
+            => RasterizeGlyphAtPhase(glyphId, logicalSize, displayScale, hinting, variations, synthesis, 0);
+
+        public UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float logicalSize, float displayScale, UIFontHinting hinting,
+            IReadOnlyList<UIFontVariationCoordinate> variations, UIFontSynthesis synthesis, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
         {
             ValidateLogicalSize(logicalSize);
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
@@ -419,8 +443,32 @@ namespace Forma
                     _ => FT_LOAD.FT_LOAD_DEFAULT
                 };
                 var actualGlyphId = LoadGlyphOrNotdef(glyphId, flags);
+                if (filteredSyntheticBold && (synthesis & UIFontSynthesis.Bold) != 0 &&
+                    Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE && physicalSize <= MaximumFilteredBoldSize)
+                {
+                    // Match the existing synthetic bold bitmap advance and preserve the shaped advance.
+                    FreeTypeVariations.Embolden(Pointer->glyph);
+                    var advance = checked((long)Pointer->glyph->advance.x) / 64f / displayScale;
+                    if (TryRasterizeFilteredBold(actualGlyphId, charHeight, advance, synthesis, phase,
+                        normalizeRectangularOverlaps, verticalRasterOffset64) is { } filtered)
+                    {
+                        EnsureRasterBudget(started);
+                        return filtered;
+                    }
+
+                    ThrowNative(FT_Set_Char_Size(Pointer, 0, charHeight, 72, 72), "restore font size");
+                    actualGlyphId = LoadGlyphOrNotdef(glyphId, flags);
+                }
                 if ((synthesis & UIFontSynthesis.Bold) != 0) FreeTypeVariations.Embolden(Pointer->glyph);
                 if ((synthesis & UIFontSynthesis.Oblique) != 0) FreeTypeVariations.Oblique(Pointer->glyph);
+                if (Pointer->glyph->format == FT_Glyph_Format_.FT_GLYPH_FORMAT_OUTLINE)
+                {
+                    // Change only the loaded outline. The next glyph load replaces it without persistent face state.
+                    var outline = &Pointer->glyph->outline;
+                    if (normalizeRectangularOverlaps) NormalizeRectangularOverlap(outline);
+                    if (phase != 0 || verticalRasterOffset64 != 0)
+                        FT_Outline_Translate(outline, phase * 16, -verticalRasterOffset64);
+                }
                 ThrowNative(FT_Render_Glyph(Pointer->glyph, FT_Render_Mode_.FT_RENDER_MODE_NORMAL), $"render glyph {actualGlyphId}");
                 var bitmap = Pointer->glyph->bitmap;
                 var width = checked((int)bitmap.width);
@@ -436,9 +484,7 @@ namespace Forma
                         new ReadOnlySpan<byte>(bitmap.buffer + checked(sourceRow * pitch), width).CopyTo(pixels.AsSpan(row * width, width));
                     }
                 }
-                var elapsed = Stopwatch.GetElapsedTime(started);
-                if (elapsed.Ticks > MaximumRasterTicks)
-                    throw Error(FontLoadErrorCode.RasterTimeout, "Glyph rasterization exceeded the 100 ms budget.");
+                EnsureRasterBudget(started);
                 return new UIFontGlyphBitmap(
                     actualGlyphId,
                     width,
@@ -450,14 +496,22 @@ namespace Forma
             }
         }
 
-        public UIFontShapedRun Shape(
-            string text,
-            float logicalSize,
-            TextDirection direction = TextDirection.Auto,
-            string locale = null,
-            string script = null,
-            IReadOnlyList<UIFontOpenTypeFeature> features = null,
-            IReadOnlyList<UIFontVariationCoordinate> variations = null)
+        private static void EnsureRasterBudget(long started)
+        {
+            if (Stopwatch.GetElapsedTime(started).Ticks > MaximumRasterTicks)
+                throw Error(FontLoadErrorCode.RasterTimeout, "Glyph rasterization exceeded the 100 ms budget.");
+        }
+
+        public UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations) =>
+            Shape(text, logicalSize, direction, locale, script, features, variations, highPrecision: false);
+
+        public UIFontShapedRun ShapeHighPrecision(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations) =>
+            Shape(text, logicalSize, direction, locale, script, features, variations, highPrecision: true);
+
+        private UIFontShapedRun Shape(string text, float logicalSize, TextDirection direction, string locale, string script,
+            IReadOnlyList<UIFontOpenTypeFeature> features, IReadOnlyList<UIFontVariationCoordinate> variations, bool highPrecision)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             ValidateLogicalSize(logicalSize);
@@ -481,7 +535,8 @@ namespace Forma
                     };
                 }
                 font.SetVariations(harfBuzzVariations);
-                var scale = checked((int)MathF.Round(logicalSize * 64));
+                var unitsPerPixel = highPrecision && logicalSize <= 4096 ? 65536f : 64f;
+                var scale = checked((int)MathF.Round(logicalSize * unitsPerPixel));
                 font.SetScale(scale, scale);
                 using var buffer = new HarfBuzzBuffer { ClusterLevel = ClusterLevel.MonotoneGraphemes };
                 buffer.AddUtf16(text);
@@ -506,10 +561,10 @@ namespace Forma
                     glyphs.Add(new UIFontShapedGlyph(
                         infos[index].Codepoint,
                         checked((int)infos[index].Cluster),
-                        positions[index].XAdvance / 64f,
-                        positions[index].YAdvance / 64f,
-                        positions[index].XOffset / 64f,
-                        positions[index].YOffset / 64f));
+                        positions[index].XAdvance / unitsPerPixel,
+                        positions[index].YAdvance / unitsPerPixel,
+                        positions[index].XOffset / unitsPerPixel,
+                        positions[index].YOffset / unitsPerPixel));
                 }
                 if (Stopwatch.GetElapsedTime(started).TotalMilliseconds > 500)
                     throw Error(FontLoadErrorCode.ShapingTimeout, "Text shaping exceeded the 500 ms budget.");
@@ -556,6 +611,66 @@ namespace Forma
         }
 
         private FT_FaceRec_* Pointer => (FT_FaceRec_*)_face.DangerousGetHandle();
+
+        private static void NormalizeRectangularOverlap(FT_Outline_* outline)
+        {
+            // Same-winding, overlapping rectangles can double the partial coverage along a shared
+            // edge. Remove that interior overlap at the existing 26.6 outline precision.
+            if (outline->n_contours != 2 || outline->n_points != 8 ||
+                outline->contours[0] != 3 || outline->contours[1] != 7)
+                return;
+            for (var i = 0; i < 8; i++)
+                if ((outline->tags[i] & 3) != 1) return;
+            if (!TryReadRectangle(outline->points, out var first, out var positive) ||
+                !TryReadRectangle(outline->points + 4, out var second, out var positiveSecond) ||
+                positive != positiveSecond ||
+                Math.Max(first.left, second.left) >= Math.Min(first.right, second.right) ||
+                Math.Max(first.top, second.top) >= Math.Min(first.bottom, second.bottom))
+                return;
+
+            Path64 ReadPath(int start)
+            {
+                var result = new Path64(4);
+                for (var i = start; i < start + 4; i++)
+                    result.Add(new Point64(outline->points[i].x, outline->points[i].y));
+                return result;
+            }
+
+            var paths = Clipper.Union(new Paths64 { ReadPath(0), ReadPath(4) }, Clipper2Lib.FillRule.NonZero);
+            if (paths.Count != 1) return;
+            var path = Clipper.TrimCollinear(paths[0]);
+            if (path.Count > outline->n_points)
+            {
+                // A crossing can need more vertices than the slot owns. FreeType can still
+                // oversample this proven overlap without allocating a replacement outline.
+                outline->flags |= 0x40; // FT_OUTLINE_OVERLAP
+                return;
+            }
+            if (Clipper.IsPositive(path) != positive) path.Reverse();
+            for (var i = 0; i < path.Count; i++)
+            {
+                outline->points[i].x = (nint)path[i].X;
+                outline->points[i].y = (nint)path[i].Y;
+                outline->tags[i] = 1;
+            }
+            outline->n_points = checked((short)path.Count);
+            outline->n_contours = 1;
+            outline->contours[0] = checked((short)(path.Count - 1));
+        }
+
+        private static bool TryReadRectangle(FT_Vector_* points, out Rect64 bounds, out bool positive)
+        {
+            var a = points[0];
+            var b = points[1];
+            var c = points[2];
+            var d = points[3];
+            var horizontalFirst = a.y == b.y && b.x == c.x && c.y == d.y && d.x == a.x;
+            var verticalFirst = a.x == b.x && b.y == c.y && c.x == d.x && d.y == a.y;
+            var valid = (horizontalFirst || verticalFirst) && a.x != c.x && a.y != c.y;
+            bounds = new Rect64(Math.Min(a.x, c.x), Math.Min(a.y, c.y), Math.Max(a.x, c.x), Math.Max(a.y, c.y));
+            positive = horizontalFirst ? (b.x > a.x) == (c.y > b.y) : (b.y > a.y) != (c.x > b.x);
+            return valid;
+        }
 
         private static class FreeTypeVariations
         {

@@ -651,7 +651,7 @@ public sealed class FormaXamlCompiler
             var action = trigger.Children.Select(child => lowered.Nodes[child.Value])
                 .SingleOrDefault(child => child.TypeName is "BeginStoryboard" or "StopStoryboard")
                 ?? throw new InvalidOperationException($"{trigger.TypeName} requires BeginStoryboard or StopStoryboard.");
-            if (!TryParseSreResource(action.FindMember("Storyboard") ?? string.Empty, out var reference) || reference.IsDynamic ||
+            if (!FormaResourceValue.TryParse(action.FindMember("Storyboard") ?? string.Empty, out var reference) || reference.IsDynamic ||
                 !storyboards.TryGetValue(reference.Key, out var storyboard))
                 throw new InvalidOperationException($"Trigger storyboard '{reference.Key}' was not found.");
             triggerAttachments.Add(trigger.TypeName == "PropertyTrigger"
@@ -962,9 +962,11 @@ public sealed class FormaXamlCompiler
             Expression.Lambda<Func<object, T>>(targetProperty, targetObject).Compile(),
             Expression.Lambda<Action<object, T>>(Expression.Assign(targetProperty, value), targetObject, value).Compile(),
             CompiledPropertyIdentity(property));
-        if (TryParseSreResource(valueText, out var resource))
+        if (FormaResourceValue.TryParse(valueText, out var resource))
         {
-            if (resource.IsDynamic) return new DynamicStyleSetter<T>(xamlProperty, resource.Key);
+            if (resource.IsDynamic)
+                return new DynamicStyleSetter<T>(xamlProperty, resource.Key,
+                    (Func<object, T>?)GetSreResourceConverter(typeof(T), resource));
             return new StyleSetter<T>(xamlProperty, control => StaticResource.Resolve<T>(control, resource.Key));
         }
 
@@ -1008,17 +1010,16 @@ public sealed class FormaXamlCompiler
         return (IStyleTransition)Activator.CreateInstance(runtimeType, xamlProperty, duration, easing)!;
     }
 
-    private static bool TryParseSreResource(string value, out FormaResourceValue resource)
+    private static Delegate? GetSreResourceConverter(Type valueType, FormaResourceValue resource)
     {
-        var dynamic = value.StartsWith("{DynamicResource ", StringComparison.Ordinal);
-        var prefix = dynamic ? "{DynamicResource " : "{StaticResource ";
-        if (value.StartsWith(prefix, StringComparison.Ordinal) && value.EndsWith('}'))
-        {
-            resource = new FormaResourceValue(value, value.Substring(prefix.Length, value.Length - prefix.Length - 1).Trim(), dynamic);
-            return true;
-        }
-        resource = null!;
-        return false;
+        if (!resource.PremultiplyCssColor) return null;
+        var methodName = Nullable.GetUnderlyingType(valueType) == null
+            ? nameof(XamlValueConverter.PremultiplyCssResourceColor)
+            : nameof(XamlValueConverter.PremultiplyCssNullableResourceColor);
+        var method = typeof(XamlValueConverter).GetMethod(methodName)!;
+        if (valueType != method.ReturnType)
+            throw new InvalidOperationException("A CSS paint resource requires a Color or nullable Color property.");
+        return method.CreateDelegate(typeof(Func<,>).MakeGenericType(typeof(object), valueType));
     }
 
     private static FormaLoweredNode FindLoweredResourceOwner(FormaLoweredDocument document, FormaLoweredNode node)
@@ -1158,7 +1159,8 @@ public sealed class FormaXamlCompiler
         var xamlProperty = Expression.New(propertyConstructor, Expression.Constant(targetProperty.Name), getTarget, setTarget);
         var attach = typeof(DynamicResource).GetMethod(nameof(DynamicResource.Attach))!.MakeGenericMethod(valueType);
         return Expression.Block(Expression.Call(attach, root, Expression.Convert(target, typeof(Control)), xamlProperty,
-            Expression.Constant(resource.Key), Expression.Constant(null, typeof(Func<,>).MakeGenericType(typeof(object), valueType)),
+            Expression.Constant(resource.Key), Expression.Constant(GetSreResourceConverter(valueType, resource),
+                typeof(Func<,>).MakeGenericType(typeof(object), valueType)),
             Expression.Constant(XamlValueLayer.Local), Expression.Constant(0L)), Expression.Empty());
     }
 
