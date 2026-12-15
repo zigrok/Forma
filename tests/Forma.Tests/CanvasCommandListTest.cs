@@ -34,4 +34,37 @@ public sealed class CanvasCommandListTest
         transform.M14 = 1;
         Assert.Throws<ArgumentException>(() => new CanvasCommandList(new CanvasCommand.SetTransform(transform)));
     }
+
+    [TestCase(float.NaN)]
+    [TestCase(float.PositiveInfinity)]
+    public void ConstructionRejectsNonfiniteRelativeTransforms(float invalid)
+    {
+        var transform = Matrix.Identity;
+        transform.M41 = invalid;
+        Assert.Throws<ArgumentException>(() => new CanvasCommandList(new CanvasCommand.TransformBy(transform)));
+    }
+
+    [Test]
+    public void ConstructionRejectsNonAffineRelativeTransforms()
+    {
+        var transform = Matrix.Identity;
+        transform.M14 = 1;
+        Assert.Throws<ArgumentException>(() => new CanvasCommandList(new CanvasCommand.TransformBy(transform)));
+    }
+
+    [Test]
+    public void ConstructionChecksRelativeTransformRangeAgainstRestoredState()
+    {
+        var magnify = new CanvasCommand.TransformBy(Matrix.CreateScale(float.MaxValue, 1, 1));
+        var beforeSave = new CanvasCommand.SetTransform(Matrix.CreateScale(2, 1, 1));
+        var inSavedScope = new CanvasCommand.SetTransform(Matrix.Identity);
+        Assert.Multiple(() =>
+        {
+            Assert.Throws<ArgumentException>(() => new CanvasCommandList(beforeSave, magnify));
+            Assert.Throws<ArgumentException>(() => new CanvasCommandList(
+                beforeSave, new CanvasCommand.Save(), inSavedScope, new CanvasCommand.Restore(), magnify));
+            Assert.DoesNotThrow(() => new CanvasCommandList(
+                beforeSave, new CanvasCommand.Save(), inSavedScope, magnify, new CanvasCommand.Restore()));
+        });
+    }
 }

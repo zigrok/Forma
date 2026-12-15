@@ -16,6 +16,8 @@ namespace Forma
     /// <summary>Adjusts a numeric range by dragging a thumb or using the keyboard or mouse wheel.</summary>
     public class Slider : Range
     {
+        internal const int AccentThumbDiameter = 16;
+
         public override AccessibilityRole AccessibilityRole => AccessibilityRole.Slider;
         private bool _dragging;
         private bool _hovering;
@@ -27,6 +29,8 @@ namespace Forma
         public bool Editable { get; set; } = true;
         /// <summary>Optional color for the filled track and thumb. A null color uses the theme's slider chrome.</summary>
         public Color? AccentColor { get; set; }
+        /// <summary>Maps pointer input over the thumb's actual travel, as used by standard HTML range inputs.</summary>
+        public bool UseThumbTravelForPointerInput { get; set; }
         /// <summary>Raised when a pointer drag begins, matching Godot's Slider.drag_started signal.</summary>
         public new event EventHandler DragStarted;
         /// <summary>Raised when a pointer drag ends; the argument reports whether the ratio actually changed, matching Godot's Slider.drag_ended(value_changed) signal.</summary>
@@ -65,7 +69,13 @@ namespace Forma
             if (!Editable) return;
             _ratioBeforeDragging = Ratio;
             DragStarted?.Invoke(this, EventArgs.Empty);
-            SetFromPoint(point);
+            if (UseThumbTravelForPointerInput)
+            {
+                var thumbSize = GetPointerThumbSize();
+                if (!GetThumbBounds(Bounds, thumbSize).Contains(point))
+                    SetFromThumbTravel(point, thumbSize);
+            }
+            else SetFromPoint(point);
             _dragging = true;
             _dragStartMain = Orientation == Orientation.Horizontal ? point.X : point.Y;
             _dragStartRatio = Ratio;
@@ -74,6 +84,12 @@ namespace Forma
         protected internal override void PointerMoved(Point point)
         {
             if (!_dragging || !Editable) return;
+            if (UseThumbTravelForPointerInput)
+            {
+                SetFromThumbTravel(point, GetPointerThumbSize());
+                return;
+            }
+
             var main = Orientation == Orientation.Horizontal ? point.X : point.Y;
             var motion = main - _dragStartMain;
             if (Orientation == Orientation.Vertical) motion = -motion;
@@ -93,6 +109,41 @@ namespace Forma
             _dragging = false;
             base.CancelInput();
         }
+        private Point GetPointerThumbSize() => AccentColor.HasValue
+            ? new Point(AccentThumbDiameter, AccentThumbDiameter)
+            : GetGrabberIcon()?.LogicalSize ?? new Point(AccentThumbDiameter, AccentThumbDiameter);
+
+        private void SetFromThumbTravel(Point point, Point thumbSize)
+        {
+            var bounds = Bounds;
+            var horizontal = Orientation == Orientation.Horizontal;
+            var thumbExtent = horizontal ? thumbSize.X : thumbSize.Y;
+            var travel = ThumbTravelLength(bounds, thumbSize);
+            if (travel == 0) return;
+            var coordinate = horizontal ? point.X - bounds.X : point.Y - bounds.Y;
+            var ratio = (coordinate - thumbExtent / 2) / (float)travel;
+            Ratio = IsThumbTravelReversed ? 1f - ratio : ratio;
+        }
+
+        private int ThumbTravelLength(Rectangle bounds, Point thumbSize) =>
+            Math.Max(0, Orientation == Orientation.Horizontal ? bounds.Width - thumbSize.X : bounds.Height - thumbSize.Y);
+
+        internal bool IsThumbTravelReversed => Orientation == Orientation.Vertical || IsLayoutRtl();
+
+        internal Rectangle GetThumbBounds(Rectangle bounds, Point thumbSize)
+        {
+            var travel = ThumbTravelLength(bounds, thumbSize);
+            var reversed = IsThumbTravelReversed;
+            var ratio = Ratio;
+            // Keep the accent and theme-icon paths' existing rounding in reversed layouts.
+            if (reversed && !AccentColor.HasValue) ratio = 1 - ratio;
+            var offset = (int)MathF.Round(ratio * travel);
+            if (reversed && AccentColor.HasValue) offset = travel - offset;
+            return Orientation == Orientation.Horizontal
+                ? new Rectangle(bounds.Left + offset, bounds.Center.Y - thumbSize.Y / 2, thumbSize.X, thumbSize.Y)
+                : new Rectangle(bounds.Center.X - thumbSize.X / 2, bounds.Top + offset, thumbSize.X, thumbSize.Y);
+        }
+
         private void SetFromPoint(Point point)
         {
             if (!Editable) return;
@@ -129,6 +180,8 @@ namespace Forma
         internal bool IsGrabberHighlighted => _hovering || _dragging;
 
         internal ThemeIcon? GetSliderThemeIcon(string itemName) => GetThemeIcon(itemName, Orientation == Orientation.Horizontal ? nameof(HSlider) : nameof(VSlider));
+        internal ThemeIcon? GetGrabberIcon() => GetSliderThemeIcon(!Enabled || !Editable
+            ? "grabber_disabled" : IsGrabberHighlighted ? "grabber_highlight" : "grabber");
 
         private void AddTick(List<Rectangle> ticks, int main, int crossLength, SliderTickPosition position)
         {

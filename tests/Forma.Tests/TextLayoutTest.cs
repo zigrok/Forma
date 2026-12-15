@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using Forma;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -96,6 +97,23 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void SharedTextLayoutEngineCachesConcurrentColdRequestsOnce()
+        {
+            const int keyCount = 32;
+            var results = new TextLayout[keyCount * 8];
+            var engine = new TextLayoutEngine();
+            var font = new SpriteFontAdapter(CreateTestFont());
+            Parallel.For(0, results.Length, index =>
+                results[index] = engine.Layout(font, new string('A', index % keyCount + 1)));
+
+            for (var index = keyCount; index < results.Length; index++)
+                Assert.That(results[index], Is.SameAs(results[index % keyCount]));
+            Assert.That(engine.Diagnostics.CacheMisses, Is.EqualTo(keyCount));
+            Assert.That(engine.Diagnostics.CacheHits, Is.EqualTo(results.Length - keyCount));
+            Assert.That(engine.Diagnostics.CacheEntries, Is.EqualTo(keyCount));
+        }
+
+        [Test]
         public void SpriteFontAdapter_AppliesLogicalSizeAndWordWrapping()
         {
             var adapter = new SpriteFontAdapter(CreateTestFont(), 32);
@@ -168,6 +186,87 @@ namespace Forma.Tests
                 Assert.That(natural.Text.Substring(secondLineStart), Is.EqualTo("gamma"));
                 Assert.That(spaced.GetCaretPosition(secondLineStart).X, Is.EqualTo(natural.GetCaretPosition(secondLineStart).X).Within(.0001f));
                 Assert.That(spacedGlyph.Position.X, Is.EqualTo(naturalGlyph.Position.X).Within(.0001f));
+            });
+        }
+
+        [TestCase("A", 2.2f)]
+        [TestCase("ÁB", 2.2f)]
+        [TestCase("SPEED", 2.2f)]
+        [TestCase("SPEED", -1.25f)]
+        public void CssLetterSpacingAddsTerminalAdvanceWithoutMovingLeftAlignedGlyphs(string text, float spacing)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(face, 10, UIFontHinting.None),
+                Size = new Vector2(100, 20),
+                Padding = Thickness.Zero,
+                Text = text,
+                LetterSpacing = spacing,
+            };
+            var legacy = label.GetRenderedTextLayout();
+            var legacyIntrinsicWidth = label.GetMinimumSize().X;
+            label.UseCssLetterSpacing = true;
+            var css = label.GetRenderedTextLayout();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(css.Size.X, Is.EqualTo(legacy.Size.X + spacing).Within(.001f));
+                Assert.That(label.GetMinimumSize().X, Is.EqualTo(legacyIntrinsicWidth + spacing).Within(.001f));
+                Assert.That(css.GetCaretPosition(text.Length).X, Is.EqualTo(legacy.GetCaretPosition(text.Length).X + spacing).Within(.001f));
+                Assert.That(css.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position, glyph.Bounds)),
+                    Is.EqualTo(legacy.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position, glyph.Bounds))));
+                Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { text }));
+            });
+        }
+
+        [Test]
+        public void CssLetterSpacingUsesTrackedWidthForWrappingWithoutOffsettingTheNextLine()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 12, UIFontHinting.None);
+            const string text = "SPEED BRAKE";
+            const float spacing = 2;
+            var label = new Label
+            {
+                UIFont = font,
+                Size = new Vector2(TextMetrics.Measure(font, text).X + spacing * (text.Length - .5f), 60),
+                Padding = Thickness.Zero,
+                Text = text,
+                LetterSpacing = spacing,
+                AutowrapMode = LabelAutowrapMode.WordSmart,
+            };
+            Assert.That(label.GetRenderedTextLines(), Is.EqualTo(new[] { text }));
+
+            label.UseCssLetterSpacing = true;
+            var wrapped = label.GetRenderedTextLayout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(label.GetRenderedTextLines().Select(line => line.TrimEnd()), Is.EqualTo(new[] { "SPEED", "BRAKE" }));
+                Assert.That(wrapped.Lines.All(line => line.Size.X <= label.Size.X), Is.True);
+                Assert.That(wrapped.GetCaretPosition(wrapped.Lines[1].Start).X, Is.EqualTo(0).Within(.001f));
+            });
+        }
+
+        [Test]
+        public void CssLetterSpacingKeepsTheExistingShapedRightToLeftRun()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansArabic_Variable.ttf");
+            var label = new Label
+            {
+                UIFont = new DynamicUIFont(face, 12, UIFontHinting.None),
+                Text = "مرحبا",
+                LetterSpacing = 2.2f,
+            };
+            var legacy = label.GetRenderedTextLayout();
+            Assert.That(legacy.Runs.Any(run => run.Direction == TextDirection.RightToLeft), Is.True);
+            label.UseCssLetterSpacing = true;
+            var css = label.GetRenderedTextLayout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(css.Size, Is.EqualTo(legacy.Size));
+                Assert.That(css.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position)),
+                    Is.EqualTo(legacy.VisibleGlyphs.Select(glyph => (glyph.GlyphId, glyph.Position))));
             });
         }
 
@@ -282,6 +381,46 @@ namespace Forma.Tests
             Assert.That(weighted.Weight, Is.EqualTo(UIFontWeight.ExtraBold));
             Assert.That(weighted.VariationCoordinates.Single(coordinate => coordinate.Tag == "wght").Value, Is.EqualTo(800));
             Assert.That(font.ApplyVariationWeight(812), Is.SameAs(weighted));
+        }
+
+        [Test]
+        public void CssFontWeightUsesTheExactVariableAxisAndRespectsNamedAndNativeWeights()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/NotoSansArabic_Variable.ttf");
+            var regular = new DynamicUIFont(face, 16, UIFontWeight.Normal, UIFontHinting.Default,
+                new[] { new UIFontVariationCoordinate("wght", 400) });
+            var bold = new DynamicUIFont(face, 16, UIFontWeight.Bold, UIFontHinting.Default,
+                new[] { new UIFontVariationCoordinate("wght", 700) });
+            var root = new VBoxContainer { CssFontWeight = 550, FontFamily = new UIFontFamily(new UIFont[] { regular, bold }) };
+            var label = new Label { Text = "مرحبا" };
+            root.AddChild(label);
+            Assert.That(GetWeight(label), Is.EqualTo(550));
+            var mediumFont = label.EffectiveUIFont;
+            Assert.That(label.EffectiveUIFont, Is.SameAs(mediumFont));
+
+            root.CssFontWeight = 650;
+            Assert.That(GetWeight(label), Is.EqualTo(650));
+            label.CssFontWeight = 400;
+            Assert.That(GetWeight(label), Is.EqualTo(400));
+            label.CssFontWeight = 0;
+            Assert.That(GetWeight(label), Is.EqualTo(650));
+            label.FontWeight = UIFontWeight.Bold;
+            Assert.That(GetWeight(label), Is.EqualTo(700));
+            label.FontVariationWeight = 575;
+            Assert.That(GetWeight(label), Is.EqualTo(575));
+
+            static float GetWeight(Label label) => ((DynamicUIFont)label.EffectiveUIFont).VariationCoordinates
+                .Single(coordinate => coordinate.Tag == "wght").Value;
+        }
+
+        [Test]
+        public void CssFontWeightUsesExistingFaceMatchingForAStaticFamily()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var regular = new DynamicUIFont(face, 16, UIFontWeight.Normal);
+            var bold = new DynamicUIFont(face, 16, UIFontWeight.Bold);
+            var label = new Label { CssFontWeight = 550, FontFamily = new UIFontFamily(new UIFont[] { regular, bold }) };
+            Assert.That(label.EffectiveUIFont, Is.SameAs(bold));
         }
 
         [Test]

@@ -267,6 +267,19 @@ namespace Forma.Xaml
             };
         }
 
+        /// <summary>Converts a straight CSS color resource for use as a premultiplied paint.</summary>
+        public static Color PremultiplyCssResourceColor(object value)
+        {
+            var color = (Color)value;
+            var alpha = color.A;
+            if (alpha == 255) return color;
+            return new Color((color.R * alpha + 127) / 255, (color.G * alpha + 127) / 255,
+                (color.B * alpha + 127) / 255, (int)alpha);
+        }
+
+        /// <summary>Converts a straight CSS color resource for an optional premultiplied paint property.</summary>
+        public static Color? PremultiplyCssNullableResourceColor(object value) => PremultiplyCssResourceColor(value);
+
         public static Brush ParseBrush(string text) => new SolidColorBrush(ParseColor(text));
 
         public static Geometry ParseGeometry(string text) => new PathGeometry(DrawingPath.Parse(text));

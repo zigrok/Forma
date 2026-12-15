@@ -18,13 +18,14 @@ public sealed class FormaHtmlReferenceTest
     {
         var sample = property.Name switch
         {
-            "font-variant-numeric" or "line-height" or "letter-spacing" =>
+            "font-variant-numeric" or "line-height" or "letter-spacing" or "text-rendering" =>
                 $"<span style=\"{property.Example}\">Sample</span>",
             "accent-color" => $"<progress style=\"{property.Example}\"></progress>",
             "fill" or "stroke" or "stroke-width" => $"<f-ellipse style=\"{property.Example}\"></f-ellipse>",
             _ => $"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>",
         };
-        var result = FormaHtmlConverter.Convert(sample, "t.fhtml");
+        var path = property.Name == "text-rendering" ? "t.html" : "t.fhtml";
+        var result = FormaHtmlConverter.Convert(sample, path);
 
         Assert.That(result.Succeeded, Is.True, property.Name + ": " + string.Join("\n", result.Diagnostics));
     }

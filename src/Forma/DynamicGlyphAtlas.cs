@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -11,6 +12,53 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
+    /// <summary>Device-scale glyph placement and coverage options for the retained dynamic text renderer.</summary>
+    public readonly record struct DynamicGlyphRasterOptions
+    {
+        private readonly float _coverageGamma;
+        private readonly sbyte _verticalRasterOffset64;
+
+        public DynamicGlyphRasterOptions(bool subpixelPositioning = false, float coverageGamma = 1)
+        {
+            if (!float.IsFinite(coverageGamma) || coverageGamma <= 0)
+                throw new ArgumentOutOfRangeException(nameof(coverageGamma));
+            SubpixelPositioning = subpixelPositioning;
+            _coverageGamma = coverageGamma == 1 ? 0 : coverageGamma;
+        }
+
+        /// <summary>Uses quarter-physical-pixel horizontal outline placement where the font backend supports it.</summary>
+        public bool SubpixelPositioning { get; }
+
+        /// <summary>Normalizes horizontal glyph origins to 1/64 physical pixel before quarter-pixel phase selection.</summary>
+        public bool UseFixedPointSubpixelOrigin { get; init; }
+
+        /// <summary>Moves dynamic glyph outline coverage by at most half a physical pixel, positive down.
+        /// This setting is rounded to 1/64 pixel and preserves layout positions and advances.</summary>
+        public float VerticalRasterOffset
+        {
+            get => _verticalRasterOffset64 / 64f;
+            init
+            {
+                if (!float.IsFinite(value) || MathF.Abs(value) > 0.5f)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                _verticalRasterOffset64 = (sbyte)MathF.Round(value * 64);
+            }
+        }
+
+        internal sbyte VerticalRasterOffset64 => _verticalRasterOffset64;
+
+        /// <summary>Uses filtered, centered outline strokes for synthetic bold where the font backend supports them.</summary>
+        /// <remarks>Logical font metrics are unchanged. Other faces and the default renderer retain their existing masks.</remarks>
+        public bool UseFilteredSyntheticBold { get; init; }
+
+        /// <summary>Optional precomputed coverage for an exact font and size bucket.
+        /// Seeded masks use half-up quarter-pixel X placement. Atlas misses use the configured outline profile.</summary>
+        public DynamicGlyphMaskSource MaskSource { get; init; }
+
+        /// <summary>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</summary>
+        public float CoverageGamma => _coverageGamma == 0 ? 1 : _coverageGamma;
+    }
+
     public sealed class DynamicGlyphCacheOptions
     {
         public const int MaximumPageDimension = 2048;
@@ -73,6 +121,7 @@ namespace Forma
         public long Bytes { get; }
         public int PendingUploads { get; }
         public int QueuedGlyphs { get; }
+        /// <summary>Coverage texels uploaded, counted as one byte each regardless of GPU format.</summary>
         public long UploadBytes { get; }
         public TimeSpan RasterTime { get; }
     }
@@ -93,8 +142,17 @@ namespace Forma
 
     internal readonly struct DynamicGlyphKey : IEquatable<DynamicGlyphKey>
     {
-        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting)
+        public DynamicGlyphKey(UIFontIdentity faceIdentity, uint glyphId, int physicalSize, UIFontHinting hinting, byte phase = 0,
+            float coverageGamma = 1, bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0,
+            bool filteredSyntheticBold = false, long maskSourceId = 0, byte? seedPhase = null)
         {
+            Phase = phase;
+            SeedPhase = maskSourceId == 0 ? (byte)0 : seedPhase ?? phase;
+            VerticalRasterOffset64 = verticalRasterOffset64;
+            CoverageGamma = coverageGamma;
+            NormalizeRectangularOverlaps = normalizeRectangularOverlaps;
+            FilteredSyntheticBold = filteredSyntheticBold;
+            MaskSourceId = maskSourceId;
             FaceIdentity = faceIdentity;
             GlyphId = glyphId;
             PhysicalSize = physicalSize;
@@ -105,14 +163,25 @@ namespace Forma
         public uint GlyphId { get; }
         public int PhysicalSize { get; }
         public UIFontHinting Hinting { get; }
-        public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId && PhysicalSize == other.PhysicalSize && Hinting == other.Hinting;
+        public byte Phase { get; }
+        public byte SeedPhase { get; }
+        public sbyte VerticalRasterOffset64 { get; }
+        public float CoverageGamma { get; }
+        public bool NormalizeRectangularOverlaps { get; }
+        public bool FilteredSyntheticBold { get; }
+        public long MaskSourceId { get; }
+        public bool Equals(DynamicGlyphKey other) => FaceIdentity == other.FaceIdentity && GlyphId == other.GlyphId &&
+            PhysicalSize == other.PhysicalSize && Hinting == other.Hinting && Phase == other.Phase && CoverageGamma == other.CoverageGamma &&
+            NormalizeRectangularOverlaps == other.NormalizeRectangularOverlaps && VerticalRasterOffset64 == other.VerticalRasterOffset64 &&
+            FilteredSyntheticBold == other.FilteredSyntheticBold && MaskSourceId == other.MaskSourceId && SeedPhase == other.SeedPhase;
         public override bool Equals(object obj) => obj is DynamicGlyphKey other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting);
+        public override int GetHashCode() => HashCode.Combine(FaceIdentity, GlyphId, PhysicalSize, Hinting, Phase, CoverageGamma,
+            HashCode.Combine(NormalizeRectangularOverlaps, VerticalRasterOffset64, FilteredSyntheticBold, MaskSourceId, SeedPhase));
     }
 
     internal sealed class DynamicGlyphAtlasEntry
     {
-        public DynamicGlyphAtlasEntry(DynamicGlyphKey key, int pageIndex, Rectangle bounds, int bearingX, int bearingY, float advanceX)
+        public DynamicGlyphAtlasEntry(DynamicGlyphKey key, int pageIndex, Rectangle bounds, int bearingX, int bearingY, float advanceX, bool usesSeededCoverage = false)
         {
             Key = key;
             PageIndex = pageIndex;
@@ -120,6 +189,7 @@ namespace Forma
             BearingX = bearingX;
             BearingY = bearingY;
             AdvanceX = advanceX;
+            UsesSeededCoverage = usesSeededCoverage;
         }
 
         public DynamicGlyphKey Key { get; }
@@ -128,9 +198,12 @@ namespace Forma
         public int BearingX { get; }
         public int BearingY { get; }
         public float AdvanceX { get; }
+        public bool UsesSeededCoverage { get; }
         internal long LastUsedFrame { get; set; }
         internal bool Uploaded { get; set; }
     }
+
+    internal readonly record struct ResolvedGlyphCoverage(UIFontGlyphBitmap Bitmap, bool IsSeeded);
 
     internal sealed class DynamicGlyphAtlasStore
     {
@@ -171,15 +244,22 @@ namespace Forma
 
         public DynamicGlyphAtlasEntry GetOrAdd(DynamicGlyphKey key, Func<UIFontGlyphBitmap> rasterize)
         {
+            ArgumentNullException.ThrowIfNull(rasterize);
+            return GetOrAddResolved(key, () => new ResolvedGlyphCoverage(rasterize(), false));
+        }
+
+        internal DynamicGlyphAtlasEntry GetOrAddResolved(DynamicGlyphKey key, Func<ResolvedGlyphCoverage> rasterize)
+        {
             if (!_frameActive) throw new InvalidOperationException("BeginFrame must be called before requesting glyphs.");
             if (TryGet(key, out var existing)) return existing;
 
             if (rasterize == null) throw new ArgumentNullException(nameof(rasterize));
             _misses++;
             var rasterStarted = Stopwatch.GetTimestamp();
-            UIFontGlyphBitmap bitmap;
-            try { bitmap = rasterize(); }
+            ResolvedGlyphCoverage coverage;
+            try { coverage = rasterize(); }
             finally { _rasterTicks = checked(_rasterTicks + Stopwatch.GetTimestamp() - rasterStarted); }
+            var bitmap = coverage.Bitmap;
             if (bitmap == null) throw new InvalidOperationException("Glyph rasterization returned no bitmap.");
             if (bitmap.Width == 0 || bitmap.Height == 0)
             {
@@ -199,10 +279,10 @@ namespace Forma
                 return new DynamicGlyphAtlasEntry(key, -1, Rectangle.Empty, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame, Uploaded = true };
             }
             var page = _pages[pageIndex];
-            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth);
-            page.Dirty = true;
+            CopyBitmap(bitmap, page.Pixels, bounds, _options.PageWidth, coverage.IsSeeded ? 1 : key.CoverageGamma);
+            page.MarkDirty(bounds);
             page.LastUsedFrame = _frame;
-            var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX) { LastUsedFrame = _frame };
+            var entry = new DynamicGlyphAtlasEntry(key, pageIndex, bounds, bitmap.BearingX, bitmap.BearingY, bitmap.AdvanceX, coverage.IsSeeded) { LastUsedFrame = _frame };
             page.Keys.Add(key);
             _entries.Add(key, entry);
             return entry;
@@ -221,24 +301,25 @@ namespace Forma
 
         public ReadOnlyMemory<byte> GetPagePixels(int pageIndex) => _pages[pageIndex].Pixels;
 
-        public bool IsPageDirty(int pageIndex) => _pages[pageIndex].Dirty;
+        public Rectangle GetDirtyBounds(int pageIndex) => _pages[pageIndex].DirtyBounds;
 
         public void MarkPageUploaded(int pageIndex)
         {
             var page = _pages[pageIndex];
-            if (!page.Dirty) return;
-            page.Dirty = false;
+            var dirty = page.DirtyBounds;
+            if (dirty.IsEmpty) return;
+            page.DirtyBounds = Rectangle.Empty;
             foreach (var key in page.Keys)
                 if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = true;
             _uploads++;
-            _uploadBytes = checked(_uploadBytes + page.Pixels.Length);
+            _uploadBytes = checked(_uploadBytes + (long)dirty.Width * dirty.Height);
         }
 
         public void MarkAllPagesDirty()
         {
             foreach (var page in _pages)
             {
-                page.Dirty = true;
+                page.MarkWholePageDirty();
                 foreach (var key in page.Keys)
                     if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = false;
             }
@@ -252,7 +333,7 @@ namespace Forma
             foreach (var page in _pages)
             {
                 usedArea = checked(usedArea + page.Allocator.UsedArea);
-                if (page.Dirty) pending++;
+                if (!page.DirtyBounds.IsEmpty) pending++;
             }
             foreach (var entry in _entries.Values) if (!entry.Uploaded) queuedGlyphs++;
             return new DynamicGlyphCacheDiagnostics(
@@ -329,33 +410,58 @@ namespace Forma
             if (entry.PageIndex >= 0) _pages[entry.PageIndex].LastUsedFrame = _frame;
         }
 
-        private static void CopyBitmap(UIFontGlyphBitmap bitmap, byte[] destination, Rectangle bounds, int destinationWidth)
+        private static void CopyBitmap(UIFontGlyphBitmap bitmap, byte[] destination, Rectangle bounds, int destinationWidth, float coverageGamma)
         {
             var source = bitmap.Pixels.Span;
             for (var row = 0; row < bounds.Height; row++)
-                source.Slice(row * bounds.Width, bounds.Width).CopyTo(destination.AsSpan((bounds.Y + row) * destinationWidth + bounds.X, bounds.Width));
+            {
+                var input = source.Slice(row * bounds.Width, bounds.Width);
+                var output = destination.AsSpan((bounds.Y + row) * destinationWidth + bounds.X, bounds.Width);
+                if (coverageGamma == 1)
+                {
+                    input.CopyTo(output);
+                    continue;
+                }
+                for (var column = 0; column < input.Length; column++)
+                {
+                    var alpha = input[column];
+                    output[column] = alpha is 0 or 255 ? alpha
+                        : (byte)MathF.Round(MathF.Pow(alpha / 255f, coverageGamma) * 255);
+                }
+            }
         }
 
         private sealed class AtlasPage
         {
+            private readonly Rectangle _fullBounds;
+
             public AtlasPage(int width, int height)
             {
                 Allocator = new GlyphRectangleAllocator(width, height);
                 Pixels = new byte[checked(width * height)];
+                _fullBounds = new Rectangle(0, 0, width, height);
+                MarkWholePageDirty();
             }
 
             public GlyphRectangleAllocator Allocator { get; }
             public byte[] Pixels { get; }
             public List<DynamicGlyphKey> Keys { get; } = new List<DynamicGlyphKey>();
-            public bool Dirty { get; set; }
+            public Rectangle DirtyBounds { get; set; }
             public long LastUsedFrame { get; set; }
+
+            public void MarkDirty(Rectangle bounds) =>
+                DirtyBounds = DirtyBounds.IsEmpty ? bounds : Rectangle.Union(DirtyBounds, bounds);
+
+            // A newly created or restored texture has no guaranteed blank padding. Eviction
+            // also has to erase any old glyphs that no longer have entries on the page.
+            public void MarkWholePageDirty() => DirtyBounds = _fullBounds;
 
             public void Reset()
             {
                 Allocator.Reset();
                 Array.Clear(Pixels, 0, Pixels.Length);
                 Keys.Clear();
-                Dirty = true;
+                MarkWholePageDirty();
                 LastUsedFrame = 0;
             }
         }
@@ -391,20 +497,38 @@ namespace Forma
             _store.BeginFrame();
         }
 
-        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale)
+        public DynamicGlyphAtlasEntry GetOrAdd(UIFont font, uint glyphId, float displayScale, byte phase = 0, float coverageGamma = 1,
+            bool normalizeRectangularOverlaps = false, sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false,
+            DynamicGlyphMaskSource maskSource = null, byte? seedPhase = null)
         {
             ThrowIfDisposed();
             if (font == null) throw new ArgumentNullException(nameof(font));
             if (!float.IsFinite(displayScale) || displayScale <= 0) throw new ArgumentOutOfRangeException(nameof(displayScale));
             var physicalSize = checked((int)MathF.Round(font.Size * displayScale * 64));
-            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting);
+            var key = new DynamicGlyphKey(font.Identity, glyphId, physicalSize, font.RasterHinting, phase, coverageGamma,
+                normalizeRectangularOverlaps, font.SupportsGlyphRasterPhase ? verticalRasterOffset64 : (sbyte)0,
+                filteredSyntheticBold && font.SupportsFilteredSyntheticBold, maskSource?.SourceId ?? 0, seedPhase);
             if (_store.TryGet(key, out var existing)) return existing;
-            return AddCold(font, glyphId, displayScale, key);
+            return AddCold(font, displayScale, key, maskSource);
         }
 
+        internal int CoveragePageWidth => _options.PageWidth;
+
+        // Entries requested during this frame pin their pages until EndFrame.
+        internal ReadOnlySpan<byte> GetPageCoverage(int pageIndex) => _store.GetPagePixels(pageIndex).Span;
+
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private DynamicGlyphAtlasEntry AddCold(UIFont font, uint glyphId, float displayScale, DynamicGlyphKey key) =>
-            _store.GetOrAdd(key, () => font.RasterizeGlyph(glyphId, displayScale));
+        private DynamicGlyphAtlasEntry AddCold(UIFont font, float displayScale, DynamicGlyphKey key, DynamicGlyphMaskSource maskSource) =>
+            _store.GetOrAddResolved(key, () => ResolveColdGlyph(font, displayScale, key, maskSource, _options));
+
+        internal static ResolvedGlyphCoverage ResolveColdGlyph(UIFont font, float displayScale, DynamicGlyphKey key,
+            DynamicGlyphMaskSource maskSource, DynamicGlyphCacheOptions options)
+        {
+            var bitmap = maskSource?.TryGetBitmap(font, key, options.PageWidth - options.Padding * 2, options.PageHeight - options.Padding * 2);
+            if (bitmap != null) return new ResolvedGlyphCoverage(bitmap, true);
+            return new ResolvedGlyphCoverage(font.RasterizeGlyphAtPhase(key.GlyphId, displayScale, key.Phase,
+                key.NormalizeRectangularOverlaps, key.VerticalRasterOffset64, key.FilteredSyntheticBold), false);
+        }
 
         public void EndFrame()
         {
@@ -424,27 +548,64 @@ namespace Forma
                     _useColorTextures ? SurfaceFormat.Color : SurfaceFormat.Alpha8));
             for (var pageIndex = 0; pageIndex < _store.PageCount; pageIndex++)
             {
-                if (!_store.IsPageDirty(pageIndex)) continue;
-                var pixels = _store.GetPagePixels(pageIndex).ToArray();
-                for (var pixelIndex = 0; pixelIndex < pixels.Length; pixelIndex++)
-                    if (pixels[pixelIndex] == byte.MaxValue) pixels[pixelIndex]--;
+                var dirty = _store.GetDirtyBounds(pageIndex);
+                if (dirty.IsEmpty) continue;
+
+                var pixels = _store.GetPagePixels(pageIndex).Span;
+                var count = checked(dirty.Width * dirty.Height);
+                var texture = _textures[pageIndex];
                 if (_useColorTextures)
                 {
-                    var colors = new Color[pixels.Length];
-                    for (var pixelIndex = 0; pixelIndex < pixels.Length; pixelIndex++)
+                    var packed = ArrayPool<Color>.Shared.Rent(count);
+                    try
                     {
-                        var coverage = pixels[pixelIndex];
-                        colors[pixelIndex] = new Color(coverage, coverage, coverage, coverage);
+                        PackColor(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count));
+                        texture.SetData(0, dirty, packed, 0, count);
                     }
-                    _textures[pageIndex].SetData(colors);
+                    finally { ArrayPool<Color>.Shared.Return(packed); }
                 }
                 else
                 {
-                    _textures[pageIndex].SetData(pixels);
+                    var packed = ArrayPool<byte>.Shared.Rent(count);
+                    try
+                    {
+                        PackAlpha(pixels, _options.PageWidth, dirty, packed.AsSpan(0, count));
+                        texture.SetData(0, dirty, packed, 0, count);
+                    }
+                    finally { ArrayPool<byte>.Shared.Return(packed); }
                 }
                 _store.MarkPageUploaded(pageIndex);
             }
         }
+
+        internal static void PackAlpha(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<byte> packed)
+        {
+            for (var row = 0; row < bounds.Height; row++)
+            {
+                var input = source.Slice((bounds.Y + row) * pageWidth + bounds.X, bounds.Width);
+                var output = packed.Slice(row * bounds.Width, bounds.Width);
+                for (var column = 0; column < input.Length; column++)
+                    output[column] = NormalizeCoverage(input[column]);
+            }
+        }
+
+        internal static void PackColor(ReadOnlySpan<byte> source, int pageWidth, Rectangle bounds, Span<Color> packed)
+        {
+            for (var row = 0; row < bounds.Height; row++)
+            {
+                var input = source.Slice((bounds.Y + row) * pageWidth + bounds.X, bounds.Width);
+                var output = packed.Slice(row * bounds.Width, bounds.Width);
+                for (var column = 0; column < input.Length; column++)
+                {
+                    var coverage = NormalizeCoverage(input[column]);
+                    output[column] = new Color(coverage, coverage, coverage, coverage);
+                }
+            }
+        }
+
+        // Preserve the coverage ramp used by both existing GPU sampling paths. The
+        // store retains the original value for CPU-side glyph and shadow processing.
+        private static byte NormalizeCoverage(byte coverage) => coverage == byte.MaxValue ? (byte)254 : coverage;
 
         public Texture2D GetTexture(DynamicGlyphAtlasEntry entry)
         {

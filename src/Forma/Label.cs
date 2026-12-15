@@ -92,6 +92,7 @@ namespace Forma
         private float _lineHeightMultiplier = 1;
         private CssLineHeight _cssLineHeight;
         private float _letterSpacing;
+        private bool _useCssLetterSpacing;
         private IReadOnlyList<object> _structuredTextBidiOverrideOptions = Array.Empty<object>();
         public string Text
         {
@@ -118,12 +119,30 @@ namespace Forma
         public bool BalanceLines { get; set; }
         /// <summary>Offset of the drop shadow drawn behind the text, in logical pixels.</summary>
         public Vector2 TextShadowOffset { get; set; }
+        /// <summary>Uses cached individual shadows for runs with disjoint glyph rectangles. The individual masks compose with source-over.</summary>
+        public bool UseIndividualGlyphShadows { get; set; }
+
+        private float _textShadowBlurRadius;
+        /// <summary>Positive logical blur radius for a soft shadow drawn from dynamic glyph coverage.
+        /// Use a premultiplied <see cref="TextShadowColor"/> for native drawing.</summary>
+        public float TextShadowBlurRadius
+        {
+            get => _textShadowBlurRadius;
+            set
+            {
+                if (!float.IsFinite(value) || value < 0 || value > DrawingContextLimits.MaximumBlurRadius)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                _textShadowBlurRadius = value;
+            }
+        }
         /// <summary>A text outline's colour and width in pixels (Ren'Py's <c>what_outlines</c>). Null or zero draws none.</summary>
         public Color? TextOutlineColor { get; set; }
         /// <summary>Width in pixels of the outline drawn around the text when an outline color is set.</summary>
         public int TextOutlineWidth { get; set; }
         /// <summary>The shadow and outline passes, in draw order, before the fill.</summary>
-        protected IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses()
+        protected IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses() => TextEffectPasses(includeShadow: true);
+
+        private IEnumerable<(Vector2 Offset, Color Color)> TextEffectPasses(bool includeShadow)
         {
             if (TextOutlineColor is { } outline && TextOutlineWidth > 0)
                 for (var dy = -TextOutlineWidth; dy <= TextOutlineWidth; dy++)
@@ -133,7 +152,7 @@ namespace Forma
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != TextOutlineWidth) continue;
                         yield return (new Vector2(dx, dy), outline);
                     }
-            if (TextShadowColor is { } shadow && TextShadowOffset != Vector2.Zero)
+            if (includeShadow && TextShadowColor is { } shadow && TextShadowOffset != Vector2.Zero)
                 yield return (TextShadowOffset, shadow);
         }
         public new HorizontalAlignment HorizontalAlignment { get; set; }
@@ -228,6 +247,14 @@ namespace Forma
             }
         }
 
+        /// <summary>Places an explicit CSS line's baseline on a logical pixel using rounded font ascent and descent.
+        /// Applies to single lines drawn with one dynamic font run.</summary>
+        public bool UsePixelAlignedCssBaseline { get; set; }
+
+        /// <summary>Draws dynamic glyph masks without adjusting coverage gamma, preserving the theme's positioning and hinting.
+        /// Resolves supported overlapping rectangular outline contours before rasterization.</summary>
+        public bool UseUnadjustedGlyphCoverage { get; set; }
+
         /// <summary>Additional spacing in logical pixels between displayed text clusters.</summary>
         public float LetterSpacing
         {
@@ -237,6 +264,19 @@ namespace Forma
                 if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
                 if (_letterSpacing == value) return;
                 _letterSpacing = value;
+                QueueLayout();
+            }
+        }
+
+        /// <summary>Includes one letter-spacing unit after a nonempty left-to-right line for standard CSS boxes.</summary>
+        /// <remarks>Legacy letter spacing remains between clusters. This option does not change shaping or bidirectional layout.</remarks>
+        public bool UseCssLetterSpacing
+        {
+            get => _useCssLetterSpacing;
+            set
+            {
+                if (_useCssLetterSpacing == value) return;
+                _useCssLetterSpacing = value;
                 QueueLayout();
             }
         }
@@ -406,12 +446,15 @@ namespace Forma
             var dynamicLayout = GetDynamicLayout();
             if (dynamicLayout != null)
             {
-                var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
-                var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout.Font);
+                var color = ResolveLabelForeground() ?? (Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
+                var verticalOffset = GetDynamicVerticalOffset(dynamicLayout) + GetCssLeadingOffset(dynamicLayout);
                 var dynamicPosition = GlobalPosition + new Vector2(Padding.Left, Padding.Top + verticalOffset);
-                foreach (var (offset, effectColor) in TextEffectPasses())
-                    context.Text(dynamicLayout, dynamicPosition + offset, effectColor);
-                context.Text(dynamicLayout, dynamicPosition, color);
+                var drewBlur = TextShadowBlurRadius > 0 && TextShadowColor is { } shadow &&
+                    context.TryDrawTextShadow(dynamicLayout, dynamicPosition, TextShadowOffset, shadow, TextShadowBlurRadius,
+                        UseUnadjustedGlyphCoverage, UseIndividualGlyphShadows);
+                foreach (var (offset, effectColor) in TextEffectPasses(includeShadow: !drewBlur))
+                    context.Text(dynamicLayout, dynamicPosition + offset, effectColor, UseUnadjustedGlyphCoverage);
+                context.Text(dynamicLayout, dynamicPosition, color, UseUnadjustedGlyphCoverage);
                 return;
             }
             if (Font != null && !string.IsNullOrEmpty(Text))
@@ -420,7 +463,7 @@ namespace Forma
                 var lines = new List<string>(); foreach (var layout in layouts) lines.Add(layout.Text);
                 var lineOffsets = GetLineOffsets(layouts);
                 var content = Size - new Vector2(Padding.Horizontal, Padding.Vertical);
-                var color = Enabled ? FontColor ?? context.Theme.TextColor : context.Theme.DisabledTextColor;
+                var color = ResolveLabelForeground() ?? (Enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor);
                 for (var lineIndex = 0; lineIndex < lines.Count; lineIndex++)
                 {
                     var line = lines[lineIndex];
@@ -752,12 +795,24 @@ namespace Forma
             return LineHeight > 0 && font != null ? LineHeight / TextMetrics.Layout(font, "Mg").Size.Y : LineHeightMultiplier;
         }
 
-        private float GetCssLeadingOffset(UIFont font) => CssLineHeight.Resolve(font.Size) is { } height
-            ? (height - TextMetrics.Layout(font, "Mg").Size.Y) / 2
-            : 0;
+        private float GetCssLeadingOffset(TextLayout layout)
+        {
+            var font = layout.Font;
+            if (CssLineHeight.Resolve(font.Size) is not { } height) return 0;
+
+            if (UsePixelAlignedCssBaseline && layout.Lines.Count == 1 && layout.Runs.Count == 1 &&
+                ReferenceEquals(layout.Runs[0].Font, font) && font.FaceMetrics is { } metrics)
+            {
+                var ascent = MathF.Round(metrics.Ascender, MidpointRounding.AwayFromZero);
+                var descent = MathF.Round(MathF.Abs(metrics.Descender), MidpointRounding.AwayFromZero);
+                return ascent + MathF.Floor((height - ascent - descent) / 2) - layout.Lines[0].Baseline;
+            }
+
+            return (height - TextMetrics.Layout(font, "Mg").Size.Y) / 2;
+        }
 
         protected virtual TextLayout AdjustTextLayout(TextLayout layout) =>
-            LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true);
+            LetterSpacing == 0 ? layout : TextLayoutAdjuster.Apply(layout, LetterSpacing, trackingOnly: true, includeTrailingSpacing: UseCssLetterSpacing);
         private TextJustificationFlags MapJustificationFlags()
         {
             var flags = TextJustificationFlags.None;

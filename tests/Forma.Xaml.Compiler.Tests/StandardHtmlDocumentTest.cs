@@ -3,11 +3,46 @@
 
 using Forma.Xaml.Compiler.Html;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class StandardHtmlDocumentTest
 {
+    [Test]
+    public void MetadataLinksPreserveTheRenderedTreeAndDependencies()
+    {
+        const string body = "<main><p>Rendered text</p></main>";
+        const string metadata = """
+            <link rel="author" href="mailto:author@example.test">
+            <link rel=" Help " href="https://example.test/specification">
+            <link rel="license" href="https://example.test/license">
+            <link rel="canonical" href="https://example.test/current">
+            <link rel="match" href="reference.html">
+            <link rel="mismatch" href="unexpected.html">
+            """;
+        var document = FormaHtmlConverter.Convert($"<!doctype html>{metadata}{body}", "View.html");
+        var plain = FormaHtmlConverter.Convert($"<!doctype html>{body}", "View.html");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
+            Assert.That(document.Xaml, Is.EqualTo(plain.Xaml));
+            Assert.That(document.Map.Dependencies, Is.Empty);
+        });
+    }
+
+    [TestCase("View.fhtml", "author", "https://example.test/author", FormaHtmlDiagnosticCodes.RejectedConstruct)]
+    [TestCase("View.html", "preload", "https://example.test/font.ttf", FormaHtmlDiagnosticCodes.RejectedConstruct)]
+    [TestCase("View.html", "STYLESHEET", "https://example.test/theme.css", FormaHtmlDiagnosticCodes.LinkTarget)]
+    public void MetadataLinkSupportRetainsLegacyAndAssetDiagnostics(string path, string relation, string href, string code)
+    {
+        var html = $"<link rel=\"{relation}\" href=\"{href}\"><main>Rendered text</main>";
+        var document = FormaHtmlConverter.Convert(html, path);
+
+        Assert.That(document.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(code));
+    }
+
     [Test]
     public void FocusVisibleOutlineUsesInputModalityWithoutChangingLayout()
     {
@@ -48,6 +83,69 @@ public sealed class StandardHtmlDocumentTest
         context.InputModality = InputModality.Pointer;
         context.Layout();
         Assert.That(field.OutlineWidth, Is.Zero);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void MixedFocusVisibleSelectorsKeepOrdinaryFocusAndMediaCascade(bool useIs)
+    {
+        const string field = "input.example:focus::part(field)";
+        const string action = "button.example:focus-visible";
+        var mixed = $"{field}, {(useIs ? "button:is(.example, .other):focus-visible" : action)}";
+        const string outline = "{ outline: 2px solid #24d4ff; outline-offset: 3px; }";
+        var split = $"{field} {outline} {action} {outline}";
+
+        var splitStates = Measure(split);
+        Assert.That(Measure($"{mixed} {outline}"), Is.EqualTo(splitStates));
+        Assert.That(splitStates, Is.EqualTo(new[]
+        {
+            (2f, 3f, 0f), (2f, 3f, 2f), (2f, 2f, 2f), (2f, 3f, 0f)
+        }));
+
+        static (float FieldWidth, float FieldOffset, float ButtonWidth)[] Measure(string rules)
+        {
+            var result = FormaHtmlConverter.Convert($$"""
+                <!doctype html>
+                <style>
+                    input.example { -f-Template: template(chrome); }
+                    {{rules}}
+                    @media (input-modality: gamepad) {
+                        input.example:focus::part(field) { outline-offset: 2px; }
+                    }
+                </style>
+                <template for="input" id="chrome">
+                    <f-border part="field">
+                        <f-control type="LineEditPresenter" id="PART_EditorPresenter"></f-control>
+                    </f-border>
+                </template>
+                <main>
+                    <input type="text" id="Field" class="example" value="Sample">
+                    <button id="Action" class="example">Continue</button>
+                </main>
+                """, "mixed-focus.html");
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+                .CompileSre(result.Xaml, "mixed-focus.xaml").Build(null);
+            using var context = new UIContext { ViewportSize = new Vector2(380, 240) };
+            context.Add(root);
+            context.Layout();
+            var field = root.FindName<LineEdit>("Field")!;
+            var part = (Border)field.GetTemplateChild("PART_Field")!;
+            var button = root.FindName<Button>("Action")!;
+            var states = new List<(float, float, float)>();
+            foreach (var mode in new[] { InputModality.Pointer, InputModality.Keyboard, InputModality.Gamepad, InputModality.Pointer })
+            {
+                context.InputModality = mode;
+                context.SetFocus(field);
+                context.Layout();
+                var fieldWidth = part.OutlineWidth;
+                var fieldOffset = part.OutlineOffset;
+                context.SetFocus(button);
+                context.Layout();
+                states.Add((fieldWidth, fieldOffset, button.OutlineWidth));
+            }
+            return states.ToArray();
+        }
     }
 
     [TestCase("visible", false)]
@@ -117,6 +215,88 @@ public sealed class StandardHtmlDocumentTest
         context.Layout();
         Assert.That(slider.AccentColor, Is.EqualTo(new Color(69, 202, 221)));
         Assert.That(slider.Value, Is.EqualTo(72));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void StandardRangePointerUsesTheDrawnThumbTravel(bool rtl)
+    {
+        // Click and drag values measured in Chromium from this same fixture at a 218x36 viewport.
+        var fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RangePointerTravel.html");
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(fixture), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var slider = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "RangePointerTravel.g.xaml").Build(null);
+        slider.LayoutDirection = rtl ? LayoutDirection.RightToLeft : LayoutDirection.LeftToRight;
+        using var context = new UIContext { ViewportSize = new Vector2(218, 36) };
+        context.Add(slider);
+        context.Layout();
+
+        Point Position(int x, int y = 18) => new Point(rtl ? 218 - x : x, y);
+        void Press(int x, int y = 18)
+        {
+            var position = Position(x, y);
+            context.InjectPointerMove(position);
+            context.InjectPointerPress(position);
+        }
+
+        Assert.That(slider.Bounds, Is.EqualTo(new Rectangle(0, 0, 218, 36)));
+        var clickValues = new List<float>();
+        foreach (var x in new[] { 8, 14, 54, 164, 204, 210 })
+        {
+            slider.Value = 50;
+            Press(x);
+            context.InjectPointerRelease(Position(x));
+            clickValues.Add(slider.Value);
+        }
+        Assert.That(clickValues, Is.EqualTo(new[] { 0f, 3f, 23f, 77f, 97f, 100f }));
+
+        foreach (var (start, y, xs, expected) in new[]
+        {
+            (54, 18, new[] { 55, 56, 60, 110, 210, 217 }, new[] { 23f, 23f, 24f, 26f, 50f, 100f, 100f }),
+            (114, 18, new[] { 115, 116, 130, 166, 216 }, new[] { 50f, 53f, 53f, 60f, 78f, 100f }),
+            (114, 9, Array.Empty<int>(), new[] { 52f }),
+            (114, 26, Array.Empty<int>(), new[] { 52f }),
+        })
+        {
+            slider.Value = 50;
+            Press(start, y);
+            var measured = new List<float> { slider.Value };
+            foreach (var x in xs)
+            {
+                context.InjectPointerMove(Position(x, y));
+                measured.Add(slider.Value);
+            }
+            context.InjectPointerRelease(Position(xs.LastOrDefault(start), y));
+            Assert.That(measured, Is.EqualTo(expected));
+        }
+    }
+
+    [Test]
+    public void LegacyFhtmlAndNativeSlidersKeepFullBoundsPointerTravel()
+    {
+        var legacy = FormaHtmlConverter.Convert("""
+            <input type="range" style="min-width: 218px; min-height: 36px" f:AccentColor="#52e6f3">
+            """, "LegacyRange.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        var compiled = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(legacy.Xaml, "LegacyRange.g.xaml").Build(null);
+        var native = new HSlider { AccentColor = new Color(82, 230, 243) };
+        foreach (var slider in new[] { compiled, native })
+        {
+            slider.Size = new Vector2(218, 36);
+            slider.Value = 50;
+            using var context = new UIContext { ViewportSize = slider.Size };
+            context.Add(slider);
+            context.Layout();
+            var start = new Point(54, 18);
+            context.InjectPointerMove(start);
+            context.InjectPointerPress(start);
+            Assert.That(slider.Value, Is.EqualTo(25));
+            context.InjectPointerMove(new Point(164, 18));
+            Assert.That(slider.Value, Is.EqualTo(75));
+            context.InjectPointerRelease(new Point(164, 18));
+        }
     }
 
     [TestCase("auto", false, "auto", ScrollBarVisibility.Auto)]
@@ -192,6 +372,116 @@ public sealed class StandardHtmlDocumentTest
         var result = FormaHtmlConverter.Convert($"""<f-border style="{declaration}"></f-border>""", "BorderSides.html");
         Assert.That(result.Succeeded, Is.False);
         Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Message), Has.Some.Contains(help));
+    }
+
+    [TestCase("Baseline.html", true)]
+    [TestCase("Baseline.fhtml", false)]
+    public void PixelBaselineRequiresStandardHtmlOptIn(string path, bool expected)
+    {
+        const string html = """
+            <main>
+                <span id="OptedIn" data-css-baseline="pixel">Caption</span>
+                <span id="Default">Caption</span>
+            </main>
+            """;
+        var result = FormaHtmlConverter.Convert(html, path);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Baseline.xaml").Build(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.FindName<Label>("OptedIn")!.UsePixelAlignedCssBaseline, Is.EqualTo(expected));
+            Assert.That(root.FindName<Label>("Default")!.UsePixelAlignedCssBaseline, Is.False);
+        });
+    }
+
+    [TestCase("Caption.html", true)]
+    [TestCase("Caption.fhtml", false)]
+    public void LetterSpacingUsesTerminalAdvanceOnlyForStandardCss(string path, bool expected)
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <div>
+              <span id="Tracked" style="letter-spacing: 2.2px">SPEED</span>
+              <span id="Normal" style="letter-spacing: normal">SPEED</span>
+            </div>
+            """, path);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "Caption.xaml").Build(null);
+        var tracked = root.FindName<Label>("Tracked")!;
+        var normal = root.FindName<Label>("Normal")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tracked.LetterSpacing, Is.EqualTo(2.2f));
+            Assert.That(tracked.UseCssLetterSpacing, Is.EqualTo(expected));
+            Assert.That(normal.LetterSpacing, Is.Zero);
+        });
+    }
+
+    [TestCase("<span data-css-baseline='smooth'>Caption</span>")]
+    [TestCase("<button data-css-baseline='pixel'>Action</button>")]
+    public void PixelBaselineRejectsUnsupportedOptIns(string html)
+    {
+        var result = FormaHtmlConverter.Convert(html, "Baseline.html");
+
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.InvalidValue));
+    }
+
+    [Test]
+    public void TextRenderingStyleSelectsRawCoverageAndClearsAtTheBreakpoint()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+                span.precise, label.precise { text-rendering: geometricPrecision; }
+                @media (max-width: 640px) {
+                    span.precise { text-rendering: auto; }
+                }
+            </style>
+            <main>
+                <span id="First" class="precise" data-css-baseline="pixel">Title</span>
+                <label id="Second" class="precise">Caption</label>
+                <span id="Other">Normal</span>
+                <h1 id="Inline" style="text-rendering: geometricprecision">Heading</h1>
+            </main>
+            """, "TextRendering.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "TextRendering.xaml").Build(null);
+        var first = root.FindName<Label>("First")!;
+        using var context = new UIContext { ViewportSize = new Vector2(720, 480) };
+        context.Add(root);
+        context.Layout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.UseUnadjustedGlyphCoverage, Is.True);
+            Assert.That(first.UsePixelAlignedCssBaseline, Is.True);
+            Assert.That(root.FindName<Label>("Second")!.UseUnadjustedGlyphCoverage, Is.True);
+            Assert.That(root.FindName<Label>("Other")!.UseUnadjustedGlyphCoverage, Is.False);
+            Assert.That(root.FindName<Label>("Inline")!.UseUnadjustedGlyphCoverage, Is.True);
+        });
+
+        context.ViewportSize = new Vector2(640, 480);
+        context.Layout();
+        Assert.That(first.UseUnadjustedGlyphCoverage, Is.False);
+        Assert.That(first.UsePixelAlignedCssBaseline, Is.True);
+        context.ViewportSize = new Vector2(720, 480);
+        context.Layout();
+        Assert.That(first.UseUnadjustedGlyphCoverage, Is.True);
+    }
+
+    [TestCase("TextRendering.html", "label { text-rendering: optimizeLegibility; }", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("TextRendering.html", "button, label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("TextRendering.html", "div { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("TextRendering.fhtml", "label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnknownProperty)]
+    public void TextRenderingMaintainsExplicitDiagnostics(string path, string styles, string expectedCode)
+    {
+        var result = FormaHtmlConverter.Convert($"<style>{styles}</style><label>Caption</label>", path);
+
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(expectedCode));
     }
 
     [TestCase("normal")]
@@ -444,7 +734,7 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
-    public void ImportedCssReportsWhenTextShadowBlurIsApproximated()
+    public void ImportedCssReportsWhenTextShadowExceedsTheBlurLimit()
     {
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -452,7 +742,7 @@ public sealed class StandardHtmlDocumentTest
             File.WriteAllText(Path.Combine(directory.FullName, "theme.css"), "@import 'effects.css';");
             File.WriteAllText(Path.Combine(directory.FullName, "effects.css"), """
                 .glow {
-                  text-shadow: 0px 2px 18px #57edff6b;
+                  text-shadow: 0px 2px 65px #57edff6b;
                 }
                 .sharp { text-shadow: 0px 2px 0px #57edff6b; }
                 .plain { text-shadow: 0px 2px #57edff6b; }
@@ -489,6 +779,77 @@ public sealed class StandardHtmlDocumentTest
             Assert.That(legacy.Xaml, Does.Contain("TextShadowOffset=\"0,2\""));
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public void StandardZeroOffsetLabelShadowLowersRadiusAndPremultipliedColor()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>span.glow { text-shadow: 0 0 18px #57edff6b; }
+            span.glow.clear { text-shadow: none; }</style>
+            <main><span class="glow">38</span></main>
+            """, "readout.html");
+        var legacy = FormaHtmlConverter.Convert("""
+            <span style="text-shadow: 0 0 18px #57edff6b">38</span>
+            """, "readout.fhtml");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"18\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"0\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#6B25636B\""));
+            Assert.That(legacy.Diagnostics, Is.Empty);
+            Assert.That(legacy.Xaml, Does.Not.Contain("TextShadowBlurRadius"));
+        });
+    }
+
+    [Test]
+    public void StandardLabelShadowUsesTheSameBoundedSoftMaskWithAnOffset()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+              span.prompt { text-shadow: 0 2px 5px #000; }
+              span.prompt.shifted { text-shadow: -1.25px 2.5px 5px #8af8; }
+              span.prompt.sharp { text-shadow: 0 2px #000; }
+              span.prompt.reset { text-shadow: none; }
+            </style>
+            <main>
+              <span class="prompt">Slow</span>
+              <span class="prompt shifted">Turn</span>
+              <span class="prompt sharp">Select</span>
+              <span class="prompt reset">Back</span>
+            </main>
+            """, "hud-prompt-shadow.html");
+
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(result.Xaml,
+                "Property=\"TextShadowBlurRadius\"\\s+Value=\"5\"").Count, Is.EqualTo(2));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(result.Xaml,
+                "Property=\"TextShadowBlurRadius\"\\s+Value=\"0\"").Count, Is.EqualTo(2));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowOffset\"\\s+Value=\"-1.25,2.5\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowOffset\"\\s+Value=\"0,0\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#FF000000\""));
+            Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#88495B88\""));
+        });
+    }
+
+    [TestCase("Infinitypx")]
+    [TestCase("1e200px")]
+    public void StandardLabelShadowRejectsNonfiniteOffsets(string offset)
+    {
+        var result = FormaHtmlConverter.Convert(
+            $"<!doctype html><span style=\"text-shadow: {offset} 2px 5px #000\">Back</span>",
+            "invalid-shadow.html");
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue && diagnostic.Message.Contains("finite offsets")));
     }
 
     [Test]
@@ -535,6 +896,443 @@ public sealed class StandardHtmlDocumentTest
             readout.Classes.Remove(exclusion);
             Assert.That(readout.Opacity, Is.EqualTo(0.75f));
         }
+    }
+
+    [Test]
+    public void StandardMediaKeywordCaseDoesNotAffectResponsiveStyles()
+    {
+        const string fixture = "MediaKeywordCase.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        var result = FormaHtmlConverter.Convert(File.ReadAllText(path), fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, fixture + ".xaml").Build(null);
+        var probe = root.FindName<Control>("Probe")!;
+        var copy = root.FindName<Label>("Copy")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        (int Width, bool Reduced, ThemeVariant Theme, int ExpectedWidth, float Opacity, UIFontWeight Weight)[] cases =
+        [
+            (401, false, ThemeVariant.Light, 240, 0.8f, UIFontWeight.Normal),
+            (400, false, ThemeVariant.Light, 160, 0.8f, UIFontWeight.Normal),
+            (400, true, ThemeVariant.Dark, 160, 0.4f, UIFontWeight.Bold),
+            (399, false, ThemeVariant.Dark, 160, 0.8f, UIFontWeight.Bold),
+            (401, false, ThemeVariant.Light, 240, 0.8f, UIFontWeight.Normal),
+        ];
+        foreach (var (width, reduced, theme, expectedWidth, opacity, weight) in cases)
+        {
+            context.ViewportSize = new Vector2(width, 400);
+            context.ReducedMotion = reduced;
+            context.ThemeVariant = theme;
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(probe.Size, Is.EqualTo(new Vector2(expectedWidth, 100)));
+                Assert.That(probe.Opacity, Is.EqualTo(opacity));
+                Assert.That(copy.FontWeight, Is.EqualTo(weight));
+            });
+        }
+    }
+
+    [Test]
+    public void StandardInputSelectionUsesSeparateBackgroundAndLivePremultipliedTokens()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              :root { --selection: #ff804080; }
+              :root[data-theme="dark"] { --selection: #4080ff80; }
+              #Dialog input[type=text].reviewed { color: #abcdef; }
+              #Dialog input[type=text].reviewed::selection, input.alternate::selection { background-color: var(--selection); }
+            </style>
+            <div id="Dialog">
+              <input id="Styled" type="text" value="Sample" class="reviewed">
+              <input id="Default" type="text" value="Sample">
+            </div>
+            """, "dialog.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "dialog.xaml").Build(null);
+        var styled = root.FindName<LineEdit>("Styled")!;
+        using var context = new UIContext();
+        context.Add(root);
+        styled.Select(1, 4);
+
+        Assert.That(styled.SelectionBackgroundColor, Is.EqualTo(new Color(128, 64, 32, 128)));
+        Assert.That(styled.Foreground, Is.EqualTo(new Color(171, 205, 239)));
+        Assert.That(styled.SelectedText, Is.EqualTo("amp"));
+        Assert.That(root.FindName<LineEdit>("Default")!.SelectionBackgroundColor, Is.Null);
+        Assert.That(root.Resources["selection.color"], Is.EqualTo(new Color(255, 128, 64, 128)));
+
+        ThemeResources.Apply(root, "dark");
+        Assert.That(styled.SelectionBackgroundColor, Is.EqualTo(new Color(32, 64, 128, 128)));
+        styled.Classes.Remove("reviewed");
+        Assert.That(styled.SelectionBackgroundColor, Is.Null);
+        Assert.That(styled.SelectedText, Is.EqualTo("amp"));
+    }
+
+    [TestCase("dialog.html", "button::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input::selection, input", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input[type=range]::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input ::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    [TestCase("dialog.html", "input::selection", "color", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    [TestCase("dialog.fhtml", "input::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
+    public void InputSelectionRejectsUnsupportedSelectorsAndDeclarations(string path, string selector, string property, string code)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <style>
+              {{selector}} { {{property}}: #335073; }
+            </style>
+            <input type="text">
+            """, path);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == code && diagnostic.Location.Line == 2 && diagnostic.Location.Column > 0));
+    }
+
+    [Test]
+    public void StandardInputColorUsesTheSameLiteralAndLiveTokenPaintAsLabels()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              :root { --ink: #ff804080; }
+              :root[data-theme="dark"] { --ink: #4080ff80; }
+              .fields input[type=text].reviewed { color: var(--ink); }
+            </style>
+            <div class="fields">
+              <input id="Literal" type="text" value="Sample" style="color: #ff804080">
+              <input id="Token" type="text" value="Sample" class="reviewed">
+              <input id="Default" type="text" value="Sample">
+            </div>
+            """, "dialog.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "dialog.xaml").Build(null);
+        var literal = root.FindName<LineEdit>("Literal")!;
+        var token = root.FindName<LineEdit>("Token")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        Assert.That(literal.Foreground, Is.EqualTo(new Color(128, 64, 32, 128)));
+        Assert.That(token.Foreground, Is.EqualTo(literal.Foreground));
+        Assert.That(root.FindName<LineEdit>("Default")!.Foreground, Is.Null);
+        Assert.That(root.Resources["ink.color"], Is.EqualTo(new Color(255, 128, 64, 128)));
+
+        ThemeResources.Apply(root, "dark");
+        Assert.That(token.Foreground, Is.EqualTo(new Color(32, 64, 128, 128)));
+        ThemeResources.Apply(root, null);
+        Assert.That(token.Foreground, Is.EqualTo(literal.Foreground));
+    }
+
+    [Test]
+    public void StandardButtonColorAppliesToHoverActiveAndDisabledStates()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <!doctype html>
+            <style>
+              :root { --disabled: #ff777780; }
+              button.action { width: 160px; height: 48px; color: #44ccff; }
+              button.action:hover:not(:disabled) { color: #88ee33; }
+              button.action:active:not(:disabled) { color: #ffee44; }
+              button.action:disabled { color: var(--disabled); }
+            </style>
+            <main style="display: flex; flex-direction: column">
+              <button id="Action" class="action">Delete</button>
+              <button id="Literal" disabled style="color: #ff777780">Disabled</button>
+              <button id="Default">Default</button>
+            </main>
+            """, "ButtonColor.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "ButtonColor.xaml").Build(null);
+        var button = root.FindName<Button>("Action")!;
+        var literal = root.FindName<Button>("Literal")!;
+        var defaultButton = root.FindName<Button>("Default")!;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var bounds = button.Bounds;
+        var point = bounds.Center;
+        var normal = new Color(68, 204, 255);
+        var hover = new Color(136, 238, 51);
+        var disabled = new Color(128, 60, 60, 128);
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        Assert.That(literal.CssTextColor, Is.EqualTo(disabled));
+        Assert.That(defaultButton.CssTextColor, Is.Null);
+
+        Assert.That(context.HitTest(point), Is.SameAs(button));
+        context.InjectPointerMove(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(hover));
+        context.InjectPointerPress(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(new Color(255, 238, 68)));
+        context.InjectPointerRelease(point);
+        Assert.That(button.CssTextColor, Is.EqualTo(hover));
+        context.InjectPointerMove(new Point(319, 199));
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        button.Enabled = false;
+        Assert.That(button.CssTextColor, Is.EqualTo(disabled));
+        button.Enabled = true;
+        Assert.That(button.CssTextColor, Is.EqualTo(normal));
+        Assert.That(button.Bounds, Is.EqualTo(bounds));
+    }
+
+    [Test]
+    public void StandardButtonTransformsUseActivePrecedenceAndRestoreTheNativeBase()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              button.sample { width: 160px; height: 48px; }
+              button.sample:hover:not(:disabled) { transform: translateX(2px); }
+              button.sample:active:not(:disabled) { transform: translateY(1px); }
+            </style>
+            <div style="display: flex; flex-direction: column">
+              <button id="Action" class="sample">Continue</button>
+            </div>
+            """, "active.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "active.xaml").Build(null);
+        var button = root.FindName<Button>("Action")!;
+        var original = new TranslateTransform { Y = 3 };
+        button.RenderTransform = original;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var allocated = button.Bounds;
+        var point = allocated.Center;
+        Assert.That(context.HitTest(point), Is.SameAs(button), $"allocated {allocated}, visual {button.VisualBounds}");
+
+        context.InjectPointerMove(point);
+        AssertOffset(new Point(2, 0));
+        context.InjectPointerPress(point);
+        AssertOffset(new Point(0, 1));
+        context.InjectPointerRelease(point);
+        AssertOffset(new Point(2, 0));
+        context.InjectPointerMove(new Point(300, 180));
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+
+        button.GrabFocus();
+        context.InjectKeyPress(Keys.Space);
+        AssertOffset(new Point(0, 1));
+        context.InjectKeyRelease(Keys.Space);
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+
+        context.InjectPointerMove(point);
+        context.InjectPointerPress(point);
+        button.Enabled = false;
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+        context.InjectPointerRelease(point);
+        Assert.That(button.RenderTransform, Is.SameAs(original));
+        button.Enabled = true;
+        context.InjectPointerMove(point);
+        AssertOffset(new Point(2, 0));
+
+        void AssertOffset(Point offset)
+        {
+            Assert.That(button.Bounds, Is.EqualTo(allocated));
+            Assert.That(button.VisualBounds.Location - allocated.Location, Is.EqualTo(offset));
+        }
+    }
+
+    [Test]
+    public void StandardStylesheetComposesTransformsInCssOrderAndClearsOnResize()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              div.sample { transform-origin: 0% 0%; width: 24px; height: 20px; }
+              @media (max-width: 300px) { div.sample { transform: translateX(2px) scale(2); } }
+            </style>
+            <main><div id="Tile" class="sample"></div></main>
+            """, "transform.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "transform.xaml").Build(null);
+        var tile = root.FindName<Control>("Tile")!;
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200) };
+        context.Add(root);
+        context.Layout();
+        var allocated = tile.Bounds;
+        Assert.That(tile.RenderTransform, Is.Null);
+
+        context.ViewportSize = new Vector2(280, 200);
+        context.Layout();
+        Assert.That(tile.RenderTransform!.Value, Is.EqualTo(Matrix.CreateScale(2, 2, 1) * Matrix.CreateTranslation(2, 0, 0)));
+        Assert.That(tile.Bounds, Is.EqualTo(allocated));
+        Assert.That(tile.VisualBounds, Is.EqualTo(new Rectangle(allocated.X + 2, allocated.Y, allocated.Width * 2, allocated.Height * 2)));
+
+        context.ViewportSize = new Vector2(320, 200);
+        context.Layout();
+        Assert.That(tile.RenderTransform, Is.Null);
+        Assert.That(tile.VisualBounds, Is.EqualTo(allocated));
+    }
+
+    [Test]
+    public void StandardScopedFieldUsesSpecificityAcrossSharedStylesheets()
+    {
+        const string fixture = "CrossStylesheetSpecificity.html";
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+        // A browser loads the whole fixture. Forma compiles the app theme and the dialog as separate views.
+        var parts = File.ReadAllText(path).Split("<!-- Dialog view -->");
+        var compiler = FormaXamlCompiler.CreateSre();
+        var theme = Build(parts[0] + "<main></main>", "theme.html");
+        var view = Build("<!doctype html>" + parts[1], fixture);
+        theme.AddChild(view);
+        var field = view.FindName<LineEdit>("Field")!;
+
+        AssertWinner(44, ".panel LineEdit.dialog-input");
+        view.Classes.Remove("panel");
+        AssertWinner(42, "LineEdit.trace-field");
+        view.Classes.Add("panel");
+        AssertWinner(44, ".panel LineEdit.dialog-input");
+
+        void AssertWinner(int height, string selector)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(field.GetMinimumSize().Y, Is.EqualTo(height));
+                var winner = StyleInspector.Inspect(field).Winners.Single(property => property.Property == "CssMinHeight");
+                Assert.That(winner.Source, Does.StartWith(selector + " @ "));
+            });
+        }
+
+        Control Build(string html, string file)
+        {
+            var document = FormaHtmlConverter.Convert(html, file);
+            Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
+            return (Control)compiler.CompileSre(document.Xaml, file + ".xaml").Build(null);
+        }
+    }
+
+    [Test]
+    public void SharedStylesKeepTheirTransformsWhenTheViewHasItsOwnTransformResources()
+    {
+        const string sharedHtml = """
+            <style>button.shared { transform: translateY(1px); }</style>
+            <main></main>
+            """;
+        const string viewHtml = """
+            <style>button.local { transform: translateX(9px); }</style>
+            <main><button id="Action" class="shared">Continue</button></main>
+            """;
+        var compiler = FormaXamlCompiler.CreateSre();
+        var shared = Build(sharedHtml, "shared.html");
+        var view = Build(viewHtml, "view.html");
+        var button = view.FindName<Button>("Action")!;
+        using var sharedStyles = StyleEngine.AttachFrom(view, shared);
+        using var context = new UIContext();
+        context.Add(view);
+        context.Layout();
+
+        Assert.That(button.RenderTransform!.Value.Translation, Is.EqualTo(new Vector3(0, 1, 0)));
+
+        Control Build(string html, string file)
+        {
+            var result = FormaHtmlConverter.Convert(html, file);
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            return (Control)compiler.CompileSre(result.Xaml, file + ".xaml").Build(null);
+        }
+    }
+
+    [TestCase("transform.html", "translateY(1px) junk", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("transform.html", "translateY(1px, 2px)", FormaHtmlDiagnosticCodes.InvalidValue)]
+    [TestCase("transform.html", "translateZ(1px)", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    [TestCase("transform.fhtml", "translate(1px, 0)", FormaHtmlDiagnosticCodes.RejectedProperty)]
+    public void RejectedStylesheetTransformHasItsDeclarationLocation(string file, string value, string code)
+    {
+        var result = FormaHtmlConverter.Convert($$"""
+            <style>
+              button:active { transform: {{value}}; }
+            </style>
+            <button>Continue</button>
+            """, file);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == code && diagnostic.Location.Line == 2));
+    }
+
+    [Test]
+    public void StandardNumericFontWeightCascadesAndRestoresWithItsParent()
+    {
+        var result = FormaHtmlConverter.Convert("""
+            <style>
+              div.sample { font-weight: 550; }
+              span.regular { font-weight: normal; }
+              @media (max-width: 300px) { div.sample { font-weight: BOLD; } }
+            </style>
+            <div id="Panel" class="sample">
+              <span id="Inherited">Inspector</span>
+              <span id="Reset" class="regular">Settings</span>
+              <span id="Inline" style="font-weight: 650">Details</span>
+            </div>
+            """, "weight.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "weight.xaml").Build(null);
+        var inherited = root.FindName<Label>("Inherited")!;
+        var reset = root.FindName<Label>("Reset")!;
+        var inline = root.FindName<Label>("Inline")!;
+        using var context = new UIContext();
+        context.Add(root);
+        foreach (var (width, expectedWeight, expectedFace) in new[]
+            { (320, 550, UIFontWeight.SemiBold), (280, 700, UIFontWeight.Bold), (320, 550, UIFontWeight.SemiBold) })
+        {
+            context.ViewportSize = new Vector2(width, 200);
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(root.CssFontWeight, Is.EqualTo(expectedWeight));
+                Assert.That(inherited.FontWeight, Is.EqualTo(expectedFace));
+                Assert.That(reset.CssFontWeight, Is.EqualTo(400));
+                Assert.That(reset.FontWeight, Is.EqualTo(UIFontWeight.Normal));
+                Assert.That(inline.CssFontWeight, Is.EqualTo(650));
+            });
+        }
+    }
+
+    [TestCase("weight.html", "551")]
+    [TestCase("weight.html", "950")]
+    [TestCase("weight.fhtml", "550")]
+    public void UnsupportedNumericFontWeightReportsTheDeclaration(string file, string weight)
+    {
+        var result = FormaHtmlConverter.Convert($"<span style='font-weight: {weight}'>Inspector</span>", file);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue && diagnostic.Location.Line == 1));
+    }
+
+    [TestCase("theme.css", true)]
+    [TestCase("theme.fcss", false)]
+    public void StandardSheetRecognizesMixedCaseThemeQueryForRootTokens(string sheet, bool supported)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, sheet), """
+                :root { --bg: #112233; }
+                @MeDiA ( PrEfErS-CoLoR-ScHeMe : DaRk ) { :root { --bg: #000000; } }
+                f-border.card { background-color: var(--bg); }
+                """);
+            var result = FormaHtmlConverter.Convert(
+                $"<link rel='stylesheet' href='{sheet}'><div><f-border id='Card' class='card'></f-border></div>",
+                "theme.html", new FormaHtmlProject(directory.FullName));
+
+            Assert.That(result.Succeeded, Is.EqualTo(supported), string.Join("\n", result.Diagnostics));
+            if (!supported) return;
+
+            var view = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+                .CompileSre(result.Xaml, "theme.xaml").Build(null);
+            var border = view.FindName<Border>("Card")!;
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
+            ThemeResources.Apply(view, "dark");
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.Black));
+            ThemeResources.Apply(view, null);
+            Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [TestCase("t.fhtml", "@MEDIA (max-width: 400px)")]
+    [TestCase("t.fhtml", "@media (MAX-WIDTH: 400PX)")]
+    [TestCase("t.html", "@media (definitely-unknown-property: sometoken)")]
+    [TestCase("t.html", "@media (prefers-color-scheme: darK)")]
+    public void UnsupportedMediaSyntaxStillReportsACompilerDiagnostic(string path, string query)
+    {
+        var result = FormaHtmlConverter.Convert(
+            $"<style>{query} {{ .sample {{ opacity: 0.4; }} }}</style><div class='sample'></div>", path);
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+            diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Location.FilePath == path));
     }
 
     [Test]
@@ -614,6 +1412,53 @@ public sealed class StandardHtmlDocumentTest
             }
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public void StandardExplicitTextInputWidthOverridesTheIntrinsicFloor()
+    {
+        const string html = """
+            <!doctype html>
+            <style>
+                .row { display: flex; gap: 12px; align-items: start; }
+                .field { box-sizing: border-box; width: 79px; height: 44px; }
+                .clamped { min-width: 76px; max-width: 78px; }
+                @media (max-width: 400px) { .clamped { width: 18vw; } }
+            </style>
+            <main class="row">
+                <input type="text" class="field" id="First" value="128">
+                <input type="text" class="field clamped" id="Second" value="96">
+            </main>
+            """;
+        var result = FormaHtmlConverter.Convert(html, "explicit-field-width.html");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var compiler = FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests");
+        var root = (Control)compiler.CompileSre(result.Xaml, "explicit-field-width.xaml").Build(null);
+        var first = root.FindName<LineEdit>("First")!;
+        var second = root.FindName<LineEdit>("Second")!;
+        using var context = new UIContext();
+        context.Add(root);
+
+        foreach (var (viewport, width) in new[] { (480, 78), (380, 76), (480, 78) })
+        {
+            context.ViewportSize = new Vector2(viewport, 44);
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(first.Bounds, Is.EqualTo(new Rectangle(0, 0, 79, 44)));
+                Assert.That(second.Bounds, Is.EqualTo(new Rectangle(91, 0, width, 44)));
+                Assert.That(second.GetMinimumSize().X, Is.EqualTo(width));
+            });
+        }
+
+        var legacy = FormaHtmlConverter.Convert("""
+            <input type="text" style="width: 79px; min-height: 44px">
+            """, "legacy-field-width.fhtml");
+        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
+        var legacyField = (LineEdit)compiler.CompileSre(legacy.Xaml, "legacy-field-width.xaml").Build(null);
+        Assert.That(legacyField.CssWidth, Is.EqualTo(default(CssExtent)));
+        Assert.That(legacyField.GetMinimumSize(), Is.EqualTo(new Vector2(80, 44)));
+        Assert.That(new LineEdit().GetMinimumSize().X, Is.EqualTo(80));
     }
 
     [Test]
@@ -721,6 +1566,41 @@ public sealed class StandardHtmlDocumentTest
         context.ViewportSize = new Vector2(320, 240);
         context.Layout();
         Assert.That(box.GetBoundDesiredSize(), Is.EqualTo(new Vector2(90, 180)));
+    }
+
+    [Test]
+    public void StandardCalcAppliesViewportOffsetsAndCapsOnResize()
+    {
+        const string fixture = "ViewportCalc.html";
+        var source = File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture));
+        var result = FormaHtmlConverter.Convert(source, fixture);
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        var panel = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(result.Xaml, "viewport-calc.xaml").Build(null);
+        using var context = new UIContext();
+        context.Add(panel);
+        foreach (var (width, height, expectedWidth, expectedHeight) in new[]
+        {
+            (720, 720, 633, 370),
+            (1280, 720, 1137, 370),
+            (1600, 900, 1260, 460),
+            (10, 300, 0, 160),
+            (720, 720, 633, 370),
+        })
+        {
+            context.ViewportSize = new Vector2(width, height);
+            context.Layout();
+            Assert.That(panel.GetBoundDesiredSize(), Is.EqualTo(new Vector2(expectedWidth, expectedHeight)));
+        }
+    }
+
+    [TestCase("calc(90vw-15px)")]
+    [TestCase("calc(90vw + 15vh)")]
+    [TestCase("calc(90vw / 2)")]
+    public void UnsupportedViewportCalcReportsASizingDiagnostic(string width)
+    {
+        var result = FormaHtmlConverter.Convert($"<div style='width: {width}'></div>", "InvalidCalc.html");
+        Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Code), Does.Contain(FormaHtmlDiagnosticCodes.InvalidValue));
     }
 
     [Test]

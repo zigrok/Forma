@@ -1,3 +1,9 @@
+:root {
+  --map-ink: #47e4ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --map-ink: #44668880; }
+}
 .map-layout {
   display: grid;
   grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
@@ -15,6 +21,6 @@ f-border.map-card {
   f-border.map-card { height: 51px; }
 }
 p.map-name {
-  color: #47e4ff;
+  color: var(--map-ink);
   font-size: 22px;
 }

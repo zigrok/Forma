@@ -112,10 +112,22 @@ namespace Forma
         internal virtual bool HasThemeDefaults(float size, UIFontHinting hinting, IReadOnlyList<UIFontOpenTypeFeature> features) => Math.Abs(size - Size) < .0001f;
         internal virtual UIFont ApplyThemeDefaults(float size, UIFontHinting hinting, IReadOnlyList<UIFontOpenTypeFeature> features) => Resize(size);
         internal virtual UIFont ApplyVariationWeight(float weight) => this;
+        internal virtual UIFontFaceMetrics? FaceMetrics => null;
         internal virtual UIFontHinting RasterHinting => UIFontHinting.Default;
+        internal virtual bool SupportsGlyphRasterPhase => false;
+        internal virtual bool SupportsFilteredSyntheticBold => false;
+        internal virtual bool TryGetSeededGlyphAdvance(DynamicGlyphMaskSource source, uint glyphId, out float advance)
+        {
+            advance = 0;
+            return false;
+        }
+        internal virtual UIFontGlyphBitmap RasterizeGlyphAtPhase(uint glyphId, float displayScale, byte phase, bool normalizeRectangularOverlaps = false,
+            sbyte verticalRasterOffset64 = 0, bool filteredSyntheticBold = false)
+            => RasterizeGlyph(glyphId, displayScale);
         internal virtual long ShapeTicks => 0;
         internal virtual float? VariationWeight => null;
         internal virtual bool SharesLayoutResources(UIFont other) => true;
+        internal virtual bool SupportsGlyphRasterization => false;
         internal virtual UIFontGlyphBitmap RasterizeGlyph(uint glyphId, float displayScale) => throw new NotSupportedException($"{GetType().Name} does not support dynamic glyph rasterization.");
         internal abstract TextLayout CreateLayout(string text, TextLayoutOptions options);
         internal abstract void Draw(UIRenderContext context, TextLayout layout, Vector2 position, Color color);
@@ -251,6 +263,8 @@ namespace Forma
             _openTypeFeatures = features.AsReadOnly();
         }
 
+        internal bool HighPrecisionShaping { get; init; }
+
         public static TextLayoutOptions Default => new TextLayoutOptions();
         public float MaxWidth { get; }
         public TextWrapping Wrapping { get; }
@@ -274,6 +288,7 @@ namespace Forma
             string.Equals(ParagraphSeparator, other.ParagraphSeparator, StringComparison.Ordinal) &&
             string.Equals(Ellipsis, other.Ellipsis, StringComparison.Ordinal) &&
             ParagraphSpacing.Equals(other.ParagraphSpacing) && JustificationFlags == other.JustificationFlags &&
+            HighPrecisionShaping == other.HighPrecisionShaping &&
             TabStopsEqual(TabStops, other.TabStops) && FeaturesEqual(OpenTypeFeatures, other.OpenTypeFeatures);
         public override bool Equals(object obj) => obj is TextLayoutOptions other && Equals(other);
         public override int GetHashCode()
@@ -291,6 +306,7 @@ namespace Forma
             hash.Add(ParagraphSeparator, StringComparer.Ordinal);
             hash.Add(Ellipsis, StringComparer.Ordinal);
             hash.Add(ParagraphSpacing); hash.Add(JustificationFlags);
+            hash.Add(HighPrecisionShaping);
             foreach (var stop in TabStops) hash.Add(stop);
             foreach (var feature in OpenTypeFeatures) hash.Add(feature);
             return hash.ToHashCode();
@@ -733,6 +749,7 @@ namespace Forma
     public sealed class TextLayoutEngine
     {
         private const int CacheCapacity = 512;
+        private readonly object _cacheGate = new object();
         private readonly Dictionary<LayoutCacheKey, TextLayout> _cache = new Dictionary<LayoutCacheKey, TextLayout>();
         private readonly Queue<LayoutCacheKey> _insertionOrder = new Queue<LayoutCacheKey>();
         private long _cacheHits;
@@ -740,7 +757,14 @@ namespace Forma
         private long _layoutTicks;
         private long _shapeTicks;
 
-        public TextLayoutEngineDiagnostics Diagnostics => new TextLayoutEngineDiagnostics(_cache.Count, _cacheHits, _cacheMisses, _layoutTicks, _shapeTicks);
+        public TextLayoutEngineDiagnostics Diagnostics
+        {
+            get
+            {
+                lock (_cacheGate)
+                    return new TextLayoutEngineDiagnostics(_cache.Count, _cacheHits, _cacheMisses, _layoutTicks, _shapeTicks);
+            }
+        }
 
         public TextLayout Layout(UIFont font, string text, TextLayoutOptions options = default)
         {
@@ -748,35 +772,43 @@ namespace Forma
             if (text == null) throw new ArgumentNullException(nameof(text));
             options = Normalize(options);
             if (options.OpenTypeFeatures.Count == 0 && font.DefaultOpenTypeFeatures.Count > 0)
-                options = new TextLayoutOptions(options.MaxWidth, options.Wrapping, options.Alignment, options.Direction, options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale, options.ParagraphSeparator, options.TabStops, font.DefaultOpenTypeFeatures, options.Ellipsis, options.ParagraphSpacing, options.JustificationFlags);
+                options = new TextLayoutOptions(options.MaxWidth, options.Wrapping, options.Alignment, options.Direction, options.LineSpacing, options.TabSize, options.Trimming, options.MaxVisibleCharacters, options.Locale, options.ParagraphSeparator, options.TabStops, font.DefaultOpenTypeFeatures, options.Ellipsis, options.ParagraphSpacing, options.JustificationFlags)
+                    { HighPrecisionShaping = options.HighPrecisionShaping };
             var key = new LayoutCacheKey(font, font.Size, text, options);
-            if (_cache.TryGetValue(key, out var cached))
+            // Shared layout engines can serve independent UI contexts on different threads.
+            lock (_cacheGate)
             {
-                _cacheHits++;
-                return cached;
+                if (_cache.TryGetValue(key, out var cached))
+                {
+                    _cacheHits++;
+                    return cached;
+                }
+                _cacheMisses++;
+                var layoutStarted = Stopwatch.GetTimestamp();
+                var shapeStarted = font.ShapeTicks;
+                var layout = font.CreateLayout(text, options);
+                _layoutTicks = checked(_layoutTicks + Stopwatch.GetTimestamp() - layoutStarted);
+                _shapeTicks = checked(_shapeTicks + font.ShapeTicks - shapeStarted);
+                if (options.ParagraphSpacing > 0 || options.Alignment == HorizontalAlignment.Fill && options.JustificationFlags != TextJustificationFlags.None)
+                    layout = TextLayoutAdjuster.Apply(layout);
+                if (_cache.Count >= CacheCapacity)
+                {
+                    var oldest = _insertionOrder.Dequeue();
+                    _cache.Remove(oldest);
+                }
+                _cache.Add(key, layout);
+                _insertionOrder.Enqueue(key);
+                return layout;
             }
-            _cacheMisses++;
-            var layoutStarted = Stopwatch.GetTimestamp();
-            var shapeStarted = font.ShapeTicks;
-            var layout = font.CreateLayout(text, options);
-            _layoutTicks = checked(_layoutTicks + Stopwatch.GetTimestamp() - layoutStarted);
-            _shapeTicks = checked(_shapeTicks + font.ShapeTicks - shapeStarted);
-            if (options.ParagraphSpacing > 0 || options.Alignment == HorizontalAlignment.Fill && options.JustificationFlags != TextJustificationFlags.None)
-                layout = TextLayoutAdjuster.Apply(layout);
-            if (_cache.Count >= CacheCapacity)
-            {
-                var oldest = _insertionOrder.Dequeue();
-                _cache.Remove(oldest);
-            }
-            _cache.Add(key, layout);
-            _insertionOrder.Enqueue(key);
-            return layout;
         }
 
         public void Clear()
         {
-            _cache.Clear();
-            _insertionOrder.Clear();
+            lock (_cacheGate)
+            {
+                _cache.Clear();
+                _insertionOrder.Clear();
+            }
         }
 
         /// <summary>Clears detached-control and text-metrics layouts on the UI thread before releasing a font pack.</summary>
@@ -811,7 +843,7 @@ namespace Forma
 
     internal static class TextLayoutAdjuster
     {
-        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0, bool trackingOnly = false)
+        public static TextLayout Apply(TextLayout layout, float letterSpacing = 0, bool trackingOnly = false, bool includeTrailingSpacing = false)
         {
             if (!float.IsFinite(letterSpacing)) throw new ArgumentOutOfRangeException(nameof(letterSpacing));
             var options = layout.Options;
@@ -897,7 +929,7 @@ namespace Forma
                     }
                     if (clusterCount > 0)
                     {
-                        var advance = (clusterCount - 1) * letterSpacing;
+                        var advance = (includeTrailingSpacing ? clusterCount : clusterCount - 1) * letterSpacing;
                         for (var index = lineEnd - line.Start; index < lineOffsets.Length; index++)
                             lineOffsets[index] += advance;
                         adjustedWidths[lineIndex] = MathF.Max(0, adjustedWidths[lineIndex] + advance);
@@ -1242,6 +1274,7 @@ namespace Forma
     public static class TextMetrics
     {
         private static readonly TextLayoutEngine LayoutEngine = new TextLayoutEngine();
+        private static readonly TextLayoutOptions IntrinsicWidthOptions = new TextLayoutOptions { HighPrecisionShaping = true };
         internal static void ClearLayoutCache() => LayoutEngine.Clear();
 
         /// <summary>Creates a text layout for the specified font, text, and shaping options.</summary>
@@ -1259,6 +1292,17 @@ namespace Forma
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (text.Length == 0) return Vector2.Zero;
             return LayoutEngine.Layout(font, text).Size;
+        }
+
+        /// <summary>Measures the widest unwrapped line and rounds its advance up to 1/64 of a logical pixel.
+        /// Uses high-precision shaping where supported and leaves ordinary layout and drawing untouched.</summary>
+        public static float MeasureIntrinsicWidth(UIFont font, string text)
+        {
+            ArgumentNullException.ThrowIfNull(font);
+            ArgumentNullException.ThrowIfNull(text);
+            if (text.Length == 0) return 0;
+            var width = LayoutEngine.Layout(font, text, IntrinsicWidthOptions).Size.X;
+            return MathF.Ceiling(width * 64) / 64;
         }
 
         /// <summary>Gets the rounded-up line height for the specified UI font.</summary>

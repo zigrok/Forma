@@ -15,6 +15,9 @@ namespace Forma
         public sealed record Restore : CanvasCommand;
         /// <summary>Sets an absolute 2D affine transform in canvas-local coordinates.</summary>
         public sealed record SetTransform(Matrix Transform) : CanvasCommand;
+        /// <summary>Applies a 2D affine transform to points before applying the current canvas-local transform.</summary>
+        /// <remarks>Both the operand and the composed transform must be finite 2D affine matrices.</remarks>
+        public sealed record TransformBy(Matrix Transform) : CanvasCommand;
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
         public sealed record StrokePath(DrawingPath Path, SolidColorBrush Brush, float Width, StrokeStyle Style = null) : CanvasCommand;
@@ -31,24 +34,39 @@ namespace Forma
         {
             ArgumentNullException.ThrowIfNull(commands);
             _commands = (CanvasCommand[])commands.Clone();
+            Span<Matrix> savedTransforms = stackalloc Matrix[DrawingContextLimits.MaximumStateDepth];
+            var transform = Matrix.Identity;
             var depth = 0;
-            foreach (var command in _commands)
+            for (var index = 0; index < _commands.Length; index++)
             {
-                switch (command)
+                switch (_commands[index])
                 {
                     case null:
                         throw new ArgumentException("Canvas commands cannot be null.", nameof(commands));
                     case CanvasCommand.Save:
-                        if (++depth > DrawingContextLimits.MaximumStateDepth)
+                        if (depth == DrawingContextLimits.MaximumStateDepth)
                             throw new ArgumentException("Canvas commands exceed the drawing state depth limit.", nameof(commands));
+                        savedTransforms[depth++] = transform;
                         _maximumStateDepth = Math.Max(_maximumStateDepth, depth);
                         break;
                     case CanvasCommand.Restore:
                         if (depth == 0) throw new ArgumentException("Canvas restore requires a matching save.", nameof(commands));
-                        depth--;
+                        transform = savedTransforms[--depth];
                         break;
-                    case CanvasCommand.SetTransform set when !IsFiniteAffine2D(set.Transform):
-                        throw new ArgumentException("A Canvas transform must be a finite 2D affine matrix.", nameof(commands));
+                    case CanvasCommand.SetTransform set:
+                        if (!IsFiniteAffine2D(set.Transform))
+                            throw new ArgumentException("A Canvas transform must be a finite 2D affine matrix.", nameof(commands));
+                        transform = set.Transform;
+                        break;
+                    case CanvasCommand.TransformBy relative:
+                        if (!IsFiniteAffine2D(relative.Transform))
+                            throw new ArgumentException("A Canvas transform must be a finite 2D affine matrix.", nameof(commands));
+                        // Canvas applies the new matrix first. XNA uses row vectors, so it goes on the left.
+                        transform = relative.Transform * transform;
+                        if (!IsFiniteAffine2D(transform))
+                            throw new ArgumentException("The composed Canvas transform exceeds the finite 2D affine matrix range.", nameof(commands));
+                        _commands[index] = new CanvasCommand.SetTransform(transform);
+                        break;
                 }
             }
             if (depth != 0) throw new ArgumentException("Canvas save requires a matching restore.", nameof(commands));

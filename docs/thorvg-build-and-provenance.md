@@ -22,7 +22,7 @@ checks, reviewing output differences, and only then updating package/version evi
 C API bindings are compiled for upstream verification, while managed code calls the narrower Forma
 ABI. File I/O, threads, SIMD, partial rendering, logs, tools, tests, savers, image/font/Lottie loaders,
 OpenMP, exceptions, and RTTI are disabled. The build applies
-[`host-allocator.patch`](../native/Forma.ThorVG/patches/host-allocator.patch) to a staged copy of
+[`host-allocator.patch`](https://github.com/zigrok/Forma/blob/main/native/Forma.ThorVG/patches/host-allocator.patch) to a staged copy of
 the pinned source. This disables ThorVG's global C++ allocation overrides so `new` and `delete`
 use the host C++ runtime and the static archive can coexist with the Native AOT C++ shim.
 ThorVG's explicit internal `malloc` and `free` wrappers continue to use the C runtime. The

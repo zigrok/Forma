@@ -291,6 +291,63 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void RoundedBorderSideSectorsCoverTheEntireRingWithoutChangingStraightEdges()
+        {
+            const int width = 41;
+            const int height = 27;
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            var fill = new Color(9, 21, 36);
+            var edge = new Color(83, 103, 138);
+            var accent = new Color(82, 230, 243);
+            var widths = new Thickness(1, 2, 1, 1);
+            var uniform = Paint(widths, null);
+            var sameColor = Paint(widths, edge);
+            var mixed = Paint(widths, accent);
+            var equalWidths = Paint(new Thickness(1), null);
+            var equalWidthsWithSide = Paint(new Thickness(1), edge);
+            var absentTop = Paint(new Thickness(1, 0, 1, 1), null);
+            var absentTopWithSide = Paint(new Thickness(1, 0, 1, 1), accent);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(sameColor, Is.EqualTo(uniform), "An explicit side brush cannot leave holes in a uniformly colored ring.");
+                Assert.That(equalWidthsWithSide, Is.EqualTo(equalWidths), "All equal-width sides cover the same corner shape.");
+                Assert.That(absentTopWithSide, Is.EqualTo(absentTop), "A zero-width side leaves its rounded neighbors intact.");
+                Assert.That(mixed[0], Is.EqualTo(Color.Transparent));
+                Assert.That(mixed[2 * width + 2], Is.EqualTo(accent), "The corner ring continues inside the straight top strip.");
+                Assert.That(mixed[width + 12], Is.EqualTo(accent), "The top owns the straight 2 px accent.");
+                Assert.That(mixed[8 * width], Is.EqualTo(edge), "The left edge retains its own fallback brush.");
+                Assert.That(mixed[8 * width + 8], Is.EqualTo(fill), "The interior is untouched.");
+            });
+
+            Color[] Paint(Thickness thickness, Color? top)
+            {
+                using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+                context.Add(new Border
+                {
+                    Size = new Vector2(width, height),
+                    Background = new SolidColorBrush(fill),
+                    BorderBrush = new SolidColorBrush(edge),
+                    BorderTopBrush = top is { } color ? new SolidColorBrush(color) : null,
+                    BorderThickness = thickness,
+                    CornerRadius = new CornerRadius(6),
+                });
+                context.Layout();
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+
+                var pixels = new Color[width * height];
+                target.GetData(pixels);
+                return pixels;
+            }
+        }
+
+        [Test]
         public void DeepRoundedBordersWithVisibleOverflowPaintWithoutOffscreenClips()
         {
             using var target = new RenderTarget2D(gd, 48, 48, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
@@ -404,6 +461,102 @@ namespace Forma.RenderTests
         }
 
         [Test]
+        public void StandardButtonColorPaintsNativeAndTemplatedTextThroughDisabledState()
+        {
+            const int width = 184;
+            const int height = 54;
+            using var target = new RenderTarget2D(gd, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 20, UIFontHinting.None);
+            context.Theme.FontFamily = new UIFontFamily(new[] { font });
+            var defaultInk = new Color(41, 177, 222);
+            var disabledInk = new Color(118, 113, 121);
+            var enabledInk = new Color(89, 232, 95);
+            var authoredDisabledInk = new Color(255, 119, 119);
+            var captionInk = new Color(255, 231, 143);
+            context.Theme.TextColor = defaultInk;
+            context.Theme.DisabledTextColor = disabledInk;
+            var plain = new Button
+            {
+                Text = "Paint",
+                UIFont = font,
+                Flat = true,
+                Position = new Vector2(4, 6),
+                Size = new Vector2(80, 40),
+            };
+            var caption = new Label
+            {
+                Text = "Paint",
+                UIFont = font,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var custom = new Button
+            {
+                Text = "Paint",
+                Position = new Vector2(100, 6),
+                Size = new Vector2(80, 40),
+                Template = new ControlTemplate(typeof(Button), _ => caption),
+            };
+            context.Add(plain);
+            context.Add(custom);
+            context.Layout();
+            var plainBounds = plain.Bounds;
+            var customBounds = custom.Bounds;
+
+            DrawAndCheck(defaultInk, defaultInk);
+            plain.CssTextColor = enabledInk;
+            custom.CssTextColor = enabledInk;
+            DrawAndCheck(enabledInk, enabledInk);
+            plain.Enabled = false;
+            custom.Enabled = false;
+            caption.Enabled = false;
+            plain.CssTextColor = authoredDisabledInk;
+            custom.CssTextColor = authoredDisabledInk;
+            DrawAndCheck(authoredDisabledInk, authoredDisabledInk);
+            caption.FontColor = captionInk;
+            DrawAndCheck(authoredDisabledInk, captionInk);
+            plain.CssTextColor = null;
+            custom.CssTextColor = null;
+            DrawAndCheck(disabledInk, disabledInk);
+            Assert.That(plain.Bounds, Is.EqualTo(plainBounds));
+            Assert.That(custom.Bounds, Is.EqualTo(customBounds));
+
+            void DrawAndCheck(Color expectedPlain, Color expectedCustom)
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Draw(gd);
+                }
+                finally { gd.SetRenderTarget(null); }
+                var pixels = new Color[width * height];
+                target.GetData(pixels);
+                var plainPixels = 0;
+                var customPixels = 0;
+                for (var y = 0; y < height; y++)
+                    for (var x = 0; x < width; x++)
+                    {
+                        var pixel = pixels[y * width + x];
+                        if (x < width / 2 && IsGlyphColor(pixel, expectedPlain)) plainPixels++;
+                        if (x >= width / 2 && IsGlyphColor(pixel, expectedCustom)) customPixels++;
+                    }
+                Assert.Multiple(() =>
+                {
+                    Assert.That(plainPixels, Is.GreaterThan(0), $"Native text uses {expectedPlain}.");
+                    Assert.That(customPixels, Is.GreaterThan(0), $"Templated caption uses {expectedCustom}.");
+                });
+            }
+
+            static bool IsGlyphColor(Color pixel, Color ink) => pixel.A >= 128 &&
+                System.Math.Abs(pixel.R - ink.R * pixel.A / 255f) <= 2 &&
+                System.Math.Abs(pixel.G - ink.G * pixel.A / 255f) <= 2 &&
+                System.Math.Abs(pixel.B - ink.B * pixel.A / 255f) <= 2;
+        }
+
+        [Test]
         public void RangeAccentFollowsKeyboardValueAndMirrorsInRtl()
         {
             using var target = new RenderTarget2D(gd, 100, 24, false, SurfaceFormat.Color, DepthFormat.None);
@@ -459,8 +612,9 @@ namespace Forma.RenderTests
             Color At(Color[] pixels, int x, int y) => pixels[y * target.Width + x];
         }
 
-        [Test]
-        public void CanvasViewClipsDrawsAndIsolatesUnbalancedState()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CanvasViewClipsDrawsAndIsolatesUnbalancedState(bool fastRectangle)
         {
             using var target = new RenderTarget2D(gd, 32, 16);
             using var ui = new UIContext { ViewportSize = new Vector2(32, 16) };
@@ -471,10 +625,19 @@ namespace Forma.RenderTests
             {
                 frame.Drawing.Save();
                 frame.Drawing.MultiplyOpacity(.5f);
-                frame.Drawing.FillPath(shape, sample);
+                if (fastRectangle)
+                {
+                    frame.Drawing.Clip(DrawingPath.Parse("M0 0 H6 V8 H0 Z"), Matrix.Identity);
+                    frame.Drawing.FillRectangle(new Rectangle(0, 0, 32, 16), sample);
+                }
+                else frame.Drawing.FillPath(shape, sample);
             };
             var second = new CanvasView { Position = new Vector2(16, 0), Size = new Vector2(8, 8) };
-            second.Rendering += (_, frame) => frame.Drawing.FillPath(shape, Color.Blue);
+            second.Rendering += (_, frame) =>
+            {
+                if (fastRectangle) frame.Drawing.FillRectangle(new Rectangle(0, 0, 32, 16), Color.Blue);
+                else frame.Drawing.FillPath(shape, Color.Blue);
+            };
             ui.Add(first);
             ui.Add(second);
 
@@ -482,6 +645,7 @@ namespace Forma.RenderTests
             DrawFrame();
             Assert.That(pixels[4 + 4 * 32].R, Is.InRange(125, 130));
             Assert.That(pixels[12 + 4 * 32], Is.EqualTo(Color.Transparent));
+            if (fastRectangle) Assert.That(pixels[7 + 4 * 32], Is.EqualTo(Color.Transparent));
             Assert.That(pixels[20 + 4 * 32], Is.EqualTo(Color.Blue));
             sample = Color.Lime;
             DrawFrame();
