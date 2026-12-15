@@ -51,6 +51,8 @@ public sealed class Instrument : Container
         var view = new Instrument { Size = new Vector2(320, 180) };
         var scope = NameScope.GetNameScope(view);
         var canvas = scope.Find<CanvasView>("Paint");
+        var canvasBackingSize = Point.Zero;
+        canvas.Rendering += (_, _) => canvasBackingSize = new Point(device.Viewport.Width, device.Viewport.Height);
         var grid = (GridPanel)canvas.VisualParent!.VisualParent!;
         var image = scope.Find<Image>("Blueprint");
         var caption = scope.Find<Label>("Caption");
@@ -181,6 +183,9 @@ public sealed class Instrument : Container
             var canvasProbe = canvas.Bounds.Location + new Point(10, 10);
             var edgeProbe = canvas.Bounds.Location + new Point(4, 10);
             var blueprintInk = new Color(22, 74, 119);
+            var visibleCanvas = Rectangle.Intersect(canvas.Bounds, new Rectangle(0, 0, target.Width, target.Height));
+            var expectedBackingSize = new Point(visibleCanvas.Width * 2, visibleCanvas.Height * 2);
+            canvasBackingSize = Point.Zero;
             for (var attempt = 0; attempt < 10; attempt++)
             {
                 device.SetRenderTarget(target);
@@ -193,7 +198,11 @@ public sealed class Instrument : Container
                 target.GetData(pixels);
                 var edgeCoverage = pixels[edgeProbe.Y * width + edgeProbe.X].A;
                 if (pixels[canvasProbe.Y * width + canvasProbe.X] == expected && edgeCoverage is >= 120 and <= 136 && pixels.Contains(blueprintInk))
+                {
+                    if (canvasBackingSize != expectedBackingSize)
+                        throw new InvalidOperationException($"Expected Canvas backing {expectedBackingSize}, got {canvasBackingSize}.");
                     return;
+                }
             }
             throw new InvalidOperationException($"Expected {expected} in the Canvas, got {pixels[canvasProbe.Y * width + canvasProbe.X]}. " +
                 $"Canvas edge alpha {pixels[edgeProbe.Y * width + edgeProbe.X].A}. " +

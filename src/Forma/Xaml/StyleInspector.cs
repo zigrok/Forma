@@ -27,7 +27,7 @@ namespace Forma.Xaml
         public string Origin { get; }
         /// <summary>The selector's specificity, used to order competing rules.</summary>
         public int Specificity { get; }
-        /// <summary>Cascade position: higher specificity wins, then later declaration order.</summary>
+        /// <summary>Declaration position within the attached style set.</summary>
         public int Order { get; }
         /// <summary>True when the rule's selector matched the control.</summary>
         public bool Matched { get; }
@@ -96,7 +96,7 @@ namespace Forma.Xaml
         public static StyleInspection Inspect(Control control)
         {
             if (control == null) throw new ArgumentNullException(nameof(control));
-            var rules = new List<(int Priority, StyleRuleInspection Rule, Style Style)>();
+            var rules = new List<(long Priority, StyleRuleInspection Rule, Style Style)>();
             var scopeFound = false;
             for (var owner = control; owner != null; owner = owner.VisualParent)
             {
@@ -111,7 +111,7 @@ namespace Forma.Xaml
                         var matched = attachment.Matches(control, index, out var specificity);
                         var props = style.Setters.OfType<IStyleSetterInfo>().Select(setter => setter.PropertyName).ToArray();
                         var reason = matched ? null : Explain(style, control);
-                        var priority = matched ? specificity * (attachment.Styles.Length + 1) + index : -1;
+                        var priority = matched ? attachment.GetPriority(specificity, index) : -1;
                         rules.Add((priority, new StyleRuleInspection(style.Selector.ToString(), matched ? specificity : style.Selector.Specificity, index, matched, reason, props, style.Origin), style));
                     }
                 }

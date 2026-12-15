@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
+using AngleSharp.Css.Parser;
 
 namespace Forma.Xaml.Compiler.Html;
 
@@ -251,7 +252,8 @@ public sealed class FormaHtmlConverter
         foreach (var node in roots) PreRead(node);
         var rules = standard != null ? _rules : _sheets.SelectMany(sheet => sheet.Rules).Concat(_rules).ToList();
         CollectTokens(rules);
-        standard?.ResolveStructuralStyles(rules, IsStructuralStyle);
+        if (standard != null)
+            ResolveStructuralStyles(standard, rules);
         XNode? root = null;
         foreach (var node in roots)
         {
@@ -287,6 +289,55 @@ public sealed class FormaHtmlConverter
         "grid-template-columns" or "grid-template-rows" or "grid-column" or "grid-row" => true,
         _ => false,
     };
+
+    private sealed record FlexGapRule(CssRule Rule, CssDeclaration Gap, string Class, int Ids, int Classes, int Tags, int Order);
+
+    private readonly Dictionary<CssDeclaration, FlexGapRule> _flexGapMatches = new();
+    private readonly HashSet<(FlexGapRule Match, string PanelType)> _usedFlexGapRules = new();
+    private readonly HashSet<CssRule> _responsiveFlexGapRules = new();
+
+    private static bool IsResponsiveFlexGap(CssRule rule) =>
+        IsStandardRuleSource(rule) && rule.Media != null && !rule.Selector.Contains(':') &&
+        !rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows") &&
+        rule.Declarations.Any(declaration => declaration.Name == "gap");
+
+    private void ResolveStructuralStyles(StandardHtmlDocument document, IReadOnlyList<CssRule> rules)
+    {
+        if (!rules.Any(IsResponsiveFlexGap))
+        {
+            document.ResolveStructuralStyles(rules, IsStructuralStyle);
+            return;
+        }
+
+        // Structural selector matching already uses the browser HTML tree. Carry each matching gap
+        // arm to the actual layout control, even when decoration adds a native wrapper.
+        var structuralRules = rules.ToList();
+        var parser = new CssSelectorParser();
+        foreach (var rule in rules)
+        {
+            if (!IsStandardRuleSource(rule) || rule.Keyframes != null || rule.Selector.Contains(':') ||
+                (rule.Media != null && !IsResponsiveFlexGap(rule)))
+                continue;
+            var gap = rule.Declarations.LastOrDefault(declaration => declaration.Name == "gap");
+            if (gap == null) continue;
+            if (rule.Media != null)
+                _responsiveFlexGapRules.Add(rule);
+
+            foreach (var arm in rule.Selector.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            {
+                var selector = parser.ParseSelector(arm);
+                if (selector == null) continue;
+                var marker = "forma-flex-gap-rule-" + _flexGapMatches.Count.ToString(CultureInfo.InvariantCulture);
+                var match = new CssDeclaration(marker, string.Empty, gap.Line, gap.Column) { Path = gap.Path };
+                var specificity = selector.Specificity;
+                _flexGapMatches.Add(match, new FlexGapRule(rule, gap, marker, specificity.Ids, specificity.Classes, specificity.Tags, _flexGapMatches.Count));
+                var matcher = new CssRule { Selector = arm };
+                matcher.Declarations.Add(match);
+                structuralRules.Add(matcher);
+            }
+        }
+        document.ResolveStructuralStyles(structuralRules, declaration => IsStructuralStyle(declaration) || _flexGapMatches.ContainsKey(declaration));
+    }
 
     internal FormaHtmlResult RunSheet(FormaFcssSheet sheet)
     {
@@ -510,7 +561,19 @@ public sealed class FormaHtmlConverter
             var styleAttr = element.Attributes.First(a => a.Name == "style");
             outer.Attributes.Add(new HtmlAttribute("style", string.Join("; ", inline.Where(d => !innerNames.Contains(d.Name)).Select(d => d.Name + ": " + d.Value)), styleAttr.Line, styleAttr.Column));
             var innerNode = new HtmlNode { Name = "div", Line = element.Line, Column = element.Column };
-            innerNode.Attributes.Add(new HtmlAttribute("style", string.Join("; ", inline.Where(d => innerNames.Contains(d.Name)).Select(d => d.Name + ": " + d.Value)), styleAttr.Line, styleAttr.Column));
+            var innerDeclarations = inline.Where(d => innerNames.Contains(d.Name));
+            if (element.StructuralStyles.Any(_flexGapMatches.ContainsKey) &&
+                declared.TryGetValue("gap", out var gap) && element.StructuralStyles.Contains(gap))
+            {
+                // The wrapper's generated style attribute must not promote the static CSS gap to inline priority.
+                innerDeclarations = innerDeclarations.Where(d => d != gap);
+                innerNode.StructuralStyles = element.StructuralStyles.Where(d => d == gap || _flexGapMatches.ContainsKey(d)).ToArray();
+            }
+            else
+            {
+                innerNode.StructuralStyles = element.StructuralStyles.Where(_flexGapMatches.ContainsKey).ToArray();
+            }
+            innerNode.Attributes.Add(new HtmlAttribute("style", string.Join("; ", innerDeclarations.Select(d => d.Name + ": " + d.Value)), styleAttr.Line, styleAttr.Column));
             innerNode.Children.AddRange(element.Children);
             outer.Children.Add(innerNode);
             ConvertElement(outer, target, parent);
@@ -524,6 +587,7 @@ public sealed class FormaHtmlConverter
         target.Column = element.Column;
 
         foreach (var attr in element.Attributes) ApplyAttribute(element, attr, target, type);
+        AddResponsiveFlexGapClasses(element, target, declared);
         if (IsStandardDocument && element.Name == "input" && type == "HSlider" &&
             !target.Attrs.Any(attribute => attribute.Name == "UseThumbTravelForPointerInput"))
             target.Attrs.Add(new Attr("UseThumbTravelForPointerInput", "True", element.Line, element.Column));
@@ -689,8 +753,33 @@ public sealed class FormaHtmlConverter
 
         var declarations = new Dictionary<string, CssDeclaration>(StringComparer.Ordinal);
         foreach (var declaration in element.StructuralStyles.Concat(inline))
-            declarations[declaration.Name] = declaration;
+            if (!_flexGapMatches.ContainsKey(declaration))
+                declarations[declaration.Name] = declaration;
         return declarations.Values.ToList();
+    }
+
+    private void AddResponsiveFlexGapClasses(HtmlNode element, XNode target, IReadOnlyDictionary<string, CssDeclaration> declared)
+    {
+        if (_flexGapMatches.Count == 0) return;
+        var matched = element.StructuralStyles.Where(_flexGapMatches.ContainsKey).Select(match => _flexGapMatches[match]).ToArray();
+        var responsive = matched.FirstOrDefault(match => match.Rule.Media != null);
+        if (responsive == null) return;
+        if (target.Type is "GridPanel" or "ItemsControl" or "ListBox")
+        {
+            Error(FormaHtmlDiagnosticCodes.RejectedProperty,
+                "A responsive gap here requires responsive grid tracks or a standard flex container outside a bound items panel.",
+                responsive.Gap);
+            return;
+        }
+        if (DirectionOf(target) == null || !declared.TryGetValue("display", out var display) || display.Value != "flex" ||
+            (declared.TryGetValue("gap", out var gap) && !element.StructuralStyles.Contains(gap)) ||
+            declared.ContainsKey("-f-Separation") || target.Attrs.Any(attr => attr.Name == "Separation"))
+            return;
+        foreach (var match in matched)
+        {
+            AddClass(target, match.Class, new HtmlAttribute("class", match.Class, match.Gap.Line, match.Gap.Column));
+            _usedFlexGapRules.Add((match, target.Type));
+        }
     }
 
     private XNode? BuildItemsPanel(HtmlNode element, List<CssDeclaration> inline)
@@ -2447,6 +2536,11 @@ public sealed class FormaHtmlConverter
                 foreach (var declaration in declarations.Where(IsStructuralStyle).ToArray())
                 {
                     if (responsiveGrid && declaration.Name == "gap") continue;
+                    if (declaration.Name == "gap" && _responsiveFlexGapRules.Contains(rule))
+                    {
+                        declarations.Remove(declaration);
+                        continue;
+                    }
                     if (rule.Media != null && declaration.Name is ("grid-template-columns" or "grid-template-rows"))
                         responsiveTracks.Add((declaration.Name.EndsWith("columns", StringComparison.Ordinal) ? "ColumnTemplateOverride" : "RowTemplateOverride",
                             string.Join(" ", Tracks(declaration)), declaration));
@@ -2502,6 +2596,27 @@ public sealed class FormaHtmlConverter
                 style.Children.Add(transition);
             }
 
+            styles.Add(style);
+        }
+
+        // Generated selector arms all have the same specificity. Emit CSS precedence in
+        // resource order so base and responsive declarations compete in the same style set.
+        foreach (var (match, panelType) in _usedFlexGapRules.OrderBy(entry => entry.Match.Ids).ThenBy(entry => entry.Match.Classes)
+            .ThenBy(entry => entry.Match.Tags).ThenBy(entry => entry.Match.Order).ThenBy(entry => entry.PanelType, StringComparer.Ordinal))
+        {
+            var gap = match.Gap;
+            var style = new XNode { Type = "Style", Line = gap.Line, Column = gap.Column, Path = gap.Path };
+            style.Attrs.Add(new Attr("x:Key", $"FormaHtmlStyle{index++}", gap.Line, gap.Column, gap.Path));
+            style.Attrs.Add(new Attr("Selector", panelType + "." + match.Class, gap.Line, gap.Column, gap.Path));
+            if (_project?.EmitOrigins ?? true) style.Attrs.Add(new Attr("Origin", $"{gap.Path}:{gap.Line}", gap.Line, gap.Column, gap.Path));
+            if (match.Rule.Media != null) AddCondition(style, match.Rule);
+            foreach (var (property, value, source) in Lower([gap], panelType, parentDirection: null))
+            {
+                var setter = new XNode { Type = "Setter", Line = source.Line, Column = source.Column, Path = source.Path };
+                setter.Attrs.Add(new Attr("Property", property, source.Line, source.Column, source.Path));
+                setter.Attrs.Add(new Attr("Value", value, source.Line, source.Column, source.Path));
+                style.Children.Add(setter);
+            }
             styles.Add(style);
         }
 

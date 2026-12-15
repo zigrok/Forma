@@ -323,6 +323,44 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Styles_UseStableRegistrationAndDeclarationOrderForEqualSpecificity()
+        {
+            var outer = new Control();
+            var inner = new Control();
+            var button = new Button { TooltipText = "base" };
+            button.Classes.Add("shared");
+            button.Classes.Add("first");
+            button.Classes.Add("second");
+            outer.AddChild(inner);
+            inner.AddChild(button);
+
+            using var early = StyleEngine.Attach(outer, new[]
+            {
+                CreateStyle("Button.shared", "earlier rule"),
+                CreateStyle("Button.first", "later rule in first sheet"),
+            });
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+
+            using var late = StyleEngine.Attach(inner, new[] { CreateStyle("Button.second", "later sheet") });
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            button.Classes.Remove("first");
+            button.Classes.Add("first");
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            button.Classes.Remove("second");
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+            button.Classes.Add("second");
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+
+            var scope = XamlAttachment.PromoteTemplateScope(outer);
+            scope.Activate();
+            Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
+            Assert.That(StyleInspector.Inspect(button).Winners.Single(winner => winner.Property == "TooltipText").Source,
+                Is.EqualTo("Button.second"));
+            late.Dispose();
+            Assert.That(button.TooltipText, Is.EqualTo("later rule in first sheet"));
+        }
+
+        [Test]
         public void Styles_TrackPseudoStatesAndNewChildren()
         {
             using var context = new UIContext { ViewportSize = new Vector2(200, 100) };

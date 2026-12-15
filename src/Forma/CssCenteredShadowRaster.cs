@@ -107,7 +107,7 @@ namespace Forma
             }
         }
 
-        private readonly struct RoundedCoverage
+        internal readonly struct RoundedCoverage
         {
             private readonly Vector2 _origin;
             private readonly Vector2 _size;

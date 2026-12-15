@@ -5,7 +5,8 @@ set -euo pipefail
 # Usage: `make nativeaot`, optionally selecting NATIVEAOT_RUNTIME=MonoGame|FNA,
 # NATIVEAOT_PROFILE=core|media|spritefont|dynamic|svg|web, or NATIVEAOT_MODE=trimmed|aot.
 
-repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Use the same physical paths as MSBuild's project references (macOS /var is a symlink).
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 artifact_root="$repository_root/Artifacts/nativeaot"
 package_root="$artifact_root/packages"
 consumer_project="$repository_root/tests/Forma.PackageConsumer/Forma.PackageConsumer.csproj"
