@@ -41,9 +41,9 @@ pixel tolerances.
 | Canvas | [Canvas 2D](https://html.spec.whatwg.org/multipage/canvas.html) | An HTML canvas uses the compiled `data-on-render` event and retained vector API. `f:Antialias="True"` redraws at 2× physical resolution and resolves with linear filtering when the host and compositor permit capture. The renderer reuses up to two capture sizes within its existing texture budget. `StrokePathInUserSpace` applies the transform to the stroke outline. `CanvasCommandList` can replay balanced save/restore, finite absolute 2D affine transforms, clipping and solid path fills and strokes through an AOT-safe callback. It checks available drawing state depth before painting. Paths and styles use the existing drawing types. Brushes still sample in destination coordinates. Render tests check transform and clip restoration, nonuniform scaling, reflection, collapsed transforms, subpixel coverage, target reuse, and clipping after a resize. Complete Canvas drawing state, generic backing-store semantics, shadows and pixel operations remain open. |
 | Full browser comparison | [Web Platform Tests](https://web-platform-tests.org/) | Phase 0 compares dedicated fixture hosts. The production-path Web Platform Tests import, the complete screen harness and game gallery release gate remain open. |
 
-### Supported Canvas replay evidence
+## Supported Canvas replay evidence
 
-The [15 shared replay cases](../../../artifacts/standards-plan/p32-stop-boundaries-native/paired/canvas-replay-report.json)
+The 15 shared replay cases
 at Forma `5273a5b4e0a29b76d1ee4cfb716c4b473e1f5a19` pass Chromium and the
 native MonoGame and FNA Linux OpenGL peers at the same limits. They cover the
 state stack, relative affine transforms, path fills and clips, solid joins and
@@ -56,7 +56,7 @@ same retained commands on all three paths.
 | Canvas operation | Paired fixture |
 | --- | --- |
 | [State stack and transformations](https://html.spec.whatwg.org/multipage/canvas.html#transformations) | `identity`, `nonuniform`, `reflected`, `collapsed`, `relative-transform` |
-| [Paths and arcs](https://html.spec.whatwg.org/multipage/canvas.html#building-paths) and [fill and clip](https://html.spec.whatwg.org/multipage/canvas.html#drawing-paths-to-the-canvas) | `path-fill-and-clip`: both fill rules, intersecting clips and implicit closure. The [14-case replay at `055e64c`](../../../artifacts/standards-plan/p32-angle-arcs-native/paired/canvas-replay-report.json) also verifies `arc()` and `ellipse()` with zero and full sweeps, counterclockwise wrapping, rotation and reflection. |
+| [Paths and arcs](https://html.spec.whatwg.org/multipage/canvas.html#building-paths) and [fill and clip](https://html.spec.whatwg.org/multipage/canvas.html#drawing-paths-to-the-canvas) | `path-fill-and-clip`: both fill rules, intersecting clips and implicit closure. The 14-case replay at `055e64c` also verifies `arc()` and `ellipse()` with zero and full sweeps, counterclockwise wrapping, rotation and reflection. |
 | [Line caps and joins](https://html.spec.whatwg.org/multipage/canvas.html#line-styles) | `solid-stroke-joins`: butt, round and square caps; round, bevel and miter joins |
 | [Gradient stops](https://html.spec.whatwg.org/multipage/canvas.html#dom-canvasgradient-addcolorstop) | `opaque-horizontal-gradient-stops` and `opaque-gradient-stop-boundaries`: out-of-order insertion, stable duplicate stops, endpoint ties and single-stop padding |
 | [Drawing images](https://html.spec.whatwg.org/multipage/canvas.html#drawing-images) | `opaque-bitmap-nearest-crop`: prepared RGBA pixels, in-bounds crop and reflected destination |
@@ -71,10 +71,10 @@ without changing stock glyph uploads. These receipts qualify the tested
 operations and inputs on the candidate; general drawing state, additional
 gradient, shadow and text semantics, and other composite operators remain open.
 
-### Candidate replaced-element evidence
+## Candidate replaced-element evidence
 
 Standard SVG `<img>` elements with explicit `object-fit: cover` use the
-native centered cover placement. The [shared fixture at `33b1aba`](../../../artifacts/standards-plan/p25-svg-cover-native/PREFLIGHT.md)
+native centered cover placement. The shared fixture at `33b1aba`
 checks crop in both axes, `contain` letterboxing, and transparent exterior
 pixels in Chromium and both native graphics peers. Without the element
 clips, both exterior sentinels receive paint. This covers centered placement
@@ -91,7 +91,7 @@ NATIVEAOT_PROFILE=web bash scripts/test-nativeaot-package-consumer.sh
 
 The last command targets macOS arm64 and publishes and runs both MonoGame and FNA in
 trimmed and Native AOT configurations. It uses a test-only browser-independent fixture.
-Use [the Phase 0 proof](../tests/Forma.HtmlFidelity/README.md) for the comparative
+Use [the Phase 0 proof](https://github.com/zigrok/Forma/blob/main/tests/Forma.HtmlFidelity/README.md) for the comparative
 screenshots and reports. The compiled renderer currently has no console validation.
 
 ### Desktop consumer measurements
