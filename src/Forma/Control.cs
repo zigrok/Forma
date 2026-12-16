@@ -1600,14 +1600,16 @@ namespace Forma
         {
             var previous = Context;
             ExceptionDispatchInfo failure = null;
-            if (previous != null && previous != context)
-            {
-                try { previous.ResetInteractionState(this); }
-                catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
-            }
-            Context = context;
             if (previous != context)
             {
+                using var detachment = previous?.FrameRecorder?.Measure(UIWorkKind.Detachment) ?? default;
+                using var attachment = context?.FrameRecorder?.Measure(UIWorkKind.Attachment) ?? default;
+                if (previous != null)
+                {
+                    try { previous.ResetInteractionState(this); }
+                    catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
+                }
+                Context = context;
                 if (UsesViewportExtent)
                 {
                     if (previous != null) previous.ViewportSizeChanged -= UpdateViewportExtent;
@@ -1701,6 +1703,7 @@ namespace Forma
             }
             if (_layoutDirty)
             {
+                if (Context?.FrameRecorder is { } metrics) metrics.ArrangedControls++;
                 ArrangeChildren();
                 _layoutDirty = false;
                 LayoutChanged?.Invoke(this, EventArgs.Empty);

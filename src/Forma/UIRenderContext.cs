@@ -74,6 +74,7 @@ namespace Forma
         public DrawingContext Drawing { get; }
         public Theme Theme { get; internal set; }
         internal float DisplayScale { get; set; } = 1f;
+        internal UIWorkRecorder FrameRecorder { get; set; }
         internal Func<SpriteFont, float, SpriteFont> DisplayFontResolver { get; set; }
         internal TextLayoutEngine TextLayoutEngine { get => _textLayoutEngine; set => _textLayoutEngine = value ?? throw new ArgumentNullException(nameof(value)); }
         public SpriteBatch SpriteBatch => _spriteBatch;
@@ -473,6 +474,7 @@ namespace Forma
             if (!_begun) throw new InvalidOperationException("Begin must be called before compositing a clip.");
             if (_compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth)
                 throw new InvalidOperationException($"Offscreen nesting cannot exceed {DrawingContextLimits.MaximumOffscreenNestingDepth}.");
+            using var timing = FrameRecorder?.Measure(UIWorkKind.PathClip) ?? default;
             if (!TryCaptureToTarget(draw, bounds, out var target, out var capturedBounds)) return;
             Drawing.DrawImageUncomposited(target, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest, clipPath, clipTransform);
         }

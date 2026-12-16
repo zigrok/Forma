@@ -1,0 +1,94 @@
+// Copyright (c) 2026 Igor Hipólito Vieira
+// SPDX-License-Identifier: MIT
+
+using System.Diagnostics;
+
+namespace Forma;
+
+/// <summary>A count and total elapsed CPU wall time for one kind of UI work.</summary>
+public readonly record struct UIWorkMeasurement(int Count, TimeSpan Elapsed);
+
+/// <summary>Work accumulated by one UI context between host-defined frame boundaries.</summary>
+/// <remarks>Timings are inclusive and can overlap. Draw measures CPU submission, not GPU execution.</remarks>
+public readonly record struct UIFrameDiagnostics(
+    UIWorkMeasurement Update,
+    UIWorkMeasurement Draw,
+    UIWorkMeasurement Layout,
+    int ArrangedControls,
+    UIWorkMeasurement Attachment,
+    UIWorkMeasurement Detachment,
+    UIWorkMeasurement StyleEvaluation,
+    UIWorkMeasurement PathClip);
+
+public sealed partial class UIContext
+{
+    internal UIWorkRecorder FrameRecorder { get; private set; }
+
+    /// <summary>Enable work counters and timings for this context. Disabled by default.</summary>
+    /// <remarks>Configure and read diagnostics from the same thread that updates and draws this context.</remarks>
+    public bool FrameDiagnosticsEnabled
+    {
+        get => FrameRecorder != null;
+        set
+        {
+            if (value) FrameRecorder ??= new UIWorkRecorder();
+            else FrameRecorder = null;
+        }
+    }
+
+    /// <summary>Returns accumulated work and starts a new measurement interval.</summary>
+    /// <remarks>
+    /// Call after the host draws its frame, or use any consistent boundary outside UI callbacks.
+    /// Multiple updates and draws accumulate until read. Work initiated outside these methods
+    /// belongs to the same interval. Disabled contexts return an empty snapshot.
+    /// </remarks>
+    public UIFrameDiagnostics TakeFrameDiagnostics() => FrameRecorder?.TakeSnapshot() ?? default;
+}
+
+internal enum UIWorkKind { Update, Draw, Layout, Attachment, Detachment, StyleEvaluation, PathClip }
+
+internal sealed class UIWorkRecorder
+{
+    private readonly (int Count, long TimestampTicks)[] _operations = new (int, long)[(int)UIWorkKind.PathClip + 1];
+    internal int ArrangedControls { get; set; }
+
+    internal Scope Measure(UIWorkKind kind) => new(this, kind);
+
+    internal UIFrameDiagnostics TakeSnapshot()
+    {
+        var snapshot = new UIFrameDiagnostics(Get(UIWorkKind.Update), Get(UIWorkKind.Draw), Get(UIWorkKind.Layout),
+            ArrangedControls, Get(UIWorkKind.Attachment), Get(UIWorkKind.Detachment),
+            Get(UIWorkKind.StyleEvaluation), Get(UIWorkKind.PathClip));
+        Array.Clear(_operations);
+        ArrangedControls = 0;
+        return snapshot;
+    }
+
+    private UIWorkMeasurement Get(UIWorkKind kind)
+    {
+        var (count, ticks) = _operations[(int)kind];
+        return new UIWorkMeasurement(count, Stopwatch.GetElapsedTime(0, ticks));
+    }
+
+    internal readonly struct Scope : IDisposable
+    {
+        private readonly UIWorkRecorder _owner;
+        private readonly UIWorkKind _kind;
+        private readonly long _started;
+
+        internal Scope(UIWorkRecorder owner, UIWorkKind kind)
+        {
+            _owner = owner;
+            _kind = kind;
+            _started = Stopwatch.GetTimestamp();
+        }
+
+        public void Dispose()
+        {
+            if (_owner == null) return;
+            ref var operation = ref _owner._operations[(int)_kind];
+            operation.Count++;
+            operation.TimestampTicks += Stopwatch.GetTimestamp() - _started;
+        }
+    }
+}
