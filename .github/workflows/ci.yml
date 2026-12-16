@@ -41,6 +41,8 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
       - run: bash scripts/check-compliance.sh
+      - name: Test CI timing report
+        run: python3 scripts/test-report-ci-timing.py
       - name: Verify deterministic default theme icons
         run: dotnet run --project tools/Forma.IconPipeline/Forma.IconPipeline.csproj -- verify
 
