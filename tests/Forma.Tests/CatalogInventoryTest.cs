@@ -657,6 +657,7 @@ public sealed class CatalogInventoryTest
 
         var grid = NameScope.GetNameScope(shell.ActiveStoryControl).Find<DataGrid>(gridName);
         var preview = shell.Preview;
+        Assert.That(NameScope.GetNameScope(shell.Browser).Find<ScrollContainer>("StoryControls").Visible, Is.False);
         var cell = grid.GetCell(0, 0);
         var row = (DataGridRow)grid.GetRealizedContainer(0);
         var rowContent = (ContentPresenter)row.GetTemplateChild(ContentControl.ContentPresenterPartName);
