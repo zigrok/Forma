@@ -5,7 +5,7 @@ set -euo pipefail
 # and prove mixed runtime variants fail before reference resolution.
 # Usage: `bash scripts/test-package-consumer.sh` from any directory.
 
-repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 package_root="$repository_root/Artifacts/packages"
 repro_root="$repository_root/Artifacts/package-repro"
 consumer_project="$repository_root/tests/Forma.PackageConsumer/Forma.PackageConsumer.csproj"
@@ -39,17 +39,19 @@ for runtime in MonoGame FNA; do
   fi
 done
 
-for runtime in MonoGame FNA; do
-  dotnet pack "$repository_root/src/Forma/Forma.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.DynamicText/Forma.DynamicText.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.Media/Forma.Media.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
+pack_consumer_packages() {
+  local runtime="$1"
+  local output="$2"
+  dotnet pack "$repository_root/Forma.ConsumerPackages.slnf" \
+    --configuration Release -m:1 -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
+  # Pack the tooling project directly so the external XamlX project references
+  # inherit Release. A solution build can default those projects to Debug.
   dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
+    --configuration Release -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
+}
+
+for runtime in MonoGame FNA; do
+  pack_consumer_packages "$runtime" "$package_root/$runtime"
 done
 
 inspect_package() {
@@ -232,31 +234,7 @@ package_fingerprint() {
 }
 
 for runtime in MonoGame FNA; do
-  dotnet pack "$repository_root/src/Forma/Forma.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.DynamicText/Forma.DynamicText.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Media/Forma.Media.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
+  pack_consumer_packages "$runtime" "$repro_root/$runtime"
   for package_id in "Forma.$runtime" "Forma.DynamicText.$runtime" "Forma.Media.$runtime" "Forma.Svg.Skia.$runtime"; do
     for extension in nupkg snupkg; do
       printf 'Comparing deterministic contents: %s.%s\n' "$package_id" "$extension"
