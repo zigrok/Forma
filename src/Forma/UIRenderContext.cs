@@ -501,7 +501,7 @@ namespace Forma
                 throw new InvalidOperationException($"Offscreen nesting cannot exceed {DrawingContextLimits.MaximumOffscreenNestingDepth}.");
             using var timing = FrameRecorder?.Measure(UIWorkKind.PathClip) ?? default;
             if (!TryCaptureToTarget(draw, bounds, out var target, out var capturedBounds)) return;
-            Drawing.DrawImageUncomposited(target, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest, clipPath, clipTransform);
+            Drawing.DrawClippedCapture(target, GetCapturedDestination(capturedBounds), clipPath, clipTransform);
         }
         internal void DrawScaled(Rectangle sourceBounds, Rectangle destinationBounds, ImageSamplingMode samplingMode, Action draw)
             => DrawScaled(sourceBounds, new Vector4(destinationBounds.X, destinationBounds.Y, destinationBounds.Width, destinationBounds.Height), samplingMode, draw);

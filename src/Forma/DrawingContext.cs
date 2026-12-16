@@ -16,10 +16,12 @@ namespace Forma
     {
         private static readonly DrawingPath UnitRectangle = new DrawingPath()
             .MoveTo(Vector2.Zero).LineTo(Vector2.UnitX).LineTo(Vector2.One).LineTo(Vector2.UnitY).Close();
-        private const int MaximumCachedFills = 64;
+        private const int MaximumCachedMeshes = 64;
         private readonly UIRenderContext _renderer;
         private readonly Dictionary<FillKey, DrawingMesh> _cachedFills = new();
         private readonly Queue<FillKey> _fillInsertionOrder = new();
+        private readonly Dictionary<ClipKey, DrawingMesh> _cachedImageClips = new();
+        private readonly Queue<ClipKey> _clipInsertionOrder = new();
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
         private DrawingState _state = DrawingState.Default;
         private int _stateFloor;
@@ -85,7 +87,7 @@ namespace Forma
             // Cache only its original mesh, and bound both retained paths and mesh data.
             if (cacheable && mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
             {
-                if (_cachedFills.Count == MaximumCachedFills) _cachedFills.Remove(_fillInsertionOrder.Dequeue());
+                if (_cachedFills.Count == MaximumCachedMeshes) _cachedFills.Remove(_fillInsertionOrder.Dequeue());
                 _cachedFills.Add(key, mesh);
                 _fillInsertionOrder.Enqueue(key);
             }
@@ -324,6 +326,33 @@ namespace Forma
                 return (coordinate, _state.Effect?.Apply(color) ?? color);
             }, samplingMode, ImageTileMode.None);
         }
+
+        internal void DrawClippedCapture(Texture2D source, Vector4 bounds, DrawingPath clipPath, Matrix clipTransform)
+        {
+            var key = new ClipKey(clipPath, clipTransform, bounds);
+            var cacheable = clipPath.IsFrozen && clipPath.Commands.Count <= 128;
+            if (!cacheable || !_cachedImageClips.TryGetValue(key, out var mesh))
+            {
+                var contours = DrawingPathFlattener.Flatten(clipPath, clipTransform, .25f);
+                var clip = DrawingPathClipper.NormalizeContours(contours, FillRule.NonZero);
+                var transform = Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
+                mesh = DrawingPathTessellator.TessellateFill(
+                    GeometryPaths.Rectangle(new Vector2(bounds.Z, bounds.W), default), transform, .25f);
+                mesh = DrawingPathClipper.Clip(mesh, clip);
+                if (_renderer.FrameRecorder is { } recorder) recorder.ClipMeshesBuilt++;
+
+                if (cacheable && mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+                {
+                    if (_cachedImageClips.Count == MaximumCachedMeshes) _cachedImageClips.Remove(_clipInsertionOrder.Dequeue());
+                    _cachedImageClips.Add(key, mesh);
+                    _clipInsertionOrder.Enqueue(key);
+                }
+            }
+
+            DrawImageUncomposited(source, null, bounds, ImageSamplingMode.Nearest, preparedMesh: mesh);
+        }
+
+        private readonly record struct ClipKey(DrawingPath Path, Matrix Transform, Vector4 Destination);
 
         internal void DrawImageUncomposited(Texture2D source, Rectangle bounds, DrawingPath clipPath = null, Matrix clipTransform = default)
             => DrawImageUncomposited(source, null, bounds, ImageSamplingMode.Nearest, clipPath, clipTransform);
