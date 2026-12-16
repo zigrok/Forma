@@ -1527,6 +1527,74 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void XamlValues_InspectedContributionsFollowSubsequentEdits()
+        {
+            var target = new Control { TooltipText = "base" };
+            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+                value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
+            Assert.That(XamlValues.Inspect<string>(target, property.Name), Is.Null);
+
+            using var style = XamlValues.Set(target, property, XamlValueLayer.Style, "style");
+            var contributions = XamlValues.Inspect<string>(target, property.Name).Contributions;
+            Assert.That(contributions, Is.EqualTo(new[] { style }));
+            using var local = XamlValues.Set(target, property, XamlValueLayer.Local, "local");
+            Assert.That(contributions, Is.EqualTo(new[] { style, local }));
+            Assert.That(target.TooltipText, Is.EqualTo("local"));
+            style.Dispose();
+            Assert.That(contributions, Is.EqualTo(new[] { local }));
+            local.Dispose();
+            Assert.That(contributions, Is.Empty);
+            Assert.That(target.TooltipText, Is.EqualTo("base"));
+            using var next = XamlValues.Set(target, property, XamlValueLayer.Style, "next");
+            Assert.That(contributions, Is.EqualTo(new[] { next }));
+        }
+
+        [Test]
+        public void XamlValues_FailedSetterRollsBackAfterReentrantAddition()
+        {
+            var target = new ValueTarget { Value = 10 };
+            XamlProperty<int> property = null;
+            XamlValueContribution<int> local = null;
+            property = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
+                (value, current) =>
+                {
+                    ((ValueTarget)value).Value = current;
+                    if (current == 20)
+                    {
+                        local = XamlValues.Set(value, property, XamlValueLayer.Local, 30);
+                        throw new InvalidOperationException("Setter failed after adding a value.");
+                    }
+                });
+
+            Assert.Throws<InvalidOperationException>(() => XamlValues.Set(target, property, XamlValueLayer.Style, 20));
+            Assert.That(XamlValues.Inspect<int>(target, property.Name).Contributions, Is.EqualTo(new[] { local }));
+            Assert.That(target.Value, Is.EqualTo(30));
+            local.Dispose();
+            Assert.That(target.Value, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void XamlValues_SingleStyleContributionAvoidsListAllocation()
+        {
+            const int targetCount = 1024;
+            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+                value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
+            var targets = new Control[targetCount];
+            for (var i = 0; i < targets.Length; i++)
+                targets[i] = new Control();
+            var warmup = new Control();
+            using var warmupValue = XamlValues.Set(warmup, property, XamlValueLayer.Style, "style");
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            foreach (var target in targets)
+                XamlValues.Set(target, property, XamlValueLayer.Style, "style");
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            TestContext.Out.WriteLine($"{targetCount} first style values allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(384 * targetCount));
+        }
+
+        [Test]
         public void XamlValues_StableIdentityMergesCompiledPropertyContributions()
         {
             var target = new ValueTarget { Value = 10 };
