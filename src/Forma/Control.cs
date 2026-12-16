@@ -1751,7 +1751,7 @@ namespace Forma
                     try { Detached?.Invoke(this, EventArgs.Empty); }
                     catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
                 }
-                try { XamlAttachment.ContextChanged(this, previous, context); }
+                try { ViewAttachment.ContextChanged(this, previous, context); }
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
                 if (context != null)
                 {

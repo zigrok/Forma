@@ -8,6 +8,8 @@
       href: getting-started/html-first-ui.md
     - name: First UI in XAML
       href: getting-started/xaml-first-ui.md
+    - name: Migrate authoring packages
+      href: getting-started/authoring-migration.md
 - name: Concepts
   items:
     - name: Layout and sizing
@@ -18,8 +20,8 @@
       href: input-and-focus.md
     - name: Styling and themes
       href: styling-and-themes.md
-    - name: Designing screens with an agent
-      href: agent-design-guide.md
+    - name: Designing and verifying UI
+      href: ui-design-guide.md
     - name: HTML and CSS authoring
       href: html-css-dialect.md
     - name: HTML and CSS reference

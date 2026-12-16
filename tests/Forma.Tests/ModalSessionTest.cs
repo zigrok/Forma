@@ -154,7 +154,7 @@ public sealed class ModalSessionTest
         using var context = ModalInputBoundaryTest.CreateContext();
         var popup = new Popup { Visible = false };
         var released = 0;
-        XamlAttachment.RegisterDisposable(popup, new Lease(() => released++));
+        ViewAttachment.RegisterDisposable(popup, new Lease(() => released++));
         using var session = new ModalSession<int>(context, popup, Validate, new Lease(() => throw new InvalidOperationException("cleanup")));
         session.Open(Vector2.Zero);
         Assert.Throws<AggregateException>(() => session.TryAccept(1));
@@ -209,7 +209,7 @@ public sealed class ModalSessionTest
         using var context = ModalInputBoundaryTest.CreateContext();
         var popup = new Popup { Visible = false };
         var releases = 0;
-        XamlAttachment.RegisterDisposable(popup, new Lease(() => releases++));
+        ViewAttachment.RegisterDisposable(popup, new Lease(() => releases++));
         using var session = new ModalSession<int>(context, popup, Validate, new Lease(() => releases++));
         context.Dispose();
         Assert.Multiple(() =>

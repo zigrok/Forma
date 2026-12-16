@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 
@@ -17,19 +16,27 @@ public sealed class MapWebView : Container
     protected override void ArrangeChildren() => FitChildInRect(Children[0], Vector2.Zero, Size, rtl: false);
 
     private int _opens;
+    private int _attachments;
+    private int _detachments;
 
-    public MapWebView() => FormaXamlLoader.Load(this);
+    protected override void OnContextChanged(UIContext? previous, UIContext? current)
+    {
+        base.OnContextChanged(previous, current);
+        if (current != null) _attachments++;
+        else if (previous != null) _detachments++;
+    }
+
+    public MapWebView() => ViewLoader.Load(this);
 
     private void OpenMap(object? sender, EventArgs args) => _opens++;
 
     internal static void Verify()
     {
         var view = new MapWebView { DataContext = new WebMapModel(), Size = new Vector2(640, 360) };
-        var scope = NameScope.GetNameScope(view)!;
-        var card = scope.Find<Border>("MapCard");
+        var card = view.FindName<Border>("MapCard");
         var grid = (GridPanel)card.VisualParent!;
-        var name = scope.Find<Label>("MapName");
-        var open = scope.Find<Button>("OpenMap");
+        var name = view.FindName<Label>("MapName");
+        var open = view.FindName<Button>("OpenMap");
         using var ui = new UIContext { ViewportSize = new Vector2(640, 360) };
         ui.Add(view);
         ui.Layout();
@@ -79,5 +86,7 @@ public sealed class MapWebView : Container
             throw new InvalidOperationException($"The viewport height must return when the media query stops matching: {card.Bounds.Height}.");
         if (grid.RowGap != 8 || grid.ColumnGap != 8)
             throw new InvalidOperationException("The default grid gap must return when the media query stops matching.");
+        if (!ui.Remove(view) || view._attachments != 1 || view._detachments != 1)
+            throw new InvalidOperationException("The compiled HTML root must receive the shared view lifecycle callbacks.");
     }
 }

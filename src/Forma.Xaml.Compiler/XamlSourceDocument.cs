@@ -5,6 +5,8 @@ using System.Xml;
 using System.Xml.Linq;
 using Forma.Xaml;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Compiler;
 
 /// <summary>A bounded attribute transaction. Untouched bytes, quotes and whitespace are never serialized.</summary>
@@ -50,7 +52,7 @@ public sealed class XamlSourceDocument
 
     public IReadOnlyList<XamlSourceNode> Describe(Func<string, string, Type?> resolveType)
     {
-        var (lowered, _) = Lower(Parse(), new FormaXamlParseOptions
+        var (lowered, _) = Lower(Parse(), new ViewValidationOptions
         {
             RequireCompiledBindings = true,
             TypeResolver = resolveType
@@ -113,12 +115,12 @@ public sealed class XamlSourceDocument
         Text = _undo.Pop();
     }
 
-    private (FormaLoweredDocument Lowered, XElement[] Elements) Lower(XDocument xml, FormaXamlParseOptions? options = null)
+    private (FormaLoweredDocument Lowered, XElement[] Elements) Lower(XDocument xml, ViewValidationOptions? options = null)
     {
         var parserText = AuthoringSourceText.ParserText(Text);
         var parsed = new FormaXamlParser().Parse(parserText, Path, options);
-        if (!parsed.Success) throw new FormaXamlCompilationException(parsed.Diagnostics);
-        var lowered = new FormaXamlLowerer().Lower(parserText, parsed.Document!, Text);
+        if (!parsed.Success) throw new ViewCompilationException(parsed.Diagnostics);
+        var lowered = new ViewLowerer().Lower(parserText, parsed.Document!, Text);
         var elements = xml.Root!.DescendantsAndSelf().ToArray();
         if (lowered.Nodes.Count != elements.Length)
             throw new InvalidOperationException("Lowered nodes and XML elements do not have matching source identities.");

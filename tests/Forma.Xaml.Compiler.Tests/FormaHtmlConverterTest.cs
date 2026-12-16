@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
+using Forma.Authoring;
 using NUnit.Framework;
 
 namespace Forma.Xaml.Compiler.Tests;
@@ -244,7 +245,7 @@ public sealed class FormaHtmlConverterTest
         var result = Convert(html);
         Assert.That(result.Succeeded, Is.True);
 
-        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.html.xaml", new FormaXamlParseOptions());
+        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.html.xaml", new ViewValidationOptions());
         var duplicate = parsed.Diagnostics.First(d => d.Code == FormaDiagnosticCodes.DuplicateName);
         var mapped = result.Map.Map("view.html", duplicate.Location.Line);
 
@@ -265,7 +266,7 @@ public sealed class FormaHtmlConverterTest
             File.WriteAllText(xamlPath + ".fhtmlmap", result.Map.Serialize("src/view.html"));
             var badLine = result.Xaml.Split('\n').ToList().FindIndex(l => l.Contains("Bad=")) + 1;
 
-            var remapped = FormaHtmlSourceMap.Remap(new FormaSourceLocation(xamlPath, badLine, 1));
+            var remapped = ViewSourceMap.Remap(new FormaSourceLocation(xamlPath, badLine, 1));
 
             Assert.That(remapped.FilePath, Is.EqualTo("src/view.html"));
             Assert.That(remapped.Line, Is.EqualTo(2));
@@ -914,9 +915,9 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
 
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Rule").Count, Is.EqualTo(1));
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Hr").Count, Is.EqualTo(1));
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#P").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#Rule").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#Hr").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#P").Count, Is.EqualTo(1));
     }
 
     [Test]

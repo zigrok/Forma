@@ -6,11 +6,11 @@ using System.Linq;
 
 namespace Forma.Xaml
 {
-    public sealed record XamlLiteralCapability<T>(XamlProperty<T> Property, Action<T> Validate);
+    public sealed record XamlLiteralCapability<T>(ViewProperty<T> Property, Action<T> Validate);
 
     public sealed class XamlValueEdit<T> : IDisposable
     {
-        private XamlValueContribution<T> _contribution;
+        private ViewValueContribution<T> _contribution;
         private readonly T _before;
         private readonly Control _target;
         private readonly Action<T> _validate;
@@ -19,10 +19,10 @@ namespace Forma.Xaml
         private bool _disposed;
         public XamlSourceNode Source { get; }
         public string Attribute { get; }
-        public XamlProperty<T> Property { get; }
+        public ViewProperty<T> Property { get; }
 
-        internal XamlValueEdit(Control control, XamlSourceNode source, string attribute, XamlProperty<T> property,
-            XamlValueContribution<T> contribution)
+        internal XamlValueEdit(Control control, XamlSourceNode source, string attribute, ViewProperty<T> property,
+            ViewValueContribution<T> contribution)
         {
             _control = control;
             Source = source;
@@ -51,13 +51,13 @@ namespace Forma.Xaml
             var source = XamlSource.Get(_control);
             if (source == null || source.Document != Source.Document || source.Revision != Source.Revision)
                 throw new InvalidOperationException("The compiled source identity changed.");
-            var handle = XamlValues.Inspect<T>(_control, Property.Name);
+            var handle = ViewValues.Inspect<T>(_control, Property.Name);
             if (_contribution != null && !_contribution.IsAttached)
                 throw new InvalidOperationException("The edited contribution was detached.");
             if (handle != null && (handle.Property != Property ||
                 (_contribution != null && !handle.Contributions.Contains(_contribution)) ||
                 handle.Contributions.Any(value => value != _contribution &&
-                    value.Layer == (_target == null ? XamlValueLayer.Style : XamlValueLayer.Local))))
+                    value.Layer == (_target == null ? ViewValueLayer.Style : ViewValueLayer.Local))))
                 throw new InvalidOperationException("The authored descriptor or contribution is no longer owned by this edit.");
         }
         public void Apply(T value)
@@ -66,7 +66,7 @@ namespace Forma.Xaml
             _validate?.Invoke(value);
             ValidateCurrent();
             _changed = true;
-            if (_contribution == null) _contribution = XamlValues.Set(_target, Property, XamlValueLayer.Local, value);
+            if (_contribution == null) _contribution = ViewValues.Set(_target, Property, ViewValueLayer.Local, value);
             else _contribution.Value = value;
         }
 
@@ -101,17 +101,17 @@ namespace Forma.Xaml
             var controls = Descendants(view).ToArray();
             if (!controls.Contains(target)) throw new InvalidOperationException("Target is outside the isolated view.");
             var targetSource = RequireSource(target, revision);
-            var handle = XamlValues.Inspect<T>(target, propertyName)
+            var handle = ViewValues.Inspect<T>(target, propertyName)
                 ?? throw new InvalidOperationException("No compiled value descriptor is attached.");
             var source = XamlSource.GetProperty(handle.Property)
                 ?? throw new InvalidOperationException("This descriptor has no authored source; rebuild with authoring metadata.");
             if (source.Document != targetSource.Document || source.Revision != revision ||
                 !source.Members.TryGetValue("Value", out var raw) || raw.StartsWith("{", StringComparison.Ordinal))
                 throw new InvalidOperationException("Stale or expression-valued style; compilation is required.");
-            var contributions = handle.Contributions.Where(value => value.Layer == XamlValueLayer.Style).ToArray();
+            var contributions = handle.Contributions.Where(value => value.Layer == ViewValueLayer.Style).ToArray();
             if (contributions.Length != 1)
                 throw new InvalidOperationException("Select an unambiguous authored style contribution.");
-            if (controls.Count(control => XamlValues.Inspect<T>(control, propertyName)?.Property == handle.Property) != 1)
+            if (controls.Count(control => ViewValues.Inspect<T>(control, propertyName)?.Property == handle.Property) != 1)
                 throw new InvalidOperationException("Multi-target style editing requires a definition-wide transaction; rebuild this view instead.");
             return new XamlValueEdit<T>(target, source, "Value", handle.Property, contributions[0]);
         }
@@ -128,7 +128,7 @@ namespace Forma.Xaml
             var source = RequireSource(target, revision);
             if (!source.Members.TryGetValue(capability.Property.Name, out var raw) || raw.StartsWith("{", StringComparison.Ordinal))
                 throw new InvalidOperationException("Only existing local literals are supported; expressions and new overrides require compilation.");
-            var handle = XamlValues.Inspect<T>(target, capability.Property.Name);
+            var handle = ViewValues.Inspect<T>(target, capability.Property.Name);
             if (handle != null && (handle.Property != capability.Property || handle.Contributions.Count != 0))
                 throw new InvalidOperationException("An existing value-layer descriptor owns this property; do not replace it with a catalog setter.");
             return new XamlValueEdit<T>(target, source, capability);

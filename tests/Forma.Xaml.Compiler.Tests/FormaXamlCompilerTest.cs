@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using Forma.Authoring;
 using Forma.Xaml.Compiler;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -13,8 +14,8 @@ using System.Runtime.CompilerServices;
 using XamlX.TypeSystem;
 using TypeAttributes = Mono.Cecil.TypeAttributes;
 
-[assembly: Forma.Xaml.PseudoState("custom", typeof(Forma.Xaml.Compiler.Tests.PseudoStateProbe), true, nameof(Forma.Control.IsPseudoStateActive))]
-[assembly: Forma.Xaml.PseudoState("broken", typeof(Forma.Xaml.Compiler.Tests.PseudoStateProbe), true, "MissingProvider")]
+[assembly: Forma.PseudoState("custom", typeof(Forma.Xaml.Compiler.Tests.PseudoStateProbe), true, nameof(Forma.Control.IsPseudoStateActive))]
+[assembly: Forma.PseudoState("broken", typeof(Forma.Xaml.Compiler.Tests.PseudoStateProbe), true, "MissingProvider")]
 
 namespace Forma.Xaml.Compiler.Tests;
 
@@ -36,7 +37,7 @@ public class FormaXamlCompilerTest
               </Control.Resources>
             </Control>
             """;
-        var result = new FormaXamlParser().Parse(source, "resources.xaml", new FormaXamlParseOptions
+        var result = new FormaXamlParser().Parse(source, "resources.xaml", new ViewValidationOptions
         {
             TypeResolver = (ns, name) => ns == Forma.Xaml.XamlNamespaces.Forma
                 ? typeof(Control).Assembly.GetType("Forma." + name) ?? typeof(Control).Assembly.GetType("Forma.Xaml." + name) : null
@@ -55,7 +56,7 @@ public class FormaXamlCompilerTest
                      x:Name="Root"
                      Position="1,2" />
             """;
-        var result = new FormaXamlParser().Parse(source, "Views/Hud.xaml", new FormaXamlParseOptions { RequireCompiledBindings = true });
+        var result = new FormaXamlParser().Parse(source, "Views/Hud.xaml", new ViewValidationOptions { RequireCompiledBindings = true });
         Assert.Multiple(() =>
         {
             Assert.That(result.Success, Is.True);
@@ -76,7 +77,7 @@ public class FormaXamlCompilerTest
                 <Vector2Timeline TargetName="Missing" Property="Position" />
             </Control>
             """;
-        var result = new FormaXamlParser().Parse(source, "Invalid.xaml", new FormaXamlParseOptions { RequireCompiledBindings = true });
+        var result = new FormaXamlParser().Parse(source, "Invalid.xaml", new ViewValidationOptions { RequireCompiledBindings = true });
         var codes = result.Diagnostics.Select(diagnostic => diagnostic.Code).ToArray();
         Assert.Multiple(() =>
         {
@@ -148,7 +149,7 @@ public class FormaXamlCompilerTest
                 <Style Selector="local:PseudoStateProbe:broken" />
             </local:PseudoStateProbe>
             """;
-        var result = new FormaXamlParser().Parse(source, "CustomPseudoStates.xaml", new FormaXamlParseOptions
+        var result = new FormaXamlParser().Parse(source, "CustomPseudoStates.xaml", new ViewValidationOptions
         {
             TypeResolver = (xmlNamespace, typeName) => typeName == nameof(PseudoStateProbe) ? typeof(PseudoStateProbe) : null,
         });
@@ -169,7 +170,7 @@ public class FormaXamlCompilerTest
                 <Style Selector="Range" />
             </Control>
             """;
-        var result = new FormaXamlParser().Parse(source, "AmbiguousSelector.xaml", new FormaXamlParseOptions
+        var result = new FormaXamlParser().Parse(source, "AmbiguousSelector.xaml", new ViewValidationOptions
         {
             TypeResolver = (xmlNamespace, typeName) => (xmlNamespace, typeName) switch
             {
@@ -353,7 +354,7 @@ public class FormaXamlCompilerTest
                 <EventTrigger SourceName="Root" Event="Attached" />
             </Control>
             """;
-        var result = new FormaXamlParser().Parse(source, "Views/Hud.xaml", new FormaXamlParseOptions { RequireCompiledBindings = true });
+        var result = new FormaXamlParser().Parse(source, "Views/Hud.xaml", new ViewValidationOptions { RequireCompiledBindings = true });
         Assert.Multiple(() =>
         {
             Assert.That(result.Diagnostics, Is.Empty);
@@ -424,7 +425,7 @@ public class FormaXamlCompilerTest
         {
             Assert.That(result.Success, Is.True);
             Assert.That(result.Document!.Templates.Select(template => template.TemplateKind),
-                Is.EqualTo(new[] { FormaXamlTemplateKind.Data, FormaXamlTemplateKind.Control }));
+                Is.EqualTo(new[] { ViewTemplateKind.Data, ViewTemplateKind.Control }));
             Assert.That(result.Document.Templates.Select(template => template.ScopeId).Distinct().ToArray(), Has.Length.EqualTo(2));
             Assert.That(result.Diagnostics, Has.None.Matches<FormaDiagnostic>(diagnostic => diagnostic.Code == FormaDiagnosticCodes.DuplicateName));
         });
@@ -553,7 +554,7 @@ public class FormaXamlCompilerTest
         {
             Assert.That(lowered.OwnerScope.ScopeId, Is.Zero);
             Assert.That(lowered.Templates.Select(template => template.Kind),
-                Is.EqualTo(new[] { FormaXamlTemplateKind.Data, FormaXamlTemplateKind.ItemsPanel }));
+                Is.EqualTo(new[] { ViewTemplateKind.Data, ViewTemplateKind.ItemsPanel }));
             Assert.That(lowered.OwnerScope.Operations.Select(operation => operation.NodeId), Has.None.Matches<FormaNodeId>(templateNodeIds.Contains));
             Assert.That(lowered.Templates.SelectMany(template => template.Scope.Operations),
                 Has.Some.Matches<FormaLoweredOperation>(operation => operation.Kind == FormaLoweredOperationKind.Binding));
@@ -581,7 +582,7 @@ public class FormaXamlCompilerTest
             </Control>
             """;
 
-        var options = new FormaXamlParseOptions
+        var options = new ViewValidationOptions
         {
             TypeResolver = (xmlNamespace, typeName) =>
                 xmlNamespace.Contains(namespaceName!, StringComparison.Ordinal) && typeName == nameof(TemplateProbe) ? typeof(TemplateProbe) : null,
@@ -1375,9 +1376,9 @@ public class FormaXamlCompilerTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(calls, Does.Contain("Forma.Xaml.XamlValueConverter.ParseCornerRadius"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.XamlValueConverter.ParseBrush"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.XamlValueConverter.ParseGeometry"));
+            Assert.That(calls, Does.Contain("Forma.ViewValueConverter.ParseCornerRadius"));
+            Assert.That(calls, Does.Contain("Forma.ViewValueConverter.ParseBrush"));
+            Assert.That(calls, Does.Contain("Forma.ViewValueConverter.ParseGeometry"));
             Assert.That(calls, Has.None.StartsWith("System.Reflection."));
         });
     }
@@ -1409,15 +1410,15 @@ public class FormaXamlCompilerTest
             Assert.That(calls, Does.Contain("Forma.StackPanel..ctor"));
             Assert.That(calls, Does.Contain("Forma.ContentPresenter..ctor"));
             Assert.That(calls, Does.Contain("Forma.ItemsPresenter..ctor"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.ResourceDictionary.Add"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.Style.AddSetter"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledBinding.AttachOneWay"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledBinding.AttachTwoWay"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledEvent.Attach"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.Storyboard.AddTimeline"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledStoryboardTrigger.AttachEvent"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledStoryboardTrigger.AttachProperty"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledStoryboardTrigger.AttachStopEvent"));
+            Assert.That(calls, Does.Contain("Forma.ResourceDictionary.Add"));
+            Assert.That(calls, Does.Contain("Forma.Style.AddSetter"));
+            Assert.That(calls, Does.Contain("Forma.CompiledBinding.AttachOneWay"));
+            Assert.That(calls, Does.Contain("Forma.CompiledBinding.AttachTwoWay"));
+            Assert.That(calls, Does.Contain("Forma.CompiledEvent.Attach"));
+            Assert.That(calls, Does.Contain("Forma.Storyboard.AddTimeline"));
+            Assert.That(calls, Does.Contain("Forma.CompiledStoryboardTrigger.AttachEvent"));
+            Assert.That(calls, Does.Contain("Forma.CompiledStoryboardTrigger.AttachProperty"));
+            Assert.That(calls, Does.Contain("Forma.CompiledStoryboardTrigger.AttachStopEvent"));
             Assert.That(calls, Does.Contain("Forma.DataGrid.get_Columns"));
             Assert.That(calls, Does.Contain("Forma.DataGridColumn.set_CellTemplate"));
             Assert.That(calls, Does.Contain("Forma.DataGrid.set_SelectionUnit"));
@@ -1428,7 +1429,7 @@ public class FormaXamlCompilerTest
             Assert.That(fixture.MainModule.Types.SelectMany(AllTypes).SelectMany(type => type.Methods)
                 .Where(method => method.HasBody).SelectMany(method => method.Body.Instructions)
                 .Select(instruction => instruction.Operand).OfType<MethodReference>()
-                .Where(method => method.DeclaringType.FullName == "Forma.Xaml.XamlValueConverter" && method.Name == "ParseSvgAsset")
+                .Where(method => method.DeclaringType.FullName == "Forma.ViewValueConverter" && method.Name == "ParseSvgAsset")
                 .Select(method => method.Parameters.Count), Is.EqualTo(new[] { 2 }));
             Assert.That(calls, Has.None.StartsWith("System.Activator."));
             Assert.That(calls, Has.None.EqualTo("System.Type.GetType"));

@@ -27,7 +27,7 @@ namespace Forma
         internal bool IsDisposingOrDisposed { get; private set; }
         private readonly List<Control> _roots = new List<Control>();
         private readonly List<Control> _rootsInDrawOrder = new List<Control>();
-        private readonly HashSet<XamlAttachmentScope> _xamlScopes = new HashSet<XamlAttachmentScope>();
+        private readonly HashSet<ViewAttachmentScope> _viewScopes = new HashSet<ViewAttachmentScope>();
         private readonly HashSet<Action<GameTime>> _frameBoundaryCallbacks = new HashSet<Action<GameTime>>();
         private readonly List<SvgPrewarmRequest> _svgPrewarmRequests = new List<SvgPrewarmRequest>();
         private readonly UIFontSelection _tooltipFontSelection = new UIFontSelection();
@@ -541,7 +541,7 @@ namespace Forma
         {
             using var timing = FrameRecorder?.Measure(UIWorkKind.Update) ?? default;
             UpdateFrameBoundaryCallbacks(gameTime);
-            UpdateXamlScopes(gameTime);
+            UpdateViewScopes(gameTime);
             ValidateInteractionState();
 
             // With polled input suppressed, the frame still advances - layout settles, controls tick,
@@ -1334,12 +1334,12 @@ namespace Forma
             foreach (var pair in previous) pair.Key.MarkInheritedLayoutDirectionDirty(pair.Value);
         }
 
-        internal void RegisterXamlScope(XamlAttachmentScope scope) => _xamlScopes.Add(scope);
-        internal void UnregisterXamlScope(XamlAttachmentScope scope) => _xamlScopes.Remove(scope);
+        internal void RegisterViewScope(ViewAttachmentScope scope) => _viewScopes.Add(scope);
+        internal void UnregisterViewScope(ViewAttachmentScope scope) => _viewScopes.Remove(scope);
 
-        private void UpdateXamlScopes(GameTime gameTime)
+        private void UpdateViewScopes(GameTime gameTime)
         {
-            var snapshot = new List<XamlAttachmentScope>(_xamlScopes);
+            var snapshot = new List<ViewAttachmentScope>(_viewScopes);
             foreach (var scope in snapshot) scope.Update(gameTime);
         }
 
@@ -1398,13 +1398,13 @@ namespace Forma
                 try { Remove(root); }
                 catch (Exception exception) { failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception); }
             }
-            var xamlScopes = _xamlScopes.ToArray();
-            foreach (var scope in xamlScopes)
+            var viewScopes = _viewScopes.ToArray();
+            foreach (var scope in viewScopes)
             {
                 try { scope.DisposeOwner(); }
                 catch (Exception exception) { failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception); }
             }
-            _xamlScopes.Clear();
+            _viewScopes.Clear();
             lock (_frameBoundaryCallbacks) _frameBoundaryCallbacks.Clear();
             try { _renderer?.Dispose(); }
             catch (Exception exception) { failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception); }

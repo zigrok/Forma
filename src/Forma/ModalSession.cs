@@ -241,7 +241,7 @@ public sealed class ModalSession<T> : IDisposable
         Release(() => _popup.Hide());
         Release(() => _context.Remove(_popup));
         if (_lifetime != null) Release(_lifetime.Dispose);
-        foreach (var control in visual) Release(() => XamlAttachment.DisposeScope(control));
+        foreach (var control in visual) Release(() => ViewAttachment.DisposeScope(control));
         // Generated visual controls are owned by their template/items hosts, not by this session twice.
         for (var index = logical.Count - 1; index >= 0; index--)
             if (logical[index] is IDisposable disposable) Release(disposable.Dispose);

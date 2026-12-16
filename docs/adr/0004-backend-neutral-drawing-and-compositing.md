@@ -3,7 +3,6 @@
 - Status: Accepted
 - Date: 2026-08-04
 - Owners: Forma maintainers
-- Related plan: `project roadmap`, Phase 0 task 2
 
 ## Context
 

@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Forma;
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -65,7 +64,7 @@ CanvasCommand Parse(JsonElement operation, JsonElement sample)
 }
 
 DrawingPath ResolvePath(JsonElement operation) => paths[operation.GetProperty("path").GetString()!];
-static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(XamlValueConverter.ParseColor(operation.GetProperty("color").GetString()));
+static SolidColorBrush Brush(JsonElement operation) => new SolidColorBrush(ViewValueConverter.ParseColor(operation.GetProperty("color").GetString()));
 static FillRule Rule(JsonElement operation) => operation.TryGetProperty("rule", out var value) && value.GetString() == "evenodd"
     ? FillRule.EvenOdd : FillRule.NonZero;
 
@@ -114,7 +113,7 @@ namespace Probe
         public ReplayView(CanvasCommandList commands)
         {
             _commands = commands;
-            FormaXamlLoader.Load(this);
+            ViewLoader.Load(this);
             _canvas = NameScope.GetNameScope(this).Find<CanvasView>("Sample");
         }
 

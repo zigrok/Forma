@@ -144,7 +144,7 @@ namespace Forma.Tests
             };
             var panel = presenter.Panel;
 
-            XamlAttachment.PromoteTemplateScope(panel).DisposeOwner();
+            ViewAttachment.PromoteTemplateScope(panel).DisposeOwner();
 
             Assert.DoesNotThrow(() => presenter.Owner = null);
             Assert.Multiple(() =>

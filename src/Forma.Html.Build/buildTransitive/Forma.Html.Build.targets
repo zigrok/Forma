@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <FormaHtmlBuildAssembly Condition="'$(FormaHtmlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/Forma.Html.Build.dll</FormaHtmlBuildAssembly>
+    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$([System.IO.Path]::GetDirectoryName('$(FormaHtmlBuildAssembly)'))/Forma.View.Build.dll</_FormaViewBuildAssembly>
+    <_FormaSharedTargetsDirectory>$(MSBuildThisFileDirectory)internal/</_FormaSharedTargetsDirectory>
+    <_FormaSharedTargetsDirectory Condition="!Exists('$(_FormaSharedTargetsDirectory)Forma.View.Build.targets')">$(MSBuildThisFileDirectory)../../Forma.View.Build/buildTransitive/internal/</_FormaSharedTargetsDirectory>
+  </PropertyGroup>
+  <Import Project="$(_FormaSharedTargetsDirectory)Forma.View.Build.targets" Condition="'$(_FormaViewTargetsLoaded)' != 'true'" />
+  <Import Project="internal/Forma.Html.Sources.targets" />
+</Project>

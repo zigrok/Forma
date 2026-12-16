@@ -11,7 +11,7 @@ namespace Forma.Tests
 {
     public class XamlAnimationTest
     {
-        private static readonly XamlProperty<Vector2> PositionProperty = new XamlProperty<Vector2>(
+        private static readonly ViewProperty<Vector2> PositionProperty = new ViewProperty<Vector2>(
             nameof(Control.Position), target => ((Control)target).Position, (target, value) => ((Control)target).Position = value);
 
         [Test]
@@ -114,7 +114,7 @@ namespace Forma.Tests
         public void Storyboard_RejectsUnknownTargetName()
         {
             var root = CreateNamedRoot(out _);
-            var timeline = new FloatTimeline("Missing", new XamlProperty<float>("Value", _ => 0, (_, _) => { }));
+            var timeline = new FloatTimeline("Missing", new ViewProperty<float>("Value", _ => 0, (_, _) => { }));
             timeline.KeyFrames.Add(new KeyFrame<float>(TimeSpan.Zero, 0));
             var storyboard = new Storyboard();
             storyboard.Timelines.Add(timeline);
@@ -130,7 +130,7 @@ namespace Forma.Tests
             {
                 var clock = storyboard.Begin(root);
                 clock.Stop();
-                Assert.That(XamlAttachment.GetActiveSessionCounts(root), Is.EqualTo((0, 0)));
+                Assert.That(ViewAttachment.GetActiveSessionCounts(root), Is.EqualTo((0, 0)));
             }
         }
 
@@ -145,7 +145,7 @@ namespace Forma.Tests
 
             context.Update(Time(TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
 
-            Assert.That(XamlAttachment.GetActiveSessionCounts(root).Participants, Is.Zero);
+            Assert.That(ViewAttachment.GetActiveSessionCounts(root).Participants, Is.Zero);
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace Forma.Tests
             {
                 storyboard.Begin(root);
                 context.Update(Time(TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
-                Assert.That(XamlAttachment.GetActiveSessionCounts(root), Is.EqualTo((1, 0)));
+                Assert.That(ViewAttachment.GetActiveSessionCounts(root), Is.EqualTo((1, 0)));
             }
         }
 
@@ -172,7 +172,7 @@ namespace Forma.Tests
                 source => BindingValue<bool>.FromValue(source.Active),
                 (source, update) => BindingSubscriptions.PropertyChanged(source, nameof(CountingTriggerViewModel.Active), update));
             var storyboard = new Storyboard();
-            var timeline = new FloatTimeline("Missing", new XamlProperty<float>("Value", _ => 0, (_, _) => { }));
+            var timeline = new FloatTimeline("Missing", new ViewProperty<float>("Value", _ => 0, (_, _) => { }));
             timeline.KeyFrames.Add(new KeyFrame<float>(TimeSpan.Zero, 0));
             storyboard.Timelines.Add(timeline);
 
@@ -188,9 +188,9 @@ namespace Forma.Tests
             var target = new TimelineTarget { Scalar = 2, Color = Color.Black, Thickness = Thickness.Zero };
             var scope = new NameScope();
             scope.Register("Target", target);
-            AssertTimeline(new FloatTimeline("Target", new XamlProperty<float>(nameof(TimelineTarget.Scalar), value => ((TimelineTarget)value).Scalar, (value, current) => ((TimelineTarget)value).Scalar = current)), 0f, 10f, scope, () => target.Scalar, 5f);
-            AssertTimeline(new ColorTimeline("Target", new XamlProperty<Color>(nameof(TimelineTarget.Color), value => ((TimelineTarget)value).Color, (value, current) => ((TimelineTarget)value).Color = current)), Color.Black, Color.White, scope, () => target.Color, new Color(127, 127, 127));
-            AssertTimeline(new ThicknessTimeline("Target", new XamlProperty<Thickness>(nameof(TimelineTarget.Thickness), value => ((TimelineTarget)value).Thickness, (value, current) => ((TimelineTarget)value).Thickness = current)), Thickness.Zero, new Thickness(10), scope, () => target.Thickness, new Thickness(5));
+            AssertTimeline(new FloatTimeline("Target", new ViewProperty<float>(nameof(TimelineTarget.Scalar), value => ((TimelineTarget)value).Scalar, (value, current) => ((TimelineTarget)value).Scalar = current)), 0f, 10f, scope, () => target.Scalar, 5f);
+            AssertTimeline(new ColorTimeline("Target", new ViewProperty<Color>(nameof(TimelineTarget.Color), value => ((TimelineTarget)value).Color, (value, current) => ((TimelineTarget)value).Color = current)), Color.Black, Color.White, scope, () => target.Color, new Color(127, 127, 127));
+            AssertTimeline(new ThicknessTimeline("Target", new ViewProperty<Thickness>(nameof(TimelineTarget.Thickness), value => ((TimelineTarget)value).Thickness, (value, current) => ((TimelineTarget)value).Thickness = current)), Thickness.Zero, new Thickness(10), scope, () => target.Thickness, new Thickness(5));
         }
 
         private static void AssertTimeline<T>(Timeline<T> timeline, T from, T to, NameScope scope, Func<T> read, T expected)

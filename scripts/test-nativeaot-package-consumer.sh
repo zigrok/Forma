@@ -67,6 +67,8 @@ for runtime in "${runtimes[@]}"; do
     "${pack_options[@]}"
   dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
     "${pack_options[@]}"
+  dotnet pack "$repository_root/src/Forma.Html.Build/Forma.Html.Build.csproj" \
+    "${pack_options[@]}"
   if [[ "$profile_selection" == "web" ]]; then
     dotnet pack "$repository_root/src/Forma.Svg.ThorVG/Forma.Svg.ThorVG.csproj" \
       "${pack_options[@]}"
@@ -83,8 +85,10 @@ assert_no_xaml_development_artifacts() {
     -iname 'XamlX*' -o \
     -iname 'AngleSharp*' -o \
     -iname 'Mono.Cecil*' -o \
-    -iname 'Forma.Xaml.Build*' -o \
-    -iname 'Forma.Xaml.Compiler*' -o \
+    -iname 'Forma.Xaml.Build*' -o -iname 'Forma.Html.Build*' -o \
+    -iname 'Forma.Xaml.Compiler*' -o -iname 'Forma.Html.Compiler*' -o \
+    -iname 'Forma.ViewCompiler*' -o -iname 'Forma.View.Build*' -o -iname 'Forma.ViewEmitter*' -o \
+    -iname '*.formaview' -o -iname 'Forma.Html.HotReload*' -o \
     -iname 'Forma.Xaml.HotReload*' \) -print -quit | grep -q .; then
     printf 'Trimmed/AOT output contains a Forma XAML development artifact: %s\n' "$output_dir" >&2
     exit 1

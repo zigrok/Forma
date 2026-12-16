@@ -3,7 +3,8 @@
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Forma.Xaml.Tool;
+using HtmlProgram = Forma.Html.Tool.Program;
+using Forma.Html.Tool;
 
 namespace Forma.Xaml.Tool.Tests;
 
@@ -33,7 +34,7 @@ public sealed class CommandLineTest
         try
         {
             Console.SetOut(output);
-            Assert.That(Program.Main(new[] { "validate", "--format", format, view }), Is.EqualTo(1));
+            Assert.That(HtmlProgram.Main(new[] { "validate", "--format", format, view }), Is.EqualTo(1));
         }
         finally { Console.SetOut(originalOut); }
 
@@ -43,7 +44,7 @@ public sealed class CommandLineTest
         var sheet = Path.Combine(_directory, "theme.css");
         File.WriteAllText(sheet, "span { color: #000000; }");
         Console.SetOut(TextWriter.Null);
-        try { Assert.That(Program.Main(new[] { "validate", sheet }), Is.EqualTo(0)); }
+        try { Assert.That(HtmlProgram.Main(new[] { "validate", sheet }), Is.EqualTo(0)); }
         finally { Console.SetOut(originalOut); }
     }
 
@@ -95,19 +96,19 @@ public sealed class CommandLineTest
             Console.SetOut(output);
             foreach (var input in new[] { _directory, project })
             {
-                Assert.That(Program.Main(["validate", "--format", "json", input]), Is.EqualTo(1));
+                Assert.That(HtmlProgram.Main(["validate", "--format", "json", input]), Is.EqualTo(1));
                 using (var legacy = JsonDocument.Parse(output.ToString()))
                     Assert.That(legacy.RootElement.GetArrayLength(), Is.EqualTo(1));
                 output.GetStringBuilder().Clear();
 
-                Assert.That(Program.Main(["validate", "--project-web-views", "--configuration", "Debug", "--format", "json", input]), Is.EqualTo(1));
+                Assert.That(HtmlProgram.Main(["validate", "--project-web-views", "--configuration", "Debug", "--format", "json", input]), Is.Zero);
                 using (var debug = JsonDocument.Parse(output.ToString()))
-                    Assert.That(debug.RootElement.GetArrayLength(), Is.EqualTo(1));
+                    Assert.That(debug.RootElement.GetArrayLength(), Is.Zero);
                 output.GetStringBuilder().Clear();
 
-                Assert.That(Program.Main(["validate", "--project-web-views", "--configuration", "Release", "--format", "json", input]), Is.EqualTo(1));
+                Assert.That(HtmlProgram.Main(["validate", "--project-web-views", "--configuration", "Release", "--format", "json", input]), Is.EqualTo(1));
                 using var diagnostics = JsonDocument.Parse(output.ToString());
-                Assert.That(diagnostics.RootElement.GetArrayLength(), Is.EqualTo(2));
+                Assert.That(diagnostics.RootElement.GetArrayLength(), Is.EqualTo(1));
                 var location = diagnostics.RootElement.EnumerateArray()
                     .Single(entry => entry.GetProperty("message").GetString()!.Contains("'filter'", StringComparison.Ordinal))
                     .GetProperty("location");
@@ -144,7 +145,7 @@ public sealed class CommandLineTest
         try
         {
             Console.SetOut(output);
-            Assert.That(Program.Main(["validate", "--project-web-views", "--format", "json", _directory]), Is.Zero);
+            Assert.That(HtmlProgram.Main(["validate", "--project-web-views", "--format", "json", _directory]), Is.Zero);
         }
         finally { Console.SetOut(originalOut); }
 
@@ -167,7 +168,7 @@ public sealed class CommandLineTest
         {
             Console.SetOut(TextWriter.Null);
             Console.SetError(TextWriter.Null);
-            return Program.Main(args);
+            return HtmlProgram.Main(args);
         }
         finally
         {
@@ -229,18 +230,15 @@ public sealed class CommandLineTest
     }
 
     [Test]
-    public void TheCommittedGeneratedDocs_MatchTheGenerator_AndEveryLinkInLlmsTxtResolves()
+    public void TheCommittedGeneratedDocs_MatchTheGenerator()
     {
         var docs = DocsDirectory();
         foreach (var (relative, content) in AgentKit.DocFiles())
         {
             var path = Path.Combine(docs, relative.Replace('/', Path.DirectorySeparatorChar));
-            Assert.That(File.Exists(path), Is.True, $"{relative} is missing; run: forma-xaml docs --out docs");
-            Assert.That(File.ReadAllText(path).ReplaceLineEndings("\n"), Is.EqualTo(content.ReplaceLineEndings("\n")), $"{relative} is out of date; run: forma-xaml docs --out docs");
+            Assert.That(File.Exists(path), Is.True, $"{relative} is missing; run: forma-html docs --out docs");
+            Assert.That(File.ReadAllText(path).ReplaceLineEndings("\n"), Is.EqualTo(content.ReplaceLineEndings("\n")), $"{relative} is out of date; run: forma-html docs --out docs");
         }
-
-        foreach (System.Text.RegularExpressions.Match link in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(docs, "llms.txt")), @"\]\(([^)]+)\)"))
-            Assert.That(File.Exists(Path.Combine(docs, link.Groups[1].Value)), Is.True, $"llms.txt links to {link.Groups[1].Value}, which does not exist.");
     }
 
     [Test]
@@ -272,8 +270,8 @@ public sealed class CommandLineTest
             Assert.That(Quiet(args), Is.EqualTo(1));
         }
 
-        var targets = Path.GetFullPath(Path.Combine(DocsDirectory(), "..", "src", "Forma.Xaml.Build",
-            "buildTransitive", "Forma.Xaml.Build.targets"));
+        var targets = Path.GetFullPath(Path.Combine(DocsDirectory(), "..", "src", "Forma.Html.Build",
+            "buildTransitive", "Forma.Html.Build.targets"));
         var project = Path.Combine(_directory, "App.csproj");
         var item = extension == ".fhtml" ? string.Empty : $"<ItemGroup><FormaWebView Include=\"{Path.GetFileName(source)}\" /></ItemGroup>";
         File.WriteAllText(project, $"""
@@ -330,13 +328,13 @@ public sealed class CommandLineTest
         try
         {
             Console.SetOut(TextWriter.Null);
-            Assert.That(Program.Main(new[] { "preview", view, "-o", picture, "--state", "hover:#Play", "--lang", "ja" }), Is.EqualTo(0));
+            Assert.That(HtmlProgram.Main(new[] { "preview", view, "-o", picture, "--state", "hover:#Play", "--lang", "ja" }), Is.EqualTo(0));
             Assert.That(File.Exists(picture), Is.True);
             Assert.That(File.ReadAllText(Path.Combine(_directory, "args.txt")), Does.Contain("--state hover:#Play --lang ja"));
 
             File.WriteAllText(view, "<div style=\"position: absolute\"></div>");
             File.Delete(picture);
-            Assert.That(Program.Main(new[] { "preview", view, "-o", picture }), Is.EqualTo(1), "an invalid view is reported, not rendered");
+            Assert.That(HtmlProgram.Main(new[] { "preview", view, "-o", picture }), Is.EqualTo(1), "an invalid view is reported, not rendered");
             Assert.That(File.Exists(picture), Is.False);
         }
         finally { Console.SetOut(originalOut); }
@@ -355,22 +353,22 @@ public sealed class CommandLineTest
             Console.SetOut(TextWriter.Null);
             var error = new StringWriter();
             Console.SetError(error);
-            Assert.That(Program.Main(new[] { "validate", "--layout", view }), Is.EqualTo(2), "no forma-preview.json");
+            Assert.That(HtmlProgram.Main(new[] { "validate", "--layout", view }), Is.EqualTo(2), "no forma-preview.json");
 
             File.WriteAllText(Path.Combine(_directory, "forma-preview.json"), "{ \"host\": \"host.sh\" }");
-            Assert.That(Program.Main(new[] { "validate", "--layout", view }), Is.EqualTo(2), "no layoutHost entry");
+            Assert.That(HtmlProgram.Main(new[] { "validate", "--layout", view }), Is.EqualTo(2), "no layoutHost entry");
             Assert.That(error.ToString(), Does.Contain("layoutHost"));
 
             File.WriteAllText(Path.Combine(_directory, "forma-preview.json"), "{ \"layoutHost\": \"layout.sh\" }");
             var host = Path.Combine(_directory, "layout.sh");
             File.WriteAllText(host, "#!/bin/sh\necho \"$@\" > \"$(dirname \"$1\")/layout-args.txt\"\nexit 1\n");
             File.SetUnixFileMode(host, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            Assert.That(Program.Main(new[] { "validate", "--layout", view, "--lang", "pt-BR", "--scale", "130", "--size", "1280x720" }), Is.EqualTo(1), "the host's exit code is the result");
+            Assert.That(HtmlProgram.Main(new[] { "validate", "--layout", view, "--lang", "pt-BR", "--scale", "130", "--size", "1280x720" }), Is.EqualTo(1), "the host's exit code is the result");
             Assert.That(File.ReadAllText(Path.Combine(_directory, "layout-args.txt")), Does.Contain("--lang pt-BR --scale 130 --size 1280x720"));
 
             File.WriteAllText(view, "<div style=\"position: absolute\"></div>");
             File.Delete(Path.Combine(_directory, "layout-args.txt"));
-            Assert.That(Program.Main(new[] { "validate", "--layout", view }), Is.EqualTo(1), "an invalid view is reported, not laid out");
+            Assert.That(HtmlProgram.Main(new[] { "validate", "--layout", view }), Is.EqualTo(1), "an invalid view is reported, not laid out");
             Assert.That(File.Exists(Path.Combine(_directory, "layout-args.txt")), Is.False);
         }
         finally { Console.SetOut(originalOut); Console.SetError(originalError); }

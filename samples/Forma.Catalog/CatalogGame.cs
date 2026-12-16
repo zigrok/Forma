@@ -12,6 +12,7 @@ using Forma;
 using Forma.Accessibility;
 #if FORMA_XAML_HOT_RELOAD
 using Forma.Xaml.HotReload;
+using Forma.Html.HotReload;
 #endif
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -47,6 +48,7 @@ public sealed class CatalogGame : Game
     private ILiveResizeAdapter _liveResize;
 #if FORMA_XAML_HOT_RELOAD
     private FormaXamlHotReloadService _xamlHotReload;
+    private HtmlHotReloadService _htmlHotReload;
     private IDisposable _xamlHotReloadRegistration;
     private IDisposable _activeStoryHotReloadRegistration;
 #endif
@@ -318,6 +320,7 @@ public sealed class CatalogGame : Game
             _activeStoryHotReloadRegistration?.Dispose();
             _xamlHotReloadRegistration?.Dispose();
             _xamlHotReload?.Dispose();
+            _htmlHotReload?.Dispose();
 #endif
             _hotReload?.Dispose();
             _ui.Dispose();
@@ -341,13 +344,9 @@ public sealed class CatalogGame : Game
             if (metadata.Key == "FormaCatalogXamlRoot") sourceRoot = metadata.Value;
         if (sourceRoot == null) throw new InvalidOperationException("The Debug catalog build did not provide its XAML source root.");
         _xamlHotReload = new FormaXamlHotReloadService(_ui, sourceRoot);
-        _xamlHotReload.DiagnosticsChanged += diagnostics =>
-        {
-            foreach (var diagnostic in diagnostics) Console.Error.WriteLine(diagnostic);
-            _catalog.ReportHotReloadDiagnostics(
-                diagnostics.Count,
-                string.Join(Environment.NewLine + Environment.NewLine, diagnostics.Select(diagnostic => diagnostic.ToString())));
-        };
+        _htmlHotReload = new HtmlHotReloadService(_ui, sourceRoot);
+        _xamlHotReload.DiagnosticsChanged += ReportReloadDiagnostics;
+        _htmlHotReload.DiagnosticsChanged += ReportReloadDiagnostics;
         _xamlHotReloadRegistration = _xamlHotReload.Register<Control>("CatalogShell.xaml", () => _catalog, (_, replacement) =>
         {
             if (replacement is not BoxContainer shell) throw new InvalidOperationException("CatalogShell.xaml must have a BoxContainer root.");
@@ -363,10 +362,26 @@ public sealed class CatalogGame : Game
         _activeStoryHotReloadRegistration?.Dispose();
         _activeStoryHotReloadRegistration = null;
         if (story?.XamlPath == null || root == null) return;
-        _activeStoryHotReloadRegistration = _xamlHotReload.Register<Control>(story.XamlPath, () => _catalog.ActiveStoryControl, (oldRoot, replacement) =>
-        {
-            _catalog.ReplaceActiveStory(oldRoot, replacement);
-        });
+        var source = story.XamlPath;
+        _activeStoryHotReloadRegistration = Path.GetExtension(source).Equals(".html", StringComparison.OrdinalIgnoreCase)
+            ? root switch
+            {
+                CanvasStoryView => _htmlHotReload.Register(source, () => (CanvasStoryView)_catalog.ActiveStoryControl,
+                    ReplaceStory, () => new CanvasStoryView()),
+                InstrumentPanelStoryView => _htmlHotReload.Register(source, () => (InstrumentPanelStoryView)_catalog.ActiveStoryControl,
+                    ReplaceStory, () => new InstrumentPanelStoryView()),
+                _ => _htmlHotReload.Register(source, () => _catalog.ActiveStoryControl, ReplaceStory),
+            }
+            : _xamlHotReload.Register(source, () => _catalog.ActiveStoryControl, ReplaceStory);
+    }
+
+    private void ReplaceStory(Control oldRoot, Control replacement) => _catalog.ReplaceActiveStory(oldRoot, replacement);
+
+    private void ReportReloadDiagnostics(IReadOnlyList<FormaDiagnostic> diagnostics)
+    {
+        foreach (var diagnostic in diagnostics) Console.Error.WriteLine(diagnostic);
+        _catalog.ReportHotReloadDiagnostics(diagnostics.Count,
+            string.Join(Environment.NewLine + Environment.NewLine, diagnostics.Select(diagnostic => diagnostic.ToString())));
     }
 #endif
 

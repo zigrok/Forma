@@ -48,14 +48,14 @@ namespace Forma.Xaml
         public static XamlSourceNode Get(Control target) =>
             Nodes.TryGetValue(target, out var node) ? node : null;
 
-        public static XamlProperty<T> RegisterProperty<T>(XamlProperty<T> property, string metadata)
+        public static ViewProperty<T> RegisterProperty<T>(ViewProperty<T> property, string metadata)
         {
             Properties.Add(property, JsonSerializer.Deserialize(metadata, XamlSourceJson.Default.XamlSourceNode)
                 ?? throw new ArgumentException("Missing property source metadata.", nameof(metadata)));
             return property;
         }
 
-        public static XamlSourceNode GetProperty<T>(XamlProperty<T> property) =>
+        public static XamlSourceNode GetProperty<T>(ViewProperty<T> property) =>
             Properties.TryGetValue(property, out var node) ? node : null;
     }
 

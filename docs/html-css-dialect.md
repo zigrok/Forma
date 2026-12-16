@@ -6,7 +6,7 @@ typed bindings and events, and generates build-time diagnostics for unsupported 
 
 ## Using it
 
-Reference `Forma.Xaml.Build` and declare the project's HTML views in its project file.
+Reference `Forma.Html.Build.MonoGame` or `Forma.Html.Build.FNA` for the game’s runtime and declare the project's HTML views in its project file.
 
 ```xml
 <ItemGroup>
@@ -14,7 +14,7 @@ Reference `Forma.Xaml.Build` and declare the project's HTML views in its project
 </ItemGroup>
 ```
 
-The build generates intermediate XAML and source maps. Declare the code-behind class and view-model type on the root
+The build preserves source locations while compiling the view and its linked stylesheets. Declare the code-behind class and view-model type on the root
 element. A full HTML document can put styles and namespace declarations in the head.
 
 ```html
@@ -62,9 +62,9 @@ for other Forma properties, such as `data-bind-visible`, `data-bind-enabled`, `d
 `data-expand="horizontal|vertical|both"` (take the surplus space across a flex parent's main axis), and `data-mouse="stop|pass|ignore"`
 (`pointer-events: auto` and `none` are the CSS spellings of stop and ignore; `pass` also hands the event to the parent).
 
-`f:Property="value"` sets any Forma property verbatim; the XAML compiler validates it. It is the last resort: most properties have an HTML or
+`f:Property="value"` sets any Forma property verbatim; the compiler validates it. It is the last resort: most properties have an HTML or
 CSS spelling (`aria-label`, `pointer-events`, `z-index`, `margin`, `min-width`, `text-align`, `align-self`, `flex-grow` and the `data-*`
-attributes above). The support matrix lists them in "Replacing f: properties", and `forma-xaml validate` prints an `FHTML3001` hint naming the
+attributes above). The support matrix lists them in "Replacing f: properties", and `forma-html validate` prints an `FHTML3001` hint naming the
 spelling when an `f:` attribute has one. Keep `f:` for properties of an application control and for values with no HTML or CSS counterpart.
 
 ## CSS
@@ -106,7 +106,7 @@ Link a packaged stylesheet in the document head or before the root element.
    size and spacing rules at each application scale since CSS lengths can follow different layout rules in the standard path.
 3. Prefer `data-bind-*` and `data-on-*` with typed view models and named handlers. Move native resource dictionaries
    to XAML and use HTML templates for control chrome.
-4. Run `forma-xaml validate --project-web-views <project>`, rebuild to check compiled bindings, and preview
+4. Run `forma-html validate --project-web-views <project>`, rebuild to check compiled bindings, and preview
    representative interaction states. Use the project's HTML/CSS formatter. Build and validation report `FHTML1007` for
    legacy inputs and links.
 
@@ -117,11 +117,11 @@ by later stages (names, bindings, resources) are remapped through the source map
 
 ## Tooling
 
-- Hot reload (Debug): `FormaXamlHotReloadService.RequestHtmlReloadAsync` converts the changed `.html`, rewrites the generated XAML
-  and reloads the view, preserving presenter and data context. Invalid input reports diagnostics at the HTML location and leaves
-  the live tree intact. The Debug development output carries HTML/CSS sources and maps; release and NativeAOT artifacts never do.
-- Release and NativeAOT: the converter lives in `Forma.Xaml.Compiler`, a build-host assembly. Published artifacts contain no
-  parser, converter, markup sources or source maps; the artifact verifier fails if they appear.
+- Debug hot reload uses `Forma.Html.HotReload.HtmlHotReloadService` with the source directory. Register the
+  HTML path, a callback that returns the current view, and the replacement callback. For typed views, supply the
+  constructor factory that calls `ViewLoader.Load(this)`. Changes to linked CSS rebuild the registered views.
+  Invalid edits report diagnostics and keep the current view active.
+- Release and NativeAOT ship the compiled views. Reference hot reload only in Debug builds.
 - Accessibility and testing: a converted view has the same tree, names and `AutomationId` values as its XAML original.
 
 ## Reference
@@ -136,5 +136,5 @@ The generated pages are authoritative and always match the converter (a test com
   and `prefers-color-scheme`, CSS custom properties as the resource keys, theme overrides (`:root[data-theme]`), `data-*` state
   selectors, structural pseudo-classes, `data-i18n`, `dir`, margin/padding with web box semantics, and visual effects the renderer can
   draw (shadows, gradients, transforms).
-- Tools: `forma-xaml validate|preview|docs|agent|mcp|new`; see [Forma for AI agents](agents.md) and `llms.txt`.
+- Tools: `forma-html validate|preview|docs|inspect|new`. See the [UI design guide](ui-design-guide.md) for verification.
 

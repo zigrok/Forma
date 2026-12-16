@@ -1,7 +1,6 @@
 # XAML Templates, Items, and Virtualization Baseline
 
-This record freezes the pre-migration evidence for
-`project roadmap`. Update an outcome only by rerunning its
+This record preserves the baseline for XAML templates, item controls, and virtualization. Update an outcome only by rerunning its
 command from the repository root. Generated logs and measurements belong under
 `Artifacts/xaml-templates-baseline/`; committed references remain in their existing locations.
 

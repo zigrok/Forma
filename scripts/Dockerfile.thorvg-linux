@@ -1,7 +1,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends clang g++ ninja-build patch python3 python3-pip zlib1g-dev \
+COPY scripts/ci-apt-update.sh /usr/local/bin/forma-ci-apt-update.sh
+
+RUN bash /usr/local/bin/forma-ci-apt-update.sh -y --no-install-recommends clang g++ ninja-build patch python3 python3-pip zlib1g-dev \
     && python3 -m pip install --break-system-packages meson==1.9.1 \
     && rm -rf /var/lib/apt/lists/*
 

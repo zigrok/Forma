@@ -2,16 +2,16 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <FormaXamlBuildAssembly Condition="'$(CanvasReplayPackageSource)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Xaml.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <FormaHtmlBuildAssembly Condition="'$(CanvasReplayPackageSource)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Html.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Html.Build.dll</FormaHtmlBuildAssembly>
     <RestoreSources Condition="'$(CanvasReplayPackageSource)' != ''">$(CanvasReplayPackageSource);https://api.nuget.org/v3/index.json</RestoreSources>
   </PropertyGroup>
   <ItemGroup Condition="'$(CanvasReplayPackageSource)' == ''">
     <ProjectReference Include="../../src/Forma/Forma.csproj" />
-    <ProjectReference Include="../../src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Forma.Html.Build/Forma.Html.Build.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(CanvasReplayPackageSource)' != ''">
     <PackageReference Include="Forma.$(FormaRuntime)" Version="$(FormaVersion)" />
-    <PackageReference Include="Forma.Xaml.Build.$(FormaRuntime)" Version="$(FormaVersion)" PrivateAssets="All" />
+    <PackageReference Include="Forma.Html.Build.$(FormaRuntime)" Version="$(FormaVersion)" PrivateAssets="All" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame'" />
@@ -19,5 +19,5 @@
     <PackageReference Include="FNA.NET.NativeAssets" Version="$(FnaNativeAssetsVersion)" Condition="'$(FormaRuntime)' == 'FNA'" />
     <FormaWebView Include="ReplayView.html" />
   </ItemGroup>
-  <Import Project="../../src/Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" Condition="'$(CanvasReplayPackageSource)' == ''" />
+  <Import Project="../../src/Forma.Html.Build/buildTransitive/Forma.Html.Build.targets" Condition="'$(CanvasReplayPackageSource)' == ''" />
 </Project>

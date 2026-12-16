@@ -16,7 +16,7 @@ public sealed class HudView : Control
 
     public HudView()
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     private void OnStyleTargetAttached(object? sender, EventArgs args) => AttachedHandlerCalls++;
@@ -28,7 +28,7 @@ internal static class Program
     private static int Main()
     {
         MapWebView.Verify();
-        var classlessButton = FormaXamlLoader.Load<Button>();
+        var classlessButton = ViewLoader.Load<Button>();
         if (classlessButton.Name != "ClasslessButton" || classlessButton.Text != "Compiled factory" || classlessButton.CustomMinimumSize != new Vector2(180, 40))
             throw new InvalidOperationException("Classless compiled Forma XAML factory was not registered.");
         if (FormaXamlLoader.Load(typeof(Button)) is not Button runtimeTypeButton || runtimeTypeButton.Text != "Compiled factory")
@@ -48,7 +48,7 @@ internal static class Program
         var model = new HudViewModel { Message = "Ready" };
         view.DataContext = model;
         var scope = NameScope.GetNameScope(view) ?? throw new InvalidOperationException("Compiled Forma XAML did not create a root namescope.");
-        var label = scope.Find<Label>("Child");
+        var label = view.FindName<Label>("Child");
         var selfLabel = scope.Find<Label>("SelfLabel");
         var ancestorLabel = scope.Find<Label>("AncestorLabel");
         var oneTimeAncestorLabel = scope.Find<Label>("OneTimeAncestorLabel");

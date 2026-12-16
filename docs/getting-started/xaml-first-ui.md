@@ -21,9 +21,17 @@ dotnet run --project samples/Forma.QuickStart.FNA/Forma.QuickStart.FNA.csproj \
   --configuration Release -p:FormaRuntime=FNA -- --xaml
 ```
 
-The source checkout references `Forma.Xaml.Build` as a private build project. After the first NuGet
-preview is indexed, package consumers will pair `Forma.Xaml.Build.MonoGame` or
-`Forma.Xaml.Build.FNA` with the matching core package and version.
+Package consumers pair the private XAML build package and the core runtime at the same version.
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Forma.MonoGame" Version="$(FormaVersion)" />
+  <PackageReference Include="Forma.Xaml.Build.MonoGame" Version="$(FormaVersion)" PrivateAssets="All" />
+</ItemGroup>
+```
+
+Use `Forma.FNA` and `Forma.Xaml.Build.FNA` for FNA. Standard project items discover `.xaml`
+files automatically. Use `FormaXaml` for explicit entries when SDK default items are disabled.
 
 ## Define the view
 
@@ -43,9 +51,18 @@ The code-behind and view model are also compiled directly by both hosts:
 [!code-csharp[](../examples/xaml-first-ui.cs)]
 
 `FirstView` derives from non-sealed `BoxContainer`; its constructor chooses vertical orientation
-before `FormaXamlLoader.Load(this)` populates it. XAML cannot set `Orientation` because that property
+before `ViewLoader.Load(this)` populates it. XAML cannot set `Orientation` because that property
 is constructor-owned. The generated namescope resolves `GreetButton`, and the event calls the typed
 view model.
+
+## Validate the source
+
+Install the XAML tool in your .NET tool manifest:
+
+```sh
+dotnet tool install Forma.Xaml.Tool --version 0.1.0-alpha.2
+dotnet tool run forma-xaml validate UI/
+```
 
 ## Debug hot reload
 
@@ -63,7 +80,7 @@ Release.
 
 Hot reload is a development aid, not the production loading model. The clean-cache gate separately
 builds and starts Debug, then verifies Release output excludes `Forma.Xaml.HotReload.dll`,
-`Forma.Xaml.Compiler.dll`, `XamlX.dll`, and `XamlX.IL.Cecil.dll`:
+`Forma.Xaml.Compiler.dll`, and the shared view emitter assemblies:
 
 ```sh
 FORMA_RUNTIME=MonoGame bash scripts/check-quick-start.sh

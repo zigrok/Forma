@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
+using Forma.Authoring;
 using Microsoft.Xna.Framework;
 using NUnit.Framework;
 
@@ -105,7 +106,7 @@ public sealed class FormaCssTest
         var result = Convert("a.html", new FormaHtmlProject(_directory));
 
         Assert.That(result.Map.Dependencies, Is.EqualTo(new[] { "theme.css" }));
-        Assert.That(FormaHtmlSourceMap.Parse(result.Map.Serialize("a.html"))!.Value.Map.Dependencies, Is.EqualTo(new[] { "theme.css" }));
+        Assert.That(ViewSourceMap.Parse(result.Map.Serialize("a.html"))!.Value.Map.Dependencies, Is.EqualTo(new[] { "theme.css" }));
     }
 
     [Test]
@@ -254,7 +255,7 @@ public sealed class FormaCssTest
         File.WriteAllText(xamlPath + ".fhtmlmap", result.Map.Serialize("a.html"));
         var line = result.Xaml.Split('\n').ToList().FindIndex(l => l.Contains("Property=\"CssMinWidth\"")) + 1;
 
-        var mapped = FormaHtmlSourceMap.Remap(new FormaSourceLocation(xamlPath, line, 1));
+        var mapped = ViewSourceMap.Remap(new FormaSourceLocation(xamlPath, line, 1));
 
         Assert.That((mapped.FilePath, mapped.Line), Is.EqualTo(("theme.css", 4)));
     }
@@ -276,15 +277,15 @@ public sealed class FormaCssTest
         var label = Find<Label>(view, "L");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
 
-        Forma.Xaml.ThemeResources.Apply(view, "dark");
+        Forma.ThemeResources.Apply(view, "dark");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.Black));
         Assert.That(label.Opacity, Is.EqualTo(0.5f));
         Assert.That(view.GetData("theme"), Is.EqualTo("dark"));
 
-        Forma.Xaml.ThemeResources.Apply(view, "light");
+        Forma.ThemeResources.Apply(view, "light");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.White));
 
-        Forma.Xaml.ThemeResources.Apply(view, null);
+        Forma.ThemeResources.Apply(view, null);
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
         Assert.That(view.GetData("theme"), Is.Null);
     }
@@ -301,7 +302,7 @@ public sealed class FormaCssTest
         var view = Build(result);
         Assert.That(view.GetData("dir"), Is.EqualTo("rtl"));
         Assert.That(view.GetData("lang"), Is.EqualTo("ar"));
-        Forma.Xaml.Localization.Apply(view, key => key == "menu.play" ? "Jogar" : "Sair");
+        Forma.Localization.Apply(view, key => key == "menu.play" ? "Jogar" : "Sair");
         Assert.That(Find<Button>(view, "P").Text, Is.EqualTo("Jogar"));
         Assert.That(Find<Label>(view, "Q").Text, Is.EqualTo("Sair"));
 
@@ -346,17 +347,17 @@ public sealed class FormaCssBuildTaskTest
     [SetUp] public void SetUp() { _directory = Path.Combine(Path.GetTempPath(), "forma-css-task-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(_directory); }
     [TearDown] public void TearDown() { if (Directory.Exists(_directory)) Directory.Delete(_directory, true); }
 
-    private (bool Success, RecordingBuildEngine Engine) Run()
+    private (bool Success, RecordingBuildEngine Engine, IReadOnlyDictionary<string, string> Outputs) Run()
     {
         var engine = new RecordingBuildEngine();
-        var task = new Forma.Xaml.Build.ConvertFormaHtml
+        var task = new Forma.Html.Build.ConvertFormaHtml
         {
             BuildEngine = engine,
             HtmlFiles = Directory.GetFiles(_directory, "*.html").Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
             OutputDirectory = Path.Combine(_directory, "obj"),
             ProjectDirectory = _directory,
         };
-        return (task.Execute(), engine);
+        return (task.Execute(), engine, task.Views.ToDictionary(item => item.GetMetadata("SourceView"), item => item.ItemSpec));
     }
 
     [Test]
@@ -365,9 +366,10 @@ public sealed class FormaCssBuildTaskTest
         File.WriteAllText(Path.Combine(_directory, "theme.css"), "button.x { opacity: 0.5; }");
         File.WriteAllText(Path.Combine(_directory, "linked.html"), "<link rel=\"stylesheet\" href=\"theme.css\"><div><button class=\"x\">a</button></div>");
         File.WriteAllText(Path.Combine(_directory, "plain.html"), "<div><button>b</button></div>");
-        Assert.That(Run().Success, Is.True);
-        var linked = Path.Combine(_directory, "obj", "linked.html.xaml");
-        var plain = Path.Combine(_directory, "obj", "plain.html.xaml");
+        var first = Run();
+        Assert.That(first.Success, Is.True);
+        var linked = first.Outputs["linked.html"];
+        var plain = first.Outputs["plain.html"];
         var old = DateTime.UtcNow.AddHours(-1);
         foreach (var file in new[] { linked, plain }) File.SetLastWriteTimeUtc(file, old);
 
@@ -384,7 +386,7 @@ public sealed class FormaCssBuildTaskTest
         File.WriteAllText(Path.Combine(_directory, "broken.css"), "span {\n  box-shadow: 0 0 2px #000000;\n}");
         File.WriteAllText(Path.Combine(_directory, "a.html"), "<link rel=\"stylesheet\" href=\"broken.css\">\n<link rel=\"stylesheet\" href=\"nope.css\">\n<div></div>");
 
-        var (success, engine) = Run();
+        var (success, engine, _) = Run();
 
         Assert.That(success, Is.False);
         var errors = engine.Errors.Select(e => $"{e.File}({e.LineNumber}) {e.Code}").ToArray();

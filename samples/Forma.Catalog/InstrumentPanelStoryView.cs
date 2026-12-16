@@ -4,7 +4,6 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Catalog;
@@ -49,7 +48,7 @@ public sealed class InstrumentPanelStoryView : Container
     public InstrumentPanelStoryView()
     {
         DataContext = Sample;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     public override Vector2 GetMinimumSize() => Children[0].GetMinimumSize();

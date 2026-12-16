@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Forma.View.Build</AssemblyName>
+    <RootNamespace>Forma.Authoring.Build</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <Description>Shared assembly injection task for compiled Forma views.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Framework" Version="18.3.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.3.3" PrivateAssets="All" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" PrivateAssets="All" GeneratePathProperty="true" />
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="All" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="All" Condition="'$(FormaRuntime)' == 'FNA'" />
+    <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" PrivateAssets="All" />
+    <ProjectReference Include="../Forma.ViewEmitter/Forma.ViewEmitter.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Forma.Xaml.Compiler.Tests" />
+  </ItemGroup>
+
+  <Target Name="CopyFormaViewTaskDependencies" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_FormaCecilDependency Include="$(PkgMono_Cecil)/lib/netstandard2.0/*.dll" />
+      <_FormaPeerDependency Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', $([System.String]::Copy('$(MonoGamePackageId)').ToLowerInvariant()), '$(MonoGameVersion)', 'lib'))/*/MonoGame.Framework.dll" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+      <_FormaPeerDependency Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', $([System.String]::Copy('$(FnaPackageId)').ToLowerInvariant()), '$(FnaVersion)', 'lib', 'net9.0', 'FNA.NET.dll'))" Condition="'$(FormaRuntime)' == 'FNA'" />
+    </ItemGroup>
+    <Error Condition="'$(MonoGameProjectPath)' == '' and '@(_FormaPeerDependency)' == ''" Text="The $(FormaRuntime) package does not contain the peer framework assembly required by Forma.View.Build." />
+    <Copy SourceFiles="@(_FormaCecilDependency);@(_FormaPeerDependency)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

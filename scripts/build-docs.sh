@@ -12,7 +12,7 @@ docs_short_revision="$(git -C "$repository_root" rev-parse --short=12 HEAD)"
 docs_version="${FORMA_DOCS_VERSION:-$(dotnet msbuild "$repository_root/src/Forma/Forma.csproj" -p:FormaRuntime=MonoGame -getProperty:Version -nologo)}"
 docs_maturity="${FORMA_DOCS_MATURITY:-Development preview}"
 docs_base_url="${FORMA_DOCS_BASE_URL:-https://zigrok.github.io/Forma/dev/}"
-docfx_config="$(mktemp "$repository_root/docs/docfx.generated.XXXXXX.json")"
+docfx_config="$(mktemp "$repository_root/docs/docfx.generated.XXXXXX")"
 trap 'rm -f "$docfx_config"' EXIT
 
 case "$mode" in
@@ -26,7 +26,7 @@ if [[ "$mode" == "check" ]]; then
   bash scripts/check-runtime-parity.sh
 fi
 
-projects=(Forma Forma.Accessibility Forma.DynamicText Forma.Media Forma.Stories Forma.Svg Forma.Svg.ThorVG Forma.Xaml.HotReload)
+projects=(Forma Forma.Accessibility Forma.DynamicText Forma.Media Forma.Stories Forma.Svg Forma.Svg.ThorVG Forma.Html.HotReload Forma.Xaml.HotReload)
 assemblies=()
 for project in "${projects[@]}"; do
   dotnet build "src/$project/$project.csproj" \

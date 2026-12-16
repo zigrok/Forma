@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml.Build;
+using Forma.Authoring.Build;
 
 namespace Forma.Xaml.Compiler.Tests;
 
-public class FormaXamlAssemblyWriterTest
+public class ViewAssemblyWriterTest
 {
     [Test]
     public void ExclusiveFileLockIsRetriedAndRecoversAfterRelease()
@@ -16,7 +16,7 @@ public class FormaXamlAssemblyWriterTest
             using var blockingStream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             var attempts = 0;
 
-            FormaXamlAssemblyWriter.WriteWithRetry(
+            ViewAssemblyWriter.WriteWithRetry(
                 () =>
                 {
                     attempts++;
@@ -38,7 +38,7 @@ public class FormaXamlAssemblyWriterTest
         var attempts = 0;
         var delays = new List<TimeSpan>();
 
-        FormaXamlAssemblyWriter.WriteWithRetry(
+        ViewAssemblyWriter.WriteWithRetry(
             () =>
             {
                 attempts++;
@@ -59,7 +59,7 @@ public class FormaXamlAssemblyWriterTest
         var attempts = 0;
         var delays = new List<TimeSpan>();
 
-        var exception = Assert.Throws<IOException>(() => FormaXamlAssemblyWriter.WriteWithRetry(
+        var exception = Assert.Throws<IOException>(() => ViewAssemblyWriter.WriteWithRetry(
             () =>
             {
                 attempts++;
@@ -70,8 +70,8 @@ public class FormaXamlAssemblyWriterTest
         Assert.Multiple(() =>
         {
             Assert.That(exception!.Message, Is.EqualTo("still locked"));
-            Assert.That(attempts, Is.EqualTo(FormaXamlAssemblyWriter.MaxAttempts));
-            Assert.That(delays, Has.Count.EqualTo(FormaXamlAssemblyWriter.MaxAttempts - 1));
+            Assert.That(attempts, Is.EqualTo(ViewAssemblyWriter.MaxAttempts));
+            Assert.That(delays, Has.Count.EqualTo(ViewAssemblyWriter.MaxAttempts - 1));
             Assert.That(delays.Sum(delay => delay.TotalMilliseconds), Is.EqualTo(750));
         });
     }
@@ -81,7 +81,7 @@ public class FormaXamlAssemblyWriterTest
     {
         var attempts = 0;
 
-        Assert.Throws<InvalidOperationException>(() => FormaXamlAssemblyWriter.WriteWithRetry(
+        Assert.Throws<InvalidOperationException>(() => ViewAssemblyWriter.WriteWithRetry(
             () =>
             {
                 attempts++;

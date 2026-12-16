@@ -3,6 +3,8 @@
 
 using Forma.Xaml.Compiler;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Tests;
 
 public sealed class InvalidGoldenTest
@@ -20,7 +22,7 @@ public sealed class InvalidGoldenTest
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Goldens", fileName);
         var source = File.ReadAllText(path);
-        var parse = new FormaXamlParser().Parse(source, fileName, new FormaXamlParseOptions { RequireCompiledBindings = true });
+        var parse = new FormaXamlParser().Parse(source, fileName, new ViewValidationOptions { RequireCompiledBindings = true });
         if (!parse.Success)
         {
             Assert.That(parse.Diagnostics, Has.All.Matches<FormaDiagnostic>(diagnostic => diagnostic.Location.Line > 0 && diagnostic.Location.Column > 0));

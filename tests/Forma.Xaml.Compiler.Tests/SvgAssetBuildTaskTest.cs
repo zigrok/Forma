@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml.Build;
+using Forma.Authoring.Build;
 using Forma.Xaml.Compiler;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
+
+using Forma.Authoring;
 
 namespace Forma.Xaml.Compiler.Tests;
 

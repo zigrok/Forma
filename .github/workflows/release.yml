@@ -160,7 +160,7 @@ jobs:
                 --source https://api.nuget.org/v3/index.json \
                 --skip-duplicate
             fi
-          done < <(jq -r '.packages[] | [.id, (if has("symbols") then .symbols else true end)] | @tsv' scripts/release-packages.json)
+          done < <(jq -r '(.packages + .tools)[] | [.id, (if has("symbols") then .symbols else true end)] | @tsv' scripts/release-packages.json)
       - name: Verify NuGet.org indexing and clean restores
         run: bash scripts/verify-published-packages.sh "${GITHUB_REF_NAME#v}"
       - name: Publish the draft release with validated packages

@@ -9,7 +9,6 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using Forma;
-using Forma.Xaml;
 using Forma.Stories;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -82,7 +81,7 @@ public sealed class CatalogShell : BoxContainer
         DataContext = _viewModel;
         Attached += (_, _) => _detached = false;
         Detached += (_, _) => _detached = true;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         BindVisualTree();
         RegisterStories();
     }
@@ -427,7 +426,7 @@ public sealed class CatalogShell : BoxContainer
 
     private void AttachAuthoredStyles(CatalogVisualResources resources)
     {
-        var margins = new XamlProperty<Thickness>(nameof(Control.Margins), target => ((Control)target).Margins, (target, value) => ((Control)target).Margins = value);
+        var margins = new ViewProperty<Thickness>(nameof(Control.Margins), target => ((Control)target).Margins, (target, value) => ((Control)target).Margins = value);
         var normal = new Style(resources.ActionSelector);
         normal.Setters.Add(new StyleSetter<Thickness>(margins, resources.ActionMargins));
         var hover = new Style(resources.ActionHoverSelector);
@@ -439,7 +438,7 @@ public sealed class CatalogShell : BoxContainer
 
     private void BeginAuthoredStoryboard(CatalogVisualResources resources)
     {
-        var property = new XamlProperty<Vector2>(nameof(Control.CustomMinimumSize), target => ((Control)target).CustomMinimumSize, (target, value) => ((Control)target).CustomMinimumSize = value);
+        var property = new ViewProperty<Vector2>(nameof(Control.CustomMinimumSize), target => ((Control)target).CustomMinimumSize, (target, value) => ((Control)target).CustomMinimumSize = value);
         var timeline = new Vector2Timeline(resources.PulseTargetName, property);
         timeline.KeyFrames.Add(new KeyFrame<Vector2>(TimeSpan.Zero, resources.PulseFrom));
         timeline.KeyFrames.Add(new KeyFrame<Vector2>(resources.PulseDuration, resources.PulseTo, Easing.CubicInOut));

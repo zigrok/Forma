@@ -8,7 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Forma;
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -148,7 +147,7 @@ public static class StoryCatalog
                 type == typeof(VideoStreamPlayer)
                     ? "Optional [color=#30b9a4]Forma.Media[/color] video control configured for autoplay, looping, and responsive expansion. Assign a content-loaded Video to begin playback."
                     : $"Interactive example of [color=#30b9a4]{type.FullName}[/color]. Use the property inspector to change its public writable values at runtime.",
-                () => (Control)FormaXamlLoader.Load(
+                () => (Control)ViewLoader.Load(
                     xamlRootTypes.TryGetValue(type, out var xamlRootType) ? xamlRootType : type),
                 root => AttachExample(root, texture),
                 $"Stories/Controls/{type.Name}.{extension}",

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Forma.Html.Build.$(FormaRuntime)</PackageId>
+    <VersionPrefix>$(FormaVersion)</VersionPrefix>
+    <Description>Build-time compiler and MSBuild integration for Forma HTML and CSS.</Description>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="All"
+                      Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="All"
+                      Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Build.Framework" Version="18.3.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.3.3" PrivateAssets="All" />
+    <ProjectReference Include="../Forma.View.Build/Forma.View.Build.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)"
+                      PrivateAssets="All" />
+    <ProjectReference Include="../Forma.Html.Compiler/Forma.Html.Compiler.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)"
+                      PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../LICENSE;../../NOTICE.md;../../README.md;../../RELEASE_NOTES.md;../../THIRD-PARTY-NOTICES.md"
+          Pack="true" PackagePath="" />
+    <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
+    <None Include="buildTransitive/Forma.Html.Build.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
+    <None Include="buildTransitive/internal/*.targets" Pack="true" PackagePath="buildTransitive/internal/" />
+    <None Include="../Forma.View.Build/buildTransitive/internal/*.targets" Pack="true" PackagePath="buildTransitive/internal/" />
+    <None Include="$(TargetDir)Forma.Html.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.Html.Compiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.View.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewCompiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewEmitter.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewEmitter.Backend.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Mono.Cecil.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Mono.Cecil.Rocks.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)AngleSharp.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)MonoGame.Framework.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <None Include="$(TargetDir)FNA.NET.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'FNA'" />
+  </ItemGroup>
+</Project>

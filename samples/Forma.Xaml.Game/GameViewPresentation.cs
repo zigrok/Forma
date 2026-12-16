@@ -8,11 +8,11 @@ namespace Forma.Xaml.Game;
 
 public static class GameViewPresentation
 {
-    private static readonly XamlProperty<Thickness> MarginsProperty = new(
+    private static readonly ViewProperty<Thickness> MarginsProperty = new(
         nameof(Control.Margins), target => ((Control)target).Margins, (target, value) => ((Control)target).Margins = value);
-    private static readonly XamlProperty<Vector2> MinimumSizeProperty = new(
+    private static readonly ViewProperty<Vector2> MinimumSizeProperty = new(
         nameof(Control.CustomMinimumSize), target => ((Control)target).CustomMinimumSize, (target, value) => ((Control)target).CustomMinimumSize = value);
-    private static readonly XamlProperty<Color?> FontColorProperty = new(
+    private static readonly ViewProperty<Color?> FontColorProperty = new(
         nameof(Label.FontColor), target => ((Label)target).FontColor, (target, value) => ((Label)target).FontColor = value);
 
     public static void AttachHud(Control root, GameHudViewModel viewModel)

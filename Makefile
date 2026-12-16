@@ -7,8 +7,6 @@ CONFIGURATION ?= Debug
 CATALOG_ARGS ?=
 MONOGAME_PROJECT ?= $(abspath ../MonoGame/MonoGame.Framework/MonoGame.Framework.DesktopGL.csproj)
 FNA_PROJECT ?= $(abspath ../FNA/FNA.Core.csproj)
-PLAN ?= plans/dynamic-text-rendering-plan.md
-TRACK_ARGS ?= --summary
 NATIVEAOT_RUNTIME ?=
 NATIVEAOT_PROFILE ?=
 NATIVEAOT_MODE ?=
@@ -36,7 +34,7 @@ DOTNET_ARGS := --configuration "$(CONFIGURATION)" --nologo
 	format-xaml format-xaml-check \
 	docs docs-quality docs-check docs-serve a11y-probe \
 	compliance backend-references parity api-review packages aot-analyzers native-font-failures static-font-backend nativeaot check check-all check-before-push \
-	svg-selection svg-benchmark svg-compare svg-packages thorvg-catalog thorvg-render thorvg-spike thorvg-linux thorvg-nativeaot thorvg-static-host icons icons-import icons-verify unicode unicode-verify track clean
+	svg-selection svg-benchmark svg-compare svg-packages thorvg-catalog thorvg-render thorvg-spike thorvg-linux thorvg-nativeaot thorvg-static-host icons icons-import icons-verify unicode unicode-verify clean
 
 help: ## Show available targets and configuration variables.
 	@awk 'BEGIN { FS = ":.*## "; printf "Forma development targets\n\n" } /^[a-zA-Z0-9_.-]+:.*## / { printf "  %-24s %s\n", $$1, $$2 } END { printf "\nVariables: CONFIGURATION, DOTNET, CATALOG_ARGS, MONOGAME_PROJECT, FNA_PROJECT, PLAN, TRACK_ARGS, NATIVEAOT_RUNTIME, NATIVEAOT_PROFILE, NATIVEAOT_MODE\n" }' $(MAKEFILE_LIST)
@@ -271,9 +269,6 @@ check: compliance icons-verify unicode-verify parity test-xaml performance aot-a
 check-all: check backend-references smoke performance-graphics render-parity video-smoke packages nativeaot ## Run every validation, including graphical, package, and NativeAOT checks.
 
 check-before-push: compliance docs-quality parity api-review packages nativeaot ## Run the CI checks practical to reproduce on a single machine before pushing.
-
-track: ## Show plan progress; override PLAN and TRACK_ARGS as needed.
-	bash scripts/track-plan.sh $(TRACK_ARGS) "$(PLAN)"
 
 clean: ## Clean both runtime variants across the solution.
 	$(DOTNET) clean Forma.slnx $(DOTNET_ARGS) -p:FormaRuntime=MonoGame

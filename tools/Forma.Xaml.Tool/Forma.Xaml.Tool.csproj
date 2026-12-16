@@ -8,6 +8,7 @@
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Validator, schema, hot-reload watcher, and language server for Forma XAML.</Description>
     <PackAsTool>true</PackAsTool>
+    <IncludeSymbols>false</IncludeSymbols>
     <ToolCommandName>forma-xaml</ToolCommandName>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
@@ -29,7 +30,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Forma.Authoring.Tool/Program.cs" Link="Program.cs" />
     <InternalsVisibleTo Include="Forma.Xaml.Tool.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../../NOTICE.md" Pack="true" PackagePath="" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
+    <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
   </ItemGroup>
 
 </Project>
