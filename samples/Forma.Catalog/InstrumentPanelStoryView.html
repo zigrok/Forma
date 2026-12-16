@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="f-namespace" content="local=clr-namespace:Forma.Catalog">
+  <title>Responsive instrument panel</title>
+  <link rel="stylesheet" href="instrument-panel.css">
+  <template for="button" id="InstrumentAction">
+    <f-border part="chrome" style="border-width: 1px; border-radius: 4px; border-color: #68869E; padding: 6px 8px">
+      <slot></slot>
+    </f-border>
+  </template>
+</head>
+<body>
+  <div data-class="Forma.Catalog.InstrumentPanelStoryView"
+       data-type="local:InstrumentPanelSample">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span>Sample level</span>
+        <input type="range" id="Level" aria-label="Sample level" min="0" max="120" step="1" data-bind-value="Level;mode=TwoWay">
+        <span>Preview width</span>
+        <input type="range" id="PreviewWidth" aria-label="Preview width" min="160" max="480" step="10" data-bind-value="PreviewWidth;mode=TwoWay">
+      </div>
+      <f-overlay style="min-height: 150px">
+        <f-overlay id="Preview" data-bind-width="PreviewWidth" f:HorizontalAlignment="Left" f:SafeInsets="12" f:WideAt="260" style="min-height: 150px">
+          <f-border id="Instrument"
+                    f:HorizontalAlignment="Center"
+                    f:VerticalAlignment="Center"
+                    style="width: clamp(120px, 80%, 360px); padding: 10px; border-width: 1px; border-color: #426279; background-color: #122232">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <f-radial-meter id="Dial"
+                             aria-label="Current level"
+                             f:Maximum="120"
+                             data-bind-value="Level"
+                             style="min-height: 64px"></f-radial-meter>
+              <span class="dial-readout" data-bind-text="Readout"
+                style="text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 1px"></span>
+            </div>
+          </f-border>
+        </f-overlay>
+      </f-overlay>
+      <div style="display: flex; gap: 8px">
+        <button id="Narrow" class="sample-action" data-variant="primary" data-on-click="OnNarrowPressed">Narrow</button>
+        <button id="Wide" class="sample-action" data-variant="secondary" data-on-click="OnWidePressed">Wide</button>
+        <button id="ResetLevel" class="sample-action" data-variant="destructive" data-on-click="OnResetPressed">Reset level</button>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button data-on-click="OnPointerPressed">Pointer profile</button>
+        <button data-on-click="OnGamepadPressed">Controller profile</button>
+        <div style="min-width: 130px">
+          <span class="pointer-confirm">Click to confirm</span>
+          <span class="gamepad-confirm">A to confirm</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

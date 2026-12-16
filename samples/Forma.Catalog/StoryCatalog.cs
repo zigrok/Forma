@@ -205,7 +205,7 @@ public static class StoryCatalog
             "Responsive Instrument Panel",
             "Exercise a live dial, a responsive overlay, and typography with generic sample telemetry. Change the value and preview width independently.",
             () => new InstrumentPanelStoryView(),
-            xamlPath: "InstrumentPanelStoryView.fhtml"));
+            xamlPath: "InstrumentPanelStoryView.html"));
         stories.Add(new ComponentStory(
             "Development tools",
             "Forma Stories",

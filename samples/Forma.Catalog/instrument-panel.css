@@ -1,0 +1,12 @@
+button.sample-action { -f-Template: template(InstrumentAction); }
+button.sample-action::part(chrome) { background-color: #263A4A; }
+button[data-variant="primary"]::part(chrome) { background-color: #19557B; }
+button[data-variant="destructive"]::part(chrome) { background-color: #75392F; }
+button.sample-action:hover::part(chrome), button.sample-action:focus-visible::part(chrome) { border-color: #BBE7FF; }
+button.sample-action:disabled { opacity: 0.6; }
+f-overlay[data-width-profile="compact"] .dial-readout { font-size: 17px; }
+label.gamepad-confirm { -f-Visible: False; }
+@media (input-modality: gamepad) {
+  label.pointer-confirm { -f-Visible: False; }
+  label.gamepad-confirm { -f-Visible: True; }
+}
