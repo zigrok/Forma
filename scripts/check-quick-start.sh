@@ -25,6 +25,8 @@ rm -rf \
   "$repository_root/samples/Forma.QuickStart.$runtime/obj"
 dotnet restore "$project" -p:FormaRuntime="$runtime" -p:Configuration=Release --nologo
 dotnet build "$project" --configuration Release -p:FormaRuntime="$runtime" "${build_options[@]}"
+release_host="$(dotnet msbuild "$project" -getProperty:TargetPath -p:Configuration=Release -p:FormaRuntime="$runtime" -nologo)"
+test -f "$release_host"
 example_names=(
   csharp xaml settings-form responsive-hud inventory-list dialog-workflow data-grid theme-control
   dynamic-text runtime-svg
@@ -38,13 +40,11 @@ for ((index = 0; index < ${#example_names[@]}; index++)); do
   selector="${example_selectors[$index]}"
   frames=3
   [[ "$selector" == "--runtime-svg" ]] && frames=6
+  args=(--frames "$frames" --screenshot "$image")
   if [[ -n "$selector" ]]; then
-    dotnet run --project "$project" --configuration Release -p:FormaRuntime="$runtime" --no-build -- \
-      "$selector" --frames "$frames" --screenshot "$image"
-  else
-    dotnet run --project "$project" --configuration Release -p:FormaRuntime="$runtime" --no-build -- \
-      --frames "$frames" --screenshot "$image"
+    args=("$selector" "${args[@]}")
   fi
+  dotnet "$release_host" "${args[@]}"
   signature="$(od -An -tx1 -N8 "$image" | tr -d ' \n')"
   [[ "$signature" == "89504e470d0a1a0a" ]] || {
     printf 'Quick-start screenshot is not a valid PNG: %s\n' "$image" >&2
@@ -56,8 +56,7 @@ for ((index = 0; index < ${#example_names[@]}; index++)); do
   }
 done
 
-target_framework="$(dotnet msbuild "$project" -getProperty:TargetFramework -p:FormaRuntime="$runtime" --nologo)"
-release_output="$repository_root/samples/Forma.QuickStart.$runtime/bin/$runtime/Release/$target_framework"
+release_output="$(dirname "$release_host")"
 for forbidden in Forma.Xaml.HotReload.dll Forma.Xaml.Compiler.dll XamlX.dll XamlX.IL.Cecil.dll; do
   [[ ! -e "$release_output/$forbidden" ]] || {
     printf 'Release quick start contains development assembly: %s\n' "$forbidden" >&2
@@ -67,7 +66,7 @@ done
 
 dotnet restore "$project" -p:FormaRuntime="$runtime" -p:Configuration=Debug --nologo
 dotnet build "$project" --configuration Debug -p:FormaRuntime="$runtime" "${build_options[@]}"
-dotnet run --project "$project" --configuration Debug -p:FormaRuntime="$runtime" --no-build -- \
-  --xaml --frames 3
+debug_host="$(dotnet msbuild "$project" -getProperty:TargetPath -p:Configuration=Debug -p:FormaRuntime="$runtime" -nologo)"
+dotnet "$debug_host" --xaml --frames 3
 
 printf 'Quick starts and focused examples passed for %s from an empty package cache.\n' "$runtime"

@@ -54,11 +54,11 @@ dotnet build "$project" \
   --nologo \
   -m:1
 
-dotnet run --project "$project" \
-  --configuration Release \
-  "${msbuild_options[@]}" \
-  --no-build \
-  -- \
+# Match the exact runtime, backend and configuration from the build.
+catalog_host="$(dotnet msbuild "$project" -getProperty:TargetPath -p:Configuration=Release "${msbuild_options[@]}" -nologo)"
+test -f "$catalog_host"
+
+dotnet "$catalog_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --metrics "$actual" \
   --frames 3 \
@@ -94,11 +94,7 @@ fi
 
 for story_name in "Complete icon inventory" "Override and suppression" "Atlas diagnostics"; do
   story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
+  dotnet "$catalog_host" \
     ${catalog_options[@]+"${catalog_options[@]}"} \
     --metrics "$story_actual" \
     --frames 3 \
@@ -110,11 +106,7 @@ done
 
 for story_name in "Dynamic Sizes" "Letter Spacing" "Display Density" "Fallback Chain" "Shaping and Features" "Bidirectional Text" "Wrapping and Selection" "SpriteFont Compatibility" "Atlas Inspector" "Failure States"; do
   story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
+  dotnet "$catalog_host" \
     ${catalog_options[@]+"${catalog_options[@]}"} \
     --metrics "$story_actual" \
     --frames 3 \
@@ -131,11 +123,7 @@ done
 
 for story_name in "Selector Styles" "Template Systems" "Storyboards and Triggers" "Compiled Data Binding" "Flat Data Grid" "Hierarchical Data Grid" "CanvasView" "Responsive Instrument Panel"; do
   story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
+  dotnet "$catalog_host" \
     ${catalog_options[@]+"${catalog_options[@]}"} \
     --metrics "$story_actual" \
     --frames 3 \
@@ -145,11 +133,7 @@ for story_name in "Selector Styles" "Template Systems" "Storyboards and Triggers
 done
 
 inventory_1x="$stage_directory/icon-inventory-1x.json"
-dotnet run --project "$project" \
-  --configuration Release \
-  "${msbuild_options[@]}" \
-  --no-build \
-  -- \
+dotnet "$catalog_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --metrics "$inventory_1x" \
   --frames 3 \
