@@ -206,24 +206,6 @@ public static class StoryCatalog
             "Exercise a live dial, a responsive overlay, and typography with generic sample telemetry. Change the value and preview width independently.",
             () => new InstrumentPanelStoryView(),
             xamlPath: "InstrumentPanelStoryView.html"));
-        stories.Add(new ComponentStory(
-            "Development tools",
-            "Forma Stories",
-            "Preview the built-in Canvas example through the shared story browser.",
-            () =>
-            {
-                var browser = new Forma.Stories.StoryBrowserView
-                {
-                    HorizontalSizeFlags = SizeFlags.Expand | SizeFlags.Fill,
-                    VerticalSizeFlags = SizeFlags.Expand | SizeFlags.Fill,
-                };
-                browser.SetStories(
-                [
-                    new Forma.Stories.Story("canvas.instrument", "Canvas", "Interactive instrument",
-                        () => new Forma.Stories.StoryPreview(new CanvasStoryView(), FillHeight: true)),
-                ]);
-                return browser;
-            }));
         stories.Add(CreateIconInventoryStory());
         stories.Add(CreateIconCustomizationStory(texture));
         stories.Add(CreateIconDiagnosticsStory(setDisplayScale));

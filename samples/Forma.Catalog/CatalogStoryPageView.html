@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Catalog story page</title>
+  <meta name="f-namespace" content="local=clr-namespace:Forma.Catalog">
+  <style>
+    :root {
+      --catalog-metadata-color: #8f99aa;
+    }
+    #Description {
+      min-height: 44px;
+    }
+    span#DocumentationId { color: var(--catalog-metadata-color); }
+    @media (max-width: 920px) {
+      #Description { min-height: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <f-control type="BoxContainer" data-class="Forma.Catalog.CatalogStoryPageView"
+             data-expand="both" f:Separation="10">
+    <f-control type="RichTextLabel" id="Description" f:FitContent="False" f:LetterSpacing="0.25" f:FontColor="#ffaeb8c8"
+               f:AutowrapMode="Word" f:ScrollActive="False"></f-control>
+    <f-control type="HBoxContainer" f:Separation="10">
+      <span id="DocumentationId"></span>
+      <f-control type="LinkButton" id="ReferenceLink" f:Text="Open reference"></f-control>
+    </f-control>
+    <f-control type="local:CatalogPreviewContainer" id="Preview" data-expand="both"></f-control>
+  </f-control>
+</body>
+</html>

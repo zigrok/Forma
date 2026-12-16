@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using Forma;
 using Forma.Xaml;
+using Forma.Stories;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -34,22 +35,16 @@ public sealed class CatalogShell : BoxContainer
     private readonly UIFont _codeFont;
     private readonly SpriteFont _compatibilityFont;
     private readonly SpriteFont _compatibilityCodeFont;
-    private LineEdit _search;
-    private Tree _navigation;
-    private Label _storyTitle;
-    private Label _storyCategory;
-    private LinkButton _referenceLink;
+    private StoryBrowserView _browser;
     private RichTextLabel _description;
     private CatalogPreviewContainer _preview;
     private VBoxContainer _inspector;
-    private Label _count;
+    private object _retainedDataContext;
     private PanelContainer _hotReloadDiagnosticsPanel;
     private TextEdit _hotReloadDetails;
     private readonly Action<bool> _setDynamicTextEnabled;
     private readonly CatalogShellViewModel _viewModel;
     private CheckBox _dynamicTextToggle;
-    private List<ComponentStory> _filteredStories;
-    private readonly Dictionary<ComponentStory, TreeItem> _navigationItems = new Dictionary<ComponentStory, TreeItem>();
     private ComponentStory _currentStory;
     private Control _currentControl;
     private IDisposable _authoredStyles;
@@ -59,6 +54,10 @@ public sealed class CatalogShell : BoxContainer
     public event Action<ComponentStory, Control> ActiveStoryChanged;
     public ComponentStory ActiveStory => _currentStory;
     public Control ActiveStoryControl => _currentControl;
+    internal StoryBrowserView Browser => _browser;
+    internal VBoxContainer Inspector => _inspector;
+    internal CatalogPreviewContainer Preview => _preview;
+    internal RichTextLabel Description => _description;
 
     public CatalogShell(IReadOnlyList<ComponentStory> stories, SpriteFont font, SpriteFont codeFont, Action<bool> setDynamicTextEnabled = null)
         : this(stories, new SpriteFontAdapter(font), new SpriteFontAdapter(codeFont), font, codeFont, setDynamicTextEnabled)
@@ -85,14 +84,15 @@ public sealed class CatalogShell : BoxContainer
         Detached += (_, _) => _detached = true;
         FormaXamlLoader.Load(this);
         BindVisualTree();
-        RefreshNavigation();
+        RegisterStories();
     }
 
     public void ApplyHotReloadedTree(BoxContainer replacement)
     {
         if (replacement == null) throw new ArgumentNullException(nameof(replacement));
-        var selectedStory = _currentStory?.Name;
-        var storyDataContext = _currentControl?.DataContext;
+        var selectedStory = _browser.SelectedStoryId;
+        var search = StorySearch.Text;
+        var storyDataContext = _currentControl is { HasLocalDataContext: true } ? _currentControl.DataContext : null;
         var dynamicTextEnabled = DynamicTextEnabled;
         _authoredStyles?.Dispose();
         _authoredStoryboard?.Dispose();
@@ -106,13 +106,9 @@ public sealed class CatalogShell : BoxContainer
         NameScope.CreateForTree(this);
         _viewModel.DynamicTextEnabled = dynamicTextEnabled;
         BindVisualTree();
-        RefreshNavigation(selectFirst: selectedStory == null);
-        if (selectedStory != null)
-        {
-            var story = _stories.First(candidate => candidate.Name == selectedStory);
-            SelectNavigationStory(story);
-            LoadStory(story, storyDataContext);
-        }
+        _retainedDataContext = storyDataContext;
+        RegisterStories(selectedStory);
+        StorySearch.Text = search;
     }
 
     public void ReplaceActiveStory(Control expected, Control replacement)
@@ -129,7 +125,7 @@ public sealed class CatalogShell : BoxContainer
         _currentControl = replacement;
         ApplyFonts(replacement);
         _currentStory.Attached?.Invoke(replacement);
-        BuildInspector(replacement);
+        PopulateInspector(replacement);
     }
 
     public void ReportHotReloadDiagnostics(int count, string details)
@@ -144,34 +140,14 @@ public sealed class CatalogShell : BoxContainer
     private void BindVisualTree()
     {
         var scope = NameScope.GetNameScope(this) ?? throw new InvalidOperationException("CatalogShell XAML did not create a namescope.");
-        _search = scope.Find<LineEdit>("Search") ?? throw MissingName("Search");
-        _navigation = scope.Find<Tree>("Navigation") ?? throw MissingName("Navigation");
-        _storyTitle = scope.Find<Label>("StoryTitle") ?? throw MissingName("StoryTitle");
-        _storyCategory = scope.Find<Label>("StoryCategory") ?? throw MissingName("StoryCategory");
-        _referenceLink = scope.Find<LinkButton>("ReferenceLink") ?? throw MissingName("ReferenceLink");
-        _referenceLink.UriLauncher = static (_, uri) =>
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-            return true;
-        };
-        _description = scope.Find<RichTextLabel>("Description") ?? throw MissingName("Description");
-        _preview = scope.Find<CatalogPreviewContainer>("Preview") ?? throw MissingName("Preview");
-        _inspector = scope.Find<VBoxContainer>("Inspector") ?? throw MissingName("Inspector");
-        _count = scope.Find<Label>("Count") ?? throw MissingName("Count");
+        _browser = scope.Find<StoryBrowserView>("Stories") ?? throw MissingName("Stories");
+        _browser.SetLabels("Component Catalog", "Search stories", "Reset story", "Fit preview");
         _hotReloadDiagnosticsPanel = scope.Find<PanelContainer>("HotReloadDiagnosticsPanel") ?? throw MissingName("HotReloadDiagnosticsPanel");
         _hotReloadDetails = scope.Find<TextEdit>("HotReloadDetails") ?? throw MissingName("HotReloadDetails");
         _dynamicTextToggle = scope.Find<CheckBox>("dynamicTextMode") ?? throw MissingName("dynamicTextMode");
         _dynamicTextToggle.ButtonPressed = _viewModel.DynamicTextEnabled;
-        _count.Text = _viewModel.CountText;
-        _storyCategory.Text = _viewModel.StoryCategory;
-        _storyTitle.Text = _viewModel.StoryTitle;
-        _description.Text = _viewModel.Description;
         _hotReloadDiagnosticsPanel.Visible = _viewModel.HasHotReloadIssues;
         _hotReloadDetails.Text = _viewModel.HotReloadDetails;
-        _search.TextChanged += (_, _) => RefreshNavigation();
-        _navigation.ItemSelected += (_, item) => SelectStory(item.Metadata as ComponentStory);
-        var reset = scope.Find<Button>("Reset") ?? throw MissingName("Reset");
-        reset.Pressed += (_, _) => LoadStory(_currentStory);
         var copyHotReloadDetails = scope.Find<Button>("CopyHotReloadDetails") ?? throw MissingName("CopyHotReloadDetails");
         copyHotReloadDetails.Pressed += (_, _) => { _hotReloadDetails.SelectAll(); _hotReloadDetails.Copy(); };
         var dismissHotReloadDetails = scope.Find<Button>("DismissHotReloadDetails") ?? throw MissingName("DismissHotReloadDetails");
@@ -181,16 +157,12 @@ public sealed class CatalogShell : BoxContainer
             if (_detached) return;
             _setDynamicTextEnabled?.Invoke(enabled);
             ApplyFonts(this);
-            if (_currentStory != null) LoadStory(_currentStory);
+            _browser.Reset();
         };
 
         var visuals = scope.Find<CatalogVisualResources>("VisualResources") ?? throw MissingName("VisualResources");
-        ApplyPanel(scope.Find<PanelContainer>("NavigationPanel"), visuals.PanelBackground, visuals.PanelBackground);
-        ApplyPanel(scope.Find<PanelContainer>("PreviewPanel"), visuals.PreviewBackground, visuals.PreviewBorder);
-        ApplyPanel(scope.Find<PanelContainer>("InspectorPanel"), visuals.PanelBackground, visuals.PanelBackground);
         ApplyPanel(_hotReloadDiagnosticsPanel, visuals.PanelBackground, visuals.WarningColor);
         scope.Find<ColorRect>("HeaderAccent").Color = visuals.AccentColor;
-        scope.Find<Label>("CatalogSubtitle").FontColor = visuals.MutedTextColor;
         AttachAuthoredStyles(visuals);
         BeginAuthoredStoryboard(visuals);
         RemoveChild(visuals);
@@ -206,102 +178,58 @@ public sealed class CatalogShell : BoxContainer
         else FontApplicator.Apply(control, _compatibilityFont, _compatibilityCodeFont);
     }
 
-    private void RefreshNavigation(bool selectFirst = true)
-    {
-        var query = _search?.Text?.Trim() ?? string.Empty;
-        _filteredStories = _stories.Where(story =>
-                string.IsNullOrEmpty(query) ||
-                story.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                story.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+    private LineEdit StorySearch => NameScope.GetNameScope(_browser).Find<LineEdit>("StorySearch");
 
-        _navigation.Clear();
-        _navigationItems.Clear();
-        var root = _navigation.CreateItem();
-        root.Text = "Components";
-        root.Selectable = false;
-        var categories = new Dictionary<string, TreeItem>(StringComparer.Ordinal);
-        foreach (var story in _filteredStories)
-        {
-            var parent = root;
-            var categoryPath = string.Empty;
-            foreach (var segment in story.Category.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                categoryPath = string.IsNullOrEmpty(categoryPath) ? segment : $"{categoryPath}/{segment}";
-                if (!categories.TryGetValue(categoryPath, out var category))
-                {
-                    category = parent.CreateChild();
-                    category.Text = segment;
-                    category.Selectable = false;
-                    category.SetCollapsed(false);
-                    categories.Add(categoryPath, category);
-                }
-                parent = category;
-            }
-            var item = parent.CreateChild();
-            item.Text = story.Name;
-            item.Metadata = story;
-            _navigationItems.Add(story, item);
-        }
-        _viewModel.CountText = $"{_filteredStories.Count} of {_stories.Count} controls";
-        _count.Text = _viewModel.CountText;
-        if (selectFirst && _filteredStories.Count > 0)
-        {
-            var story = _filteredStories[0];
-            SelectNavigationStory(story);
-            LoadStory(story);
-        }
-        else if (_currentStory != null)
-        {
-            SelectNavigationStory(_currentStory);
-        }
-    }
-
-    private void SelectStory(ComponentStory story)
-    {
-        if (story != null) LoadStory(story);
-    }
-
-    private void SelectNavigationStory(ComponentStory story)
-    {
-        if (story == null || !_navigationItems.TryGetValue(story, out var item)) return;
-        item.UncollapseTree();
-        _navigation.SetSelected(item);
-        _navigation.ScrollToItem(item);
-    }
+    private void RegisterStories(string selectedId = null) =>
+        _browser.SetStories(_stories.Select(story => new Story(story.DocumentationId, story.Category, story.Name,
+            () => CreatePreview(story))), selectedId);
 
     public bool SelectStory(string storyName)
     {
+        if (string.Equals(storyName, "Forma Stories", StringComparison.Ordinal))
+            storyName = nameof(CanvasView);
         var story = _stories.FirstOrDefault(candidate => string.Equals(candidate.Name, storyName, StringComparison.Ordinal));
-        if (story == null) return false;
-        SelectNavigationStory(story);
-        LoadStory(story);
-        return true;
+        return story != null && _browser.Select(story.DocumentationId);
     }
 
-    private void LoadStory(ComponentStory story, object retainedDataContext = null)
+    private StoryPreview CreatePreview(ComponentStory story)
     {
-        if (story == null) return;
         _currentStory = story;
-        ClearChildren(_preview);
-        ClearChildren(_inspector);
         _currentControl = story.Factory();
-        if (retainedDataContext != null) _currentControl.DataContext = retainedDataContext;
+        if (_retainedDataContext != null)
+        {
+            _currentControl.DataContext = _retainedDataContext;
+            _retainedDataContext = null;
+        }
+
+        var canvas = new CatalogStoryPageView(story);
+        _preview = canvas.Preview;
+        _description = canvas.Description;
         _preview.AddChild(_currentControl);
-        ApplyFonts(_currentControl);
-        story.Attached?.Invoke(_currentControl);
-        _viewModel.StoryCategory = story.Category;
-        _viewModel.StoryTitle = story.Name;
-        _viewModel.Description = story.Description;
-        _viewModel.DocumentationId = story.DocumentationId;
-        _viewModel.ReferenceUrl = story.ReferenceUrl;
-        _storyCategory.Text = _viewModel.StoryCategory;
-        _storyTitle.Text = _viewModel.StoryTitle;
-        _description.Text = _viewModel.Description;
-        _description.ParseBbcode(story.Description);
-        BuildInspector(_currentControl);
+        ApplyFonts(canvas);
+
+        _inspector = new VBoxContainer { Name = "Inspector", Separation = 10 };
+        var controls = new VBoxContainer { Separation = 10 };
+        controls.AddChild(new Label { Text = "Properties", UIFont = DynamicTextEnabled ? _font : new SpriteFontAdapter(_compatibilityFont) });
+        controls.AddChild(_inspector);
+        var control = _currentControl;
+        if (story.Attached == null)
+            PopulateInspector(control);
+        return new StoryPreview(canvas, controls, OnMount: () =>
+        {
+            if (story.Attached != null)
+            {
+                story.Attached(control);
+                PopulateInspector(control);
+            }
+            ActiveStoryChanged?.Invoke(story, control);
+        }, FillHeight: true);
+    }
+
+    private void PopulateInspector(Control target)
+    {
+        BuildInspector(target);
         ApplyFonts(_inspector);
-        ActiveStoryChanged?.Invoke(story, _currentControl);
     }
 
     private void BuildInspector(Control target)
@@ -318,7 +246,7 @@ public sealed class CatalogShell : BoxContainer
 
         if (properties.Count == 0)
         {
-            _inspector.AddChild(new Label { Text = "No safe writable properties exposed.", UIFont = _font, AutowrapMode = LabelAutowrapMode.Word, CustomMinimumSize = new Vector2(270, 42) });
+            _inspector.AddChild(new Label { Text = "No safe writable properties exposed.", UIFont = _font, AutowrapMode = LabelAutowrapMode.Word, CustomMinimumSize = new Vector2(0, 42) });
             return;
         }
 
@@ -327,7 +255,11 @@ public sealed class CatalogShell : BoxContainer
             var editor = CreatePropertyEditor(source, property);
             if (editor == null) continue;
             var section = new VBoxContainer { Separation = 4 };
-            section.AddChild(new Label { Text = SplitName(property.Name), UIFont = _font, FontColor = new Color(174, 184, 200), CustomMinimumSize = new Vector2(0, 20) });
+            section.AddChild(new Label
+            {
+                Text = SplitName(property.Name), UIFont = _font, FontColor = new Color(174, 184, 200),
+                AutowrapMode = LabelAutowrapMode.Word, CustomMinimumSize = new Vector2(0, 20),
+            });
             section.AddChild(editor);
             _inspector.AddChild(section);
         }

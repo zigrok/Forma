@@ -9,10 +9,7 @@ namespace Forma.Catalog;
 public sealed class CatalogVisualResources : Control
 {
     public Color PanelBackground { get; set; }
-    public Color PreviewBackground { get; set; }
-    public Color PreviewBorder { get; set; }
     public Color AccentColor { get; set; }
-    public Color MutedTextColor { get; set; }
     public Color WarningColor { get; set; }
     public string ActionSelector { get; set; } = string.Empty;
     public string ActionHoverSelector { get; set; } = string.Empty;

@@ -236,6 +236,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
     private void Mount(Story story)
     {
         ClearPreview();
+        _canvas.ScrollTo(Vector2.Zero);
         var preview = story.Create();
         _selected = story;
         _preview = preview;
@@ -243,7 +244,6 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         if (!preview.FillHeight)
             preview.View.VerticalSizeFlags = SizeFlags.ShrinkCenter;
         _previewHost.AddChild(preview.View);
-        _canvas.ScrollTo(Vector2.Zero);
         _controls.Visible = preview.Controls is not null;
         if (preview.Controls is { } controls)
         {

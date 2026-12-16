@@ -42,6 +42,7 @@
 
   <ItemGroup>
     <FormaWebView Include="CanvasStoryView.html" />
+    <FormaWebView Include="CatalogStoryPageView.html" />
     <FormaWebView Include="InstrumentPanelStoryView.html" />
     <Content Include="Assets/runtime-catalog.svg" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../docs/reference/control-families.json" LogicalName="Forma.Catalog.control-families.json" />
