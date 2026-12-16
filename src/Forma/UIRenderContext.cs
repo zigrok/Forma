@@ -53,6 +53,7 @@ namespace Forma
         private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
         private TextShadowMaskCache _textShadowMasks;
         private GlyphHaloAtlas _glyphHalos;
+        private FractionalBorderPaint.MeshCache _fractionalBorderMeshes;
         private Dictionary<OuterShadowMaskKey, ushort[]> _outerShadowMasks;
         private Dictionary<(OuterShadowMaskKey Mask, Color Tint, Color? Fill), Texture2D> _outerShadowTiles;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
@@ -82,6 +83,8 @@ namespace Forma
         public DrawingContext Drawing { get; }
         public Theme Theme { get; internal set; }
         internal float DisplayScale { get; set; } = 1f;
+        internal FractionalBorderPaint.MeshCache FractionalBorderMeshes =>
+            _fractionalBorderMeshes ??= new FractionalBorderPaint.MeshCache();
         internal UIWorkRecorder FrameRecorder { get; set; }
         internal Func<SpriteFont, float, SpriteFont> DisplayFontResolver { get; set; }
         internal TextLayoutEngine TextLayoutEngine { get => _textLayoutEngine; set => _textLayoutEngine = value ?? throw new ArgumentNullException(nameof(value)); }
