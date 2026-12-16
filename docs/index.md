@@ -13,6 +13,7 @@ installation path after the approved packages are published to NuGet.org.
 
 - **Evaluate Forma:** run the [C# first UI](getting-started/csharp-first-ui.md), then browse the
   [runtime support matrix](runtime-support.md) and Catalog.
+- **Review components:** register interactive previews in [Forma Stories](stories.md).
 - **Build with XAML:** read the [Forma XAML language contract](xaml-language.md) and the hot-reload
   guidance in the Catalog and sample projects.
 - **Add text or SVG:** choose [dynamic text](dynamic-text.md) or a

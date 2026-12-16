@@ -107,6 +107,21 @@ for runtime in MonoGame FNA; do
 done
 
 for runtime in MonoGame FNA; do
+  package_id="Forma.Stories.$runtime"
+  package_path="$output_root/$package_id.$version.nupkg"
+  entries="$(unzip -Z1 "$package_path")"
+  nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
+  for required_entry in lib/net10.0/Forma.Stories.dll stories.md LICENSE NOTICE.md; do
+    grep -Fxq "$required_entry" <<<"$entries"
+  done
+  grep -Fq "dependency id=\"Forma.$runtime\"" <<<"$nuspec"
+  if grep -Eq 'dependency id="Forma\.Xaml\.(Build|Compiler)' <<<"$nuspec"; then
+    printf '%s must contain a compiled browser with no build tooling dependency.\n' "$package_id" >&2
+    exit 1
+  fi
+done
+
+for runtime in MonoGame FNA; do
   package_id="Forma.Svg.ThorVG.$runtime"
   package_path="$output_root/$package_id.$version.nupkg"
   entries="$(unzip -Z1 "$package_path")"
@@ -125,20 +140,21 @@ for runtime in MonoGame FNA; do
 done
 
 if [[ "$validate_only" != "true" ]]; then
-for runtime in MonoGame FNA; do
-  consumer_cache="$output_root/.hot-reload-consumer/$runtime/packages"
-  consumer_output="$output_root/.hot-reload-consumer/$runtime/output"
-  rm -rf "$consumer_cache" "$consumer_output" \
-    "$repository_root/tests/Forma.Xaml.HotReload.PackageConsumer/bin" \
-    "$repository_root/tests/Forma.Xaml.HotReload.PackageConsumer/obj"
-  NUGET_PACKAGES="$consumer_cache" dotnet run \
-    --project "$repository_root/tests/Forma.Xaml.HotReload.PackageConsumer/Forma.Xaml.HotReload.PackageConsumer.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:FormaPackageSource="$output_root" \
-    -p:BaseOutputPath="$consumer_output/" \
-    --nologo
-done
+  for consumer in Forma.Xaml.HotReload.PackageConsumer Forma.Stories.PackageConsumer; do
+    for runtime in MonoGame FNA; do
+      consumer_cache="$output_root/.$consumer/$runtime/packages"
+      consumer_output="$output_root/.$consumer/$runtime/output"
+      project_directory="$repository_root/tests/$consumer"
+      rm -rf "$consumer_cache" "$consumer_output" "$project_directory/bin" "$project_directory/obj"
+      NUGET_PACKAGES="$consumer_cache" dotnet run \
+        --project "$project_directory/$consumer.csproj" \
+        --configuration Release \
+        -p:FormaRuntime="$runtime" \
+        -p:FormaPackageSource="$output_root" \
+        -p:BaseOutputPath="$consumer_output/" \
+        --nologo
+    done
+  done
 fi
 
 rm "$expected_paths" "$actual_paths"
