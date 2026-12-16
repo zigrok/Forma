@@ -615,6 +615,37 @@ namespace Forma.Tests
             });
         }
 
+        [Test]
+        public void RemovingDeepTree_RechecksEachDescendantWithoutRepeatedSubtreeWalks()
+        {
+            var root = new Control();
+            var panel = new Control();
+            var parent = panel;
+            for (int depth = 0; depth < 24; depth++)
+            {
+                var child = new Control();
+                parent.AddChild(child);
+                parent = child;
+            }
+            var probe = new CountingSelectorProbe { TooltipText = "base" };
+            parent.AddChild(probe);
+            root.Classes.Add("screen");
+            root.AddChild(panel);
+            using var styles = StyleEngine.Attach(root, new[]
+            {
+                CreateStyle(".screen CountingSelectorProbe", "styled"),
+                CreateStyle("CountingSelectorProbe:hover", "hovered")
+            });
+            Assert.That(probe.TooltipText, Is.EqualTo("styled"));
+
+            probe.PseudoStateQueryCount = 0;
+            root.RemoveChild(panel);
+            Assert.That(probe.PseudoStateQueryCount, Is.LessThanOrEqualTo(2));
+            Assert.That(probe.TooltipText, Is.EqualTo("base"));
+            root.AddChild(panel);
+            Assert.That(probe.TooltipText, Is.EqualTo("styled"));
+        }
+
         private static Style CreateStyle(string selector, string value)
         {
             var style = new Style(selector);
