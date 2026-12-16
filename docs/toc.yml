@@ -26,6 +26,8 @@
       href: data-binding.md
     - name: Resource lifetime
       href: resource-lifetime.md
+    - name: Forma Stories
+      href: stories.md
 - name: Troubleshooting
   items:
     - name: Start here

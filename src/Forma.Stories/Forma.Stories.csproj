@@ -3,11 +3,14 @@
     <PackageId>Forma.Stories.$(FormaRuntime)</PackageId>
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Development browser for isolated Forma component stories.</Description>
+    <PackageTags>forma;$(FormaRuntime);ui;component-catalog;game-development</PackageTags>
+    <PackageReadmeFile>stories.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
     <FormaXamlBuildConfiguration Condition="'$(FormaXamlBuildConfiguration)' == ''">Debug</FormaXamlBuildConfiguration>
     <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.111" PrivateAssets="all" />
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="all"
                       Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="all"
@@ -18,8 +21,9 @@
                       AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath);Configuration=$(FormaXamlBuildConfiguration)"
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
     <FormaWebView Include="StoryBrowserView.html" />
-    <None Include="../../README.md" Pack="true" PackagePath="" />
+    <None Include="../../docs/stories.md" Pack="true" PackagePath="" />
     <None Include="../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../../NOTICE.md" Pack="true" PackagePath="" />
   </ItemGroup>
   <Import Project="../Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" />
 </Project>
