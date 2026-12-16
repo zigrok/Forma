@@ -26,7 +26,7 @@ env:
   DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: 1
 
 jobs:
-  # Cheap repository-wide checks run once, not once per matrix leg, and fail the run before any runner-heavy job starts.
+  # The compliance result is an independent required check. This job produces no runtime inputs.
   lint:
     name: compliance and icons
     # Run reviewed fork contributions from a maintainer-owned branch.
@@ -45,7 +45,7 @@ jobs:
         run: dotnet run --project tools/Forma.IconPipeline/Forma.IconPipeline.csproj -- verify
 
   runtime:
-    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: ${{ matrix.runtime }} / ${{ matrix.os }}
     # Job names are stable so existing required status checks still match.
     strategy:
@@ -277,7 +277,7 @@ jobs:
           done
 
   html-fidelity:
-    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
