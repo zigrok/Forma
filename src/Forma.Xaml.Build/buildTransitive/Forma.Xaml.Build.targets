@@ -65,41 +65,50 @@
     </ItemGroup>
   </Target>
 
-  <!-- The HTML and CSS authoring dialect: .fhtml files convert to canonical XAML on the build host, then follow the XAML pipeline. -->
+  <!-- Declared HTML/CSS views compile through the same canonical XAML pipeline. -->
   <PropertyGroup>
-    <!-- Style source locations (theme.fcss:12) feed the inspector; they stay out of release artifacts. -->
+    <!-- Style source locations (theme.css:12) feed the inspector; they stay out of release artifacts. -->
     <FormaHtmlEmitOrigins Condition="'$(FormaHtmlEmitOrigins)' == '' and '$(Configuration)' == 'Debug'">true</FormaHtmlEmitOrigins>
     <FormaHtmlEmitOrigins Condition="'$(FormaHtmlEmitOrigins)' == ''">false</FormaHtmlEmitOrigins>
   </PropertyGroup>
-  <ItemGroup>
-    <FormaHtml Include="**/*.fhtml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
-    <FormaFcss Include="**/*.fcss" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
-    <FormaHtml Include="@(FormaWebView)" />
-  </ItemGroup>
+  <Target Name="FormaRejectLegacyWebSources"
+          BeforeTargets="FormaHtmlConvert;FormaXamlCompilationInputs">
+    <ItemGroup>
+      <_FormaLegacyWebSource Include="**/*.fhtml;**/*.fcss"
+                             Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+      <_FormaLegacyWebSource Include="@(FormaHtml);@(FormaFcss)" />
+      <_FormaLegacyWebSource Include="@(FormaWebView);@(FormaXaml)"
+                             Condition="'%(Extension)' == '.fhtml' Or '%(Extension)' == '.fcss'" />
+    </ItemGroup>
+    <Error Condition="'@(_FormaLegacyWebSource)' != ''"
+           Code="FHTML1007" File="%(_FormaLegacyWebSource.Identity)"
+           Text="Forma no longer accepts .fhtml or .fcss. Help: migrate views to .html declared as FormaWebView, and link local .css stylesheets." />
+  </Target>
 
   <Target Name="FormaHtmlConvert"
           BeforeTargets="FormaXamlAuthoringIdentity;FormaXamlCompilationInputs;FormaXamlDiscover;FormaXamlValidateSvgAssets"
-          Condition="'@(FormaHtml)' != '' or '@(FormaFcss)' != ''">
-    <ConvertFormaHtml HtmlFiles="@(FormaHtml)" StylesheetFiles="@(FormaFcss)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
+          DependsOnTargets="FormaRejectLegacyWebSources"
+          Condition="'@(FormaWebView)' != ''">
+    <ConvertFormaHtml HtmlFiles="@(FormaWebView)" OutputDirectory="$(FormaXamlIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
       <Output TaskParameter="XamlFiles" ItemName="_FormaHtmlGenerated" />
       <Output TaskParameter="LinkedStylesheets" ItemName="_FormaWebStylesheets" />
     </ConvertFormaHtml>
     <ItemGroup>
       <FormaXaml Include="@(_FormaHtmlGenerated)" />
-      <!-- The generated XAML is only known now, after evaluation. Without it as a compiler input, editing a .fhtml or .fcss alone leaves CoreCompile
+      <!-- The generated XAML is only known now, after evaluation. Without it as a compiler input, editing HTML or CSS alone leaves CoreCompile
            up to date, and Cecil injection would then run on an assembly that already holds the previous injection (a stale UI). -->
       <AdditionalFiles Include="@(_FormaHtmlGenerated)" />
     </ItemGroup>
   </Target>
 
-  <!-- A one-time pointer for projects that author .fhtml/.fcss: AI agents work best with the forma-ui skill. Silence it with
+  <!-- A one-time pointer for projects that author HTML/CSS: AI agents work best with the forma-ui skill. Silence it with
        <FormaAgentHint>false</FormaAgentHint>; it also stays quiet once the skill is installed or after it has been shown once. -->
   <PropertyGroup>
     <_FormaAgentHintMarker>$(FormaXamlIntermediateDirectory)/agent-hint.shown</_FormaAgentHintMarker>
   </PropertyGroup>
   <Target Name="FormaAgentHint" AfterTargets="FormaHtmlConvert"
-          Condition="'$(FormaAgentHint)' != 'false' and '@(FormaHtml)' != '' and !Exists('$(_FormaAgentHintMarker)') and !Exists('$(MSBuildProjectDirectory)/../../.opencode/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/../../.claude/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/.opencode/skills/forma-ui/SKILL.md')">
-    <Message Importance="high" Text="Forma: this project authors UI in .fhtml/.fcss. AI coding agents work best with the forma-ui skill: run `forma-xaml agent install`. Set FormaAgentHint=false to silence this message." />
+          Condition="'$(FormaAgentHint)' != 'false' and '@(FormaWebView)' != '' and !Exists('$(_FormaAgentHintMarker)') and !Exists('$(MSBuildProjectDirectory)/../../.opencode/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/../../.claude/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/.opencode/skills/forma-ui/SKILL.md')">
+    <Message Importance="high" Text="Forma: this project authors UI in HTML and CSS. AI coding agents work best with the forma-ui skill: run `forma-xaml agent install`. Set FormaAgentHint=false to silence this message." />
     <MakeDir Directories="$(FormaXamlIntermediateDirectory)" />
     <WriteLinesToFile File="$(_FormaAgentHintMarker)" Lines="shown" Overwrite="true" />
   </Target>
@@ -161,14 +170,10 @@
           SkipUnchangedFiles="true" />
         <!-- HTML and CSS views: the sources and their source maps travel with the generated XAML so hot reload can convert on change.
          Debug development output only; release and NativeAOT artifacts never receive them. -->
-    <Copy SourceFiles="@(FormaHtml)"
-          DestinationFiles="@(FormaHtml->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
+    <Copy SourceFiles="@(FormaWebView)"
+          DestinationFiles="@(FormaWebView->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"
-          Condition="'@(FormaHtml)' != ''" />
-    <Copy SourceFiles="@(FormaFcss)"
-          DestinationFiles="@(FormaFcss->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
-          SkipUnchangedFiles="true"
-          Condition="'@(FormaFcss)' != ''" />
+          Condition="'@(FormaWebView)' != ''" />
     <Copy SourceFiles="@(_FormaWebStylesheets)"
           DestinationFiles="@(_FormaWebStylesheets->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"

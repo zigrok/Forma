@@ -194,6 +194,10 @@
       "description": "px and fr tracks. Example: display: grid; grid-template-columns: 1fr 2fr"
     },
     {
+      "name": "outline",
+      "description": "use a solid outline with a CSS color. Example: outline: 1px solid #000000"
+    },
+    {
       "name": "line-height",
       "description": "labels accept a positive multiplier or length. Example: line-height: 1.4"
     },

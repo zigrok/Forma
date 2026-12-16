@@ -41,14 +41,12 @@ public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
 }
 
 /// <summary>
-/// Converts .fhtml views (the HTML and CSS authoring dialect) to canonical XAML in the intermediate directory. A .fcss stylesheet
-/// linked by several views is read and converted once, written as a ResourceDictionary document with a source map, and its rules
-/// and tokens are merged into the root resources of each linking view.
+/// Converts declared .html views and their linked .css to canonical XAML in the intermediate directory.
+/// Shared stylesheets are parsed once per build and expanded in the context of each linking view.
 /// </summary>
 public sealed class ConvertFormaHtml : FormaXamlTask
 {
     [Required] public ITaskItem[] HtmlFiles { get; set; } = [];
-    public ITaskItem[] StylesheetFiles { get; set; } = [];
     [Required] public string OutputDirectory { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
     public bool EmitOrigins { get; set; } = true;
@@ -74,21 +72,6 @@ public sealed class ConvertFormaHtml : FormaXamlTask
             WriteIfChanged(output, result.Xaml);
             WriteIfChanged(output + ".fhtmlmap", result.Map.Serialize(relative));
             generated.Add(new TaskItem(output));
-        }
-
-        foreach (var file in StylesheetFiles)
-            project.Load(Path.GetRelativePath(ProjectDirectory, file.GetMetadata("FullPath")).Replace(Path.DirectorySeparatorChar, '/'));
-        // Standard stylesheets get compiled in the context of each HTML document.
-        // Legacy FCSS dictionaries are also emitted for direct resource loading.
-        foreach (var sheet in project.Sheets.Where(sheet => sheet.Exists &&
-                     sheet.Path.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase)).ToArray())
-        {
-            var result = project.ConvertSheet(sheet.Path);
-            success &= LogDiagnostics(Fresh(result.Diagnostics));
-            if (!result.Succeeded) continue;
-            var output = Path.Combine(OutputDirectory, FlatName(sheet.Path) + ".dict");
-            WriteIfChanged(output, result.Xaml);
-            WriteIfChanged(output + ".fhtmlmap", result.Map.Serialize(sheet.Path));
         }
 
         XamlFiles = generated.ToArray();
