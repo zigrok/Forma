@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Forma.Xaml;
 
-namespace Forma.Xaml.Compiler;
+namespace Forma.Authoring;
 
 /// <summary>Exact UTF-8 input and explicit parser/canonical/diagnostic coordinate projections.</summary>
 public static class AuthoringSourceText

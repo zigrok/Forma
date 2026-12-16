@@ -20,6 +20,8 @@
     <Project Path="src/Forma.Svg/Forma.Svg.csproj" />
     <Project Path="src/Forma.Html.Build/Forma.Html.Build.csproj" />
     <Project Path="src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" />
+    <Project Path="src/Forma.Html.Compiler/Forma.Html.Compiler.csproj" />
+    <Project Path="src/Forma.ViewCompiler/Forma.ViewCompiler.csproj" />
     <Project Path="src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" />
     <Project Path="src/Forma.Html.HotReload/Forma.Html.HotReload.csproj" />
     <Project Path="src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj" />

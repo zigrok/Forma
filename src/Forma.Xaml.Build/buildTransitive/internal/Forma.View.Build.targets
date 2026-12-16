@@ -41,7 +41,7 @@
     <_FormaViewsToCompile Include="@(FormaXaml)" Condition="'$(_FormaSupportsXaml)' == 'true'" />
     <AdditionalFiles Include="@(_FormaViewsToCompile)" />
     <AdditionalFiles Include="$(_FormaViewCompilationInputsFile)" />
-    <CustomAdditionalCompileInputs Include="$(_FormaViewBuildAssembly);$(MSBuildThisFileFullPath)" />
+    <CustomAdditionalCompileInputs Include="$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(MSBuildThisFileFullPath)" />
   </ItemGroup>
 
   <Target Name="FormaViewCompilationInputs" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences">
@@ -93,7 +93,7 @@
       BeforeTargets="ILLink;ComputeIlcCompileInputs;IlcCompile;LinkNative;PrepareForPublish;CopyFilesToOutputDirectory;Publish"
           DependsOnTargets="ResolveReferences"
           Condition="'@(_FormaViewsToCompile)' != ''"
-          Inputs="@(_FormaViewsToCompile);@(_FormaViewSourceMaps);$(_FormaViewCompilationInputsFile);@(IntermediateAssembly);$(_FormaViewBuildAssembly);$(MSBuildThisFileFullPath);@(ReferencePath);$(_FormaXamlAuthoringIdentityFile)"
+          Inputs="@(_FormaViewsToCompile);@(_FormaViewSourceMaps);$(_FormaViewCompilationInputsFile);@(IntermediateAssembly);$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(MSBuildThisFileFullPath);@(ReferencePath);$(_FormaXamlAuthoringIdentityFile)"
           Outputs="$(FormaViewIntermediateDirectory)/compile.stamp">
     <CompileFormaXaml XamlFiles="@(_FormaViewsToCompile)"
                   TargetAssembly="@(IntermediateAssembly)"

@@ -5,6 +5,8 @@ using System.Xml;
 using System.Xml.Linq;
 using Forma.Xaml;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Compiler;
 
 /// <summary>A bounded attribute transaction. Untouched bytes, quotes and whitespace are never serialized.</summary>

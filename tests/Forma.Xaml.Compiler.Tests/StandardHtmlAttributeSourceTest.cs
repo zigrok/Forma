@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
+using Forma.Authoring;
 
 namespace Forma.Xaml.Compiler.Tests;
 
@@ -50,7 +51,7 @@ public sealed class StandardHtmlAttributeSourceTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         var generatedLine = result.Xaml.Split('\n').Select((line, index) => (line, number: index + 1))
             .Single(item => item.line.TrimStart().StartsWith("ScalableSource=", StringComparison.Ordinal)).number;
-        var sidecar = FormaHtmlSourceMap.Parse(result.Map.Serialize(path))!.Value;
+        var sidecar = ViewSourceMap.Parse(result.Map.Serialize(path))!.Value;
 
         Assert.That(sidecar.Map.Map(sidecar.HtmlPath, generatedLine), Is.EqualTo(new FormaSourceLocation(path, 4, 8)));
     }

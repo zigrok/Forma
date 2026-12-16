@@ -17,6 +17,8 @@ using XamlX.Transform;
 using XamlX.Transform.Transformers;
 using XamlX.TypeSystem;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Compiler;
 
 public sealed record FormaCompiledCallbacks(Func<IServiceProvider?, object> Build, Action<IServiceProvider?, object> Populate);
@@ -197,7 +199,7 @@ public sealed class FormaXamlCompiler
         if (_projectDirectory != null)
         {
             var sourceMap = Path.GetFullPath(lowered.SourcePath, _projectDirectory) + ".fhtmlmap";
-            if (File.Exists(sourceMap) && Html.FormaHtmlSourceMap.Parse(File.ReadAllText(sourceMap)) is { } html)
+            if (File.Exists(sourceMap) && Forma.Authoring.ViewSourceMap.Parse(File.ReadAllText(sourceMap)) is { } html)
                 _currentSourcePath = Path.GetFullPath(html.HtmlPath, _projectDirectory);
         }
         _useSvgFiles = false;

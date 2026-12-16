@@ -12,6 +12,8 @@ using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Tool;
 
 internal sealed class StdioLanguageServer : IDisposable

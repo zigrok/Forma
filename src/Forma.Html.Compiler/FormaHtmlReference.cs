@@ -4,7 +4,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace Forma.Xaml.Compiler.Html;
+namespace Forma.Html.Compiler;
 
 /// <summary>A CSS property of the dialect: whether it is supported, an example declaration that the converter accepts (or the
 /// reason it rejects), checked by a test so the generated reference cannot drift from the converter.</summary>

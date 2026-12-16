@@ -8,7 +8,7 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <FormaHtmlBuildConfiguration Condition="'$(FormaHtmlBuildConfiguration)' == ''">Debug</FormaHtmlBuildConfiguration>
-    <FormaHtmlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Html.Build/bin/$(FormaRuntime)/$(FormaHtmlBuildConfiguration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
+    <FormaHtmlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Html.Build/bin/$(FormaRuntime)/$(FormaHtmlBuildConfiguration)/$(TargetFramework)/Forma.Html.Build.dll</FormaHtmlBuildAssembly>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.111" PrivateAssets="all" />

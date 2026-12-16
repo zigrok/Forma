@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-namespace Forma.Xaml.Compiler.Html;
+namespace Forma.Html.Compiler;
 
 /// <summary>One mapped element or construct of the dialect, with a small view that demonstrates it and the Forma type it lowers to.</summary>
 public sealed record FormaHtmlCatalogEntry(string Name, string Html, string FormaType);

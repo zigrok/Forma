@@ -3,6 +3,8 @@
 
 using Forma.Xaml.Compiler;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Tests;
 
 public sealed class InvalidGoldenTest

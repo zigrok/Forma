@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>forma-html</AssemblyName>
-    <RootNamespace>Forma.Xaml.Tool</RootNamespace>
+    <RootNamespace>Forma.Html.Tool</RootNamespace>
     <PackageId>Forma.Html.Tool</PackageId>
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Validation, previews, and editor tooling for Forma HTML and CSS.</Description>
@@ -18,11 +18,13 @@
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" />
     <ProjectReference Include="$(FnaProjectPath)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' != ''" />
+    <ProjectReference Include="../../src/Forma.Html.Compiler/Forma.Html.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
     <ProjectReference Include="../../src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Forma.Xaml.Tool/Program.cs;../Forma.Xaml.Tool/InspectCommand.cs;../Forma.Xaml.Tool/AgentCommands.cs;../Forma.Xaml.Tool/AgentKit.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../Forma.Authoring.Tool/Program.cs" Link="Program.cs" />
+    <InternalsVisibleTo Include="Forma.Xaml.Tool.Tests" />
   </ItemGroup>
 
 </Project>

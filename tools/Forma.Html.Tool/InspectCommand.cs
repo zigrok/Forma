@@ -5,10 +5,10 @@ using System.Globalization;
 using System.Text.Json;
 using Forma.Xaml;
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 using Microsoft.Xna.Framework;
 
-namespace Forma.Xaml.Tool;
+namespace Forma.Html.Tool;
 
 internal static class InspectCommand
 {

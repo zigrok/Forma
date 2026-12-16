@@ -10,7 +10,7 @@ using AngleSharp.Html.Parser;
 using AngleSharp.Html.Parser.Tokens;
 using AngleSharp.Text;
 
-namespace Forma.Xaml.Compiler.Html;
+namespace Forma.Html.Compiler;
 
 /// <summary>Reads browser HTML on the build host and adapts it to Forma's typed lowering pipeline.</summary>
 internal sealed partial class StandardHtmlDocument : IDisposable

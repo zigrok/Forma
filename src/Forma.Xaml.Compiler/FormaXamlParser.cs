@@ -7,6 +7,8 @@ using System.Xml;
 using System.Xml.Linq;
 using Forma.Xaml;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Compiler;
 
 public sealed class FormaXamlParser

@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Forma.Authoring.Tool/Program.cs" Link="Program.cs" />
     <InternalsVisibleTo Include="Forma.Xaml.Tool.Tests" />
   </ItemGroup>
 
