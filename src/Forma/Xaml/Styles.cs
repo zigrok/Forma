@@ -1047,7 +1047,10 @@ namespace Forma.Xaml
             EventHandler<ControlPseudoStateChangedEventArgs> pseudoStateChanged = (_, _) => EvaluateChangedControl(control, registration);
             Action<Control, Control> added = (_, child) => { AttachTree(child); if (_hasStructural) EvaluateChildren(control); };
             Action<Control, Control> removed = (_, child) => { DetachTree(child); if (_hasStructural) EvaluateChildren(control); };
-            EventHandler<ControlParentChangedEventArgs> parentChanged = (_, _) => EvaluateTree(control);
+            // Control already notifies every descendant when ancestry changes,
+            // including projected children. Walking the subtree again here
+            // would recheck a leaf once for every level of the old screen.
+            EventHandler<ControlParentChangedEventArgs> parentChanged = (_, _) => Evaluate(control, registration);
             EventHandler attached = (_, _) => { if (ReferenceEquals(control, _root)) RefreshContext(); };
             EventHandler detached = (_, _) => { if (ReferenceEquals(control, _root)) RefreshContext(); };
             control.Classes.Changed += changed;
