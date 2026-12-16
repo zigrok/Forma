@@ -20,6 +20,15 @@ var deviceLifetimeResources = new List<object>();
 graphicsDevice.Disposing += (_, _) => GC.KeepAlive(deviceLifetimeResources);
 using var face = UIFontFace.FromProjectFile(AppContext.BaseDirectory, "Fonts/Inter_Regular.ttf");
 
+if (args.Contains("--svg-only", StringComparer.Ordinal))
+{
+    ValidateSvgRasterCache(graphicsDevice);
+    ValidateSvgImageStretchModes(graphicsDevice, deviceLifetimeResources);
+    Console.WriteLine(RunSvgPerformanceBenchmarks());
+    Console.WriteLine(RunSvgGpuBenchmarks(graphicsDevice, deviceLifetimeResources));
+    return;
+}
+
 if (args.Contains("--composition-only", StringComparer.Ordinal))
 {
     ValidateFullyClippedComposition(graphicsDevice);
@@ -166,6 +175,8 @@ static void ValidateSvgRasterCache(GraphicsDevice graphicsDevice)
         Require(populatedPixels[2 + 2 * target.Width] == Color.Transparent, "SVG drawing must remain clipped to its destination.");
         Require(warmPixels.SequenceEqual(populatedPixels), "Warm SVG drawing must preserve exact pixel output.");
         Require(populated.Parses == 1 && populated.Rasterizations == 1 && populated.Uploads == 1, "One SVG size must parse, rasterize, and upload exactly once.");
+        Require(populated.UploadBytes == (36 + 2) * (24 + 2) * 4,
+            "A cold SVG must upload only its raster and transparent gutter.");
         Require(warm.Misses == populated.Misses && warm.Rasterizations == populated.Rasterizations && warm.Uploads == populated.Uploads, "Warm SVG drawing must perform no cold cache work.");
         Require(context.SvgRasterPages[0].Pixels.Length == 2048 * 2048 * 4, "SVG atlas snapshots must expose retained RGBA pages.");
     }
@@ -2039,7 +2050,7 @@ static string RunSvgGpuBenchmarks(GraphicsDevice graphicsDevice, List<object> de
     Require(cardinality == sources.Length * widths.Length,
         $"Cache cardinality was {cardinality}; expected {sources.Length * widths.Length} distinct source/size combinations.");
 
-    return FormattableString.Invariant($"SVG GPU benchmark: firstUpload={firstUploadMs:0.000}ms, sustained60Frames={sustainedMs:0.000}ms, entries={cardinality}, sustainedAlloc={sustainedAllocated}B");
+    return FormattableString.Invariant($"SVG GPU benchmark: firstUpload={firstUploadMs:0.000}ms, sustained60Frames={sustainedMs:0.000}ms, entries={cardinality}, upload={cache.Diagnostics.UploadBytes}B, sustainedAlloc={sustainedAllocated}B");
 }
 
 static void Require(bool condition, string message)
