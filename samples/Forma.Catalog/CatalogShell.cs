@@ -215,7 +215,8 @@ public sealed class CatalogShell : BoxContainer
         var control = _currentControl;
         if (story.Attached == null)
             PopulateInspector(control);
-        return new StoryPreview(canvas, controls, OnMount: () =>
+        var showProperties = story.Attached != null || _inspector.Children.Count > 0;
+        return new StoryPreview(canvas, showProperties ? controls : null, OnMount: () =>
         {
             if (story.Attached != null)
             {
@@ -243,12 +244,6 @@ public sealed class CatalogShell : BoxContainer
             .ThenBy(property => property.Name)
             .Take(18)
             .ToList();
-
-        if (properties.Count == 0)
-        {
-            _inspector.AddChild(new Label { Text = "No safe writable properties exposed.", UIFont = _font, AutowrapMode = LabelAutowrapMode.Word, CustomMinimumSize = new Vector2(0, 42) });
-            return;
-        }
 
         foreach (var property in properties)
         {
