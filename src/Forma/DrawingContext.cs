@@ -16,7 +16,10 @@ namespace Forma
     {
         private static readonly DrawingPath UnitRectangle = new DrawingPath()
             .MoveTo(Vector2.Zero).LineTo(Vector2.UnitX).LineTo(Vector2.One).LineTo(Vector2.UnitY).Close();
+        private const int MaximumCachedFills = 64;
         private readonly UIRenderContext _renderer;
+        private readonly Dictionary<FillKey, DrawingMesh> _cachedFills = new();
+        private readonly Queue<FillKey> _fillInsertionOrder = new();
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
         private DrawingState _state = DrawingState.Default;
         private int _stateFloor;
@@ -48,7 +51,7 @@ namespace Forma
         /// <summary>Fills a transformed simple path with a solid color.</summary>
         public void FillPath(DrawingPath path, Color color, Matrix transform, float tolerance = .25f)
         {
-            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, FillRule.NonZero);
+            var mesh = GetFillMesh(path, transform, tolerance, FillRule.NonZero);
             Draw(mesh, _ => color);
         }
 
@@ -60,7 +63,7 @@ namespace Forma
         public void FillPath(DrawingPath path, Brush brush, Rectangle brushBounds, Matrix transform, FillRule fillRule, float tolerance = .25f)
         {
             if (brush == null) throw new ArgumentNullException(nameof(brush));
-            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, fillRule);
+            var mesh = GetFillMesh(path, transform, tolerance, fillRule);
             if (brush is ImageBrush imageBrush)
             {
                 FillImageBrush(mesh, imageBrush, brushBounds);
@@ -68,6 +71,29 @@ namespace Forma
             }
             DrawBrush(mesh, brush, brushBounds);
         }
+
+        private DrawingMesh GetFillMesh(DrawingPath path, Matrix transform, float tolerance, FillRule fillRule)
+        {
+            var cacheable = path is { IsFrozen: true } && path.Commands.Count <= 128;
+            var key = new FillKey(path, transform, tolerance, fillRule);
+            if (cacheable && _cachedFills.TryGetValue(key, out var cached))
+                return cached;
+
+            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, fillRule);
+            if (_renderer.FrameRecorder is { } recorder) recorder.PathFillTessellations++;
+            // The same frozen path can be drawn with different brushes and clips.
+            // Cache only its original mesh, and bound both retained paths and mesh data.
+            if (cacheable && mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+            {
+                if (_cachedFills.Count == MaximumCachedFills) _cachedFills.Remove(_fillInsertionOrder.Dequeue());
+                _cachedFills.Add(key, mesh);
+                _fillInsertionOrder.Enqueue(key);
+            }
+
+            return mesh;
+        }
+
+        private readonly record struct FillKey(DrawingPath Path, Matrix Transform, float Tolerance, FillRule Rule);
 
         internal void FillPathOutside(DrawingPath path, Matrix transform, Color color, DrawingPath exclusion, Matrix exclusionTransform)
         {
@@ -469,6 +495,7 @@ namespace Forma
     public sealed class DrawingPath
     {
         private readonly List<DrawingPathCommand> _commands = new List<DrawingPathCommand>();
+        private IReadOnlyList<DrawingPathCommand> _readOnlyCommands;
         private Vector2 _current;
         private Vector2 _contourStart;
         private Vector2 _lastCubicControl;
@@ -482,7 +509,7 @@ namespace Forma
         public void Freeze() => IsFrozen = true;
 
         /// <summary>The immutable-in-order command stream recorded for this path.</summary>
-        public IReadOnlyList<DrawingPathCommand> Commands => _commands;
+        public IReadOnlyList<DrawingPathCommand> Commands => _readOnlyCommands ??= _commands.AsReadOnly();
 
         /// <summary>Begins a contour at the supplied point.</summary>
         public DrawingPath MoveTo(Vector2 point)

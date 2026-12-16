@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -909,13 +910,18 @@ namespace Forma
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
-            var vertices = new VertexPositionColor[mesh.Indices.Length];
-            for (var index = 0; index < mesh.Indices.Length; index++)
+            var vertexCount = mesh.Indices.Length;
+            var vertices = ArrayPool<VertexPositionColor>.Shared.Rent(vertexCount);
+            try
             {
-                var point = mesh.Vertices[mesh.Indices[index]];
-                vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
+                for (var index = 0; index < vertexCount; index++)
+                {
+                    var point = mesh.Vertices[mesh.Indices[index]];
+                    vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
+                }
+                DrawTriangles(vertices, vertexCount);
             }
-            DrawTriangles(vertices, vertices.Length);
+            finally { ArrayPool<VertexPositionColor>.Shared.Return(vertices); }
         }
 
         internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount, Vector2 offset = default)
@@ -944,32 +950,37 @@ namespace Forma
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0 || texture == null) return;
             if (sampleAt == null) throw new ArgumentNullException(nameof(sampleAt));
             _spriteBatch.End();
-            var vertices = new VertexPositionColorTexture[mesh.Indices.Length];
-            for (var index = 0; index < mesh.Indices.Length; index++)
+            var vertexCount = mesh.Indices.Length;
+            var vertices = ArrayPool<VertexPositionColorTexture>.Shared.Rent(vertexCount);
+            try
             {
-                var point = mesh.Vertices[mesh.Indices[index]];
-                var sample = sampleAt(point);
-                vertices[index] = new VertexPositionColorTexture(new Vector3(point, 0), sample.Color, sample.Coordinate);
+                for (var index = 0; index < vertexCount; index++)
+                {
+                    var point = mesh.Vertices[mesh.Indices[index]];
+                    var sample = sampleAt(point);
+                    vertices[index] = new VertexPositionColorTexture(new Vector3(point, 0), sample.Color, sample.Coordinate);
+                }
+                _basicEffect.Texture = texture;
+                _basicEffect.TextureEnabled = true;
+                _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
+                _basicEffect.View = Matrix.Identity;
+                _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
+                GraphicsDevice.BlendState = BlendState.AlphaBlend;
+                GraphicsDevice.DepthStencilState = DepthStencilState.None;
+                GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
+                GraphicsDevice.SamplerStates[0] = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
+                foreach (var pass in _basicEffect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                }
+                _basicEffect.Texture = null;
+                _basicEffect.TextureEnabled = false;
+                GraphicsDevice.Textures[0] = null;
+                GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
+                BeginBatch();
             }
-            _basicEffect.Texture = texture;
-            _basicEffect.TextureEnabled = true;
-            _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
-            _basicEffect.View = Matrix.Identity;
-            _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
-            GraphicsDevice.BlendState = BlendState.AlphaBlend;
-            GraphicsDevice.DepthStencilState = DepthStencilState.None;
-            GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
-            GraphicsDevice.SamplerStates[0] = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
-            foreach (var pass in _basicEffect.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-                GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertices.Length / 3);
-            }
-            _basicEffect.Texture = null;
-            _basicEffect.TextureEnabled = false;
-            GraphicsDevice.Textures[0] = null;
-            GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
-            BeginBatch();
+            finally { ArrayPool<VertexPositionColorTexture>.Shared.Return(vertices); }
         }
         internal void DrawSampled(DrawingMesh mesh, Rectangle bounds, Func<Vector2, Color> sampleAt)
         {
