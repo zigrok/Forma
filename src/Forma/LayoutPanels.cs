@@ -269,13 +269,17 @@ namespace Forma
             }
         }
 
+        /// <summary>Gets the child’s fraction of available overlay width, or NaN for automatic sizing.</summary>
         public static float GetWidthFraction(Control child) => Placement.GetOrCreateValue(child).WidthFraction;
+        /// <summary>Gets the child’s fraction of available overlay height, or NaN for automatic sizing.</summary>
         public static float GetHeightFraction(Control child) => Placement.GetOrCreateValue(child).HeightFraction;
+        /// <summary>Sets the child’s fraction of available overlay width. Use a value from zero through one, or NaN for automatic sizing.</summary>
         public static void SetWidthFraction(Control child, float value)
         {
             Placement.GetOrCreateValue(child).WidthFraction = ValidateFraction(value);
             child.VisualParent?.QueueLayout();
         }
+        /// <summary>Sets the child’s fraction of available overlay height. Use a value from zero through one, or NaN for automatic sizing.</summary>
         public static void SetHeightFraction(Control child, float value)
         {
             Placement.GetOrCreateValue(child).HeightFraction = ValidateFraction(value);

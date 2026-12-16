@@ -971,6 +971,69 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Control_ReentrantAncestryChangesNotifyProjectedDescendantsOnce()
+        {
+            var outer = new Control { FontSize = 28 };
+            var moving = new Control();
+            var owner = new Control();
+            var host = new Control();
+            var projected = new Control();
+            moving.AddChild(owner);
+            moving.AddChild(host);
+            owner.AddChild(projected);
+            host.ProjectVisualChild(projected);
+
+            var nestedParent = new Control();
+            var nested = new Control();
+            var nestedLeaf = new Control();
+            nested.AddChild(nestedLeaf);
+            var events = new List<string>();
+            owner.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(Control.FontSize)) events.Add("owner font");
+            };
+            projected.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(Control.FontSize)) events.Add("projected font");
+            };
+            projected.ParentChanged += (_, args) =>
+            {
+                if (!args.IsAncestryInvalidation) return;
+                events.Add("projected ancestry");
+                if (nested.Parent == null) nestedParent.AddChild(nested);
+            };
+            nestedLeaf.ParentChanged += (_, args) =>
+            {
+                if (args.IsAncestryInvalidation) events.Add("nested ancestry");
+            };
+
+            outer.AddChild(moving);
+
+            Assert.That(events, Is.EqualTo(new[] { "owner font", "projected font", "projected ancestry", "nested ancestry" }));
+            Assert.That(projected.FontSize, Is.EqualTo(28));
+            Assert.That(projected.VisualParent, Is.SameAs(host));
+        }
+
+        [TestCase(0, 180_000L)]
+        [TestCase(16, 2_700_000L)]
+        public void Control_RepeatedReparentingKeepsSnapshotAllocationsBounded(int descendants, long allocationBudget)
+        {
+            var parent = new Control();
+            var child = new Control();
+            for (var index = 0; index < descendants; index++) child.AddChild(new Control());
+            parent.AddChild(child);
+            parent.RemoveChild(child);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 0; index < 256; index++)
+            {
+                parent.AddChild(child);
+                parent.RemoveChild(child);
+            }
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(allocated, Is.LessThan(allocationBudget), "allocated bytes over 256 add/remove cycles");
+        }
+
+        [Test]
         public void TemplatedControl_FailedReplacementPreservesPreviousInstance()
         {
             var control = new FailingTemplateProbe();
@@ -1461,6 +1524,74 @@ namespace Forma.Tests
             Assert.That(target.Value, Is.EqualTo(20));
             style.Dispose();
             Assert.That(target.Value, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void XamlValues_InspectedContributionsFollowSubsequentEdits()
+        {
+            var target = new Control { TooltipText = "base" };
+            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+                value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
+            Assert.That(XamlValues.Inspect<string>(target, property.Name), Is.Null);
+
+            using var style = XamlValues.Set(target, property, XamlValueLayer.Style, "style");
+            var contributions = XamlValues.Inspect<string>(target, property.Name).Contributions;
+            Assert.That(contributions, Is.EqualTo(new[] { style }));
+            using var local = XamlValues.Set(target, property, XamlValueLayer.Local, "local");
+            Assert.That(contributions, Is.EqualTo(new[] { style, local }));
+            Assert.That(target.TooltipText, Is.EqualTo("local"));
+            style.Dispose();
+            Assert.That(contributions, Is.EqualTo(new[] { local }));
+            local.Dispose();
+            Assert.That(contributions, Is.Empty);
+            Assert.That(target.TooltipText, Is.EqualTo("base"));
+            using var next = XamlValues.Set(target, property, XamlValueLayer.Style, "next");
+            Assert.That(contributions, Is.EqualTo(new[] { next }));
+        }
+
+        [Test]
+        public void XamlValues_FailedSetterRollsBackAfterReentrantAddition()
+        {
+            var target = new ValueTarget { Value = 10 };
+            XamlProperty<int> property = null;
+            XamlValueContribution<int> local = null;
+            property = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
+                (value, current) =>
+                {
+                    ((ValueTarget)value).Value = current;
+                    if (current == 20)
+                    {
+                        local = XamlValues.Set(value, property, XamlValueLayer.Local, 30);
+                        throw new InvalidOperationException("Setter failed after adding a value.");
+                    }
+                });
+
+            Assert.Throws<InvalidOperationException>(() => XamlValues.Set(target, property, XamlValueLayer.Style, 20));
+            Assert.That(XamlValues.Inspect<int>(target, property.Name).Contributions, Is.EqualTo(new[] { local }));
+            Assert.That(target.Value, Is.EqualTo(30));
+            local.Dispose();
+            Assert.That(target.Value, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void XamlValues_SingleStyleContributionAvoidsListAllocation()
+        {
+            const int targetCount = 1024;
+            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+                value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
+            var targets = new Control[targetCount];
+            for (var i = 0; i < targets.Length; i++)
+                targets[i] = new Control();
+            var warmup = new Control();
+            using var warmupValue = XamlValues.Set(warmup, property, XamlValueLayer.Style, "style");
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            foreach (var target in targets)
+                XamlValues.Set(target, property, XamlValueLayer.Style, "style");
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            TestContext.Out.WriteLine($"{targetCount} first style values allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(384 * targetCount));
         }
 
         [Test]

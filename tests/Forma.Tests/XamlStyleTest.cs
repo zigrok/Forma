@@ -57,6 +57,129 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Resources_KeepRemainingBindingsLiveAfterOneIsDisposedAndTheTargetMoves()
+        {
+            var secondValue = new XamlProperty<string>(nameof(Control.Name), target => ((Control)target).Name,
+                (target, value) => ((Control)target).Name = value);
+            using var context = new UIContext();
+            var root = new Control();
+            var firstParent = new Control();
+            var secondParent = new Control();
+            var target = new Control { TooltipText = "base" };
+            root.AddChild(firstParent);
+            root.AddChild(secondParent);
+            firstParent.AddChild(target);
+            firstParent.Resources["text"] = "first";
+            firstParent.Resources["name"] = "first-name";
+            secondParent.Resources["name"] = "second-name";
+
+            using var text = DynamicResource.Attach(root, target, TooltipProperty, "text");
+            using var name = DynamicResource.Attach(root, target, secondValue, "name");
+            context.Add(root);
+            Assert.That(target.TooltipText, Is.EqualTo("first"));
+            Assert.That(target.Name, Is.EqualTo("first-name"));
+
+            text.Dispose();
+            firstParent.RemoveChild(target);
+            secondParent.AddChild(target);
+            Assert.That(target.TooltipText, Is.EqualTo("base"));
+            Assert.That(target.Name, Is.EqualTo("second-name"));
+            firstParent.Resources["name"] = "old-owner";
+            secondParent.Resources["name"] = "new-owner";
+            Assert.That(target.Name, Is.EqualTo("new-owner"));
+        }
+
+        [Test]
+        public void Resources_RespectSeparateStyleScopesOnTheSameTarget()
+        {
+            var target = new Control();
+            var firstScope = new Control();
+            var secondScope = new Control();
+            firstScope.Resources["value"] = "first";
+            secondScope.Resources["value"] = "second";
+            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+                (control, value) => ((Control)control).Name = value);
+            using var first = new DynamicResourceExpression<string>(target, TooltipProperty, "value", null,
+                XamlValueLayer.Style, 0, firstScope);
+            using var second = new DynamicResourceExpression<string>(target, nameProperty, "value", null,
+                XamlValueLayer.Style, 0, secondScope);
+
+            firstScope.Resources["value"] = "updated";
+            Assert.That(target.TooltipText, Is.EqualTo("updated"));
+            Assert.That(target.Name, Is.EqualTo("second"));
+            target.Resources["value"] = "local";
+            Assert.That(target.TooltipText, Is.EqualTo("local"));
+            Assert.That(target.Name, Is.EqualTo("local"));
+        }
+
+        [Test]
+        public void Resources_DoNotReviveABindingDisposedDuringAnotherResourceUpdate()
+        {
+            var target = new Control { Name = "initial" };
+            target.Resources["text"] = "first";
+            target.Resources["name"] = "linked";
+            IDisposable second = null;
+            var cancellingProperty = new XamlProperty<string>(nameof(Control.TooltipText), control => ((Control)control).TooltipText,
+                (control, value) =>
+                {
+                    ((Control)control).TooltipText = value;
+                    if (value == "cancel") second?.Dispose();
+                });
+            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+                (control, value) => ((Control)control).Name = value);
+            using var first = new DynamicResourceExpression<string>(target, cancellingProperty, "text", null, XamlValueLayer.Local, 0);
+            using var secondBinding = new DynamicResourceExpression<string>(target, nameProperty, "name", null, XamlValueLayer.Local, 0);
+            second = secondBinding;
+            Assert.That(target.Name, Is.EqualTo("linked"));
+
+            target.Resources["text"] = "cancel";
+            Assert.That(target.Name, Is.EqualTo("initial"));
+        }
+
+        [Test]
+        public void Resources_AttachManySettersAcrossDeepControlSubtrees()
+        {
+            static long Attach(int targetCount)
+            {
+                using var context = new UIContext();
+                var root = new Control();
+                root.Resources["text"] = "value";
+                var parent = root;
+                for (var level = 0; level < 12; level++)
+                {
+                    var child = new Control();
+                    parent.AddChild(child);
+                    parent = child;
+                }
+
+                var targets = new Control[targetCount];
+                for (var index = 0; index < targetCount; index++)
+                {
+                    targets[index] = new Control();
+                    parent.AddChild(targets[index]);
+                }
+                var setter = new DynamicStyleSetter<string>(TooltipProperty, "text");
+                var handles = new IDisposable[targetCount * 8];
+
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (var index = 0; index < handles.Length; index++)
+                    handles[index] = setter.Apply(targets[index / 8], index);
+                context.Add(root);
+                var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+                Assert.That(targets[0].TooltipText, Is.EqualTo("value"));
+                foreach (var handle in handles) handle.Dispose();
+                return allocated;
+            }
+
+            Attach(2);
+            var allocated = Attach(128);
+            TestContext.Out.WriteLine($"1,024 dynamic setters allocated {allocated} bytes during attachment.");
+            // Rebuilding and removing thousands of separate resource handlers used to allocate over 110 MiB.
+            Assert.That(allocated, Is.LessThan(4 * 1024 * 1024));
+        }
+
+        [Test]
         public void StyleEngine_CodeBuiltControl_ReceivesClassStyleAndStatePseudoRules()
         {
             var root = new Control();
@@ -454,6 +577,27 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void LargeStyleTree_SharesSubscriptionHandlersAcrossControls()
+        {
+            const int childCount = 256;
+            var root = new Control();
+            for (var index = 0; index < childCount; index++)
+                root.AddChild(new Control());
+
+            var styles = new[] { new Style("Button.unused") };
+            using (StyleEngine.Attach(root, styles)) { }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            using var attachment = StyleEngine.Attach(root, styles);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        TestContext.Out.WriteLine($"Style attachment across {childCount} children allocated {allocated} bytes.");
+
+            // Include registrations, event subscriptions and the attachment dictionary.
+            // Per-control cleanup delegates and their backing lists blow through this budget.
+            Assert.That(allocated, Is.LessThan(126 * 1024));
+        }
+
+        [Test]
         public void SelectorCandidateAndMatchingTraversalsAvoidPerMatchAllocations()
         {
             const int iterations = 10_000;
@@ -465,14 +609,12 @@ namespace Forma.Tests
 
             var selector = StyleSelector.Parse("Border.missing, Control.scope > Button.primary");
             var single = StyleSelector.Parse("Button.primary");
-            var state = new StyleControlState();
-            Func<Control, StyleControlState> stateFor = _ => state;
             _ = Evaluate(256);
             var before = GC.GetAllocatedBytesForCurrentThread();
             var matches = Evaluate(iterations);
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             TestContext.Out.WriteLine($"{iterations} selector rounds allocated {allocated} bytes.");
-            Assert.That(matches, Is.EqualTo(iterations * 4));
+            Assert.That(matches, Is.EqualTo(iterations * 3));
             // Allow runtime bookkeeping while catching per-match allocations over 10,000 rounds.
             Assert.That(allocated, Is.LessThan(64 * 1024));
 
@@ -482,9 +624,8 @@ namespace Forma.Tests
                 for (var index = 0; index < count; index++)
                 {
                     if (selector.HasAncestorDependencies && !single.HasAncestorDependencies) matched++;
-                    if (selector.CouldMatchSubject(button) && !selector.CouldMatchSubject(root)) matched++;
                     if (selector.CouldDependOnAncestor(root) && !selector.CouldDependOnAncestor(button)) matched++;
-                    if (selector.TryMatch(button, root, stateFor, out var specificity) && specificity > 0) matched++;
+                    if (selector.TryMatch(button, root, out var specificity) && specificity > 0) matched++;
                 }
                 return matched;
             }
@@ -522,6 +663,46 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void TypeFilteredStylesKeepBaseTypesSelectorListsAndDeclarationOrder()
+        {
+            var root = new Control();
+            var button = new Button();
+            var label = new Label();
+            label.Classes.Add("primary");
+            root.AddChild(button);
+            root.AddChild(label);
+            var qualifiedSelector = new StyleSelector(new[]
+            {
+                new StyleSelectorArm(new[]
+                {
+                    new StyleSelectorCompound(typeof(Label).FullName, false, null, Array.Empty<string>(),
+                        Array.Empty<string>(), Array.Empty<StyleSelectorCompound>()),
+                }, Array.Empty<StyleSelectorCombinator>()),
+            });
+            var qualifiedStyle = new Style(qualifiedSelector);
+            qualifiedStyle.AddSetter(new StyleSetter<string>(TooltipProperty, "qualified label"));
+            using var attachment = new StyleAttachment(root, new[]
+            {
+                CreateStyle("Label", "label"),
+                CreateStyle("Button, .primary", "selector list"),
+                CreateStyle("BaseButton", "base button"),
+                CreateStyle("Control.scope > Button", "scoped button"),
+                CreateStyle("Control", "last base control"),
+                qualifiedStyle,
+            }, firstRuleOrder: 0);
+
+            Assert.That(attachment.GetStylesForSubjectType(typeof(Button)), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(attachment.GetStylesForSubjectType(typeof(Label)), Is.EqualTo(new[] { 0, 1, 4, 5 }));
+            Assert.That(button.TooltipText, Is.EqualTo("last base control"));
+            Assert.That(label.TooltipText, Is.EqualTo("selector list"));
+
+            root.Classes.Add("scope");
+            label.Classes.Remove("primary");
+            Assert.That(button.TooltipText, Is.EqualTo("scoped button"));
+            Assert.That(label.TooltipText, Is.EqualTo("qualified label"));
+        }
+
+        [Test]
         public void Selectors_UseExtensiblePseudoStateProvider()
         {
             var control = new SelectorStateProbe { TooltipText = "base" };
@@ -532,6 +713,60 @@ namespace Forma.Tests
             Assert.That(control.TooltipText, Is.EqualTo("selected"));
             control.SetSelected(false);
             Assert.That(control.TooltipText, Is.EqualTo("base"));
+        }
+
+        [Test]
+        public void PseudoStateChangesOnlyRecheckDependentSelectors()
+        {
+            using var context = new UIContext { FrameDiagnosticsEnabled = true };
+            var root = new Control();
+            var ancestor = new SelectorStateProbe();
+            var probe = new CountingSelectorProbe { TooltipText = "initial" };
+            ancestor.AddChild(probe);
+            root.AddChild(ancestor);
+            using var styles = StyleEngine.Attach(root, new[]
+            {
+                CreateStyle("CountingSelectorProbe:hover", "hovered"),
+                CreateStyle("SelectorStateProbe:not(:selected) CountingSelectorProbe, Button:focus", "unselected parent")
+            });
+            context.Add(root);
+            context.TakeFrameDiagnostics();
+
+            ancestor.SetCurrent(true);
+            Assert.That(context.TakeFrameDiagnostics().StyleEvaluation.Count, Is.Zero);
+            Assert.That(probe.TooltipText, Is.EqualTo("unselected parent"));
+
+            probe.PseudoStateQueryCount = 0;
+            ancestor.SetSelected(true);
+            Assert.That(probe.PseudoStateQueryCount, Is.Zero);
+            Assert.That(probe.TooltipText, Is.EqualTo("initial"));
+            ancestor.SetSelected(false);
+            Assert.That(probe.TooltipText, Is.EqualTo("unselected parent"));
+        }
+
+        [Test]
+        public void ReplacingPseudoStateSourceRechecksSelectedAndCurrent()
+        {
+            var source = new SelectorStateProbe();
+            var other = new SelectorStateProbe();
+            var content = new Control { TooltipText = "base" };
+            using var styles = StyleEngine.Attach(content, new[]
+            {
+                CreateStyle("Control:selected", "selected"),
+                CreateStyle("Control:current", "current")
+            });
+            source.SetSelected(true);
+            other.SetCurrent(true);
+
+            content.PseudoStateSource = source;
+            Assert.That(content.TooltipText, Is.EqualTo("selected"));
+            content.PseudoStateSource = other;
+            Assert.That(content.TooltipText, Is.EqualTo("current"));
+            other.SetCurrent(false);
+            Assert.That(content.TooltipText, Is.EqualTo("base"));
+            other.SetCurrent(true);
+            content.PseudoStateSource = null;
+            Assert.That(content.TooltipText, Is.EqualTo("base"));
         }
 
         [Test]
@@ -591,6 +826,41 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void AdaptiveChangesSkipStaticStylesAndRespectNewConditions()
+        {
+            using var context = new UIContext { FrameDiagnosticsEnabled = true };
+            var button = new Button { TooltipText = "default" };
+            var style = CreateStyle("Button", "base rule");
+            using var attachment = StyleEngine.Attach(button, new[] { style });
+            context.Add(button);
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+            context.TakeFrameDiagnostics();
+
+            context.DisplayScale = 2;
+            Assert.That(context.TakeFrameDiagnostics().StyleEvaluation.Count, Is.Zero);
+
+            style.Condition = new AdaptiveCondition { DisplayScale = 2 };
+            context.DisplayScale = 1;
+            Assert.That(button.TooltipText, Is.EqualTo("default"));
+            context.DisplayScale = 2;
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+
+            context.DisplayScale = 1;
+            style.Condition = null;
+            context.DisplayScale = 1.5f;
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+        }
+
+        [Test]
+        public void StyleMatchChecksSubjectPseudoStateOnce()
+        {
+            var probe = new CountingSelectorProbe();
+            using var attachment = StyleEngine.Attach(probe, new[] { CreateStyle("CountingSelectorProbe:not(:disabled)", "enabled") });
+            Assert.That(probe.TooltipText, Is.EqualTo("enabled"));
+            Assert.That(probe.PseudoStateQueryCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void Selectors_MatchDirectVisualChildrenAndCompoundNegation()
         {
             var root = new Control();
@@ -615,6 +885,37 @@ namespace Forma.Tests
             });
         }
 
+        [Test]
+        public void RemovingDeepTree_RechecksEachDescendantWithoutRepeatedSubtreeWalks()
+        {
+            var root = new Control();
+            var panel = new Control();
+            var parent = panel;
+            for (int depth = 0; depth < 24; depth++)
+            {
+                var child = new Control();
+                parent.AddChild(child);
+                parent = child;
+            }
+            var probe = new CountingSelectorProbe { TooltipText = "base" };
+            parent.AddChild(probe);
+            root.Classes.Add("screen");
+            root.AddChild(panel);
+            using var styles = StyleEngine.Attach(root, new[]
+            {
+                CreateStyle(".screen CountingSelectorProbe", "styled"),
+                CreateStyle("CountingSelectorProbe:hover", "hovered")
+            });
+            Assert.That(probe.TooltipText, Is.EqualTo("styled"));
+
+            probe.PseudoStateQueryCount = 0;
+            root.RemoveChild(panel);
+            Assert.That(probe.PseudoStateQueryCount, Is.LessThanOrEqualTo(2));
+            Assert.That(probe.TooltipText, Is.EqualTo("base"));
+            root.AddChild(panel);
+            Assert.That(probe.TooltipText, Is.EqualTo("styled"));
+        }
+
         private static Style CreateStyle(string selector, string value)
         {
             var style = new Style(selector);
@@ -637,6 +938,7 @@ namespace Forma.Tests
         private sealed class SelectorStateProbe : Control
         {
             public void SetSelected(bool selected) => SetPseudoState("selected", selected);
+            public void SetCurrent(bool current) => SetPseudoState("current", current);
         }
     }
 }

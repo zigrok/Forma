@@ -75,10 +75,10 @@ public sealed class FormaHtmlResult
     public bool Succeeded => Diagnostics.All(d => d.Severity != FormaDiagnosticSeverity.Error);
 }
 
-/// <summary>A shared stylesheet (.fcss): strict CSS parsed once, linked from any number of views.</summary>
-public sealed class FormaFcssSheet
+/// <summary>A shared stylesheet (.css): strict CSS parsed once, linked from any number of views.</summary>
+public sealed class FormaCssSheet
 {
-    internal FormaFcssSheet(string path, bool exists, List<CssRule> rules, List<FormaDiagnostic> diagnostics)
+    internal FormaCssSheet(string path, bool exists, List<CssRule> rules, List<FormaDiagnostic> diagnostics)
     {
         Path = path;
         Exists = exists;
@@ -96,16 +96,16 @@ public sealed class FormaFcssSheet
 /// <summary>The files of one project, so a stylesheet linked from many views is read and parsed once.</summary>
 public sealed class FormaHtmlProject
 {
-    private readonly Dictionary<string, FormaFcssSheet> _sheets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FormaCssSheet> _sheets = new(StringComparer.Ordinal);
 
     public FormaHtmlProject(string baseDirectory) => BaseDirectory = System.IO.Path.GetFullPath(baseDirectory);
 
     public string BaseDirectory { get; }
-    /// <summary>Whether generated styles carry their source location (theme.fcss:12) for the inspector. Debug builds only; release artifacts omit it.</summary>
+    /// <summary>Whether generated styles carry their source location (theme.css:12) for the inspector. Debug builds only; release artifacts omit it.</summary>
     public bool EmitOrigins { get; set; } = true;
     /// <summary>Whether an <c>f:Property</c> that has an HTML or CSS spelling gets an <c>FHTML3001</c> info diagnostic naming it. Off by default so a build is unchanged; <c>forma-xaml validate</c> turns it on.</summary>
     public bool SuggestHtmlSpellings { get; set; }
-    public IReadOnlyCollection<FormaFcssSheet> Sheets => _sheets.Values;
+    public IReadOnlyCollection<FormaCssSheet> Sheets => _sheets.Values;
 
     /// <summary>Resolves a link target relative to the linking file; null when it escapes the project.</summary>
     public static string? Resolve(string linkingFile, string href)
@@ -122,27 +122,30 @@ public sealed class FormaHtmlProject
         return string.Join('/', parts);
     }
 
-    public FormaFcssSheet Load(string relativePath)
+    public FormaCssSheet Load(string relativePath)
     {
         if (_sheets.TryGetValue(relativePath, out var cached)) return cached;
         var full = System.IO.Path.Combine(BaseDirectory, relativePath.Replace('/', System.IO.Path.DirectorySeparatorChar));
         var diagnostics = new List<FormaDiagnostic>();
         var rules = new List<CssRule>();
         var exists = File.Exists(full);
-        if (exists)
+        if (FormaHtmlSources.IsLegacy(relativePath))
+            diagnostics.Add(FormaHtmlSources.LegacyDiagnostic(relativePath));
+        else if (exists)
         {
             var text = File.ReadAllText(full);
-            rules = new CssParser(text, relativePath, 1, diagnostics,
-                standard: relativePath.EndsWith(".css", StringComparison.OrdinalIgnoreCase)).ParseStylesheet();
+            rules = new CssParser(text, relativePath, 1, diagnostics).ParseStylesheet();
         }
 
-        var sheet = new FormaFcssSheet(relativePath, exists, rules, diagnostics);
+        var sheet = new FormaCssSheet(relativePath, exists, rules, diagnostics);
         _sheets[relativePath] = sheet;
         return sheet;
     }
 
-    /// <summary>The sheet as a XAML ResourceDictionary document with a source map into the .fcss file.</summary>
-    public FormaHtmlResult ConvertSheet(string relativePath) => new FormaHtmlConverter(relativePath, this).RunSheet(Load(relativePath));
+    /// <summary>The sheet as a XAML ResourceDictionary document with a source map into the .css file.</summary>
+    public FormaHtmlResult ConvertSheet(string relativePath) => FormaHtmlSources.IsLegacy(relativePath)
+        ? FormaHtmlConverter.RejectLegacy(relativePath)
+        : new FormaHtmlConverter(relativePath, this).RunSheet(Load(relativePath));
 }
 
 /// <summary>
@@ -185,7 +188,7 @@ public sealed class FormaHtmlConverter
     private static readonly Dictionary<string, string> SelectorTypes = new(StringComparer.Ordinal)
     {
         ["button"] = "Button", ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label", ["output"] = "Label",
-        ["input"] = "LineEdit", ["img"] = "Image", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
+        ["input"] = "LineEdit", ["img"] = "Image", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-file-dialog"] = "FileDialog", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
         ["select"] = "OptionButton", ["li"] = "ListBoxItem", ["tr"] = "DataGridRow", ["textarea"] = "TextEdit", ["ul"] = "ItemsControl", ["ol"] = "ItemsControl", ["table"] = "DataGrid",
         ["f-path"] = "PathShape", ["f-ellipse"] = "EllipseShape", ["f-line"] = "LineShape",
         ["f-color-rect"] = "ColorRect", ["progress"] = "ProgressBar", ["f-radial-meter"] = "RadialMeter", ["f-overlay"] = "OverlayPanel", ["f-focus-group"] = "FocusGroup", ["details"] = "FoldableContainer", ["hr"] = "ColorRect", ["f-tab-container"] = "TabContainer", ["canvas"] = "CanvasView",
@@ -211,7 +214,7 @@ public sealed class FormaHtmlConverter
     private readonly Dictionary<string, Token> _tokens = new(StringComparer.Ordinal);
 
     private readonly FormaHtmlProject? _project;
-    private readonly List<FormaFcssSheet> _sheets = new();
+    private readonly List<FormaCssSheet> _sheets = new();
     private readonly List<(string Text, int Line, int Column)> _rawResources = new();
     private readonly List<HtmlNode> _templates = new();
     private readonly Dictionary<string, string> _elements = new(StringComparer.Ordinal);
@@ -226,7 +229,12 @@ public sealed class FormaHtmlConverter
         _project = project;
     }
 
-    public static FormaHtmlResult Convert(string html, string path, FormaHtmlProject? project = null) => new FormaHtmlConverter(path, project).Run(html);
+    public static FormaHtmlResult Convert(string html, string path, FormaHtmlProject? project = null) => FormaHtmlSources.IsLegacy(path)
+        ? RejectLegacy(path)
+        : new FormaHtmlConverter(path, project).Run(html);
+
+    internal static FormaHtmlResult RejectLegacy(string path) =>
+        new(string.Empty, [FormaHtmlSources.LegacyDiagnostic(path)], new FormaHtmlSourceMap());
 
     /// <summary>
     /// Lowers an HTML-flavored CSS selector (<c>button.trace-button:hover</c>, <c>ul.list li:selected</c>, <c>[data-state=open]</c>) to the
@@ -245,15 +253,11 @@ public sealed class FormaHtmlConverter
 
     private FormaHtmlResult Run(string html)
     {
-        using var standard = IsStandardDocument ? new StandardHtmlDocument(html, _path, _diagnostics) : null;
-        var roots = standard?.Roots ?? new HtmlParser(html, _path, _diagnostics).Parse();
-        if (standard == null)
-            foreach (var node in roots.Where(n => !n.IsText && n.Name == "link")) ReadLink(node);
+        using var document = new StandardHtmlDocument(html, _path, _diagnostics);
+        var roots = document.Roots;
         foreach (var node in roots) PreRead(node);
-        var rules = standard != null ? _rules : _sheets.SelectMany(sheet => sheet.Rules).Concat(_rules).ToList();
-        CollectTokens(rules);
-        if (standard != null)
-            ResolveStructuralStyles(standard, rules);
+        CollectTokens(_rules);
+        ResolveStructuralStyles(document, _rules);
         XNode? root = null;
         foreach (var node in roots)
         {
@@ -273,14 +277,11 @@ public sealed class FormaHtmlConverter
 
         var map = new FormaHtmlSourceMap();
         foreach (var sheet in _sheets) map.Dependencies.Add(sheet.Path);
-        var resources = BuildResources(rules, _tokens.Values);
+        var resources = BuildResources(_rules, _tokens.Values);
         var writer = new Writer(map, _namespaces);
         var xaml = writer.Write(root, resources, _rawResources);
         return new FormaHtmlResult(xaml, WithHelp(_diagnostics), map);
     }
-
-    private bool IsStandardDocument => _path.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
-    private bool IsStandardStylesheet => IsStandardDocument || _path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsStructuralStyle(CssDeclaration declaration) => declaration.Name switch
     {
@@ -297,7 +298,7 @@ public sealed class FormaHtmlConverter
     private readonly HashSet<CssRule> _responsiveFlexGapRules = new();
 
     private static bool IsResponsiveFlexGap(CssRule rule) =>
-        IsStandardRuleSource(rule) && rule.Media != null && !rule.Selector.Contains(':') &&
+        rule.Media != null && !rule.Selector.Contains(':') &&
         !rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows") &&
         rule.Declarations.Any(declaration => declaration.Name == "gap");
 
@@ -315,7 +316,7 @@ public sealed class FormaHtmlConverter
         var parser = new CssSelectorParser();
         foreach (var rule in rules)
         {
-            if (!IsStandardRuleSource(rule) || rule.Keyframes != null || rule.Selector.Contains(':') ||
+            if (rule.Keyframes != null || rule.Selector.Contains(':') ||
                 (rule.Media != null && !IsResponsiveFlexGap(rule)))
                 continue;
             var gap = rule.Declarations.LastOrDefault(declaration => declaration.Name == "gap");
@@ -339,7 +340,7 @@ public sealed class FormaHtmlConverter
         document.ResolveStructuralStyles(structuralRules, declaration => IsStructuralStyle(declaration) || _flexGapMatches.ContainsKey(declaration));
     }
 
-    internal FormaHtmlResult RunSheet(FormaFcssSheet sheet)
+    internal FormaHtmlResult RunSheet(FormaCssSheet sheet)
     {
         _diagnostics.AddRange(sheet.Diagnostics);
         if (!sheet.Exists)
@@ -348,9 +349,7 @@ public sealed class FormaHtmlConverter
             return new FormaHtmlResult(string.Empty, WithHelp(_diagnostics), new FormaHtmlSourceMap());
         }
 
-        var rules = IsStandardStylesheet
-            ? ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { sheet.Path }).ToList()
-            : sheet.Rules;
+        var rules = ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { sheet.Path }).ToList();
         CollectTokens(rules);
         var map = new FormaHtmlSourceMap();
         foreach (var dependency in _sheets) map.Dependencies.Add(dependency.Path);
@@ -365,21 +364,11 @@ public sealed class FormaHtmlConverter
     {
         theme = null;
         if (rule.Selector == ":root" && rule.Media == null) return true;
-        if (rule.Selector == ":root" && rule.Media is { } media)
+        if (rule.Selector == ":root" && rule.Media is { } media &&
+            ReadSingleMediaFeature(NormalizeMedia(media)) is ["prefers-color-scheme", var scheme] && scheme is "dark" or "light")
         {
-            if (IsStandardRuleSource(rule))
-            {
-                if (ReadSingleMediaFeature(NormalizeMedia(rule, media)) is ["prefers-color-scheme", var scheme] && scheme is "dark" or "light")
-                {
-                    theme = scheme;
-                    return true;
-                }
-            }
-            else if (media.Replace(" ", string.Empty).StartsWith("(prefers-color-scheme:", StringComparison.Ordinal))
-            {
-                theme = media.Replace(" ", string.Empty).Substring("(prefers-color-scheme:".Length).TrimEnd(')');
-                return theme is "dark" or "light";
-            }
+            theme = scheme;
+            return true;
         }
 
         var match = Regex.Match(rule.Selector, "^:root\\[data-theme=[\"']?([A-Za-z0-9_-]+)[\"']?\\]$");
@@ -419,15 +408,19 @@ public sealed class FormaHtmlConverter
     {
         var rel = node.Attr("rel");
         var href = node.Attr("href");
-        var relation = IsStandardDocument ? rel?.Trim(' ', '\t', '\n', '\r', '\f').ToLowerInvariant() : rel;
+        var relation = rel?.Trim(' ', '\t', '\n', '\r', '\f').ToLowerInvariant();
         // These hyperlinks are document metadata, including WPT's reference declarations. They never load resources.
-        if (IsStandardDocument && relation is "author" or "help" or "license" or "canonical" or "match" or "mismatch") return;
-        if (relation != "stylesheet") { Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"<link rel=\"{rel}\"> is not part of the dialect; only <link rel=\"stylesheet\" href=\"theme.fcss\"> is supported.", node); return; }
+        if (relation is "author" or "help" or "license" or "canonical" or "match" or "mismatch") return;
+        if (relation != "stylesheet") { Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"<link rel=\"{rel}\"> is not part of the dialect; only <link rel=\"stylesheet\" href=\"theme.css\"> is supported.", node); return; }
         if (string.IsNullOrWhiteSpace(href)) { Error(FormaHtmlDiagnosticCodes.Structure, "<link rel=\"stylesheet\"> needs an href.", node); return; }
-        var standardStylesheet = IsStandardDocument && href.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
-        if (!standardStylesheet && !href.EndsWith(".fcss", StringComparison.Ordinal))
+        if (FormaHtmlSources.IsLegacy(href))
         {
-            Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"Stylesheet '{href}' must be a local {(IsStandardDocument ? ".css or .fcss" : ".fcss")} file.", node);
+            Error(FormaHtmlDiagnosticCodes.LegacyFormat, FormaHtmlSources.MigrationHelp, node);
+            return;
+        }
+        if (!href.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        {
+            Error(FormaHtmlDiagnosticCodes.RejectedConstruct, $"Stylesheet '{href}' must be a local .css file.", node);
             return;
         }
         if (href.StartsWith("//", StringComparison.Ordinal) || href.Contains(':', StringComparison.Ordinal))
@@ -441,11 +434,10 @@ public sealed class FormaHtmlConverter
         var sheet = _project.Load(resolved);
         if (!sheet.Exists) { Error(FormaHtmlDiagnosticCodes.LinkTarget, $"Stylesheet '{href}' was not found (looked for '{resolved}').", node); return; }
         AddStylesheet(sheet);
-        if (IsStandardDocument)
-            _rules.AddRange(ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { resolved }));
+        _rules.AddRange(ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { resolved }));
     }
 
-    private void AddStylesheet(FormaFcssSheet sheet)
+    private void AddStylesheet(FormaCssSheet sheet)
     {
         if (_sheets.Contains(sheet)) return;
         _diagnostics.AddRange(sheet.Diagnostics);
@@ -462,6 +454,11 @@ public sealed class FormaHtmlConverter
                 continue;
             }
 
+            if (FormaHtmlSources.IsLegacy(url))
+            {
+                Error(FormaHtmlDiagnosticCodes.LegacyFormat, FormaHtmlSources.MigrationHelp, rule);
+                continue;
+            }
             var resolved = _project == null || url.StartsWith("//", StringComparison.Ordinal) || url.Contains(':')
                 ? null : FormaHtmlProject.Resolve(rule.Path, url);
             if (resolved == null || !resolved.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
@@ -490,7 +487,7 @@ public sealed class FormaHtmlConverter
     private void PreRead(HtmlNode node)
     {
         if (node.IsText) return;
-        if (node.Name == "link" && IsStandardDocument) { ReadLink(node); return; }
+        if (node.Name == "link") { ReadLink(node); return; }
         if (node.Name == "style") { ReadStyle(node); return; }
         if (node.Name == "template" && node.Attr("for") != null) { _templates.Add(node); return; }
         if (node.Name == "f-resources") { _rawResources.Add((node.Children.FirstOrDefault()?.Text ?? string.Empty, node.Line, node.Column)); return; }
@@ -538,10 +535,10 @@ public sealed class FormaHtmlConverter
     {
         var text = node.Children.FirstOrDefault()?.Text ?? string.Empty;
         var first = node.Children.FirstOrDefault();
-        var firstColumn = IsStandardDocument ? first?.Column ?? 1 : 1;
-        var parser = new CssParser(text, _path, first?.Line ?? node.Line, _diagnostics, IsStandardDocument, firstColumn);
+        var firstColumn = first?.Column ?? 1;
+        var parser = new CssParser(text, _path, first?.Line ?? node.Line, _diagnostics, firstColumn);
         var rules = parser.ParseStylesheet();
-        _rules.AddRange(IsStandardDocument ? ExpandImports(rules, new HashSet<string>(StringComparer.Ordinal)) : rules);
+        _rules.AddRange(ExpandImports(rules, new HashSet<string>(StringComparer.Ordinal)));
     }
 
     // ---------------------------------------------------------------- elements
@@ -588,7 +585,7 @@ public sealed class FormaHtmlConverter
 
         foreach (var attr in element.Attributes) ApplyAttribute(element, attr, target, type);
         AddResponsiveFlexGapClasses(element, target, declared);
-        if (IsStandardDocument && element.Name == "input" && type == "HSlider" &&
+        if (element.Name == "input" && type == "HSlider" &&
             !target.Attrs.Any(attribute => attribute.Name == "UseThumbTravelForPointerInput"))
             target.Attrs.Add(new Attr("UseThumbTravelForPointerInput", "True", element.Line, element.Column));
         if (element.Name == "slot" && _templateFor == "Button")
@@ -619,7 +616,7 @@ public sealed class FormaHtmlConverter
         ApplyDeclarations(inline, type, target, parentDirection, element);
         ApplyElementSpecifics(element, target, type);
         // An authored CSS flex box starts with a zero gap. Explicit native boxes still use their own defaults.
-        if (IsStandardDocument && DirectionOf(target) != null && declared.TryGetValue("display", out var display) &&
+        if (DirectionOf(target) != null && declared.TryGetValue("display", out var display) &&
             display.Value == "flex" && !target.Attrs.Any(attr => attr.Name == "Separation"))
             target.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
 
@@ -749,7 +746,6 @@ public sealed class FormaHtmlConverter
         var attr = element.Attributes.FirstOrDefault(a => a.Name == "style");
         var inline = attr == null ? new List<CssDeclaration>() : CssParser.ParseDeclarations(attr.Value,
             _path, attr.Line, attr.Column + "style=\"".Length, diagnostics ?? _diagnostics);
-        if (!IsStandardDocument) return inline;
 
         var declarations = new Dictionary<string, CssDeclaration>(StringComparer.Ordinal);
         foreach (var declaration in element.StructuralStyles.Concat(inline))
@@ -794,14 +790,14 @@ public sealed class FormaHtmlConverter
         var box = new XNode { Type = direction == "row" ? "HBoxContainer" : "VBoxContainer", Line = element.Line, Column = element.Column };
         if (gap != null)
             box.Attrs.Add(new Attr("Separation", FlexGap(ResolveVar(gap.Value, gap), gap), gap.Line, gap.Column, gap.Path));
-        else if (IsStandardDocument && display?.Value == "flex")
+        else if (display?.Value == "flex")
             box.Attrs.Add(new Attr("Separation", "0", display.Line, display.Column, display.Path));
         panel.Children.Add(box);
         _itemResources.Add(panel);
         return panel;
     }
 
-    // The item template of a bound list or grid: inline <template data-type=...> content, or <template src="Row.fhtml" data-type=...>.
+    // The item template of a bound list or grid: inline <template data-type=...> content, or <template src="Row.html" data-type=...>.
     private XNode? BuildItemTemplate(HtmlNode owner, HtmlNode template, string keyHint)
     {
         var dataType = template.Attr("data-type");
@@ -812,6 +808,11 @@ public sealed class FormaHtmlConverter
         var row = new XNode();
         if (template.Attr("src") is { } src)
         {
+            if (FormaHtmlSources.IsLegacy(src))
+            {
+                Error(FormaHtmlDiagnosticCodes.LegacyFormat, FormaHtmlSources.MigrationHelp, template);
+                return null;
+            }
             if (_project == null) { Error(FormaHtmlDiagnosticCodes.Structure, "<template src> needs a project to resolve files.", template); return null; }
             var resolved = FormaHtmlProject.Resolve(_path, src);
             var full = resolved == null ? null : System.IO.Path.Combine(_project.BaseDirectory, resolved.Replace('/', System.IO.Path.DirectorySeparatorChar));
@@ -866,13 +867,13 @@ public sealed class FormaHtmlConverter
         if (string.IsNullOrWhiteSpace(dataType)) { Error(FormaHtmlDiagnosticCodes.Structure, "A row <template> needs data-type. Help: <template data-type=\"local:RowViewModel\">.", template); return; }
         var columns = new XNode { Type = "DataGrid.Columns", Line = element.Line, Column = element.Column };
         var cells = row.Children.Where(c => !c.IsText && c.Name == "td").ToList();
-        var columnElements = IsStandardDocument ? ReadTableColumnElements(children, cells.Count) : [];
+        var columnElements = ReadTableColumnElements(children, cells.Count);
         for (var index = 0; index < cells.Count; index++)
         {
             var header = index < headers.Count ? headers[index] : null;
             var columnElement = index < columnElements.Count ? columnElements[index] : null;
             var column = new XNode { Type = "DataGridTemplateColumn", Line = cells[index].Line, Column = cells[index].Column };
-            var width = IsStandardDocument ? ReadTableColumnWidth(columnElement) ?? ReadTableColumnWidth(header) : header?.Attr("width");
+            var width = ReadTableColumnWidth(columnElement) ?? ReadTableColumnWidth(header);
             var widthSource = columnElement ?? header ?? cells[index];
             column.Attrs.Add(new Attr("Width", width ?? "*", widthSource.Line, widthSource.Column));
             if (header?.Attr("data-sort-by") != null) Error(FormaHtmlDiagnosticCodes.RejectedConstruct, "Column sorting needs a typed sort binding, which the dialect does not support yet. Help: sort the items source in the view model.", header);
@@ -962,8 +963,8 @@ public sealed class FormaHtmlConverter
         var rowTemplate = inline.FirstOrDefault(d => d.Name == "grid-template-rows");
         var columns = columnTemplate == null ? new List<string>() : Tracks(columnTemplate);
         var rows = rowTemplate == null ? new List<string>() : Tracks(rowTemplate);
-        var autoPlace = IsStandardDocument && element.Name is not ("table" or "tbody" or "thead");
-        if (IsStandardDocument && (columnTemplate != null || rowTemplate != null))
+        var autoPlace = element.Name is not ("table" or "tbody" or "thead");
+        if ((columnTemplate != null || rowTemplate != null))
             target.Attrs.Add(new Attr("UseCssTrackSizing", "True", element.Line, element.Column));
 
         if (element.Name is "table" or "tbody" or "thead")
@@ -1097,26 +1098,25 @@ public sealed class FormaHtmlConverter
     private List<string> Tracks(CssDeclaration declaration)
     {
         var tracks = new List<string>();
-        var value = IsStandardStylesheet ? ResolveVar(declaration.Value, declaration) : declaration.Value;
+        var value = ResolveVar(declaration.Value, declaration);
         const string track = @"(?:minmax|fit-content)\([^()]*\)|[^\s()]+";
-        if (IsStandardStylesheet && !Regex.IsMatch(value, @"\A\s*(?:" + track + @")(?:\s+(?:" + track + @"))*\s*\z"))
+        if (!Regex.IsMatch(value, @"\A\s*(?:" + track + @")(?:\s+(?:" + track + @"))*\s*\z"))
         {
             Invalid(declaration, "Expected a space-separated list of grid track lengths.");
             return tracks;
         }
 
-        var parts = IsStandardStylesheet ? Regex.Matches(value, track).Select(match => match.Value)
-            : value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var parts = Regex.Matches(value, track).Select(match => match.Value);
         foreach (var part in parts)
         {
-            if (IsStandardStylesheet && part.StartsWith("minmax(", StringComparison.Ordinal))
+            if (part.StartsWith("minmax(", StringComparison.Ordinal))
             {
                 var bounds = part[7..^1].Split(',', StringSplitOptions.TrimEntries);
                 if (bounds.Length != 2 || bounds[0].EndsWith("fr", StringComparison.Ordinal))
                     tracks.Add(Invalid(declaration, "minmax requires a non-flexible minimum and a valid maximum."));
                 else tracks.Add($"minmax({Length(bounds[0])},{Length(bounds[1])})");
             }
-            else if (IsStandardStylesheet && part.StartsWith("fit-content(", StringComparison.Ordinal))
+            else if (part.StartsWith("fit-content(", StringComparison.Ordinal))
                 tracks.Add("fit-content(" + Px(part[12..^1], declaration) + ")");
             else tracks.Add(Length(part));
         }
@@ -1128,7 +1128,7 @@ public sealed class FormaHtmlConverter
             if (part == "auto") return "Auto";
             if (part.EndsWith("fr", StringComparison.Ordinal) && double.TryParse(part[..^2], NumberStyles.Float, CultureInfo.InvariantCulture, out var fr) && fr > 0)
                 return fr == 1 ? "*" : FormatNumber(fr) + "*";
-            if (IsStandardStylesheet && part.EndsWith('%') && double.TryParse(part[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var percent) && percent >= 0)
+            if (part.EndsWith('%') && double.TryParse(part[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var percent) && percent >= 0)
                 return FormatNumber(percent) + "%";
             return Px(part, declaration);
         }
@@ -1160,6 +1160,7 @@ public sealed class FormaHtmlConverter
             case "button": return "Button";
             case "f-border": return "Border";
             case "f-scroll": return "ScrollContainer";
+            case "f-file-dialog": return "FileDialog";
             case "f-group-box": return "GroupBox";
             case "progress": return "ProgressBar";
             case "f-path": return "PathShape";
@@ -1269,7 +1270,7 @@ public sealed class FormaHtmlConverter
             case "disabled": Add("Enabled", "False"); return;
             case "aria-label": Add("AccessibilityLabel", Escape(value)); return;
             case "data-automation-id": Add("AutomationId", value); return;
-            case "data-css-baseline" when IsStandardDocument:
+            case "data-css-baseline":
                 if (type == "Label" && value == "pixel") Add("UsePixelAlignedCssBaseline", "True");
                 else Error(FormaHtmlDiagnosticCodes.InvalidValue, "Use data-css-baseline=\"pixel\" on a text label.", attribute);
                 return;
@@ -1533,7 +1534,7 @@ public sealed class FormaHtmlConverter
                     if (value is not ("row" or "column")) Error(FormaHtmlDiagnosticCodes.InvalidValue, "flex-direction supports row and column.", d);
                     break;
                 case "gap":
-                    if (type == "GridPanel" && IsStandardStylesheet)
+                    if (type == "GridPanel")
                     {
                         var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (parts.Length is < 1 or > 2) { Invalid(d, "gap takes one or two lengths."); break; }
@@ -1550,11 +1551,11 @@ public sealed class FormaHtmlConverter
                 case "max-height": maxHeight = d; break;
                 case "width": width = d; break;
                 case "height": height = d; break;
-                case "table-layout" when IsStandardStylesheet && type == "DataGrid":
+                case "table-layout" when type == "DataGrid":
                     if (value is "auto" or "fixed") yield return ("UseFixedColumnLayout", value == "fixed" ? "True" : "False", d);
                     else Invalid(d, "Bound tables support table-layout: fixed or auto.");
                     break;
-                case "border-spacing" when IsStandardStylesheet && type == "DataGrid":
+                case "border-spacing" when type == "DataGrid":
                     if (value is not ("0" or "0px")) Invalid(d, "Bound tables support zero border spacing.");
                     break;
                 case "margin": yield return ("Margins", Thickness(value, d), d); break;
@@ -1571,7 +1572,7 @@ public sealed class FormaHtmlConverter
                     if (value != "border-box") Error(FormaHtmlDiagnosticCodes.InvalidValue, "Forma sizes include padding and border, so only box-sizing: border-box exists. Help: remove box-sizing or use border-box.", d);
                     break;
                 case "overflow":
-                    if (IsStandardStylesheet && type == "Border" && value is "hidden" or "visible")
+                    if (type == "Border" && value is "hidden" or "visible")
                     {
                         var clip = value == "hidden" ? "True" : "False";
                         yield return ("ClipContents", clip, d);
@@ -1581,7 +1582,7 @@ public sealed class FormaHtmlConverter
                     else if (value is "visible") { }
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"overflow: {value} is not supported. Help: wrap the content in <f-scroll> for scrolling, or use overflow: hidden to clip.", d);
                     break;
-                case "overflow-y" when IsStandardStylesheet && type == "ScrollContainer":
+                case "overflow-y" when type == "ScrollContainer":
                     yield return ("VerticalScrollMode", value switch
                     {
                         "auto" => "Auto",
@@ -1589,7 +1590,7 @@ public sealed class FormaHtmlConverter
                         _ => Invalid(d, "overflow-y on f-scroll supports auto and scroll. Help: use the native data-vertical attribute for other scroll policies.")
                     }, d);
                     break;
-                case "scrollbar-gutter" when IsStandardStylesheet && type == "ScrollContainer":
+                case "scrollbar-gutter" when type == "ScrollContainer":
                     yield return ("ReserveVerticalGutter", value switch
                     {
                         "auto" => "False",
@@ -1597,7 +1598,7 @@ public sealed class FormaHtmlConverter
                         _ => Invalid(d, "scrollbar-gutter on f-scroll supports auto and stable on the vertical axis.")
                     }, d);
                     break;
-                case "scrollbar-color" when IsStandardStylesheet && type == "ScrollContainer":
+                case "scrollbar-color" when type == "ScrollContainer":
                     var colors = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                     yield return ("ScrollBarColors", value == "auto" ? value : colors.Length == 2
                         ? $"{Color(colors[0], d)} {Color(colors[1], d)}"
@@ -1626,7 +1627,7 @@ public sealed class FormaHtmlConverter
                     break;
                 case "border-width": yield return ("BorderThickness", Thickness(value, d), d); break;
                 case "border-radius": yield return ("CornerRadius", Radius(value, d), d); break;
-                case "border-style" when IsStandardStylesheet && type == "Border":
+                case "border-style" when type == "Border":
                     if (value != "solid") Invalid(d, "Boxes support solid borders. Help: use border-width: 0 to remove the border.");
                     break;
                 case "box-shadow":
@@ -1652,7 +1653,7 @@ public sealed class FormaHtmlConverter
                 case "transform-origin": yield return ("TransformOrigin", TransformOrigin(value, d), d); break;
                 case "text-shadow":
                     {
-                        var standardLabelShadow = IsStandardStylesheet && type == "Label";
+                        var standardLabelShadow = type == "Label";
                         if (standardLabelShadow && value.Equals("none", StringComparison.OrdinalIgnoreCase))
                         {
                             yield return ("TextShadowBlurRadius", "0", d);
@@ -1678,7 +1679,7 @@ public sealed class FormaHtmlConverter
                             color = "#" + string.Concat(color.Skip(1).Select(channel => new string(channel, 2)));
 
                         var soft = false;
-                        if (IsStandardStylesheet && parts.Length == 4 && parts[2].EndsWith("px", StringComparison.OrdinalIgnoreCase) &&
+                        if (parts.Length == 4 && parts[2].EndsWith("px", StringComparison.OrdinalIgnoreCase) &&
                             double.TryParse(parts[2].AsSpan(0, parts[2].Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out var blur) &&
                             double.IsFinite(blur) && blur > 0)
                         {
@@ -1697,7 +1698,7 @@ public sealed class FormaHtmlConverter
                     if (value == "uppercase") yield return ("Uppercase", "True", d);
                     else if (value != "none") Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"text-transform: {value} is not supported. Help: only uppercase and none exist; write the text in the wanted case.", d);
                     break;
-                case "text-rendering" when IsStandardStylesheet:
+                case "text-rendering":
                     if (type != "Label")
                     {
                         Error(FormaHtmlDiagnosticCodes.RejectedProperty, "text-rendering supports text elements. Help: target the label, span, paragraph, or heading directly.", d);
@@ -1724,10 +1725,10 @@ public sealed class FormaHtmlConverter
                     break;
                 case "letter-spacing" when type is "" or "Label" or "TextBlock":
                     yield return ("LetterSpacing", value == "normal" ? "0" : Px(value, d), d);
-                    if (IsStandardStylesheet) yield return ("UseCssLetterSpacing", "True", d);
+                    yield return ("UseCssLetterSpacing", "True", d);
                     break;
                 case "line-height" when type is "" or "Label" or "TextBlock":
-                    if (IsStandardStylesheet && type != "TextBlock")
+                    if (type != "TextBlock")
                     {
                         yield return ("CssLineHeight", CssLineHeight.TryParse(value, out _) ? value : Invalid(d,
                             "line-height supports normal and positive unitless, px, em or percentage values."), d);
@@ -1750,7 +1751,7 @@ public sealed class FormaHtmlConverter
                 case "font-family":
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, "font-family is not supported: faces come from the theme. Help: set -f-FontFamily: resource(Key) to a registered face, or leave the theme font.", d);
                     break;
-                case "outline" when IsStandardStylesheet:
+                case "outline":
                     if (value == "none") { yield return ("OutlineWidth", "0", d); break; }
                     var outline = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                     if (outline.Length != 3 || outline[1] != "solid")
@@ -1761,7 +1762,7 @@ public sealed class FormaHtmlConverter
                     yield return ("OutlineWidth", OutlineLength(outline[0], d, positive: true), d);
                     yield return ("OutlineBrush", CssPaintColor(outline[2], d), d);
                     break;
-                case "outline-offset" when IsStandardStylesheet:
+                case "outline-offset":
                     yield return ("OutlineOffset", OutlineLength(value, d, positive: false), d);
                     break;
                 case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
@@ -1769,11 +1770,11 @@ public sealed class FormaHtmlConverter
                     break;
                 case "accent-color" when type is "ProgressBar" or "RadialMeter":
                     yield return (type == "ProgressBar" ? "FillColor" : "ArcColor", Color(value, d), d); break;
-                case "accent-color" when IsStandardStylesheet && type is "HSlider" or "VSlider":
+                case "accent-color" when type is "HSlider" or "VSlider":
                     yield return ("AccentColor", Color(value, d), d); break;
                 case "border-color" when type == "ProgressBar":
                     yield return ("TrackBorderColor", Color(value, d), d); break;
-                case "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color" when IsStandardStylesheet:
+                case "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color":
                     if (type == "Border") yield return (BorderSideBrush(d.Name)!, CssPaintColor(value, d), d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' requires a Border. Help: apply it to an f-border that wraps the control.", d);
                     break;
@@ -1784,7 +1785,7 @@ public sealed class FormaHtmlConverter
                 case "stroke-width" when type is "PathShape" or "EllipseShape" or "LineShape":
                     yield return ("StrokeThickness", Px(value, d), d); break;
                 case "border-color":
-                    if (IsStandardStylesheet && value.Any(char.IsWhiteSpace))
+                    if (value.Any(char.IsWhiteSpace))
                     {
                         Invalid(d, "border-color accepts one fallback color. Help: set individual edges with border-top-color, border-right-color, border-bottom-color or border-left-color.");
                         break;
@@ -1797,10 +1798,7 @@ public sealed class FormaHtmlConverter
                     break;
                 case "font-size": yield return ("FontSize", Px(value, d), d); break;
                 case "font-weight":
-                    if (IsStandardStylesheet)
-                        yield return ("CssFontWeight", CssFontWeight(value, d), d);
-                    else
-                        yield return ("FontWeight", value switch { "normal" or "400" => "Normal", "bold" or "700" => "Bold", _ => Invalid(d, "font-weight supports normal, bold, 400 and 700.") }, d);
+                    yield return ("CssFontWeight", CssFontWeight(value, d), d);
                     break;
                 case "opacity": yield return ("Opacity", Number(value, d), d); break;
                 case "z-index":
@@ -1851,25 +1849,16 @@ public sealed class FormaHtmlConverter
         if (type == "ProgressBar" && (height ?? minHeight) is { } progressHeight)
         {
             var value = ResolveVar(progressHeight.Value, progressHeight);
-            if ((!IsStandardStylesheet || value is "0" || value.EndsWith("px", StringComparison.Ordinal) && !value.Contains('(') || value.EndsWith("rem", StringComparison.Ordinal)) &&
+            if ((value is "0" || value.EndsWith("px", StringComparison.Ordinal) && !value.Contains('(') || value.EndsWith("rem", StringComparison.Ordinal)) &&
                 double.TryParse(Px(value, progressHeight), NumberStyles.Float, CultureInfo.InvariantCulture, out var progressPixels) && progressPixels < 20)
                 Error(FormaHtmlDiagnosticCodes.InvalidValue, "A <progress> is at least 20px high: Forma's ProgressBar has that minimum size. Help: use height: 20px or more, or draw a thin bar with an f-color-rect whose width you set.", progressHeight);
         }
-        if (IsStandardStylesheet)
-        {
-            if (width != null) yield return ("CssWidth", CssExtentValue(width), width);
-            if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
-            if (minWidth != null) yield return ("CssMinWidth", CssExtentValue(minWidth), minWidth);
-            if (minHeight != null) yield return ("CssMinHeight", CssExtentValue(minHeight), minHeight);
-            if (maxWidth != null) yield return (inline ? "CssInlineMaxWidth" : "CssMaxWidth", CssExtentValue(maxWidth, maximum: true), maxWidth);
-            if (maxHeight != null) yield return (inline ? "CssInlineMaxHeight" : "CssMaxHeight", CssExtentValue(maxHeight, maximum: true), maxHeight);
-            yield break;
-        }
-        if (minWidth != null || minHeight != null || width != null || height != null)
-            yield return ("CustomMinimumSize", $"{Len(width ?? minWidth, "0")},{Len(height ?? minHeight, "0")}", (width ?? height ?? minWidth ?? minHeight)!);
-        if (maxWidth != null || maxHeight != null || width != null || height != null)
-            yield return ("CustomMaximumSize", $"{Len(width ?? maxWidth, "-1")},{Len(height ?? maxHeight, "-1")}", (width ?? height ?? maxWidth ?? maxHeight)!);
-
+        if (width != null) yield return ("CssWidth", CssExtentValue(width), width);
+        if (height != null) yield return ("CssHeight", CssExtentValue(height), height);
+        if (minWidth != null) yield return ("CssMinWidth", CssExtentValue(minWidth), minWidth);
+        if (minHeight != null) yield return ("CssMinHeight", CssExtentValue(minHeight), minHeight);
+        if (maxWidth != null) yield return (inline ? "CssInlineMaxWidth" : "CssMaxWidth", CssExtentValue(maxWidth, maximum: true), maxWidth);
+        if (maxHeight != null) yield return (inline ? "CssInlineMaxHeight" : "CssMaxHeight", CssExtentValue(maxHeight, maximum: true), maxHeight);
     }
 
     private string CssFontWeight(string value, CssDeclaration declaration)
@@ -1920,22 +1909,21 @@ public sealed class FormaHtmlConverter
         foreach (var layer in SplitTopLevel(value, ','))
         {
             var lengths = new List<string>();
-            var standard = IsStandardCssPaint(d);
-            var color = standard ? "currentColor" : "#FF000000";
+            var color = "currentColor";
             var inset = false;
             foreach (var part in layer.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 if (part == "inset") inset = true;
                 else if (part.StartsWith('#')) color = Color(part, d);
-                else if (standard && part.Equals("currentColor", StringComparison.OrdinalIgnoreCase)) color = "currentColor";
+                else if (part.Equals("currentColor", StringComparison.OrdinalIgnoreCase)) color = "currentColor";
                 else lengths.Add(Px(part, d));
             }
 
             if (lengths.Count is < 2 or > 4) { Error(FormaHtmlDiagnosticCodes.InvalidValue, "box-shadow is 'x y [blur [spread]] #color [inset]'.", d); continue; }
             while (lengths.Count < 4) lengths.Add("0");
-            var centeredBlur = standard && !inset && IsZero(lengths[0]) && IsZero(lengths[1]) &&
+            var centeredBlur = !inset && IsZero(lengths[0]) && IsZero(lengths[1]) &&
                 !IsZero(lengths[2]) && IsZero(lengths[3]);
-            var mode = inset ? ",inset" : centeredBlur ? ",css-centered" : standard ? ",knockout" : string.Empty;
+            var mode = inset ? ",inset" : centeredBlur ? ",css-centered" : ",knockout";
             entries.Add(string.Join(",", lengths) + "," + color + mode);
         }
 
@@ -1977,12 +1965,11 @@ public sealed class FormaHtmlConverter
     private XNode? BuildTransform(string spec, CssDeclaration d, bool stylesheet = false)
     {
         var transforms = new List<XNode>();
-        var matches = Regex.Matches(spec, IsStandardStylesheet ? "([A-Za-z]+)\\(([^)]*)\\)" : "([a-z]+)\\(([^)]*)\\)");
+        var matches = Regex.Matches(spec, "([A-Za-z]+)\\(([^)]*)\\)");
         var lastEnd = 0;
         foreach (Match match in matches)
         {
-            var name = match.Groups[1].Value;
-            if (IsStandardStylesheet) name = name.ToLowerInvariant();
+            var name = match.Groups[1].Value.ToLowerInvariant();
             var args = match.Groups[2].Value.Split(',', stylesheet
                 ? StringSplitOptions.TrimEntries
                 : StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -2003,7 +1990,7 @@ public sealed class FormaHtmlConverter
                     Add("X", Px(args.ElementAtOrDefault(0) ?? "0", d));
                     Add("Y", Px(args.ElementAtOrDefault(1) ?? "0", d));
                     break;
-                case "translatex" or "translatey" when IsStandardStylesheet:
+                case "translatex" or "translatey":
                     node.Type = "TranslateTransform";
                     Add(name == "translatex" ? "X" : "Y", Px(args.ElementAtOrDefault(0) ?? "0", d));
                     break;
@@ -2318,7 +2305,7 @@ public sealed class FormaHtmlConverter
             "background-color" => ("Background", "brush"),
             "border-color" when type == "ProgressBar" => ("TrackBorderColor", "color"),
             "border-color" => ("BorderBrush", "brush"),
-            _ when IsStandardStylesheet && type == "Border" && BorderSideBrush(d.Name) is { } side => (side, "brush"),
+            _ when type == "Border" && BorderSideBrush(d.Name) is { } side => (side, "brush"),
             "accent-color" when type == "ProgressBar" => ("FillColor", "color"),
             "accent-color" when type == "RadialMeter" => ("ArcColor", "color"),
             "fill" when type is "PathShape" or "EllipseShape" or "LineShape" => ("Fill", "brush"),
@@ -2348,7 +2335,7 @@ public sealed class FormaHtmlConverter
 
             var resource = token.Key + (target.Value.Kind == "color" ? ".color" : string.Empty);
             var scalarPaint = selectionBackground || (type == "ColorRect" && d.Name == "background-color") || IsTextForeground(type, d.Name);
-            var expression = scalarPaint && IsStandardCssPaint(d)
+            var expression = scalarPaint
                 ? "{CssPaintResource " : "{DynamicResource ";
             return (target.Value.Property, expression + resource + "}", d);
         }
@@ -2357,7 +2344,7 @@ public sealed class FormaHtmlConverter
     }
 
     private string FlexGap(string value, CssDeclaration declaration) =>
-        IsStandardStylesheet && value.Equals("normal", StringComparison.OrdinalIgnoreCase) ? "0" : Px(value, declaration);
+        value.Equals("normal", StringComparison.OrdinalIgnoreCase) ? "0" : Px(value, declaration);
 
     private string Px(string value, CssDeclaration d)
     {
@@ -2407,7 +2394,7 @@ public sealed class FormaHtmlConverter
     }
 
     private bool IsTransparentCssColor(string value) =>
-        IsStandardStylesheet && value.Equals("transparent", StringComparison.OrdinalIgnoreCase);
+        value.Equals("transparent", StringComparison.OrdinalIgnoreCase);
 
     private string Color(string value, CssDeclaration d)
     {
@@ -2423,28 +2410,20 @@ public sealed class FormaHtmlConverter
         return "#FF000000";
     }
 
-    private string TextForegroundProperty(string type) => IsStandardStylesheet
-        ? type switch { "Button" => "CssTextColor", "Border" => "Foreground", _ => "FontColor" }
-        : "FontColor";
+    private static string TextForegroundProperty(string type) =>
+        type switch { "Button" => "CssTextColor", "Border" => "Foreground", _ => "FontColor" };
 
-    private bool IsTextForeground(string type, string property) =>
-        property == "color" && (type is "Label" or "TextBlock" or "LineEdit" || (IsStandardStylesheet && type == "Button"));
+    private static bool IsTextForeground(string type, string property) =>
+        property == "color" && type is "Label" or "TextBlock" or "LineEdit" or "Button";
 
     private string CssPaintColor(string value, CssDeclaration declaration) =>
-        CssPaintColorFromHex(Color(value, declaration), declaration);
+        CssPaintColorFromHex(Color(value, declaration));
 
-    private bool IsStandardCssPaint(CssDeclaration declaration)
-    {
-        var source = declaration.Path.Length == 0 ? _path : declaration.Path;
-        return source.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
-            source.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private string CssPaintColorFromHex(string hex, CssDeclaration declaration)
+    private static string CssPaintColorFromHex(string hex)
     {
         // Native brush, rectangle and foreground paints are already premultiplied. Convert the straight
         // channels from standard CSS at the boundary, leaving scalar token values available.
-        if (!IsStandardCssPaint(declaration) || hex.StartsWith("#FF", StringComparison.Ordinal)) return hex;
+        if (hex.StartsWith("#FF", StringComparison.Ordinal)) return hex;
         var packed = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         var alpha = packed >> 24;
         uint Channel(int shift) => (((packed >> shift) & 255) * alpha + 127) / 255;
@@ -2479,7 +2458,7 @@ public sealed class FormaHtmlConverter
             if (token.Kind == "color")
             {
                 var hex = Color(token.Value, probe);
-                styles.Add(Entry("SolidColorBrush", token.EntryKey(string.Empty), color: CssPaintColorFromHex(hex, probe)));
+                styles.Add(Entry("SolidColorBrush", token.EntryKey(string.Empty), color: CssPaintColorFromHex(hex)));
                 styles.Add(Entry("xna:Color", token.EntryKey(".color"), text: hex));
             }
             else if (token.Kind == "single")
@@ -2504,12 +2483,12 @@ public sealed class FormaHtmlConverter
         var transformIndex = 0;
         foreach (var rule in ExpandFocusVisible(rules).Where(r => !IsRootRule(r, out _) && r.Keyframes == null))
         {
-            var inputSelection = IsStandardStylesheet && IsStandardRuleSource(rule) &&
+            var inputSelection =
                 SplitTopLevel(rule.Selector, ',').Any(arm => arm.EndsWith("::selection", StringComparison.OrdinalIgnoreCase));
-            var responsiveGrid = IsStandardStylesheet && rule.Media != null &&
+            var responsiveGrid = rule.Media != null &&
                 rule.Declarations.Any(declaration => declaration.Name is "grid-template-columns" or "grid-template-rows");
-            var borderSideRule = IsStandardStylesheet && rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
-            var textRendering = IsStandardStylesheet && rule.Declarations.Any(declaration => declaration.Name == "text-rendering");
+            var borderSideRule = rule.Declarations.Any(declaration => BorderSideBrush(declaration.Name) != null);
+            var textRendering = rule.Declarations.Any(declaration => declaration.Name == "text-rendering");
             var selector = LowerSelector(rule, out var subjectType,
                 inputSelection ? null : responsiveGrid ? "GridPanel" : borderSideRule ? "Border" : null, inputSelection, textRendering);
             if (selector == null) continue;
@@ -2531,7 +2510,7 @@ public sealed class FormaHtmlConverter
 
             var declarations = rule.Declarations.Where(d => inputSelection || d.Name != "transition").ToList();
             var responsiveTracks = new List<(string, string, CssDeclaration)>();
-            if (IsStandardStylesheet && !inputSelection)
+            if (!inputSelection)
             {
                 foreach (var declaration in declarations.Where(IsStructuralStyle).ToArray())
                 {
@@ -2557,7 +2536,7 @@ public sealed class FormaHtmlConverter
             {
                 var setterProperty = property;
                 var setterValue = value;
-                if (property == "Background.Gradient" && IsStandardStylesheet)
+                if (property == "Background.Gradient")
                 {
                     if (BuildGradient(value, source) is not { } brush) continue;
                     var key = $"FormaHtmlGradient{gradientIndex++}";
@@ -2566,7 +2545,7 @@ public sealed class FormaHtmlConverter
                     setterProperty = "Background";
                     setterValue = $"{{StaticResource {key}}}";
                 }
-                else if (property == "RenderTransform.Spec" && IsStandardStylesheet)
+                else if (property == "RenderTransform.Spec")
                 {
                     if (BuildTransform(value, source, stylesheet: true) is not { } transform) continue;
                     // A shared style and its consumer can both have a transform at the same ordinal.
@@ -2647,7 +2626,7 @@ public sealed class FormaHtmlConverter
     private void AddCondition(XNode style, CssRule rule)
     {
         var media = rule.Media!.Trim();
-        var inner = ReadSingleMediaFeature(NormalizeMedia(rule, media));
+        var inner = ReadSingleMediaFeature(NormalizeMedia(media));
         var condition = new XNode { Type = "Style.Condition", Line = rule.Line, Column = rule.Column };
         var adaptive = new XNode { Type = "AdaptiveCondition", Line = rule.Line, Column = rule.Column };
         if (inner is ["input-modality", var modality] && modality is "pointer" or "keyboard" or "gamepad" or "touch")
@@ -2660,19 +2639,14 @@ public sealed class FormaHtmlConverter
         else if (inner is ["max-width", var max]) adaptive.Attrs.Add(new Attr("MaxViewportWidth", Px(max, new CssDeclaration("max-width", max, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["min-height", var minHeight]) adaptive.Attrs.Add(new Attr("MinViewportHeight", Px(minHeight, new CssDeclaration("min-height", minHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["max-height", var maxHeight]) adaptive.Attrs.Add(new Attr("MaxViewportHeight", Px(maxHeight, new CssDeclaration("max-height", maxHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
-        else if (!IsStandardStylesheet || rule.Path.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase) ||
-                 !TryAddViewportConjunction(adaptive, media, rule))
+        else if (!TryAddViewportConjunction(adaptive, media, rule))
             Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or min/max viewport width and height in px. Standard CSS can join distinct viewport limits with and.", rule);
         condition.Children.Add(adaptive);
         style.PropertyElements.Add(("Style.Condition", adaptive));
     }
 
-    private static bool IsStandardRuleSource(CssRule rule) =>
-        rule.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
-        rule.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
-
-    private static string NormalizeMedia(CssRule rule, string media) =>
-        IsStandardRuleSource(rule) && Ascii.IsValid(media) ? media.ToLowerInvariant() : media;
+    private static string NormalizeMedia(string media) =>
+        Ascii.IsValid(media) ? media.ToLowerInvariant() : media;
 
     private static string[] ReadSingleMediaFeature(string media)
     {

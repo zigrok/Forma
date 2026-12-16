@@ -20,6 +20,5 @@ docker run --rm \
     --platform linux/amd64 \
     "${repo_mount[@]}" \
     --env MESON=/usr/local/bin/meson \
-    --env THORVG_ARTIFACTS_DIR=/tmp/forma-thorvg-linux \
     "$image" \
     bash scripts/run-thorvg-linux-container.sh

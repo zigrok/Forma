@@ -14,6 +14,7 @@ internal static class IconPipeline
     private const int Padding = 2;
     private const int LogicalAtlasWidth = 512;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
+    private static readonly JsonSerializerOptions ManifestJsonOptions = new(JsonOptions) { WriteIndented = false };
 
     public static int Run(string[] args)
     {
@@ -109,7 +110,8 @@ internal static class IconPipeline
             Padding,
             atlasFiles,
             generatedEntries);
-        Write(Path.Combine(outputDirectory, "theme-icons.json"), manifest);
+        File.WriteAllText(Path.Combine(outputDirectory, "theme-icons.json"),
+            JsonSerializer.Serialize(manifest, ManifestJsonOptions) + "\n");
         Console.WriteLine($"Generated {config.Icons.Count} icons at 1x and 2x.");
     }
 
@@ -125,6 +127,9 @@ internal static class IconPipeline
             if (!File.Exists(expectedManifest)) throw new FileNotFoundException($"Canonical icon output is missing: {expectedManifest}");
             var expectedManifestData = Read<GeneratedManifest>(expectedManifest);
             var actualManifestData = Read<GeneratedManifest>(actualManifest);
+            if (!File.ReadAllText(expectedManifest).TrimEnd('\r', '\n')
+                .Equals(JsonSerializer.Serialize(expectedManifestData, ManifestJsonOptions), StringComparison.Ordinal))
+                throw new InvalidDataException("The embedded icon manifest must use compact JSON.");
             var expectedStructure = expectedManifestData with
             {
                 Atlases = expectedManifestData.Atlases.Select(atlas => atlas with { Sha256 = string.Empty }).ToList()
@@ -133,7 +138,8 @@ internal static class IconPipeline
             {
                 Atlases = actualManifestData.Atlases.Select(atlas => atlas with { Sha256 = string.Empty }).ToList()
             };
-            if (!JsonSerializer.Serialize(expectedStructure, JsonOptions).Equals(JsonSerializer.Serialize(actualStructure, JsonOptions), StringComparison.Ordinal))
+            if (!JsonSerializer.Serialize(expectedStructure, ManifestJsonOptions)
+                .Equals(JsonSerializer.Serialize(actualStructure, ManifestJsonOptions), StringComparison.Ordinal))
                 throw new InvalidDataException("Generated icon manifest is stale.");
             foreach (var density in new[] { 1, 2 })
             {

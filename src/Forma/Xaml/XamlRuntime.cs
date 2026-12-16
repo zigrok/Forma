@@ -227,12 +227,15 @@ namespace Forma.Xaml
             };
         }
 
+        /// <summary>Converts a supported CSS extent to the layout value used by a compiled view.</summary>
         public static CssExtent ParseCssExtent(string text) => CssExtent.TryParse(text, out var value)
             ? value : throw new FormatException($"Invalid CSS extent '{text}'.");
 
+        /// <summary>Converts a supported CSS line height to the value used by a compiled view.</summary>
         public static CssLineHeight ParseCssLineHeight(string text) => CssLineHeight.TryParse(text, out var value)
             ? value : throw new FormatException($"Invalid CSS line height '{text}'.");
 
+        /// <summary>Parses auto for theme colors or a thumb color followed by a track color.</summary>
         public static ScrollBarColors ParseScrollBarColors(string text)
         {
             if (text == "auto") return default;

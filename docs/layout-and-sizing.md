@@ -73,7 +73,7 @@ caught by a test, not by eye.
 - `UiMatrix.Run` (in `Forma.Testing`) lays every view out for every locale, UI scale and viewport and runs a check, with
   `UiMatrix.LayoutProblems()` as the ready-made check. A failure names the view, locale, scale and viewport.
 - `DynamicTextCoverage.FindMissingGlyphs` lists the characters of a set of strings that no face of a font stack covers.
-- `forma-xaml validate --layout View.fhtml [--lang l] [--scale n] [--size WxH]` validates the markup and then runs the project's
+- `forma-xaml validate --layout View.html [--lang l] [--scale n] [--size WxH]` validates the markup and then runs the project's
   `layoutHost` (named in `forma-preview.json`), which lays the view out with the application's types and prints the findings. A
   game can expose the same findings from its MCP server as `ui_layout_problems`.
 

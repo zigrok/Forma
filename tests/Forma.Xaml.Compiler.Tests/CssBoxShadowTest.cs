@@ -9,9 +9,8 @@ namespace Forma.Xaml.Compiler.Tests;
 
 public sealed class CssBoxShadowTest
 {
-    [TestCase("paint.html", true)]
-    [TestCase("paint.fhtml", false)]
-    public void StandardOuterShadowOptsIntoKnockoutAndInsetAndNativeShadowsKeepTheirModes(string path, bool knockout)
+    [Test]
+    public void StandardOuterShadowOptsIntoKnockoutAndInsetAndNativeShadowsKeepTheirModes()
     {
         const string markup = """
             <style>
@@ -23,9 +22,9 @@ public sealed class CssBoxShadowTest
                 <f-border id="Native" f:ShadowsText="0,8,0,0,#7501040B"></f-border>
             </div>
             """;
-        var result = FormaHtmlConverter.Convert(markup, path);
+        var result = FormaHtmlConverter.Convert(markup, "paint.html");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, path + ".xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "paint.xaml").Build(null);
         var inline = root.FindName<Border>("Inline")!;
         var styled = root.FindName<Border>("Styled")!;
         var native = root.FindName<Border>("Native")!;
@@ -36,8 +35,8 @@ public sealed class CssBoxShadowTest
             Assert.That(inline.Shadows, Has.Count.EqualTo(2));
             Assert.That(styled.Shadows, Has.Count.EqualTo(1));
             Assert.That(inline.Shadows[0].Color, Is.EqualTo(new Color(1, 4, 11, 117)));
-            Assert.That(inline.Shadows[0].ExcludeBorderBox, Is.EqualTo(knockout));
-            Assert.That(styled.Shadows[0].ExcludeBorderBox, Is.EqualTo(knockout));
+            Assert.That(inline.Shadows[0].ExcludeBorderBox, Is.True);
+            Assert.That(styled.Shadows[0].ExcludeBorderBox, Is.True);
             Assert.That(styled.Shadows[0].BlurRadius, Is.EqualTo(22f));
             Assert.That(inline.Shadows[1].Inset, Is.True);
             Assert.That(inline.Shadows[1].ExcludeBorderBox, Is.False);
@@ -51,8 +50,7 @@ public sealed class CssBoxShadowTest
     [TestCase("halo.html", "0 0 7px 1px #123456", "knockout")]
     [TestCase("halo.html", "0 0 7px #123456 inset", "inset")]
     [TestCase("halo.html", "0 0 0 #123456", "knockout")]
-    [TestCase("halo.fhtml", "0 0 7px #123456", null)]
-    public void CenteredStandardOuterBlurUsesItsOwnPaintMode(string path, string css, string? expectedMode)
+    public void CenteredStandardOuterBlurUsesItsOwnPaintMode(string path, string css, string expectedMode)
     {
         var result = FormaHtmlConverter.Convert($"<f-border style=\"box-shadow: {css}\"></f-border>", path);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
@@ -60,16 +58,13 @@ public sealed class CssBoxShadowTest
         var roundTrip = new Border { ShadowsText = border.ShadowsText };
         Assert.Multiple(() =>
         {
-            if (expectedMode == null)
-                Assert.That(border.ShadowsText.Split(','), Has.Length.EqualTo(5));
-            else
-                Assert.That(border.ShadowsText, Does.EndWith("," + expectedMode));
+            Assert.That(border.ShadowsText, Does.EndWith("," + expectedMode));
             Assert.That(roundTrip.ShadowsText, Is.EqualTo(border.ShadowsText));
         });
     }
 
     [Test]
-    public void StandardShadowPaintUsesLiveTypedColorAndOmittedColorWhileLegacyDefaultsToBlack()
+    public void StandardShadowPaintUsesLiveTypedColorAndOmittedColor()
     {
         const string markup = """
             <meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests">
@@ -95,15 +90,6 @@ public sealed class CssBoxShadowTest
         });
         model.Tint = Color.Orange;
         Assert.That(swatch.Foreground, Is.EqualTo(Color.Orange));
-
-        var legacy = FormaHtmlConverter.Convert("""<f-border style="box-shadow: 0 0 6px"></f-border>""", "swatch.fhtml");
-        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
-        var legacyBorder = (Border)FormaXamlCompiler.CreateSre().CompileSre(legacy.Xaml, "legacy.xaml").Build(null);
-        Assert.Multiple(() =>
-        {
-            Assert.That(legacyBorder.Shadows.Single().UsesCurrentColor, Is.False);
-            Assert.That(legacyBorder.Shadows.Single().Color, Is.EqualTo(Color.Black));
-        });
     }
 }
 

@@ -27,8 +27,15 @@ make quick-start-fna
 The [C# first-UI guide](https://zigrok.github.io/Forma/latest/getting-started/csharp-first-ui.html) explains the shared control tree,
 font setup, viewport resizing, input forwarding, disposal, clean-cache smoke check, and expected
 result. Choose the peer already used by the host game; the public APIs match, but binaries cannot be
-mixed. Use the [documentation home](https://zigrok.github.io/Forma/latest/) to choose XAML, concepts, troubleshooting,
+mixed. Use the [documentation home](https://zigrok.github.io/Forma/latest/) to choose HTML and CSS, XAML, concepts, troubleshooting,
 control reference, optional features, or contributor guidance.
+
+## HTML and CSS
+
+Forma compiles `.html` views and linked `.css` into native controls. Declare each view as a
+`FormaWebView` in the project file and use `data-type`, `data-bind-*`, and `data-on-*` for typed
+properties and events. HTML, XAML, and C# views share the same runtime and can be used in one game.
+Run the Catalog example from the [HTML and CSS quick start](docs/getting-started/html-first-ui.md).
 
 ## Choose a Runtime
 
@@ -126,7 +133,8 @@ dotnet build src/Forma/Forma.csproj -p:FormaRuntime=FNA \
 
 ## Catalog
 
-Launch either thin host over the same runtime-neutral catalog:
+Forma Catalog uses [Forma Stories](docs/stories.md) to show component states and full views in a
+resizable browser. Launch either host over the same story definitions:
 
 ```sh
 dotnet run --project samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj \

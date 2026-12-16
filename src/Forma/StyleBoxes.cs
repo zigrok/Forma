@@ -3,6 +3,8 @@
 // API concepts are inspired by Godot Engine's scene/resources/style_box*.cpp;
 // see THIRD-PARTY-NOTICES.md.
 
+using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -24,22 +26,57 @@ namespace Forma
     /// <summary>Color-filled style box with configurable border and rounded corners.</summary>
     public sealed class StyleBoxFlat : StyleBox
     {
+        private const int MaximumCachedPaints = 32;
+        private Dictionary<(Point Size, Vector2 Phase, float Scale), FractionalBorderPaint> _paintCache;
+
         public Color BackgroundColor { get; set; } = Color.White;
         public Color BorderColor { get; set; } = Color.Transparent;
         public int BorderWidth { get; set; }
         public int CornerRadius { get; set; }
+        /// <summary>Uses physical pixel coverage for the rounded border and fill.</summary>
+        public bool AntialiasChrome { get; set; }
+
         public override void Draw(UIRenderContext context, Rectangle bounds)
         {
-            var radius = System.Math.Max(0, System.Math.Min(CornerRadius, System.Math.Min(bounds.Width, bounds.Height) / 2));
-            if (BorderWidth <= 0 || BorderColor.A == 0)
+            if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            var limit = Math.Min(bounds.Width, bounds.Height) / 2;
+            var radius = Math.Clamp(CornerRadius, 0, limit);
+            var border = BorderColor.A == 0 ? 0 : Math.Clamp(BorderWidth, 0, limit);
+            if (AntialiasChrome && radius > 0 && TryDrawCoverage(context, bounds, radius, border)) return;
+            if (border == 0)
             {
                 context.FillRounded(bounds, BackgroundColor, radius);
                 return;
             }
             context.FillRounded(bounds, BorderColor, radius);
-            var border = System.Math.Min(BorderWidth, System.Math.Min(bounds.Width, bounds.Height) / 2);
-            var content = new Rectangle(bounds.X + border, bounds.Y + border, System.Math.Max(0, bounds.Width - border * 2), System.Math.Max(0, bounds.Height - border * 2));
-            context.FillRounded(content, BackgroundColor, System.Math.Max(0, radius - border));
+            var content = new Rectangle(bounds.X + border, bounds.Y + border, bounds.Width - border * 2, bounds.Height - border * 2);
+            context.FillRounded(content, BackgroundColor, Math.Max(0, radius - border));
+        }
+
+        private bool TryDrawCoverage(UIRenderContext context, Rectangle bounds, int radius, int border)
+        {
+            if (!context.Drawing.HasDefaultPaintState) return false;
+            var scale = context.DisplayScale;
+            var inset = UIRenderContext.GetVisibleHairlineThickness(border, scale);
+            if (Math.Min(bounds.Width, bounds.Height) <= inset * 2) return false;
+
+            // Share coverage between equally sized controls at the same subpixel phase,
+            // including controls that move by whole pixels as their list scrolls.
+            var x = MathF.Round(bounds.X * scale * 8) / 8;
+            var y = MathF.Round(bounds.Y * scale * 8) / 8;
+            var offset = new Vector2(MathF.Floor(x), MathF.Floor(y));
+            var phase = new Vector2(x, y) - offset;
+            var size = new Point(bounds.Width, bounds.Height);
+            var key = (size, phase, scale);
+            _paintCache ??= new Dictionary<(Point, Vector2, float), FractionalBorderPaint>();
+            if (!_paintCache.TryGetValue(key, out var paint))
+            {
+                if (_paintCache.Count >= MaximumCachedPaints) _paintCache.Clear();
+                _paintCache.Add(key, paint = new FractionalBorderPaint());
+            }
+            return paint.TryDraw(context, phase / scale, size.ToVector2(), new Thickness(inset),
+                new CornerRadius(radius), new CornerRadius(MathF.Max(0, radius - inset)),
+                BorderColor, BackgroundColor, offset / scale);
         }
     }
 

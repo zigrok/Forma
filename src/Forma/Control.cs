@@ -36,6 +36,11 @@ namespace Forma
         private readonly List<Control> _inheritanceChildren = new List<Control>();
         private readonly ReadOnlyCollection<Control> _readOnlyChildren;
         private Vector2 _position;
+        private Vector2? _cachedGlobalPosition;
+        private bool? _cachedHasWorldTransform;
+        private Control _visualParent;
+        [ThreadStatic] private static int _projectionRemovalNotifications;
+        [ThreadStatic] private static HashSet<Control> _ancestryVisitBuffer;
         private Vector2 _size;
         private Vector2 _customMinimumSize;
         private CssExtent _cssWidth;
@@ -70,7 +75,7 @@ namespace Forma
         private long _treeOrder;
         private long _nextChildOrder;
         private bool _childOrderDirty = true;
-        private readonly List<Control> _childrenInDrawOrder = new List<Control>();
+        private List<Control> _childrenInDrawOrder;
         private readonly ObservableStyleDictionary _styleOverrides;
         private readonly Dictionary<string, ThemeIcon?> _iconOverrides = new Dictionary<string, ThemeIcon?>(StringComparer.Ordinal);
         private Theme _themeOverride;
@@ -139,12 +144,22 @@ namespace Forma
             }
         }
             public Control Parent { get; private set; }
-        public Control VisualParent { get; private set; }
+        public Control VisualParent
+        {
+            get => _visualParent;
+            private set
+            {
+                _visualParent = value;
+                InvalidateGlobalPosition();
+                InvalidateWorldTransformPresence();
+            }
+        }
         internal Control InheritanceParent { get; private set; }
         internal bool IsXamlInfrastructure { get; set; }
         public ReadOnlyCollection<Control> Children => _readOnlyChildren;
         public UIContext Context { get; private set; }
         public ResourceDictionary Resources { get; } = new ResourceDictionary();
+        internal Dictionary<object, IXamlValueEntry> XamlValueEntries { get; set; }
         public ControlClassList Classes { get; } = new ControlClassList();
         public IDictionary<string, StyleBox> ThemeStyleOverrides => _styleOverrides;
         public bool HasLocalDataContext => _hasLocalDataContext;
@@ -299,10 +314,12 @@ namespace Forma
                 if (_pseudoStateSource != null && _pseudoStateSourceHandler != null) _pseudoStateSource.PseudoStateChanged -= _pseudoStateSourceHandler;
                 _pseudoStateSource = value;
                 _pseudoStateSourceHandler = null;
-                if (value == null) return;
-                _pseudoStateSourceHandler = (_, args) => NotifyPseudoStateChanged(args.State);
-                value.PseudoStateChanged += _pseudoStateSourceHandler;
-                NotifyPseudoStateChanged("hover");
+                if (value != null)
+                {
+                    _pseudoStateSourceHandler = (_, args) => PseudoStateChanged?.Invoke(this, args);
+                    value.PseudoStateChanged += _pseudoStateSourceHandler;
+                }
+                PseudoStateChanged?.Invoke(this, new ControlPseudoStateChangedEventArgs("hover") { AllStatesChanged = true });
             }
         }
         public MouseFilter MouseFilter { get => _mouseFilter; set => SetValue(ref _mouseFilter, value, nameof(MouseFilter)); }
@@ -334,8 +351,11 @@ namespace Forma
         public bool ClipContents { get => _clipContents; set => SetValue(ref _clipContents, value, nameof(ClipContents)); }
         /// <summary>Brush for an outline that does not participate in layout or input.</summary>
         public Brush OutlineBrush { get; set; }
+        /// <summary>The outline stroke width in logical pixels. Zero hides the outline.</summary>
         public float OutlineWidth { get; set; }
+        /// <summary>The logical-pixel offset of the outline from the control boundary.</summary>
         public float OutlineOffset { get; set; }
+        private FractionalBorderPaint _outlinePaint;
         internal virtual CornerRadius OutlineRadius => default;
         public bool ClipToBounds { get => _clipToBounds; set => SetValue(ref _clipToBounds, value, nameof(ClipToBounds)); }
         public Geometry Clip { get => _clip; set => SetValue(ref _clip, value, nameof(Clip)); }
@@ -390,7 +410,17 @@ namespace Forma
         /// </summary>
         public virtual Cursor GetCursorAt(Point position) => EffectiveCursor;
         public object ToolTip { get => _toolTip; set => SetValue(ref _toolTip, value, nameof(ToolTip)); }
-        public Color? Foreground { get => _foreground ?? InheritanceParent?.Foreground; set { if (_foreground == value) return; var previous = CaptureInheritedValues(control => control.Foreground); _foreground = value; QueueLayout(); NotifyInheritedValueChanges(previous, control => control.Foreground, nameof(Foreground)); } }
+        public Color? Foreground
+        {
+            get => _foreground ?? InheritanceParent?.Foreground;
+            set
+            {
+                if (_foreground == value) return;
+                var previous = CaptureInheritedValues(control => control.Foreground);
+                _foreground = value;
+                NotifyInheritedValueChanges(previous, control => control.Foreground, nameof(Foreground));
+            }
+        }
 
         internal Color? ResolveLabelForeground()
         {
@@ -580,16 +610,24 @@ namespace Forma
                 SetValue(ref _customMaximumSize, new Vector2(value.X < 0 ? -1 : value.X, value.Y < 0 ? -1 : value.Y), nameof(CustomMaximumSize), true);
             }
         }
+        /// <summary>The preferred width used by CSS layout.</summary>
         public CssExtent CssWidth { get => _cssWidth; set => SetCssExtent(ref _cssWidth, value, nameof(CssWidth)); }
+        /// <summary>The preferred height used by CSS layout.</summary>
         public CssExtent CssHeight { get => _cssHeight; set => SetCssExtent(ref _cssHeight, value, nameof(CssHeight)); }
+        /// <summary>The minimum width used by CSS layout.</summary>
         public CssExtent CssMinWidth { get => _cssMinWidth; set => SetCssExtent(ref _cssMinWidth, value, nameof(CssMinWidth)); }
+        /// <summary>The minimum height used by CSS layout.</summary>
         public CssExtent CssMinHeight { get => _cssMinHeight; set => SetCssExtent(ref _cssMinHeight, value, nameof(CssMinHeight)); }
 
+        /// <summary>The maximum width used by CSS layout.</summary>
         public CssExtent CssMaxWidth { get => _cssMaxWidth; set => SetCssExtent(ref _cssMaxWidth, value, nameof(CssMaxWidth)); }
+        /// <summary>The maximum height used by CSS layout.</summary>
         public CssExtent CssMaxHeight { get => _cssMaxHeight; set => SetCssExtent(ref _cssMaxHeight, value, nameof(CssMaxHeight)); }
 
         // Keep inline maximums above selector and adaptive declarations, including an explicit "none".
+        /// <summary>The inline maximum width, which takes precedence over a stylesheet maximum.</summary>
         public CssExtent CssInlineMaxWidth { get => _cssInlineMaxWidth.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineMaxWidth, value, nameof(CssInlineMaxWidth)); }
+        /// <summary>The inline maximum height, which takes precedence over a stylesheet maximum.</summary>
         public CssExtent CssInlineMaxHeight { get => _cssInlineMaxHeight.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineMaxHeight, value, nameof(CssInlineMaxHeight)); }
 
         private CssExtent EffectiveCssMaximumWidth => _cssInlineMaxWidth ?? _cssMaxWidth;
@@ -659,8 +697,8 @@ namespace Forma
         public GrowDirection HGrowDirection { get => _hGrowDirection; set => SetValue(ref _hGrowDirection, value, nameof(HGrowDirection), true); }
         /// <summary>Matches Godot's Control.GrowVertical (default GROW_DIRECTION_END): how the vertical position compensates when the anchor-resolved height is clamped up to the minimum size.</summary>
         public GrowDirection VGrowDirection { get => _vGrowDirection; set => SetValue(ref _vGrowDirection, value, nameof(VGrowDirection), true); }
-        public Rectangle Bounds => new Rectangle((int)MathF.Round(GlobalPosition.X), (int)MathF.Round(GlobalPosition.Y), (int)MathF.Round(Size.X), (int)MathF.Round(Size.Y));
-        public Rectangle VisualBounds => TransformBounds(Bounds, GetWorldRenderTransformMatrix());
+        public Rectangle Bounds => GetBounds(GlobalPosition);
+        public Rectangle VisualBounds => GetVisualBounds(Bounds);
         public Rectangle FocusBounds => VisualBounds;
         public Rectangle AccessibilityBounds => VisualBounds;
         public AccessibilityPeer AccessibilityPeer => _accessibilityPeer ??= CreateAccessibilityPeer();
@@ -705,7 +743,35 @@ namespace Forma
         public virtual AccessibilityStates AccessibilityStates =>
             (!IsEffectivelyEnabled ? AccessibilityStates.Disabled : AccessibilityStates.None) |
             (IsPseudoStateActive("focus") ? AccessibilityStates.Focused : AccessibilityStates.None);
-        public Vector2 GlobalPosition => VisualParent == null ? Position : VisualParent.GlobalPosition + Position;
+        public Vector2 GlobalPosition => _projectionRemovalNotifications == 0
+            ? _cachedGlobalPosition ??= ResolveGlobalPosition()
+            : ResolveGlobalPosition();
+
+        private Vector2 ResolveGlobalPosition() =>
+            VisualParent is { } parent ? parent.GlobalPosition + Position : Position;
+
+        // Cache transform presence only. A transform resource can change its matrix in place.
+        private bool HasWorldTransform => _projectionRemovalNotifications == 0
+            ? _cachedHasWorldTransform ??= ResolveWorldTransformPresence()
+            : ResolveWorldTransformPresence();
+
+        private bool ResolveWorldTransformPresence() =>
+            (VisualParent?.HasWorldTransform ?? false) || RenderTransform != null;
+
+        private void InvalidateGlobalPosition()
+        {
+            // A cached descendant has already read its parent's cached position.
+            if (!_cachedGlobalPosition.HasValue) return;
+            _cachedGlobalPosition = null;
+            foreach (var child in _visualChildren) child.InvalidateGlobalPosition();
+        }
+
+        private void InvalidateWorldTransformPresence()
+        {
+            if (!_cachedHasWorldTransform.HasValue) return;
+            _cachedHasWorldTransform = null;
+            foreach (var child in _visualChildren) child.InvalidateWorldTransformPresence();
+        }
 
         public event EventHandler LayoutChanged;
         public event PropertyChangedEventHandler PropertyChanged;
@@ -855,7 +921,7 @@ namespace Forma
             {
                 previousVisualParent._visualChildren.Remove(child);
                 previousVisualParent._childOrderDirty = true;
-                previousVisualParent.VisualChildRemoved?.Invoke(previousVisualParent, child);
+                previousVisualParent.NotifyProjectionRemoval(child);
                 previousVisualParent.QueueLayout();
             }
             _visualChildren.Add(child);
@@ -871,11 +937,23 @@ namespace Forma
             child.SetContext(Context);
             child.NotifyInheritedDataContextChanged(previousDataContext, child.DataContext);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(child.Parent, child.Parent, previousVisualParent, this, previousInheritanceParent, inheritanceParent));
             child.NotifyInheritanceAncestryChanged();
             VisualChildAdded?.Invoke(this, child);
             QueueLayout();
+        }
+
+        private void NotifyProjectionRemoval(Control child)
+        {
+            var removed = VisualChildRemoved;
+            if (removed == null) return;
+
+            // The child still points to this parent during the removal notification, but is
+            // already absent from the child list that normally propagates cache invalidation.
+            _projectionRemovalNotifications++;
+            try { removed(this, child); }
+            finally { _projectionRemovalNotifications--; }
         }
 
         private void AddVisualChildCore(Control child, Control inheritanceParent)
@@ -897,7 +975,7 @@ namespace Forma
             _childOrderDirty = true;
             child.SetContext(Context);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(null, child.Parent, previousVisualParent, this, previousInheritanceParent, inheritanceParent));
             child.NotifyInheritanceAncestryChanged();
             VisualChildAdded?.Invoke(this, child);
@@ -916,7 +994,7 @@ namespace Forma
             _childOrderDirty = true;
             child.SetContext(null);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(previousLogicalParent, child.Parent, previousVisualParent, null, previousInheritanceParent, null));
             child.NotifyInheritanceAncestryChanged();
             VisualChildRemoved?.Invoke(this, child);
@@ -924,7 +1002,23 @@ namespace Forma
 
         private void NotifyInheritanceAncestryChanged()
         {
-            NotifyAncestryChanged(new HashSet<Control>());
+            var visited = _ancestryVisitBuffer ?? new HashSet<Control>();
+            // A ParentChanged handler can mutate another tree synchronously.
+            // Give each active traversal exclusive use of its visit set.
+            _ancestryVisitBuffer = null;
+            try
+            {
+                NotifyAncestryChanged(visited);
+            }
+            finally
+            {
+                // Do not retain a large screen's capacity on the UI thread.
+                if (visited.Count <= 256)
+                {
+                    visited.Clear();
+                    _ancestryVisitBuffer = visited;
+                }
+            }
         }
 
         private void NotifyAncestryChanged(HashSet<Control> visited)
@@ -1267,10 +1361,23 @@ namespace Forma
         }
         internal Matrix GetWorldRenderTransformMatrix()
         {
+            if (!HasWorldTransform) return Matrix.Identity;
             var transform = Matrix.Identity;
             for (var control = this; control != null; control = control.VisualParent)
-                transform *= control.GetRenderTransformMatrix();
+                if (control.RenderTransform != null)
+                    transform *= control.GetRenderTransformMatrix();
             return transform;
+        }
+
+        private Rectangle GetBounds(Vector2 globalPosition) => new Rectangle(
+            (int)MathF.Round(globalPosition.X), (int)MathF.Round(globalPosition.Y),
+            (int)MathF.Round(Size.X), (int)MathF.Round(Size.Y));
+
+        private Rectangle GetVisualBounds(Rectangle bounds)
+        {
+            if (!HasWorldTransform) return bounds;
+            var transform = GetWorldRenderTransformMatrix();
+            return transform == Matrix.Identity ? bounds : TransformBounds(bounds, transform);
         }
         internal virtual bool HitTestBeforeChildren(Point point) => false;
         /// <summary>Returns the tooltip at a global pointer position. Override to provide dynamic help text.</summary>
@@ -1335,36 +1442,49 @@ namespace Forma
             if (EqualityComparer<T>.Default.Equals(field, value)) return false;
             var previous = CaptureGeometryStates();
             field = value;
+            if (propertyName == nameof(Position)) InvalidateGlobalPosition();
+            if (propertyName == nameof(RenderTransform)) InvalidateWorldTransformPresence();
             if (queueLayout) QueueLayout();
             OnPropertyChanged(propertyName);
             NotifyGeometryChanges(previous);
             return true;
         }
 
-        private Dictionary<Control, GeometryState> CaptureGeometryStates()
+        private GeometrySnapshot CaptureGeometryStates()
         {
-            var states = new Dictionary<Control, GeometryState>();
-            CaptureGeometryStates(this, states);
-            return states;
+            var root = new GeometryState(this);
+            if (_visualChildren.Count == 0) return new GeometrySnapshot(root, null);
+
+            var descendants = new List<(Control Control, GeometryState State)>(_visualChildren.Count);
+            foreach (var child in _visualChildren)
+                CaptureDescendantGeometry(child, descendants);
+            return new GeometrySnapshot(root, descendants);
         }
 
-        private static void CaptureGeometryStates(Control control, Dictionary<Control, GeometryState> states)
+        private static void CaptureDescendantGeometry(Control control, List<(Control Control, GeometryState State)> states)
         {
-            states.Add(control, new GeometryState(control));
-            foreach (var child in control._visualChildren) CaptureGeometryStates(child, states);
+            states.Add((control, new GeometryState(control)));
+            foreach (var child in control._visualChildren) CaptureDescendantGeometry(child, states);
         }
 
-        private static void NotifyGeometryChanges(Dictionary<Control, GeometryState> previous)
+        private void NotifyGeometryChanges(GeometrySnapshot previous)
         {
-            foreach (var pair in previous)
+            NotifyGeometryChange(previous.Root);
+            if (previous.Descendants == null) return;
+            foreach (var (control, state) in previous.Descendants)
+                control.NotifyGeometryChange(state);
+        }
+
+        private void NotifyGeometryChange(GeometryState previous)
+        {
+            if (previous.Bounds != Bounds) OnPropertyChanged(nameof(Bounds));
+            if (previous.GlobalPosition != GlobalPosition) OnPropertyChanged(nameof(GlobalPosition));
+            // All three properties expose the same transformed rectangle. Compare it once.
+            if (previous.VisualBounds != VisualBounds)
             {
-                var control = pair.Key;
-                var state = pair.Value;
-                if (state.Bounds != control.Bounds) control.OnPropertyChanged(nameof(Bounds));
-                if (state.GlobalPosition != control.GlobalPosition) control.OnPropertyChanged(nameof(GlobalPosition));
-                if (state.VisualBounds != control.VisualBounds) control.OnPropertyChanged(nameof(VisualBounds));
-                if (state.FocusBounds != control.FocusBounds) control.OnPropertyChanged(nameof(FocusBounds));
-                if (state.AccessibilityBounds != control.AccessibilityBounds) control.OnPropertyChanged(nameof(AccessibilityBounds));
+                OnPropertyChanged(nameof(VisualBounds));
+                OnPropertyChanged(nameof(FocusBounds));
+                OnPropertyChanged(nameof(AccessibilityBounds));
             }
         }
 
@@ -1387,46 +1507,54 @@ namespace Forma
                 if (!EqualityComparer<T>.Default.Equals(pair.Value, getValue(pair.Key))) pair.Key.OnPropertyChanged(propertyName);
         }
 
-        private Dictionary<Control, InheritedState> CaptureInheritedStates()
+        private InheritedStateSnapshot CaptureInheritedStates()
         {
-            var states = new Dictionary<Control, InheritedState>();
-            CaptureInheritedStates(this, states);
-            return states;
+            var root = new InheritedState(this);
+            if (_inheritanceChildren.Count == 0) return new InheritedStateSnapshot(root, null);
+
+            var descendants = new List<(Control, InheritedState)>(_inheritanceChildren.Count);
+            foreach (var child in _inheritanceChildren) CaptureDescendantStates(child, descendants);
+            return new InheritedStateSnapshot(root, descendants);
         }
 
-        private static void CaptureInheritedStates(Control control, Dictionary<Control, InheritedState> states)
+        private static void CaptureDescendantStates(Control control, List<(Control Control, InheritedState State)> states)
         {
-            states.Add(control, new InheritedState(control));
-            foreach (var child in control._inheritanceChildren) CaptureInheritedStates(child, states);
+            states.Add((control, new InheritedState(control)));
+            foreach (var child in control._inheritanceChildren) CaptureDescendantStates(child, states);
         }
 
-        private void NotifyInheritedStateChanges(Dictionary<Control, InheritedState> previous)
+        private void NotifyInheritedStateChanges(InheritedStateSnapshot previous)
         {
-            foreach (var pair in previous)
+            NotifyInheritedStateChange(this, previous.Root);
+            if (previous.Descendants == null) return;
+            foreach (var (control, state) in previous.Descendants) NotifyInheritedStateChange(control, state);
+        }
+
+        private static void NotifyInheritedStateChange(Control control, InheritedState state)
+        {
+            if (state.IsEffectivelyEnabled != control.IsEffectivelyEnabled)
             {
-                var control = pair.Key;
-                var state = pair.Value;
-                if (state.IsEffectivelyEnabled != control.IsEffectivelyEnabled)
-                {
-                    control.OnPropertyChanged(nameof(IsEffectivelyEnabled));
-                    control.NotifyPseudoStateChanged("disabled");
-                }
-                if (state.Foreground != control.Foreground) control.OnPropertyChanged(nameof(Foreground));
-                if (!ReferenceEquals(state.FontFamily, control.FontFamily)) control.OnPropertyChanged(nameof(FontFamily));
-                if (state.FontSize != control.FontSize) control.OnPropertyChanged(nameof(FontSize));
-                if (state.FontWeight != control.FontWeightState)
-                {
-                    control.QueueLayout();
-                    control.OnPropertyChanged(nameof(FontWeight));
-                }
-                if (state.FontStyle != control.FontStyle) control.OnPropertyChanged(nameof(FontStyle));
-                if (state.FontStretch != control.FontStretch) control.OnPropertyChanged(nameof(FontStretch));
-                if (state.Language != control.Language) control.OnPropertyChanged(nameof(Language));
-                if (state.LayoutDirection != control.EffectiveLayoutDirection) control.OnPropertyChanged(nameof(EffectiveLayoutDirection));
-                if (state.PixelSnapping != control.IsPixelSnappingEnabled) control.OnPropertyChanged(nameof(IsPixelSnappingEnabled));
-                if (state.Cursor != control.EffectiveCursor) control.OnPropertyChanged(nameof(EffectiveCursor));
+                control.OnPropertyChanged(nameof(IsEffectivelyEnabled));
+                control.NotifyPseudoStateChanged("disabled");
             }
+            if (state.Foreground != control.Foreground) control.OnPropertyChanged(nameof(Foreground));
+            if (!ReferenceEquals(state.FontFamily, control.FontFamily)) control.OnPropertyChanged(nameof(FontFamily));
+            if (state.FontSize != control.FontSize) control.OnPropertyChanged(nameof(FontSize));
+            if (state.FontWeight != control.FontWeightState)
+            {
+                control.QueueLayout();
+                control.OnPropertyChanged(nameof(FontWeight));
+            }
+            if (state.FontStyle != control.FontStyle) control.OnPropertyChanged(nameof(FontStyle));
+            if (state.FontStretch != control.FontStretch) control.OnPropertyChanged(nameof(FontStretch));
+            if (state.Language != control.Language) control.OnPropertyChanged(nameof(Language));
+            if (state.LayoutDirection != control.EffectiveLayoutDirection) control.OnPropertyChanged(nameof(EffectiveLayoutDirection));
+            if (state.PixelSnapping != control.IsPixelSnappingEnabled) control.OnPropertyChanged(nameof(IsPixelSnappingEnabled));
+            if (state.Cursor != control.EffectiveCursor) control.OnPropertyChanged(nameof(EffectiveCursor));
         }
+
+        private readonly record struct InheritedStateSnapshot(InheritedState Root,
+            List<(Control Control, InheritedState State)> Descendants);
 
         private readonly struct InheritedState
         {
@@ -1458,22 +1586,21 @@ namespace Forma
             public Cursor Cursor { get; }
         }
 
+        private readonly record struct GeometrySnapshot(GeometryState Root,
+            List<(Control Control, GeometryState State)> Descendants);
+
         private readonly struct GeometryState
         {
             public GeometryState(Control control)
             {
-                Bounds = control.Bounds;
                 GlobalPosition = control.GlobalPosition;
-                VisualBounds = control.VisualBounds;
-                FocusBounds = control.FocusBounds;
-                AccessibilityBounds = control.AccessibilityBounds;
+                Bounds = control.GetBounds(GlobalPosition);
+                VisualBounds = control.GetVisualBounds(Bounds);
             }
 
             public Rectangle Bounds { get; }
             public Vector2 GlobalPosition { get; }
             public Rectangle VisualBounds { get; }
-            public Rectangle FocusBounds { get; }
-            public Rectangle AccessibilityBounds { get; }
         }
 
         private void ClassesChanged(object sender, EventArgs args) => OnPropertyChanged(nameof(Classes));
@@ -1561,25 +1688,26 @@ namespace Forma
         /// The font for a highlighted state of toolkit-drawn text, or <paramref name="normal"/> when the theme asks for no change
         /// or the control carries its own font.
         /// </summary>
-        internal UIFont ResolveHighlightedFont(UIFontSelection local, UIFontSelection highlighted, UIFont normal)
+        internal UIFont ResolveHighlightedFont(UIFontSelection local, UIFontSelection highlighted, UIFont normal,
+            UIFontFamily fontFamily = null, float fontSize = 0)
         {
             var weight = Context?.Theme.HighlightedFontWeight;
             if (!weight.HasValue || normal == null || local.UIFont != null || local.SpriteFont != null) return normal;
-            return ResolveFont(highlighted, null, 0, weight.Value) ?? normal;
+            return ResolveFont(highlighted, fontFamily, fontSize, weight.Value) ?? normal;
         }
 
         internal UIFont ResolveFont(UIFontSelection selection, UIFontFamily fontFamily = null, float fontSize = 0,
             UIFontWeight weight = UIFontWeight.Normal, UIFontStyle style = UIFontStyle.Normal, UIFontStretch stretch = UIFontStretch.Normal)
         {
-            var themes = new List<Theme>();
+            List<Theme> themes = null;
             for (var control = this; control != null; control = control.InheritanceParent)
-                if (control.ThemeOverride != null) themes.Add(control.ThemeOverride);
-            var inherited = new List<Theme>();
+                if (control.ThemeOverride != null) (themes ??= new List<Theme>()).Add(control.ThemeOverride);
+            List<Theme> inherited = null;
             var effective = Context?.Theme;
-            for (var index = themes.Count - 1; index >= 0; index--)
+            for (var index = (themes?.Count ?? 0) - 1; index >= 0; index--)
             {
                 var theme = themes[index];
-                if (theme.Parent == null && effective != null) { theme.SetInheritedParent(effective); inherited.Add(theme); }
+                if (theme.Parent == null && effective != null) { theme.SetInheritedParent(effective); (inherited ??= new List<Theme>()).Add(theme); }
                 effective = theme;
             }
             try
@@ -1592,7 +1720,7 @@ namespace Forma
             }
             finally
             {
-                for (var index = inherited.Count - 1; index >= 0; index--) inherited[index].SetInheritedParent(null);
+                for (var index = (inherited?.Count ?? 0) - 1; index >= 0; index--) inherited[index].SetInheritedParent(null);
             }
         }
 
@@ -1600,14 +1728,16 @@ namespace Forma
         {
             var previous = Context;
             ExceptionDispatchInfo failure = null;
-            if (previous != null && previous != context)
-            {
-                try { previous.ResetInteractionState(this); }
-                catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
-            }
-            Context = context;
             if (previous != context)
             {
+                using var detachment = previous?.FrameRecorder?.Measure(UIWorkKind.Detachment) ?? default;
+                using var attachment = context?.FrameRecorder?.Measure(UIWorkKind.Attachment) ?? default;
+                if (previous != null)
+                {
+                    try { previous.ResetInteractionState(this); }
+                    catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
+                }
+                Context = context;
                 if (UsesViewportExtent)
                 {
                     if (previous != null) previous.ViewportSizeChanged -= UpdateViewportExtent;
@@ -1647,16 +1777,27 @@ namespace Forma
 
         internal IReadOnlyList<Control> GetChildrenInDrawOrder()
         {
-            if (!_childOrderDirty) return _childrenInDrawOrder;
-            _childrenInDrawOrder.Clear();
-            _childrenInDrawOrder.AddRange(_visualChildren);
-            _childrenInDrawOrder.Sort((left, right) =>
-            {
-                var zOrder = left.ZIndex.CompareTo(right.ZIndex);
-                return zOrder != 0 ? zOrder : left._treeOrder.CompareTo(right._treeOrder);
-            });
+            if (!_childOrderDirty) return _childrenInDrawOrder ?? (IReadOnlyList<Control>)Array.Empty<Control>();
             _childOrderDirty = false;
-            return _childrenInDrawOrder;
+            _childrenInDrawOrder?.Clear();
+            if (_visualChildren.Count == 0) return Array.Empty<Control>();
+
+            var children = _childrenInDrawOrder ??= new List<Control>(_visualChildren.Count);
+            children.AddRange(_visualChildren);
+            for (var index = 1; index < children.Count; index++)
+            {
+                if (CompareDrawOrder(children[index - 1], children[index]) <= 0) continue;
+                children.Sort(CompareDrawOrder);
+                break;
+            }
+
+            return children;
+        }
+
+        private static int CompareDrawOrder(Control left, Control right)
+        {
+            var zOrder = left.ZIndex.CompareTo(right.ZIndex);
+            return zOrder != 0 ? zOrder : left._treeOrder.CompareTo(right._treeOrder);
         }
 
         internal IReadOnlyList<Control> VisualChildren => _visualChildren;
@@ -1691,16 +1832,18 @@ namespace Forma
                 // must re-arrange its own children this same pass, or nested containers go stale after any ancestor resize.
                 var positionChanged = newPosition != _position;
                 var sizeChanged = newSize != _size;
-                var previousGeometry = positionChanged || sizeChanged ? CaptureGeometryStates() : null;
+                GeometrySnapshot? previousGeometry = positionChanged || sizeChanged ? CaptureGeometryStates() : null;
                 if (sizeChanged) _layoutDirty = true;
                 _position = newPosition;
                 _size = newSize;
+                if (positionChanged) InvalidateGlobalPosition();
                 if (positionChanged) OnPropertyChanged(nameof(Position));
                 if (sizeChanged) OnPropertyChanged(nameof(Size));
-                if (previousGeometry != null) NotifyGeometryChanges(previousGeometry);
+                if (previousGeometry is { } previous) NotifyGeometryChanges(previous);
             }
-            if (_layoutDirty)
+            if (ShouldArrangeChildren())
             {
+                if (Context?.FrameRecorder is { } metrics) metrics.ArrangedControls++;
                 ArrangeChildren();
                 _layoutDirty = false;
                 LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -1708,11 +1851,17 @@ namespace Forma
             foreach (var child in _visualChildren) child.LayoutTree();
         }
 
+        internal virtual bool ShouldArrangeChildren() => _layoutDirty;
+
         protected virtual void ArrangeChildren() { }
         internal virtual void Process(GameTime gameTime) { foreach (var child in _visualChildren) if (child.IsRendered) child.Process(gameTime); }
         internal void DrawTree(UIRenderContext context)
         {
             if ((Clip != null || ClipToBounds) && (Size.X <= 0 || Size.Y <= 0)) return;
+            // An explicit outer clip bounds the entire paint tree, including overflowing
+            // descendants. Effects, transforms and outlines can escape that clip.
+            if ((Clip != null || ClipToBounds) && OutlineBrush == null && Effect == null && RenderTransform == null
+                && context.IsOutsideActiveClip(Bounds)) return;
             context.PushTheme(ThemeOverride);
             try
             {
@@ -1780,16 +1929,24 @@ namespace Forma
             var outerSize = Size + new Vector2(2 * outerExtent);
             if (outerSize.X <= 0 || outerSize.Y <= 0) return;
             var radius = OutlineRadius;
-            var outerPath = GeometryPaths.Rectangle(outerSize, ExpandCornerRadii(outerExtent));
             var innerSize = Size + new Vector2(2 * OutlineOffset);
+            var outerRadius = ExpandCornerRadii(outerExtent);
+            var innerRadius = ExpandCornerRadii(OutlineOffset);
+            var origin = GlobalPosition - new Vector2(outerExtent);
+            if (radius != default && context.Theme.AntialiasRoundedBorders &&
+                innerSize.X > 0 && innerSize.Y > 0 && OutlineBrush is SolidColorBrush solid &&
+                (_outlinePaint ??= new FractionalBorderPaint()).TryDraw(context, origin, outerSize,
+                    new Thickness(OutlineWidth), outerRadius, innerRadius, solid.Color * solid.Opacity, Color.Transparent))
+                return;
+
+            var outerPath = GeometryPaths.Rectangle(outerSize, outerRadius);
             if (innerSize.X > 0 && innerSize.Y > 0)
             {
-                var innerPath = GeometryPaths.Rectangle(innerSize, ExpandCornerRadii(OutlineOffset));
+                var innerPath = GeometryPaths.Rectangle(innerSize, innerRadius);
                 var contours = new List<IReadOnlyList<Vector2>>(DrawingPathFlattener.Flatten(outerPath, Matrix.Identity, .25f));
                 contours.AddRange(DrawingPathFlattener.Flatten(innerPath, Matrix.CreateTranslation(OutlineWidth, OutlineWidth, 0), .25f));
                 outerPath = GeometryPaths.FromContours(contours);
             }
-            var origin = GlobalPosition - new Vector2(outerExtent);
             context.Drawing.FillPath(outerPath, OutlineBrush, Bounds, Matrix.CreateTranslation(origin.X, origin.Y, 0), FillRule.EvenOdd);
 
             CornerRadius ExpandCornerRadii(float extent) => radius == default ? radius : new CornerRadius(
@@ -1915,6 +2072,7 @@ namespace Forma
     {
         public ControlPseudoStateChangedEventArgs(string state) => State = state;
         public string State { get; }
+        internal bool AllStatesChanged { get; init; }
     }
 
     public sealed class ControlParentChangedEventArgs : EventArgs

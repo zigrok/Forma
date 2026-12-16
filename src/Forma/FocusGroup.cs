@@ -10,10 +10,18 @@ namespace Forma
     {
         private Control _remembered;
 
+        /// <summary>Creates a group that remembers focus and contains directional navigation.</summary>
+        public FocusGroup() { }
+
+        /// <summary>The name of the child to focus when there is no remembered child.</summary>
         public string InitialFocusName { get; set; }
+        /// <summary>Whether returning to this group restores the most recently focused eligible child.</summary>
         public bool RememberFocus { get; set; } = true;
+        /// <summary>Whether directional navigation stays within the active group.</summary>
         public bool ContainDirectionalFocus { get; set; } = true;
+        /// <summary>Whether focus is currently within this navigation region.</summary>
         public bool IsActive { get; private set; }
+        /// <summary>The accessibility role identifying this region as a group.</summary>
         public override AccessibilityRole AccessibilityRole => AccessibilityRole.Group;
 
         /// <summary>Focuses the remembered child, the named initial child, or the first eligible child.</summary>

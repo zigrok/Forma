@@ -130,6 +130,14 @@ Lowers to `Border`.
 <f-border><span>a</span></f-border>
 ```
 
+## f-file-dialog
+
+Lowers to `FileDialog`.
+
+```html
+<f-file-dialog></f-file-dialog>
+```
+
 ## f-scroll
 
 Lowers to `ScrollContainer`.
@@ -194,28 +202,28 @@ Lowers to `Container`.
 <style>button.t { -f-Template: template(tb); }</style><template for="button" id="tb"><f-border part="chrome"><slot></slot></f-border></template><div><button class="t">x</button></div>
 ```
 
-## ul/ol bind:items with <template>
+## ul/ol data-bind-items with <template>
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul bind:items="Rows"><template data-type="t:RowModel"><div><span bind:text="Name"></span></div></template></ul></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul data-bind-items="Rows"><template data-type="t:RowModel"><div><span data-bind-text="Name"></span></div></template></ul></div>
 ```
 
-## ul selectable bind:items
+## ul selectable data-bind-items
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul selectable bind:items="Rows"><template data-type="t:RowModel"><div><span bind:text="Name"></span></div></template></ul></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul selectable data-bind-items="Rows"><template data-type="t:RowModel"><div><span data-bind-text="Name"></span></div></template></ul></div>
 ```
 
-## table bind:items data grid
+## table data-bind-items data grid
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><table bind:items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="t:RowModel"><tr><td><span bind:text="Name"></span></td></tr></template></tbody></table></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><table data-bind-items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="t:RowModel"><tr><td><span data-bind-text="Name"></span></td></tr></template></tbody></table></div>
 ```
 
 ## ARIA tablist and tabpanel
@@ -418,7 +426,7 @@ Lowers to `Container`.
 - `background`: `background: linear-gradient(180deg, #000000, #FFFFFF)` (linear-gradient and radial-gradient)
 - `color`: `color: #E0F8FF` (text color; standard labels, text blocks, buttons, and single-line text inputs use premultiplied alpha)
 - `font-size`: `font-size: 24px` (px or rem)
-- `font-weight`: `font-weight: bold` (normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700)
+- `font-weight`: `font-weight: bold` (normal, bold, or 25-unit steps from 100 to 900)
 - `font-variant-numeric`: `font-variant-numeric: tabular-nums` (labels request OpenType tabular figures when available)
 - `font-style`: `font-style: italic` (normal, italic, oblique)
 - `opacity`: `opacity: 0.5` (0 to 1)
@@ -436,5 +444,6 @@ Lowers to `Container`.
 - `transition`: `transition: opacity 150ms` (property and duration)
 - `box-sizing`: `box-sizing: border-box` (border-box only)
 - `grid-template-columns`: `display: grid; grid-template-columns: 1fr 2fr` (px and fr tracks)
+- `outline`: `outline: 1px solid #000000` (use a solid outline with a CSS color)
 - `line-height`: `line-height: 1.4` (labels accept a positive multiplier or length)
 - `letter-spacing`: `letter-spacing: 1px` (grapheme tracking on labels; bidirectional lines retain natural spacing)

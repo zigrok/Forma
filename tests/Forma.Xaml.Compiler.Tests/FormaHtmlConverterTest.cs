@@ -27,7 +27,7 @@ public sealed class FormaHtmlConverterTest
         </div>
         """;
 
-    private static FormaHtmlResult Convert(string html) => FormaHtmlConverter.Convert(html, "view.fhtml");
+    private static FormaHtmlResult Convert(string html) => FormaHtmlConverter.Convert(html, "view.html");
 
     private static string Squash(string xaml) => System.Text.RegularExpressions.Regex.Replace(xaml, @"\s+", " ").Replace("\" />", "\"/>").Replace("\">", "\" >").Trim();
 
@@ -37,7 +37,7 @@ public sealed class FormaHtmlConverterTest
         var result = Convert("""<span style="line-height: 1.4; letter-spacing: 2px; font-variant-numeric: tabular-nums">120</span>""");
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        Assert.That(result.Xaml, Does.Contain("LineHeightMultiplier=\"1.4\""));
+        Assert.That(result.Xaml, Does.Contain("CssLineHeight=\"1.4\""));
         Assert.That(result.Xaml, Does.Contain("LetterSpacing=\"2\""));
         Assert.That(result.Xaml, Does.Contain("TabularNumbers=\"True\""));
     }
@@ -50,8 +50,9 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(result.Xaml, Does.Contain("OverlayPanel.WidthFraction=\"0.8\""));
         Assert.That(result.Xaml, Does.Contain("OverlayPanel.HeightFraction=\"0.5\""));
-        Assert.That(result.Xaml, Does.Contain("CustomMinimumSize=\"120,0\""));
-        Assert.That(result.Xaml, Does.Contain("CustomMaximumSize=\"360,90\""));
+        Assert.That(result.Xaml, Does.Contain("CssMinWidth=\"120px\""));
+        Assert.That(result.Xaml, Does.Contain("CssInlineMaxWidth=\"360px\""));
+        Assert.That(result.Xaml, Does.Contain("CssInlineMaxHeight=\"90px\""));
         Assert.That(Convert("""<f-overlay><span style="width: 140%">Test</span></f-overlay>""").Succeeded, Is.False);
     }
 
@@ -72,7 +73,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(Squash(result.Xaml), Does.Contain("Property=\"ArcColor\" Value=\"{DynamicResource accent.color}\""));
         Assert.That(Squash(result.Xaml), Does.Contain("Property=\"TrackColor\" Value=\"#80253A4D\""));
         Assert.That(Squash(result.Xaml), Does.Contain("Property=\"Stroke\" Value=\"{DynamicResource accent}\""));
-        Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "meter-paint.fhtml.xaml"));
+        Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "meter-paint.html.xaml"));
     }
 
     [Test]
@@ -97,14 +98,14 @@ public sealed class FormaHtmlConverterTest
         Assert.Multiple(() =>
         {
             Assert.That(xaml, Does.Contain("<Container xmlns=\"https://forma.dev/xaml\""));
-            Assert.That(xaml, Does.Contain("<Border x:Name=\"Panel\" Classes=\"panel\" BorderThickness=\"1\" Padding=\"18,16\" CornerRadius=\"3\" CustomMinimumSize=\"380,0\" >"));
+            Assert.That(xaml, Does.Contain("<Border x:Name=\"Panel\" Classes=\"panel\" BorderThickness=\"1\" Padding=\"18,16\" CornerRadius=\"3\" CssMinWidth=\"380px\" >"));
             Assert.That(xaml, Does.Contain("<VBoxContainer Separation=\"10\" >"));
             Assert.That(xaml, Does.Contain("<Button x:Name=\"Play\" Classes=\"primary\" FocusMode=\"None\" AccessibilityLabel=\"Start\" Pressed=\"OnPlay\" Text=\"Play\"/>"));
             Assert.That(xaml, Does.Contain("<Label Classes=\"hint\" VerticalSizeFlags=\"Expand\"/>"));
             Assert.That(xaml, Does.Contain("Selector=\"Button.primary\""));
             Assert.That(xaml, Does.Contain("Selector=\"Button.primary:hover\""));
-            Assert.That(xaml, Does.Contain("<Setter Property=\"CustomMinimumSize\" Value=\"120,40\"/>"));
-            Assert.That(xaml, Does.Contain("<Setter Property=\"FontWeight\" Value=\"Bold\"/>"));
+            Assert.That(xaml, Does.Contain("<Setter Property=\"CssMinWidth\" Value=\"120px\"/> <Setter Property=\"CssMinHeight\" Value=\"40px\"/>"));
+            Assert.That(xaml, Does.Contain("<Setter Property=\"CssFontWeight\" Value=\"700\"/>"));
         });
     }
 
@@ -113,7 +114,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert(Menu.Replace(" onclick=\"OnPlay\"", string.Empty));
 
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "view.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "view.html.xaml").Build(null);
         var play = (Button)NameScope.GetNameScope(root)!.Find("Play")!;
 
         Assert.That(play.Text, Is.EqualTo("Play"));
@@ -162,7 +163,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert("""<div style="background-color: #33CDFF80; padding: 4px"><span>x</span></div>""");
 
-        Assert.That(result.Xaml, Does.Contain("Background=\"#8033CDFF\""));
+        Assert.That(result.Xaml, Does.Contain("Background=\"#801A6780\""));
     }
 
     [Test]
@@ -206,14 +207,14 @@ public sealed class FormaHtmlConverterTest
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(result.Xaml, Does.Contain("Separation=\"{DynamicResource gap}\""));
-        Assert.That(result.Xaml, Does.Contain("Value=\"{DynamicResource accent.color}\""));
+        Assert.That(result.Xaml, Does.Contain("Value=\"{CssPaintResource accent.color}\""));
         Assert.That(result.Xaml, Does.Contain("<x:Single x:Key=\"gap\">12</x:Single>"));
     }
 
-    [TestCase("""<div><script>alert(1)</script></div>""", FormaHtmlDiagnosticCodes.UnknownElement, 1, 6)]
+    [TestCase("""<div><script>alert(1)</script></div>""", FormaHtmlDiagnosticCodes.RejectedConstruct, 1, 6)]
     [TestCase("""<div style="position: absolute"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty, 1, 13)]
-    [TestCase("""<div style="width: calc(1px + 2px)"></div>""", FormaHtmlDiagnosticCodes.UnsupportedUnit, 1, 13)]
-    [TestCase("""<div style="min-width: 2em"></div>""", FormaHtmlDiagnosticCodes.UnsupportedUnit, 1, 13)]
+    [TestCase("""<div style="width: calc(1px + 2px)"></div>""", FormaHtmlDiagnosticCodes.InvalidValue, 1, 13)]
+    [TestCase("""<div style="min-width: 2em"></div>""", FormaHtmlDiagnosticCodes.InvalidValue, 1, 13)]
     [TestCase("""<div style="filter: blur(2px)"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty, 1, 13)]
     [TestCase("""<div style="background: url(x.png)"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty, 1, 13)]
     [TestCase("""<div foo="bar"></div>""", FormaHtmlDiagnosticCodes.UnknownAttribute, 1, 6)]
@@ -229,7 +230,7 @@ public sealed class FormaHtmlConverterTest
         var error = result.Diagnostics.First(d => d.Code == code);
         Assert.Multiple(() =>
         {
-            Assert.That(error.Location.FilePath, Is.EqualTo("view.fhtml"));
+            Assert.That(error.Location.FilePath, Is.EqualTo("view.html"));
             Assert.That(error.Location.Line, Is.EqualTo(line));
             Assert.That(error.Location.Column, Is.EqualTo(column));
             Assert.That(error.Message, Is.Not.Empty);
@@ -243,9 +244,9 @@ public sealed class FormaHtmlConverterTest
         var result = Convert(html);
         Assert.That(result.Succeeded, Is.True);
 
-        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.fhtml.xaml", new FormaXamlParseOptions());
+        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.html.xaml", new FormaXamlParseOptions());
         var duplicate = parsed.Diagnostics.First(d => d.Code == FormaDiagnosticCodes.DuplicateName);
-        var mapped = result.Map.Map("view.fhtml", duplicate.Location.Line);
+        var mapped = result.Map.Map("view.html", duplicate.Location.Line);
 
         Assert.That(mapped, Is.Not.Null);
         Assert.That(mapped!.Line, Is.EqualTo(3)); // the second <button> starts on line 3
@@ -259,14 +260,14 @@ public sealed class FormaHtmlConverterTest
         Directory.CreateDirectory(dir);
         try
         {
-            var xamlPath = Path.Combine(dir, "view.fhtml.xaml");
+            var xamlPath = Path.Combine(dir, "view.html.xaml");
             File.WriteAllText(xamlPath, result.Xaml);
-            File.WriteAllText(xamlPath + ".fhtmlmap", result.Map.Serialize("src/view.fhtml"));
+            File.WriteAllText(xamlPath + ".fhtmlmap", result.Map.Serialize("src/view.html"));
             var badLine = result.Xaml.Split('\n').ToList().FindIndex(l => l.Contains("Bad=")) + 1;
 
             var remapped = FormaHtmlSourceMap.Remap(new FormaSourceLocation(xamlPath, badLine, 1));
 
-            Assert.That(remapped.FilePath, Is.EqualTo("src/view.fhtml"));
+            Assert.That(remapped.FilePath, Is.EqualTo("src/view.html"));
             Assert.That(remapped.Line, Is.EqualTo(2));
         }
         finally { Directory.Delete(dir, true); }
@@ -276,7 +277,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert(html);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        return (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "view.fhtml.xaml").Build(null);
+        return (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "view.html.xaml").Build(null);
     }
 
     private static T Find<T>(Control root, string name) where T : Control => (T)NameScope.GetNameScope(root)!.Find(name)!;
@@ -351,33 +352,6 @@ public sealed class FormaHtmlConverterTest
     }
 
     [Test]
-    public void Formatter_IsDeterministic_Idempotent_AndKeepsCommentsAndTheConvertedMeaning()
-    {
-        const string messy = "<!-- keep me -->\n<style>\nbutton.a{min-width:10px;min-height:20px}\n</style>\n<div   id='Root'   style=\"padding:4px 8px;border-width:1px\">\n<button class=\"a\"   onclick=\"OnGo\">Go</button>\n</div>";
-
-        var once = FormaHtmlFormatter.Format(messy, "v.fhtml", out var diagnostics);
-        var twice = FormaHtmlFormatter.Format(once, "v.fhtml", out _);
-
-        Assert.That(diagnostics, Is.Empty);
-        Assert.That(twice, Is.EqualTo(once));
-        Assert.That(once, Does.Contain("<!-- keep me -->"));
-        Assert.That(once, Does.Contain("style=\"padding: 4px 8px; border-width: 1px\""));
-        Assert.That(once, Does.Contain("button.a {\n    min-width: 10px;\n    min-height: 20px;\n  }"));
-        Assert.That(Convert(once).Xaml, Is.EqualTo(Convert(messy.Replace("'Root'", "\"Root\"")).Xaml));
-    }
-
-    [Test]
-    public void Formatter_LeavesInvalidInputAlone()
-    {
-        const string broken = "<div><span></div>";
-
-        var result = FormaHtmlFormatter.Format(broken, "v.fhtml", out var diagnostics);
-
-        Assert.That(result, Is.EqualTo(broken));
-        Assert.That(diagnostics, Is.Not.Empty);
-    }
-
-    [Test]
     public void EveryCatalogEntry_ConvertsToItsFormaTypeAndCompilesAsAView()
     {
         Assert.That(FormaHtmlDialect.Catalog, Is.Not.Empty);
@@ -386,21 +360,8 @@ public sealed class FormaHtmlConverterTest
             var result = Convert(entry.Html);
             Assert.That(result.Succeeded, Is.True, $"{entry.Name}: {string.Join("; ", result.Diagnostics)}");
             Assert.That(System.Xml.Linq.XDocument.Parse(result.Xaml).Root!.Name.LocalName, Is.EqualTo(entry.FormaType), entry.Name);
-            Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "catalog.fhtml.xaml").Build(null), entry.Name);
+            Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "catalog.html.xaml").Build(null), entry.Name);
         }
-    }
-
-    [Test]
-    public void Formatter_KeepsRawXamlResourcesVerbatim()
-    {
-        const string source = "<div>\n<f-resources>\n      <Style x:Key=\"A\" Selector=\"Button.a &gt;&gt; Border.b\">\n        <Setter Property=\"Opacity\" Value=\"1\" />\n      </Style>\n</f-resources>\n</div>";
-
-        var once = FormaHtmlFormatter.Format(source, "v.fhtml", out _);
-        var twice = FormaHtmlFormatter.Format(once, "v.fhtml", out _);
-
-        Assert.That(twice, Is.EqualTo(once));
-        Assert.That(once, Does.Contain("Selector=\"Button.a &gt;&gt; Border.b\""));
-        Assert.That(once, Does.Contain("<Setter Property=\"Opacity\" Value=\"1\" />"));
     }
 
     [Test]
@@ -482,7 +443,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("x:Key=\"chrome-button\""));
         Assert.That(result.Xaml, Does.Contain("Text=\"{Binding Text, RelativeSource=TemplatedParent}\""));
 
-        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var button = (Button)NameScope.GetNameScope(root)!.Find("B")!;
         var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(300, 200) };
         context.Add(root);
@@ -523,7 +484,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("ItemsSource=\"{Binding Rows}\""));
         Assert.That(result.Xaml, Does.Contain("<ItemsPanelTemplate"));
 
-        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.html.xaml").Build(null);
         root.DataContext = new ListModel();
         var list = (ItemsControl)NameScope.GetNameScope(root)!.Find("L")!;
         var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(300, 200) };
@@ -552,7 +513,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("ItemActivated=\"OnPick\""));
 
         var withHandler = result.Xaml.Replace("ItemActivated=\"OnPick\"", string.Empty);
-        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(withHandler, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(withHandler, "t.html.xaml").Build(null);
         root.DataContext = new ListModel();
         var grid = (DataGrid)NameScope.GetNameScope(root)!.Find("G")!;
         var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(600, 400) };
@@ -577,7 +538,7 @@ public sealed class FormaHtmlConverterTest
             """);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
 
-        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var tabs = (TabContainer)NameScope.GetNameScope(root)!.Find("T")!;
         Assert.That(tabs.Children.Count, Is.EqualTo(2));
         Assert.That(tabs.GetTabTitle(1), Is.EqualTo("Sound"));
@@ -610,7 +571,7 @@ public sealed class FormaHtmlConverterTest
             <div><span id="L" class="a">x</span></div>
             """);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var label = (Label)NameScope.GetNameScope(root)!.Find("L")!;
         using var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(200, 100) };
         context.Add(root);
@@ -645,7 +606,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("Easing=\"CubicOut\""));
         Assert.That(result.Xaml, Does.Contain("Time=\"00:00:00.1400000\""));
 
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         Assert.That(root.Resources.TryFind("fade", out var fade) && fade is Storyboard, Is.True);
         Assert.DoesNotThrow(() => ((Storyboard)fade!).Begin(root));
     }
@@ -677,7 +638,7 @@ public sealed class FormaHtmlConverterTest
             """);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
 
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var scope = NameScope.GetNameScope(root)!;
         Assert.That(((ProgressBar)scope.Find("P")!).Value, Is.EqualTo(3f));
         Assert.That(((ProgressBar)scope.Find("P")!).MaxValue, Is.EqualTo(10f));
@@ -706,7 +667,7 @@ public sealed class FormaHtmlConverterTest
             """);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
 
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var border = (Border)root;
         var box = (VBoxContainer)border.Children[0];
         Assert.That(border.Padding, Is.EqualTo(new Thickness(8)));
@@ -732,12 +693,12 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(wrapped.Succeeded, Is.True, string.Join("\n", wrapped.Diagnostics));
 
-        var flow = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "w.fhtml.xaml").Build(null);
+        var flow = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "w.html.xaml").Build(null);
         Assert.That(flow, Is.TypeOf<HFlowContainer>());
         Assert.That(flow.ClipContents, Is.True);
         Assert.That(flow.CustomMaximumSize.X, Is.EqualTo(300f));
 
-        var row = (Control)FormaXamlCompiler.CreateSre().CompileSre(wrapped.Xaml, "r.fhtml.xaml").Build(null);
+        var row = (Control)FormaXamlCompiler.CreateSre().CompileSre(wrapped.Xaml, "r.html.xaml").Build(null);
         var scope = NameScope.GetNameScope(row)!;
         Assert.That(((HBoxContainer)row).Alignment, Is.EqualTo(BoxAlignment.End));
         Assert.That(wrapped.Xaml, Does.Contain("x:Name=\"X\"\n        Text=\"a\"\n        VerticalAlignment=\"Center\""));
@@ -746,7 +707,6 @@ public sealed class FormaHtmlConverterTest
     }
 
     [TestCase("""<div style="position: absolute"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty)]
-    [TestCase("""<div style="width: 50%"></div>""", FormaHtmlDiagnosticCodes.UnsupportedUnit)]
     [TestCase("""<div style="flex-shrink: 1"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty)]
     [TestCase("""<div style="box-sizing: content-box"></div>""", FormaHtmlDiagnosticCodes.InvalidValue)]
     [TestCase("""<div style="overflow: auto"></div>""", FormaHtmlDiagnosticCodes.RejectedProperty)]
@@ -775,7 +735,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("Label.a:first-child, Label.b:first-child"));
         Assert.That(result.Xaml, Does.Contain("Button:disabled"));
 
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var s1 = (Label)NameScope.GetNameScope(root)!.Find("S")!;
         var t1 = (Label)NameScope.GetNameScope(root)!.Find("T")!;
         Assert.That(s1.Opacity, Is.EqualTo(0.5f));
@@ -813,7 +773,7 @@ public sealed class FormaHtmlConverterTest
             <div><f-border id="B" style="box-shadow: 0 2px 4px 1px #80000000; background: linear-gradient(180deg, #000000, #FFFFFF); border-radius: 3px 4px; transform: scale(1.5)"><span id="T" style="text-shadow: 1px 1px #000000; text-transform: uppercase; white-space: nowrap; font-style: italic">x</span></f-border></div>
             """);
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var border = (Border)NameScope.GetNameScope(root)!.Find("B")!;
         Assert.That(border.Shadows.Count, Is.EqualTo(1));
         Assert.That(border.Shadows[0].BlurRadius, Is.EqualTo(4f));
@@ -826,7 +786,6 @@ public sealed class FormaHtmlConverterTest
         Assert.That(label.FontStyle, Is.EqualTo(UIFontStyle.Italic));
     }
 
-    [TestCase("""<div style="outline: 1px solid #000000"></div>""")]
     [TestCase("""<div style="mix-blend-mode: multiply"></div>""")]
     [TestCase("""<div style="transform: skew(4deg)"></div>""")]
     [TestCase("""<div style="background: url(a.png)"></div>""")]
@@ -904,10 +863,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(error, Does.Contain("Help:"));
     }
 
-    [TestCase("<div><span>")]
-    [TestCase("<div></span></div>")]
     [TestCase("text <div></div>")]
-    [TestCase("<div></div><div></div>")]
     [TestCase("<div><marquee></marquee></div>")]
     [TestCase("<div bogus=\"1\"></div>")]
     [TestCase("<div style=\"colour: red\"></div>")]
@@ -933,7 +889,6 @@ public sealed class FormaHtmlConverterTest
     [TestCase("<div dir=\"sideways\"></div>")]
     [TestCase("<f-control></f-control>")]
     [TestCase("<div bind:text=\"a b\"></div>")]
-    [TestCase("<meta name=\"viewport\" content=\"x\"><div></div>")]
     [TestCase("<link rel=\"stylesheet\" href=\"x.css\"><div></div>")]
     public void EveryError_CarriesAHelpLine(string html)
     {
@@ -957,7 +912,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert("<div><f-color-rect id=\"Rule\" style=\"min-height: 1px\"></f-color-rect><hr id=\"Hr\"><progress id=\"P\"></progress></div>");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
 
         Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Rule").Count, Is.EqualTo(1));
         Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Hr").Count, Is.EqualTo(1));
@@ -969,7 +924,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert("<div><details id=\"D\"><summary>More</summary><span id=\"S\">body</span></details><details id=\"O\" open><summary>Open</summary><span id=\"T\">x</span></details></div>");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var scope = NameScope.GetNameScope(root)!;
 
         Assert.That(((FoldableContainer)scope.Find("D")!).Folded, Is.True);
@@ -992,7 +947,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert("<div style=\"display: flex; flex-direction: column; width: 800px\"><progress id=\"P\" value=\"1\" style=\"width: 300px; min-height: 20px; align-self: flex-start\"></progress><span id=\"L\" style=\"width: 120px\">x</span><button id=\"B\" style=\"width: 200px\">b</button></div>");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(1000, 400) };
         context.Add(root);
         context.Layout();
@@ -1018,7 +973,7 @@ public sealed class FormaHtmlConverterTest
     {
         var result = Convert("<f-scroll data-vertical=\"Auto\" data-horizontal=\"Disabled\" style=\"min-width: 600px; min-height: 390px\"><div style=\"display: flex; flex-direction: column; gap: 6px; margin: 6px\" f:HorizontalSizeFlags=\"Expand\"><div style=\"display: flex; gap: 8px\"><span>Music</span></div><progress id=\"P\" value=\"1\" style=\"width: 300px; min-height: 20px; align-self: flex-start\"></progress></div></f-scroll>");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.fhtml.xaml").Build(null);
+        var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
         var context = new UIContext { ViewportSize = new Microsoft.Xna.Framework.Vector2(1000, 500) };
         context.Add(root);
         context.Layout();

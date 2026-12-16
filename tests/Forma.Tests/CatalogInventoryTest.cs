@@ -10,6 +10,7 @@ using Forma.Catalog;
 using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
 namespace Forma.Tests;
 
@@ -120,11 +121,57 @@ public sealed class CatalogInventoryTest
     [Test]
     public void EveryReflectedControlStoryCanAttachRuntimeData()
     {
-        foreach (var story in StoryCatalog.Create(null).Where(item => item.XamlPath.StartsWith("Stories/Controls/", StringComparison.Ordinal)))
+        foreach (var story in StoryCatalog.Create(null).Where(item => item.XamlPath?.StartsWith("Stories/Controls/", StringComparison.Ordinal) == true))
         {
             var root = story.Factory();
             Assert.DoesNotThrow(() => story.Attached?.Invoke(root), $"{story.Category} / {story.Name}");
             (root as IDisposable)?.Dispose();
+        }
+    }
+
+    [Test]
+    public void StandardHtmlControlStoriesPreserveTheirNativeInputAndDefaults()
+    {
+        var stories = StoryCatalog.Create(null);
+        var button = Load<Button>();
+        var checkBox = Load<CheckBox>();
+        var editor = Load<LineEdit>();
+        using var context = new UIContext { ViewportSize = new Vector2(640, 480) };
+        context.Add(button);
+        context.Add(checkBox);
+        context.Add(editor);
+
+        var presses = 0;
+        button.Pressed += (_, _) => presses++;
+        Assert.That(button.AutomationId, Is.EqualTo("catalog.button"));
+        Press(button, Keys.Enter);
+        Assert.That(presses, Is.EqualTo(1));
+
+        Assert.That(checkBox.ButtonPressed, Is.True);
+        Assert.That(checkBox.Text, Is.EqualTo("CheckBox"));
+        Press(checkBox, Keys.Space);
+        Assert.That(checkBox.ButtonPressed, Is.False);
+
+        Assert.That(editor.Text, Is.EqualTo("Editable component value"));
+        Assert.That(editor.PlaceholderText, Is.EqualTo("Type here"));
+        Assert.That(editor.ClearButtonEnabled, Is.True);
+        editor.GrabFocus();
+        editor.SelectAll();
+        context.InjectText("Catalog edit");
+        Assert.That(editor.Text, Is.EqualTo("Catalog edit"));
+
+        T Load<T>() where T : Control
+        {
+            var story = stories.Single(item => item.Name == typeof(T).Name);
+            Assert.That(story.XamlPath, Does.EndWith(".html"));
+            return (T)story.Factory();
+        }
+
+        void Press(Control control, Keys key)
+        {
+            control.GrabFocus();
+            context.InjectKeyPress(key);
+            context.InjectKeyRelease(key);
         }
     }
 
@@ -166,7 +213,7 @@ public sealed class CatalogInventoryTest
     }
 
     [Test]
-    public void EveryCatalogStoryHasItsOwnXamlFile()
+    public void EveryCatalogStoryHasItsOwnMarkupFileExceptTheStoriesHostPilot()
     {
         var stories = StoryCatalog.Create(null);
         var catalogDirectory = CatalogDirectory();
@@ -188,9 +235,9 @@ public sealed class CatalogInventoryTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(missingPaths, Is.Empty, $"Stories without XAML:{Environment.NewLine}{string.Join(Environment.NewLine, missingPaths)}");
-            Assert.That(duplicatePaths, Is.Empty, $"XAML files shared by multiple stories:{Environment.NewLine}{string.Join(Environment.NewLine, duplicatePaths)}");
-            Assert.That(missingFiles, Is.Empty, $"Missing XAML files:{Environment.NewLine}{string.Join(Environment.NewLine, missingFiles)}");
+            Assert.That(missingPaths, Is.Empty);
+            Assert.That(duplicatePaths, Is.Empty, $"Markup files shared by multiple stories:{Environment.NewLine}{string.Join(Environment.NewLine, duplicatePaths)}");
+            Assert.That(missingFiles, Is.Empty, $"Missing markup files:{Environment.NewLine}{string.Join(Environment.NewLine, missingFiles)}");
         });
     }
 
@@ -425,7 +472,7 @@ public sealed class CatalogInventoryTest
 
         var bindingRoot = (DataBindingStoryView)shell.ActiveStoryControl;
         var bindingScope = NameScope.GetNameScope(bindingRoot);
-        var inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+        var inspector = shell.Inspector;
         var sections = inspector.Children.Cast<VBoxContainer>()
             .ToDictionary(section => ((Label)section.Children[0]).Text, section => section.Children[1]);
         var projectName = (LineEdit)sections["Project Name"];
@@ -460,7 +507,7 @@ public sealed class CatalogInventoryTest
         Assert.That(shell.SelectStory(nameof(LineEdit)), Is.True);
 
         var lineEdit = (LineEdit)shell.ActiveStoryControl;
-        var inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+        var inspector = shell.Inspector;
         var sections = inspector.Children.Cast<VBoxContainer>()
             .ToDictionary(section => ((Label)section.Children[0]).Text, section => section.Children[1]);
         var text = (LineEdit)sections["Text"];
@@ -489,7 +536,7 @@ public sealed class CatalogInventoryTest
         Assert.That(shell.SelectStory(nameof(Button)), Is.True);
 
         var button = (Button)shell.ActiveStoryControl;
-        var inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+        var inspector = shell.Inspector;
         var buttonSections = inspector.Children.Cast<VBoxContainer>()
             .ToDictionary(section => ((Label)section.Children[0]).Text, section => section.Children[1]);
         ((LineEdit)buttonSections["Text"]).Text = "Run build";
@@ -514,7 +561,7 @@ public sealed class CatalogInventoryTest
 
         Assert.That(shell.SelectStory(nameof(CheckBox)), Is.True);
         var checkBox = (CheckBox)shell.ActiveStoryControl;
-        inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+        inspector = shell.Inspector;
         var checkBoxSections = inspector.Children.Cast<VBoxContainer>()
             .ToDictionary(section => ((Label)section.Children[0]).Text, section => section.Children[1]);
         ((CheckBox)checkBoxSections["Checked"]).ButtonPressed = false;
@@ -531,7 +578,7 @@ public sealed class CatalogInventoryTest
         var grid = (GridContainer)shell.ActiveStoryControl;
         context.Layout();
         var initialThirdItemPosition = grid.Children[2].Position;
-        inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+        inspector = shell.Inspector;
         var gridSections = inspector.Children.Cast<VBoxContainer>()
             .ToDictionary(section => ((Label)section.Children[0]).Text, section => section.Children[1]);
         var columns = ((HBoxContainer)gridSections["Columns"]).Children.OfType<HSlider>().Single();
@@ -562,7 +609,7 @@ public sealed class CatalogInventoryTest
         foreach (var story in stories.Where(story => story.Name != "Override and suppression"))
         {
             Assert.That(shell.SelectStory(story.Name), Is.True, story.Name);
-            var inspector = NameScope.GetNameScope(shell).Find<VBoxContainer>("Inspector");
+            var inspector = shell.Inspector;
             foreach (var slider in inspector.Children.SelectMany(section => section.Children).SelectMany(Flatten).OfType<HSlider>())
             {
                 Assert.That(float.IsFinite(slider.MinValue), Is.True, $"{story.Name} has a non-finite inspector minimum.");
@@ -656,7 +703,8 @@ public sealed class CatalogInventoryTest
         context.Layout();
 
         var grid = NameScope.GetNameScope(shell.ActiveStoryControl).Find<DataGrid>(gridName);
-        var preview = NameScope.GetNameScope(shell).Find<CatalogPreviewContainer>("Preview");
+        var preview = shell.Preview;
+        Assert.That(NameScope.GetNameScope(shell.Browser).Find<ScrollContainer>("StoryControls").Visible, Is.False);
         var cell = grid.GetCell(0, 0);
         var row = (DataGridRow)grid.GetRealizedContainer(0);
         var rowContent = (ContentPresenter)row.GetTemplateChild(ContentControl.ContentPresenterPartName);
@@ -706,44 +754,28 @@ public sealed class CatalogInventoryTest
         using var context = new UIContext { ViewportSize = shell.Size };
         context.Add(shell);
         context.Layout();
-        var navigation = NameScope.GetNameScope(shell).Find<Tree>("Navigation");
+        var navigation = NameScope.GetNameScope(shell.Browser).Find<ScrollContainer>("StoryNavigationScroll");
 
         Assert.Multiple(() =>
         {
             Assert.That(navigation, Is.Not.Null);
-            Assert.That(navigation.IsVerticalScrollBarVisible, Is.True);
-            Assert.That(navigation.GetVScrollBar().MaxValue, Is.GreaterThan(0));
+            Assert.That(navigation.VerticalScrollBar.Visible, Is.True);
+            Assert.That(navigation.MaxScrollOffset.Y, Is.GreaterThan(0));
         });
 
         var navigationPosition = navigation.Position;
-        var point = new Point(navigation.Bounds.Center.X, navigation.Bounds.Top + 10);
-        context.Update(new GameTime(), new Microsoft.Xna.Framework.Input.MouseState(
-            point.X, point.Y, 0,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released),
-            new Microsoft.Xna.Framework.Input.KeyboardState());
-        context.Update(new GameTime(), new Microsoft.Xna.Framework.Input.MouseState(
-            point.X, point.Y, -120,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released,
-            Microsoft.Xna.Framework.Input.ButtonState.Released),
-            new Microsoft.Xna.Framework.Input.KeyboardState());
+        Assert.That(context.InjectPointerWheel(navigation.Bounds.Center, -120), Is.True);
         context.Layout();
 
         Assert.Multiple(() =>
         {
-            Assert.That(navigation.GetScroll().Y, Is.GreaterThan(0));
+            Assert.That(navigation.ScrollOffset.Y, Is.GreaterThan(0));
             Assert.That(navigation.Position, Is.EqualTo(navigationPosition));
         });
     }
 
     [Test]
-    public void CatalogNavigationGroupsStoriesBySlashDelimitedCategoryInTree()
+    public void CatalogUsesSharedStoryNavigationForGroupsSearchAndReset()
     {
         var font = CreateTestFont();
         var stories = new[]
@@ -756,32 +788,21 @@ public sealed class CatalogInventoryTest
         using var context = new UIContext { ViewportSize = shell.Size };
         context.Add(shell);
         context.Layout();
-        var scope = NameScope.GetNameScope(shell);
-        var navigation = scope.Find<Tree>("Navigation");
-        var root = navigation.GetRoot();
+        var scope = NameScope.GetNameScope(shell.Browser);
+        var navigation = scope.Find<ItemList>("StoryList");
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(navigation.HideRoot, Is.True);
-            Assert.That(root.Selectable, Is.False);
-            Assert.That(root.Children.Select(item => item.Text), Is.EqualTo(new[] { "Inputs", "Data" }));
-            Assert.That(root.Children[1].Children.Single().Text, Is.EqualTo("Collections"));
-            Assert.That(root.Children[1].Children.Single().Children.Select(item => item.Text), Is.EqualTo(new[] { "Tree", "ItemList" }));
-            Assert.That(root.Children[1].Children.Single().Children, Has.All.Property(nameof(TreeItem.Metadata)).TypeOf<ComponentStory>());
-        });
-
-        var treeLeaf = root.Children[1].Children.Single().Children[0];
-        navigation.Select(treeLeaf);
+        Assert.That(Enumerable.Range(0, navigation.ItemCount).Select(navigation.GetItemText),
+            Is.EqualTo(new[] { "Inputs", "  Button", "Data / Collections", "  Tree", "  ItemList" }));
+        navigation.Select(3);
         Assert.That(shell.ActiveStory.Name, Is.EqualTo("Tree"));
 
-        scope.Find<LineEdit>("Search").Text = "ItemList";
-        context.Layout();
-        root = navigation.GetRoot();
-        Assert.Multiple(() =>
-        {
-            Assert.That(root.Children.Select(item => item.Text), Is.EqualTo(new[] { "Data" }));
-            Assert.That(root.Children.Single().Children.Single().Children.Select(item => item.Text), Is.EqualTo(new[] { "ItemList" }));
-        });
+        scope.Find<LineEdit>("StorySearch").Text = "ItemList";
+        Assert.That(Enumerable.Range(0, navigation.ItemCount).Select(navigation.GetItemText),
+            Is.EqualTo(new[] { "Data / Collections", "  ItemList" }));
+        navigation.Select(1);
+        var preview = shell.ActiveStoryControl;
+        shell.Browser.Reset();
+        Assert.That(shell.ActiveStoryControl, Is.TypeOf<ItemList>().And.Not.SameAs(preview));
     }
 
     [Test]
@@ -792,36 +813,29 @@ public sealed class CatalogInventoryTest
         using var context = new UIContext { ViewportSize = shell.Size };
         context.Add(shell);
         context.Layout();
-        var scope = NameScope.GetNameScope(shell);
-        var workspace = scope.Find<PanelContainer>("NavigationPanel").Parent as BoxContainer;
-        var previewPanel = scope.Find<PanelContainer>("PreviewPanel");
-        var initialPreviewWidth = previewPanel.Size.X;
+        var preview = NameScope.GetNameScope(shell.Browser).Find<ScrollContainer>("StoryCanvas");
+        var initialPreviewWidth = preview.Size.X;
 
         shell.Size = new Vector2(1280, 720);
         context.ViewportSize = shell.Size;
         context.Layout();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(workspace.Size.X, Is.EqualTo(shell.Size.X));
-            Assert.That(previewPanel.Size.X, Is.EqualTo(initialPreviewWidth + 280));
-            Assert.That(workspace.Bounds.Right, Is.EqualTo(shell.Bounds.Right));
-        });
+        Assert.That(shell.Browser.Size.X, Is.EqualTo(shell.Size.X));
+        Assert.That(preview.Size.X, Is.EqualTo(initialPreviewWidth + 280));
     }
 
     [Test]
     public void CatalogPreviewScrollsStoriesThatExceedTheWindowHeight()
     {
         var font = CreateTestFont();
-        var shell = new CatalogShell(StoryCatalog.Create(null), font, font) { Size = new Vector2(1280, 520) };
+        var shell = new CatalogShell(StoryCatalog.Create(null), font, font) { Size = new Vector2(1440, 520) };
         using var context = new UIContext { ViewportSize = shell.Size };
         context.Add(shell);
         Assert.That(shell.SelectStory("Letter Spacing"), Is.True);
         context.Layout();
         context.Layout();
 
-        var scope = NameScope.GetNameScope(shell);
-        var preview = scope.Find<CatalogPreviewContainer>("Preview");
+        var preview = shell.Preview;
         ScrollContainer scroll = null;
         for (var parent = preview.VisualParent; parent != null; parent = parent.VisualParent)
         {
@@ -938,7 +952,7 @@ public sealed class CatalogInventoryTest
         var font = CreateTestFont();
         var stories = StoryCatalog.Create(null);
         var shell = new CatalogShell(stories, font, font) { Size = new Vector2(1600, 900) };
-        using var context = new UIContext();
+        using var context = new UIContext { ViewportSize = shell.Size };
         context.Add(shell);
         Assert.That(shell.SelectStory(nameof(GraphEdit)), Is.True);
 
@@ -950,16 +964,19 @@ public sealed class CatalogInventoryTest
             Assert.That(graphEdit.Position, Is.EqualTo(Vector2.Zero));
             Assert.That(graphEdit.Size, Is.EqualTo(graphEdit.Parent.Size));
             Assert.That(graphEdit.Size.X, Is.GreaterThan(graphEdit.CustomMinimumSize.X));
-            Assert.That(graphEdit.Size.Y, Is.GreaterThan(graphEdit.CustomMinimumSize.Y));
+            Assert.That(graphEdit.Size.Y, Is.GreaterThan(graphEdit.CustomMinimumSize.Y),
+                $"page={shell.Preview.Parent.Bounds}; preview={shell.Preview.Bounds}; browser={shell.Browser.Bounds}");
         });
     }
 
     [Test]
     public void CatalogHotReloadCallbacksRetainActiveStoryModelAndPreviewSlot()
     {
-        var font = CreateTestFont();
+        using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+        var font = new DynamicUIFont(face, 16);
+        var compatibilityFont = CreateTestFont();
         var stories = StoryCatalog.Create(null);
-        var shell = new CatalogShell(stories, font, font);
+        var shell = new CatalogShell(stories, font, font, compatibilityFont);
         var clipboard = new TestClipboard();
         using var context = new UIContext { Clipboard = clipboard };
         context.Add(shell);
@@ -1274,8 +1291,8 @@ public sealed class CatalogInventoryTest
             enabled => selected = enabled);
         var scope = NameScope.GetNameScope(shell);
         var toggle = scope.Find<CheckBox>("dynamicTextMode");
-        var description = scope.Find<RichTextLabel>("Description");
-        var inspector = scope.Find<VBoxContainer>("Inspector");
+        var description = shell.Description;
+        var inspector = shell.Inspector;
 
         Assert.Multiple(() =>
         {
@@ -1286,6 +1303,8 @@ public sealed class CatalogInventoryTest
         });
 
         toggle.SetPressed(false);
+        description = shell.Description;
+        inspector = shell.Inspector;
 
         Assert.Multiple(() =>
         {
@@ -1299,6 +1318,8 @@ public sealed class CatalogInventoryTest
         });
 
         toggle.SetPressed(true);
+        description = shell.Description;
+        inspector = shell.Inspector;
 
         Assert.Multiple(() =>
         {
@@ -1317,7 +1338,7 @@ public sealed class CatalogInventoryTest
             new[] { new ComponentStory("Test", "Description", "runtime.", () => new Label { Text = "Preview" }) },
             font,
             font);
-        var description = NameScope.GetNameScope(shell).Find<RichTextLabel>("Description");
+        var description = shell.Description;
 
         Assert.That(description.LetterSpacing, Is.EqualTo(.25f));
     }

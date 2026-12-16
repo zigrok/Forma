@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -175,6 +176,9 @@ namespace Forma
         private long _rasterTicks;
         private string _lastDiagnostic = string.Empty;
 
+        private static Rectangle UnionRegion(Rectangle previous, Rectangle added) =>
+            previous.IsEmpty ? added : Rectangle.Union(previous, added);
+
         internal SvgRasterAtlasStore(SvgRasterCacheOptions options)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -247,7 +251,12 @@ namespace Forma
             if (!TryFindPage(width, height, out var pageIndex, out var bounds)) return Failure(key, _lastDiagnostic);
             var page = _pages[pageIndex];
             CopyRaster(raster.Pixels, page.Pixels, bounds, _options.PageWidth);
-            page.Dirty = true;
+            // Upload the transparent gutter with new atlas texels so linear sampling
+            // cannot see uninitialized GPU memory around an entry.
+            var dirty = bounds;
+            dirty.Inflate(_options.Padding, _options.Padding);
+            page.DirtyBounds = UnionRegion(page.DirtyBounds, dirty);
+            page.OccupiedBounds = UnionRegion(page.OccupiedBounds, dirty);
             page.LastUsedFrame = _frame;
             var entry = new SvgRasterAtlasEntry(key, pageIndex, bounds);
             page.Keys.Add(key);
@@ -277,18 +286,20 @@ namespace Forma
         }
 
         internal bool Contains(SvgRasterKey key) => _entries.ContainsKey(key);
-        internal ReadOnlyMemory<byte> GetPagePixels(int pageIndex) => _pages[pageIndex].Pixels;
-        internal bool IsPageDirty(int pageIndex) => _pages[pageIndex].Dirty;
+        internal ReadOnlyMemory<byte> GetPagePixels(int pageIndex) => GetUploadPixels(pageIndex);
+        internal byte[] GetUploadPixels(int pageIndex) => _pages[pageIndex].Pixels;
+        internal Rectangle GetDirtyBounds(int pageIndex) => _pages[pageIndex].DirtyBounds;
 
         internal void MarkPageUploaded(int pageIndex)
         {
             var page = _pages[pageIndex];
-            if (!page.Dirty) return;
-            page.Dirty = false;
+            var dirty = page.DirtyBounds;
+            if (dirty.IsEmpty) return;
+            page.DirtyBounds = Rectangle.Empty;
             foreach (var key in page.Keys)
                 if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = true;
             _uploads++;
-            _uploadBytes = checked(_uploadBytes + page.Pixels.Length);
+            _uploadBytes = checked(_uploadBytes + (long)dirty.Width * dirty.Height * 4);
         }
 
         internal void MarkAllPagesDirty()
@@ -296,7 +307,7 @@ namespace Forma
             ThrowIfDisposed();
             foreach (var page in _pages)
             {
-                page.Dirty = true;
+                page.DirtyBounds = page.OccupiedBounds;
                 foreach (var key in page.Keys)
                     if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = false;
             }
@@ -309,7 +320,7 @@ namespace Forma
             foreach (var page in _pages)
             {
                 usedArea = checked(usedArea + page.Allocator.UsedArea);
-                if (page.Dirty) pendingUploads++;
+                if (!page.DirtyBounds.IsEmpty) pendingUploads++;
             }
             var backendHealth = SvgBackendRegistry.Health;
             return new SvgRasterCacheDiagnostics(
@@ -431,10 +442,11 @@ namespace Forma
 
             var evicted = _pages[evictionIndex];
             var evictedCount = evicted.Keys.Count;
-            foreach (var key in evicted.Keys) _entries.Remove(key);
+            foreach (var key in evicted.Keys)
+                if (_entries.Remove(key, out var retired)) retired.Uploaded = false;
             _evictions = checked(_evictions + evictedCount);
             _lastDiagnostic = $"Evicted {evictedCount} SVG rasters from the least-recently-used inactive atlas page.";
-            evicted.Reset();
+            evicted.Reset(_options.PageWidth);
             PruneDocuments();
             if (!evicted.Allocator.TryAllocate(width, height, _options.Padding, out bounds))
             {
@@ -533,15 +545,18 @@ namespace Forma
             internal GlyphRectangleAllocator Allocator { get; }
             internal byte[] Pixels { get; }
             internal List<SvgRasterKey> Keys { get; } = new List<SvgRasterKey>();
-            internal bool Dirty { get; set; }
+            internal Rectangle DirtyBounds { get; set; }
+            internal Rectangle OccupiedBounds { get; set; }
             internal long LastUsedFrame { get; set; }
 
-            internal void Reset()
+            internal void Reset(int pageWidth)
             {
                 Allocator.Reset();
-                Array.Clear(Pixels, 0, Pixels.Length);
+                var occupied = OccupiedBounds;
+                for (var row = occupied.Top; row < occupied.Bottom; row++)
+                    Pixels.AsSpan((row * pageWidth + occupied.X) * 4, occupied.Width * 4).Clear();
                 Keys.Clear();
-                Dirty = true;
+                OccupiedBounds = DirtyBounds = Rectangle.Empty;
                 LastUsedFrame = 0;
             }
         }
@@ -598,14 +613,34 @@ namespace Forma
             while (_textures.Count < _store.PageCount)
                 _textures.Add(new Texture2D(_graphicsDevice, _options.PageWidth, _options.PageHeight, false, SurfaceFormat.Color));
             var uploadedBytes = 0;
-            var pageBytes = checked(_options.PageWidth * _options.PageHeight * 4);
             for (var pageIndex = 0; pageIndex < _store.PageCount; pageIndex++)
             {
-                if (!_store.IsPageDirty(pageIndex)) continue;
-                if (uploadedBytes > 0 && uploadedBytes + pageBytes > _options.MaximumUploadBytesPerFrame) break;
-                _textures[pageIndex].SetData(_store.GetPagePixels(pageIndex).ToArray());
+                var dirty = _store.GetDirtyBounds(pageIndex);
+                if (dirty.IsEmpty) continue;
+                var bytes = checked(dirty.Width * dirty.Height * 4);
+                if (uploadedBytes > 0 && uploadedBytes + bytes > _options.MaximumUploadBytesPerFrame) break;
+
+                var pixels = _store.GetUploadPixels(pageIndex);
+                var texture = _textures[pageIndex];
+                if (dirty.Width == _options.PageWidth)
+                {
+                    texture.SetData(0, dirty, pixels, dirty.Y * dirty.Width * 4, bytes);
+                }
+                else
+                {
+                    var packed = ArrayPool<byte>.Shared.Rent(bytes);
+                    try
+                    {
+                        var stride = dirty.Width * 4;
+                        for (var row = 0; row < dirty.Height; row++)
+                            pixels.AsSpan(((dirty.Y + row) * _options.PageWidth + dirty.X) * 4, stride)
+                                .CopyTo(packed.AsSpan(row * stride, stride));
+                        texture.SetData(0, dirty, packed, 0, bytes);
+                    }
+                    finally { ArrayPool<byte>.Shared.Return(packed); }
+                }
                 _store.MarkPageUploaded(pageIndex);
-                uploadedBytes = checked(uploadedBytes + pageBytes);
+                uploadedBytes += bytes;
             }
         }
 

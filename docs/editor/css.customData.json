@@ -123,7 +123,7 @@
     },
     {
       "name": "font-weight",
-      "description": "normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700. Example: font-weight: bold"
+      "description": "normal, bold, or 25-unit steps from 100 to 900. Example: font-weight: bold"
     },
     {
       "name": "font-variant-numeric",
@@ -192,6 +192,10 @@
     {
       "name": "grid-template-columns",
       "description": "px and fr tracks. Example: display: grid; grid-template-columns: 1fr 2fr"
+    },
+    {
+      "name": "outline",
+      "description": "use a solid outline with a CSS color. Example: outline: 1px solid #000000"
     },
     {
       "name": "line-height",

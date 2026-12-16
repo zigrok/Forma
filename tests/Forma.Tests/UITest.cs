@@ -1171,6 +1171,35 @@ namespace Forma.Tests
             Assert.That(() => lineEdit.TextVerticalAlignment = (VerticalAlignment)99, Throws.TypeOf<ArgumentOutOfRangeException>());
         }
 
+        [TestCase(VerticalAlignment.Center)]
+        [TestCase(VerticalAlignment.Bottom)]
+        public void LineEditKeepsCaretOnTheSameLineAfterClearing(VerticalAlignment alignment)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var lineEdit = new LineEdit
+            {
+                UIFont = new DynamicUIFont(face, 17),
+                Text = "Typed text",
+                TextVerticalAlignment = alignment,
+                Padding = new Thickness(6, 4, 6, 4),
+                Size = new Vector2(160, 36),
+            };
+            var filledOffset = lineEdit.GetTextVerticalOffset(lineEdit.GetEditingLayout());
+            var filledCaret = lineEdit.GetTextInputRectangle();
+            lineEdit.SelectAll();
+            lineEdit.KeyPressed(Keys.Back);
+            var emptyLayout = lineEdit.GetEditingLayout();
+            var emptyCaret = lineEdit.GetTextInputRectangle();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(lineEdit.Text, Is.Empty);
+                Assert.That(lineEdit.GetTextVerticalOffset(emptyLayout), Is.EqualTo(filledOffset).Within(.01f));
+                Assert.That(emptyCaret.Top, Is.EqualTo(filledCaret.Top));
+                Assert.That(emptyCaret.Bottom, Is.EqualTo(filledCaret.Bottom));
+            });
+        }
+
         [Test]
         public void LineEditKeepsImePreeditSeparateAndCommitsItsReplacementRange()
         {
@@ -4164,6 +4193,79 @@ namespace Forma.Tests
             context.Update(Time, Mouse(20, 20, ButtonState.Pressed), new KeyboardState());
 
             Assert.That(context.FocusedControl, Is.SameAs(upper));
+        }
+
+        [Test]
+        public void DrawOrderRefreshesForZIndexSiblingMovesAndRemovals()
+        {
+            var parent = new Control();
+            var first = new Control();
+            var second = new Control();
+            var third = new Control();
+            parent.AddChild(first);
+            parent.AddChild(second);
+            parent.AddChild(third);
+
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { first, second, third }));
+            first.ZIndex = 1;
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { second, third, first }));
+            first.ZIndex = 0;
+            parent.MoveChild(third, 0);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { third, first, second }));
+            parent.RemoveChild(first);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { third, second }));
+            parent.RemoveChild(third);
+            parent.RemoveChild(second);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.Empty);
+        }
+
+        [Test]
+        public void FirstDrawOrderForSmallTreesBoundsAllocations()
+        {
+            const int treeCount = 1024;
+            CreateAndTraverse();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 0; index < treeCount; index++)
+                CreateAndTraverse();
+
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.Out.WriteLine($"{treeCount} two-control traversals allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(4024 * treeCount));
+
+            static void CreateAndTraverse()
+            {
+                var parent = new Control();
+                var child = new Control();
+                parent.AddChild(child);
+                parent.GetChildrenInDrawOrder();
+                child.GetChildrenInDrawOrder();
+            }
+        }
+
+        [Test]
+        public void MovingLeafControlsDoesNotAllocateDescendantSnapshots()
+        {
+            const int moves = 1024;
+            var control = new Control { Size = new Vector2(100, 40) };
+            control.Position = Vector2.One;
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 2; index < moves + 2; index++)
+                control.Position = new Vector2(index, index);
+
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.Out.WriteLine($"{moves} leaf moves allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(16 * moves));
+            Assert.That(control.Bounds.Location, Is.EqualTo(new Point(moves + 1, moves + 1)));
+
+            var notifications = new List<string>();
+            control.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+            control.Position = Vector2.One;
+            Assert.That(notifications, Is.EqualTo(new[]
+            {
+                nameof(Control.Position), nameof(Control.Bounds), nameof(Control.GlobalPosition),
+                nameof(Control.VisualBounds), nameof(Control.FocusBounds), nameof(Control.AccessibilityBounds),
+            }));
         }
 
         [Test]
@@ -9671,6 +9773,35 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void FileDialog_EntryScrollbarPagesAndDoesNotSelectAFile()
+        {
+            using var fixture = new FileDialogFixture(fileCount: 80);
+            var track = fixture.Dialog.EntryScrollBarRectangle;
+            fixture.Click(new Point(track.Center.X, track.Bottom - 6));
+
+            Assert.That(fixture.Dialog.EntryScrollOffset, Is.GreaterThan(0));
+            Assert.That(fixture.Dialog.CurrentFile, Is.Empty);
+            Assert.That(fixture.Dialog.EntryRectangle(0).Top, Is.LessThan(fixture.Dialog.EntriesRectangle.Top));
+        }
+
+        [Test]
+        public void FileDialog_CompactLayoutKeepsEntriesAndFooterInside()
+        {
+            using var fixture = new FileDialogFixture(fileCount: 8, mode: FileDialogDisplayMode.List);
+            fixture.Dialog.Size = new Vector2(300, 360);
+            fixture.Dialog.DialogInset = 16;
+            fixture.Dialog.ControlHeight = 36;
+            fixture.Context.Layout();
+
+            var bounds = fixture.Dialog.Bounds;
+            Assert.That(fixture.Dialog.EntriesRectangle.Width, Is.GreaterThan(240));
+            Assert.That(fixture.Dialog.EntriesRectangle.Height, Is.GreaterThan(fixture.Dialog.EntryHeight * 2));
+            Assert.That(bounds.Contains(fixture.Dialog.DialogOkButtonBounds), Is.True);
+            Assert.That(bounds.Contains(fixture.Dialog.DialogCancelButtonBounds), Is.True);
+            Assert.That(fixture.Dialog.DialogOkButtonBounds.Intersects(fixture.Dialog.DialogCancelButtonBounds), Is.False);
+        }
+
+        [Test]
         public void FileDialog_ScrollBarStaysAwayWhenEverythingFits()
         {
             using var fixture = new FileDialogFixture(fileCount: 2);
@@ -9801,6 +9932,8 @@ namespace Forma.Tests
 
             internal FileDialog Dialog { get; }
 
+            internal UIContext Context => _context;
+
             internal int EntryCount => _names.Length;
 
             internal string NameAt(int index) => _names[index];
@@ -9869,7 +10002,8 @@ namespace Forma.Tests
                 using var context = new UIContext { ViewportSize = new Vector2(560, 360) };
                 context.Add(dialog);
 
-                var row = new Point(196, 118);
+                context.Layout();
+                var row = dialog.EntryRectangle(0).Center;
                 context.Update(new GameTime(TimeSpan.Zero, TimeSpan.Zero), Mouse(row.X, row.Y), new KeyboardState());
                 context.Update(new GameTime(TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)), Mouse(row.X, row.Y, ButtonState.Pressed), new KeyboardState());
                 context.Update(new GameTime(TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10)), Mouse(row.X, row.Y), new KeyboardState());
@@ -9879,7 +10013,7 @@ namespace Forma.Tests
                 Assert.That(dialog.CurrentPath, Is.EqualTo(subDirectory));
                 Assert.That(dialog.CurrentFile, Is.Empty);
                 Assert.That(dialog.CanGoBack, Is.True);
-                Assert.That(dialog.GetMinimumSize(), Is.EqualTo(new Vector2(640, 420)));
+                Assert.That(dialog.GetMinimumSize(), Is.EqualTo(new Vector2(280, 288)));
                 var backButton = dialog.Children.OfType<Button>().Single(button => button.Name == "FileDialogBack");
                 var forwardButton = dialog.Children.OfType<Button>().Single(button => button.Name == "FileDialogForward");
                 var upButton = dialog.Children.OfType<Button>().Single(button => button.Name == "FileDialogUp");
@@ -9891,28 +10025,28 @@ namespace Forma.Tests
                     Assert.That(new[] { backButton, forwardButton, upButton }, Has.All.Property(nameof(BaseButton.DecorativeIconProvider)).Not.Null);
                     Assert.That(new[] { backButton, forwardButton, upButton }, Has.All.Property(nameof(BaseButton.HideTextWhenDecorativeIconAvailable)).True);
                     Assert.That(new[] { backButton, forwardButton, upButton }.Select(button => button.GetIconRectangle(new Vector2(16, 16))),
-                        Is.All.EqualTo(new Rectangle(7, 7, 16, 16)));
+                        Is.All.EqualTo(new Rectangle(7, (dialog.ControlHeight - 16) / 2, 16, 16)));
                     var pathEdit = dialog.Children.OfType<LineEdit>().Single(edit => edit.Name == "FileDialogPath");
-                    Assert.That(pathEdit.Size.Y, Is.EqualTo(30));
+                    Assert.That(pathEdit.Size.Y, Is.EqualTo(dialog.ControlHeight));
                     Assert.That(pathEdit.Text, Is.EqualTo(subDirectory));
-                    Assert.That(dialog.Children.OfType<LineEdit>().Single(edit => edit.Name == "FileDialogFilename").Size.Y, Is.EqualTo(30));
+                    Assert.That(dialog.Children.OfType<LineEdit>().Single(edit => edit.Name == "FileDialogFilename").Size.Y, Is.EqualTo(dialog.ControlHeight));
                     Assert.That(dialog.Children.OfType<OptionButton>().Single(option => option.Name == "FileDialogFilter").Size.X, Is.GreaterThanOrEqualTo(150));
-                    Assert.That(dialog.Children.OfType<OptionButton>().Single(option => option.Name == "FileDialogSort").Size, Is.EqualTo(new Vector2(200, 30)));
+                    Assert.That(dialog.Children.OfType<OptionButton>().Single(option => option.Name == "FileDialogSort").Size, Is.EqualTo(new Vector2(200, dialog.ControlHeight)));
                     Assert.That(new Point(dialog.DialogCancelButtonBounds.Width, dialog.DialogCancelButtonBounds.Height), Is.EqualTo(new Point(80, 32)));
                     Assert.That(new Point(dialog.DialogOkButtonBounds.Width, dialog.DialogOkButtonBounds.Height), Is.EqualTo(new Point(80, 32)));
                     Assert.That(dialog.DialogOkButtonBounds.Left - dialog.DialogCancelButtonBounds.Right, Is.EqualTo(8));
                 });
 
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(120), TimeSpan.FromMilliseconds(10)), Mouse(25, 47, ButtonState.Pressed), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(130), TimeSpan.FromMilliseconds(10)), Mouse(25, 47), new KeyboardState());
+                context.InjectPointerPress(backButton.Bounds.Center);
+                context.InjectPointerRelease(backButton.Bounds.Center);
                 Assert.That(dialog.CurrentPath, Is.EqualTo(tempRoot), "Back should return to the previous directory.");
 
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(140), TimeSpan.FromMilliseconds(10)), Mouse(61, 47, ButtonState.Pressed), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(150), TimeSpan.FromMilliseconds(10)), Mouse(61, 47), new KeyboardState());
+                context.InjectPointerPress(forwardButton.Bounds.Center);
+                context.InjectPointerRelease(forwardButton.Bounds.Center);
                 Assert.That(dialog.CurrentPath, Is.EqualTo(subDirectory), "Forward should restore the directory left by Back.");
 
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(160), TimeSpan.FromMilliseconds(10)), Mouse(97, 47, ButtonState.Pressed), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(170), TimeSpan.FromMilliseconds(10)), Mouse(97, 47), new KeyboardState());
+                context.InjectPointerPress(upButton.Bounds.Center);
+                context.InjectPointerRelease(upButton.Bounds.Center);
                 Assert.That(dialog.CurrentPath, Is.EqualTo(tempRoot), "Up should navigate to the parent directory.");
             }
             finally
@@ -10361,10 +10495,13 @@ namespace Forma.Tests
                 context.Add(dialog);
                 context.Update(new GameTime(TimeSpan.Zero, TimeSpan.Zero), Mouse(1, 1), new KeyboardState());
 
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)), Mouse(20, 180, ButtonState.Pressed), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10)), Mouse(20, 180), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10)), Mouse(119, 119, ButtonState.Pressed), new KeyboardState());
-                context.Update(new GameTime(TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(10)), Mouse(119, 119), new KeyboardState());
+                var favorites = dialog.Children.Single(child => child.Name == "FileDialogFavorites");
+                var firstFavorite = new Point(favorites.Bounds.Left + 12, favorites.Bounds.Top + 12);
+                var moveDown = dialog.Children.Single(child => child.Name == "FileDialogFavoriteDown").Bounds.Center;
+                context.InjectPointerPress(firstFavorite);
+                context.InjectPointerRelease(firstFavorite);
+                context.InjectPointerPress(moveDown);
+                context.InjectPointerRelease(moveDown);
 
                 Assert.That(FileDialog.GetFavoriteList(), Is.EqualTo(new[] { second.Replace('\\', '/') + "/", first.Replace('\\', '/') + "/" }));
             }

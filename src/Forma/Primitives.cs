@@ -105,6 +105,13 @@ namespace Forma
             Density = density;
         }
 
+        /// <summary>Uses a drawing when the scalable image rasterizer is unavailable or cannot render the icon.</summary>
+        public ThemeIcon(ScalableImageSource scalableSource, DrawingImage fallbackDrawing, Point logicalSize, int density = 1)
+            : this(scalableSource, logicalSize, density)
+        {
+            VectorSource = fallbackDrawing ?? throw new ArgumentNullException(nameof(fallbackDrawing));
+        }
+
         public ThemeIcon(ScalableImageSource scalableSource, Texture2D fallbackTexture, Rectangle fallbackSourceRectangle, Point logicalSize, int density = 1)
         {
             ScalableSource = scalableSource ?? throw new ArgumentNullException(nameof(scalableSource));
@@ -139,6 +146,7 @@ namespace Forma
         private readonly Dictionary<Type, ControlTemplate> _controlTemplates = new Dictionary<Type, ControlTemplate>();
         private Color? _panelColor, _panelBorderColor, _textColor, _disabledTextColor, _accentColor, _hoverColor, _pressedColor, _focusColor, _backgroundColor, _connectionActivityColor, _tabSelectedColor, _tabSelectedIndicatorColor;
         private float? _separation, _borderWidth, _tabSelectedIndicatorHeight, _tabSelectedLift;
+        private bool? _antialiasRoundedBorders;
         private UIFontWeight? _highlightedFontWeight;
         private UIFontFamily _fontFamily;
         private float? _fontSize;
@@ -189,6 +197,8 @@ namespace Forma
         }
         public float Separation { get => _separation ?? Parent?.Separation ?? 4; set => SetThemeValue(ref _separation, value); }
         public float BorderWidth { get => _borderWidth ?? Parent?.BorderWidth ?? 1; set => SetThemeValue(ref _borderWidth, value); }
+        /// <summary>Use physical pixel coverage for rounded <see cref="Border"/> controls with solid colors.</summary>
+        public bool AntialiasRoundedBorders { get => _antialiasRoundedBorders ?? Parent?.AntialiasRoundedBorders ?? false; set => SetThemeValue(ref _antialiasRoundedBorders, (bool?)value); }
         /// <summary>Inherited default font family used by text controls without a local font override.</summary>
         public UIFontFamily FontFamily { get => _fontFamily ?? Parent?.FontFamily; set { if (ReferenceEquals(_fontFamily, value)) return; _fontFamily = value; OnChanged(); } }
         /// <summary>Inherited logical font size. Zero keeps the selected family's primary font size.</summary>

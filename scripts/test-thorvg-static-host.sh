@@ -8,11 +8,21 @@ case "$(uname -s)-$(uname -m)" in
     *) printf 'ThorVG static managed reference host has no declared RID for %s-%s.\n' "$(uname -s)" "$(uname -m)" >&2; exit 2 ;;
 esac
 output="$repo_root/artifacts/nativeaot/thorvg-static/$rid"
+artifacts_dir="$repo_root/artifacts/native/thorvg/$rid"
+archive="$artifacts_dir/output/libforma_thorvg.a"
 
 if [[ "$rid" == osx-arm64 ]]; then
     export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 fi
-bash "$repo_root/scripts/build-thorvg-spike.sh"
+case "$#:${1:-}" in
+    0:) THORVG_ARTIFACTS_DIR="$artifacts_dir" bash "$repo_root/scripts/build-thorvg-spike.sh" ;;
+    1:--use-built-archive) ;;
+    *) printf 'Usage: %s [--use-built-archive]\n' "$0" >&2; exit 2 ;;
+esac
+if [[ ! -s "$archive" ]]; then
+    printf 'ThorVG static archive is missing or empty: %s\n' "$archive" >&2
+    exit 1
+fi
 rm -rf "$output"
 dotnet publish "$repo_root/tests/Forma.ThorVG.StaticHost/Forma.ThorVG.StaticHost.csproj" \
     --configuration Release --runtime "$rid" --self-contained true \
@@ -24,7 +34,7 @@ if find "$output" -type f \( -name 'libforma_thorvg.dylib' -o -name 'libforma_th
     exit 1
 fi
 "$output/Forma.ThorVG.StaticHost"
-nm -g "$repo_root/artifacts/native/thorvg/$rid/output/libforma_thorvg.a" > "$output/static-symbols.txt"
+nm -g "$archive" > "$output/static-symbols.txt"
 grep -q "$abi_symbol" "$output/static-symbols.txt"
 if grep -Eq ' [TW] _?_Z(n[aw]m|d[al]Pv(m)?)$' "$output/static-symbols.txt"; then
     printf 'Static ThorVG archive defines a process-wide C++ allocation operator.\n' >&2

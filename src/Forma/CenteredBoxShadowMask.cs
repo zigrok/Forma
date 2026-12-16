@@ -22,6 +22,7 @@ namespace Forma
     public sealed class CenteredBoxShadowMask
     {
         private const int HeaderSize = 64;
+        /// <summary>The maximum number of pixels in a precomputed shadow mask.</summary>
         public const int MaximumPixels = 8192;
         private static long _nextId;
         private readonly ushort[] _coverage;
@@ -34,6 +35,7 @@ namespace Forma
         }
 
         internal long Id { get; }
+        /// <summary>The rounded box and device scale for which this coverage was calculated.</summary>
         public CenteredBoxShadowGeometry Geometry { get; }
 
         /// <summary>Loads a versioned, little-endian coverage resource into owned memory.</summary>

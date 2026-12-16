@@ -23,7 +23,7 @@ namespace Forma.Xaml
 
         /// <summary>The rule's selector text.</summary>
         public string Selector { get; }
-        /// <summary>The source location of the rule (for example theme.fcss:12) when the style carries one.</summary>
+        /// <summary>The source location of the rule (for example theme.css:12) when the style carries one.</summary>
         public string Origin { get; }
         /// <summary>The selector's specificity, used to order competing rules.</summary>
         public int Specificity { get; }

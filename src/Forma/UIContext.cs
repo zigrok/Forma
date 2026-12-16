@@ -33,6 +33,10 @@ namespace Forma
         private readonly UIFontSelection _tooltipFontSelection = new UIFontSelection();
         private MouseState _previousMouse;
         private KeyboardState _previousKeyboard;
+        private static readonly TimeSpan TextDeleteRepeatDelay = TimeSpan.FromMilliseconds(400);
+        private static readonly TimeSpan TextDeleteRepeatInterval = TimeSpan.FromMilliseconds(40);
+        private Keys _textDeleteRepeatKey;
+        private TimeSpan _nextTextDeleteRepeat;
         internal event Action InputFocusChanged;
         private Control _hovered;
         private Control _captured;
@@ -535,6 +539,7 @@ namespace Forma
         /// <summary>Updates the tree from supplied states; this overload makes UI input deterministic in tests.</summary>
         public void Update(GameTime gameTime, MouseState mouse, KeyboardState keyboard)
         {
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Update) ?? default;
             UpdateFrameBoundaryCallbacks(gameTime);
             UpdateXamlScopes(gameTime);
             ValidateInteractionState();
@@ -548,6 +553,7 @@ namespace Forma
             {
                 Layout();
                 CurrentTime = gameTime?.TotalGameTime ?? TimeSpan.Zero;
+                RepeatTextDeletion();
                 foreach (var root in new List<Control>(_roots)) if (root.IsRendered) root.Process(gameTime);
                 return;
             }
@@ -634,6 +640,7 @@ namespace Forma
             foreach (var key in _previousKeyboard.GetPressedKeys())
                 if (!keyboard.IsKeyDown(key))
                     FocusedControl?.KeyReleased(key);
+            RepeatTextDeletion();
 
             // Input handlers may add transient roots (for example a MenuButton opening its PopupMenu).
             // Process a stable snapshot so the current frame remains valid; the new root participates next frame.
@@ -776,6 +783,7 @@ namespace Forma
 
         public void Layout()
         {
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Layout) ?? default;
             foreach (var root in _roots)
             {
                 if (root.Size == Vector2.Zero && ViewportSize != Vector2.Zero) root.Size = ViewportSize;
@@ -786,6 +794,7 @@ namespace Forma
         public void Draw(GraphicsDevice graphicsDevice)
         {
             if (graphicsDevice == null) throw new ArgumentNullException(nameof(graphicsDevice));
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Draw) ?? default;
             if (_iconResources == null || !ReferenceEquals(_iconResources.GraphicsDevice, graphicsDevice))
             {
                 _iconResources?.Dispose();
@@ -800,6 +809,7 @@ namespace Forma
                 _renderer = new UIRenderContext(graphicsDevice, Theme);
             }
             _renderer.Theme = Theme;
+            _renderer.FrameRecorder = FrameRecorder;
             _renderer.DisplayScale = DisplayScale;
             _renderer.DisplayFontResolver = DisplayFontResolver;
             _renderer.TextLayoutEngine = TextLayoutEngine;
@@ -831,6 +841,7 @@ namespace Forma
         {
             if (control != null && !CanFocus(control)) return;
             if (FocusedControl == control) return;
+            _textDeleteRepeatKey = Keys.None;
             var previous = FocusedControl;
             FocusedControl = control;
             var previousGroup = FocusGroup.Find(previous);
@@ -1019,7 +1030,30 @@ namespace Forma
                 SetFocus(neighbor);
                 return;
             }
+            if (key is Keys.Back or Keys.Delete && FocusedControl is LineEdit { Editable: true })
+            {
+                _textDeleteRepeatKey = key;
+                _nextTextDeleteRepeat = CurrentTime + TextDeleteRepeatDelay;
+            }
             FocusedControl?.KeyPressed(key);
+        }
+
+        private void RepeatTextDeletion()
+        {
+            if (_textDeleteRepeatKey == Keys.None) return;
+            if (!CurrentKeyboardState.IsKeyDown(_textDeleteRepeatKey) ||
+                FocusedControl is not LineEdit { Editable: true, HasImeComposition: false } field)
+            {
+                _textDeleteRepeatKey = Keys.None;
+                return;
+            }
+            if (CurrentTime < _nextTextDeleteRepeat) return;
+
+            // Keep the cadence across frame boundaries without sending a burst after a stall.
+            _nextTextDeleteRepeat += TextDeleteRepeatInterval;
+            if (_nextTextDeleteRepeat <= CurrentTime)
+                _nextTextDeleteRepeat = CurrentTime + TextDeleteRepeatInterval;
+            field.KeyPressed(_textDeleteRepeatKey);
         }
 
         /// <summary>

@@ -54,11 +54,11 @@ dotnet build "$project" \
   --nologo \
   -m:1
 
-dotnet run --project "$project" \
-  --configuration Release \
-  "${msbuild_options[@]}" \
-  --no-build \
-  -- \
+# Match the exact runtime, backend and configuration from the build.
+catalog_host="$(dotnet msbuild "$project" -getProperty:TargetPath -p:Configuration=Release "${msbuild_options[@]}" -nologo)"
+test -f "$catalog_host"
+
+dotnet "$catalog_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --metrics "$actual" \
   --frames 3 \
@@ -92,64 +92,48 @@ if ! jq -e --arg id "$expected_svg_id" --arg version "$expected_svg_version" '
   exit 1
 fi
 
-for story_name in "Complete icon inventory" "Override and suppression" "Atlas diagnostics"; do
-  story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
-    ${catalog_options[@]+"${catalog_options[@]}"} \
-    --metrics "$story_actual" \
-    --frames 3 \
-    --display-scale 2 \
-    --story "$story_name"
-  jq -e '(.themeIconDensity == 2) and (.themeIconAtlasCount >= 1) and (.themeIconTextureBytes > 0) and (.themeIconMissingCount == 0)' \
-    "$story_actual" >/dev/null
+icon_stories=("Complete icon inventory" "Override and suppression" "Atlas diagnostics")
+dynamic_stories=("Dynamic Sizes" "Letter Spacing" "Display Density" "Fallback Chain" "Shaping and Features"
+  "Bidirectional Text" "Wrapping and Selection" "SpriteFont Compatibility" "Atlas Inspector" "Failure States")
+feature_stories=("Selector Styles" "Template Systems" "Storyboards and Triggers" "Compiled Data Binding"
+  "Flat Data Grid" "Hierarchical Data Grid" "CanvasView" "Responsive Instrument Panel")
+story_output() {
+  printf '%s/%s.json\n' "$stage_directory" "${1// /-}"
+}
+story_options=()
+for story_name in "${icon_stories[@]}" "${dynamic_stories[@]}" "${feature_stories[@]}"; do
+  story_options+=(--story-metrics "$story_name" "$(story_output "$story_name")")
 done
 
-for story_name in "Dynamic Sizes" "Letter Spacing" "Display Density" "Fallback Chain" "Shaping and Features" "Bidirectional Text" "Wrapping and Selection" "SpriteFont Compatibility" "Atlas Inspector" "Failure States"; do
-  story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
-    ${catalog_options[@]+"${catalog_options[@]}"} \
-    --metrics "$story_actual" \
-    --frames 3 \
-    --display-scale 2 \
-    --story "$story_name"
+dotnet "$catalog_host" \
+  ${catalog_options[@]+"${catalog_options[@]}"} \
+  --frames 3 \
+  --display-scale 2 \
+  "${story_options[@]}"
+
+for story_name in "${icon_stories[@]}"; do
   jq -e --arg story "$story_name" '
-    .selectedStory == $story and
+    .selectedStory == $story and .renderedFrames == 3 and
+    (.themeIconDensity == 2) and (.themeIconAtlasCount >= 1) and (.themeIconTextureBytes > 0) and (.themeIconMissingCount == 0)
+  ' "$(story_output "$story_name")" >/dev/null
+done
+
+for story_name in "${dynamic_stories[@]}"; do
+  jq -e --arg story "$story_name" '
+    .selectedStory == $story and .renderedFrames == 3 and
     .dynamicGlyphPageCount <= 8 and
     .dynamicGlyphBytes <= 33554432 and
     .dynamicGlyphPendingUploads == 0 and
     .dynamicGlyphFailures == 0
-  ' "$story_actual" >/dev/null
+  ' "$(story_output "$story_name")" >/dev/null
 done
 
-for story_name in "Selector Styles" "Template Systems" "Storyboards and Triggers" "Compiled Data Binding" "Flat Data Grid" "Hierarchical Data Grid" "CanvasView" "Responsive Instrument Panel"; do
-  story_actual="$stage_directory/$(tr ' ' '-' <<<"$story_name").json"
-  dotnet run --project "$project" \
-    --configuration Release \
-    "${msbuild_options[@]}" \
-    --no-build \
-    -- \
-    ${catalog_options[@]+"${catalog_options[@]}"} \
-    --metrics "$story_actual" \
-    --frames 3 \
-    --display-scale 2 \
-    --story "$story_name"
-  jq -e --arg story "$story_name" '.selectedStory == $story' "$story_actual" >/dev/null
+for story_name in "${feature_stories[@]}"; do
+  jq -e --arg story "$story_name" '.selectedStory == $story and .renderedFrames == 3' "$(story_output "$story_name")" >/dev/null
 done
 
 inventory_1x="$stage_directory/icon-inventory-1x.json"
-dotnet run --project "$project" \
-  --configuration Release \
-  "${msbuild_options[@]}" \
-  --no-build \
-  -- \
+dotnet "$catalog_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --metrics "$inventory_1x" \
   --frames 3 \

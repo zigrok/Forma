@@ -9,6 +9,7 @@
             "src/Forma.Accessibility/bin/MonoGame/Release/net10.0/Forma.Accessibility.dll",
             "src/Forma.DynamicText/bin/MonoGame/Release/net10.0/Forma.DynamicText.dll",
             "src/Forma.Media/bin/MonoGame/Release/net10.0/Forma.Media.dll",
+            "src/Forma.Stories/bin/MonoGame/Release/net10.0/Forma.Stories.dll",
             "src/Forma.Svg/bin/MonoGame/Release/net10.0/Forma.Svg.Skia.dll",
             "src/Forma.Svg.ThorVG/bin/MonoGame/Release/net10.0/Forma.Svg.ThorVG.dll",
             "src/Forma.Xaml.HotReload/bin/MonoGame/Release/net10.0/Forma.Xaml.HotReload.dll"

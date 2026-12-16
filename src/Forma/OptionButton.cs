@@ -64,6 +64,8 @@ namespace Forma
         public int SelectedId => Selected < 0 || Selected >= _items.Count ? -1 : _items[Selected].Id;
         public object SelectedMetadata => Selected < 0 || Selected >= _items.Count ? null : _items[Selected].Metadata;
         public bool FitToLongestItem { get; set; } = true;
+        /// <summary>Uses the selector's text size for its detached options menu.</summary>
+        public bool MatchPopupFontSize { get; set; }
         public bool AllowReselect { get; set; }
         /// <summary>Gates OptionButton's own accelerator/shortcut item activation, matching Godot's disable_shortcuts property.</summary>
         public bool DisableShortcuts { get; set; }
@@ -166,6 +168,7 @@ namespace Forma
         {
             if (Context == null) return;
             if (Popup.Context != Context) Context.Add(Popup);
+            if (MatchPopupFontSize) Popup.FontSize = FontSize;
             Popup.LayoutDirection = LayoutDirection;
             Popup.PopupAt(new Vector2(Bounds.Left, Bounds.Bottom), new Vector2(Math.Max(Bounds.Width, Popup.CustomMinimumSize.X), 0), false);
             var focusIndex = Selected >= 0 && Selected < _items.Count && !_items[Selected].Disabled ? Selected : -1;

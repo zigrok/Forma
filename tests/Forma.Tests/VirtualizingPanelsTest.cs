@@ -45,6 +45,28 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void ScrollContainer_ChangingOffsetRealizesTheNewViewport()
+        {
+            using var context = new UIContext();
+            var items = new ItemsControl
+            {
+                ItemsPanel = new ItemsPanelTemplate(_ => new VirtualizingStackPanel { EstimatedItemExtent = 20 }),
+                ItemTemplate = DataTemplate.Create<int>((_, item) =>
+                    new Control { CustomMinimumSize = new Vector2(80, 20), DataContext = item }),
+                ItemsSource = Enumerable.Range(0, 100).ToArray(),
+            };
+            var scroll = new ScrollContainer { Content = items, Size = new Vector2(120, 60) };
+            context.Add(scroll);
+            context.Layout();
+            Assert.That(items.GetRealizedContainer(0).DataContext, Is.EqualTo(0));
+
+            scroll.VerticalScroll = 1_000;
+            context.Layout();
+            Assert.That(items.GetRealizedContainer(50).DataContext, Is.EqualTo(50));
+            Assert.That(items.RealizedCount, Is.LessThanOrEqualTo(5));
+        }
+
+        [Test]
         public void ItemsControl_LargeIndexedSourceScrollsWithoutEnumerationOrAllocationGrowth()
         {
             using var context = new UIContext { ViewportSize = new Vector2(100, 60) };

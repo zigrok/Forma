@@ -21,7 +21,7 @@ internal static class Program
                 "watch" => Watch(args.Skip(1).ToArray()),
                 "schema" => Schema(args.Skip(1).ToArray()),
                 "lsp" => Lsp(args.Skip(1).ToArray()),
-                "format" => Format(args.Skip(1).ToArray()),
+                "format" => RetiredFormat(args.Skip(1).ToArray()),
                 "docs" => Docs(args.Skip(1).ToArray()),
                 "preview" => Preview(args.Skip(1).ToArray()),
                 "inspect" => InspectCommand.Run(args.Skip(1).ToArray()),
@@ -57,14 +57,13 @@ internal static class Program
         return failed ? 1 : LayoutCheck(options, sources.Select(source => source.Path).Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
-    // forma-xaml validate --layout <View.fhtml> [--lang l] [--scale n] [--size WxH]: after the markup validates, the project's layout host lays the
+    // forma-xaml validate --layout <View.html> [--lang l] [--scale n] [--size WxH]: after the markup validates, the project's layout host lays the
     // view out with the application's types and prints what is clipped or overflowing (Forma's UIContext.FindLayoutProblems). The host is the
     // "layoutHost" script in forma-preview.json, run as: <script> <view> [--lang l] [--scale n] [--size WxH]; exit 0 means no problems.
     private static int LayoutCheck(ToolOptions options, IEnumerable<string> paths)
     {
-        var files = paths.Where(file => file.EndsWith(".fhtml", StringComparison.OrdinalIgnoreCase) ||
-            file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (files.Length != 1) { Console.Error.WriteLine("validate --layout takes exactly one Forma .html or .fhtml view."); return 2; }
+        var files = paths.Where(file => file.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (files.Length != 1) { Console.Error.WriteLine("validate --layout takes exactly one Forma .html view."); return 2; }
         var view = files[0];
         string? configPath = null;
         for (var probe = new DirectoryInfo(Path.GetDirectoryName(view)!); probe != null && configPath == null; probe = probe.Parent)
@@ -88,17 +87,18 @@ internal static class Program
         var options = ToolOptions.Parse(args);
         if (options.Paths.Count == 0) return Usage();
         var files = DiscoverFiles(options.Paths).ToArray();
-        WriteDiagnostics(ValidateFiles(files, options.RequireCompiledBindings), options.Format);
-        if (options.Once) return 0;
+        var diagnostics = ValidateFiles(files, options.RequireCompiledBindings);
+        WriteDiagnostics(diagnostics, options.Format);
+        if (options.Once) return diagnostics.Any(d => d.Severity == FormaDiagnosticSeverity.Error) ? 1 : 0;
         var directories = files.Select(Path.GetDirectoryName).Where(path => path != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         using var finished = new ManualResetEventSlim();
         Console.CancelKeyPress += (_, eventArgs) => { eventArgs.Cancel = true; finished.Set(); };
         using var debounce = new Timer(_ => WriteDiagnostics(ValidateFiles(files, options.RequireCompiledBindings), options.Format));
         var watchers = directories.Select(directory =>
         {
-            var watcher = new FileSystemWatcher(directory!, "*.xaml") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName, EnableRaisingEvents = true };
-            FileSystemEventHandler changed = (_, _) => debounce.Change(150, Timeout.Infinite);
-            RenamedEventHandler renamed = (_, _) => debounce.Change(150, Timeout.Infinite);
+            var watcher = new FileSystemWatcher(directory!) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName, EnableRaisingEvents = true };
+            FileSystemEventHandler changed = (_, e) => { if (IsValidationFile(e.FullPath)) debounce.Change(150, Timeout.Infinite); };
+            RenamedEventHandler renamed = (_, e) => { if (IsValidationFile(e.OldFullPath) || IsValidationFile(e.FullPath)) debounce.Change(150, Timeout.Infinite); };
             watcher.Changed += changed;
             watcher.Created += changed;
             watcher.Deleted += changed;
@@ -110,7 +110,7 @@ internal static class Program
         return 0;
     }
 
-    // forma-xaml preview <View.fhtml> -o out.png [--state hover:#Id] [--lang ja] [--size 1280x720] [--scale 130] [--overlay]
+    // forma-xaml preview <View.html> -o out.png [--state hover:#Id] [--lang ja] [--size 1280x720] [--scale 130] [--overlay]
     // Validates the view (stopping at the first error with its help line), then renders it with the project's preview host, named in the
     // nearest forma-preview.json: {"host": "tools/preview.sh"}. The host receives the view path, the output path and the remaining options.
     // Rendering needs the application's renderer, so it lives in the host; the host is a build-host tool and never ships.
@@ -118,7 +118,7 @@ internal static class Program
     {
         var rest = args.ToList();
         var outputIndex = rest.FindIndex(a => a is "-o" or "--output");
-        if (rest.Count == 0 || outputIndex < 0 || outputIndex + 1 >= rest.Count) { Console.Error.WriteLine("usage: forma-xaml preview <View.fhtml> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n] [--overlay]"); return 2; }
+        if (rest.Count == 0 || outputIndex < 0 || outputIndex + 1 >= rest.Count) { Console.Error.WriteLine("usage: forma-xaml preview <View.html> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n] [--overlay]"); return 2; }
         var output = Path.GetFullPath(rest[outputIndex + 1]);
         rest.RemoveRange(outputIndex, 2);
         var view = Path.GetFullPath(rest[0]);
@@ -175,36 +175,14 @@ internal static class Program
         return stale == 0 ? 0 : 1;
     }
 
-    // forma-xaml format [--check] <file|directory...>: formats .fhtml views (the HTML and CSS authoring dialect).
-    private static int Format(string[] args)
+    private static int RetiredFormat(string[] args)
     {
-        var check = args.Contains("--check");
-        var paths = args.Where(a => !a.StartsWith('-')).ToList();
-        if (paths.Count == 0) return Usage();
-        var files = paths.SelectMany(p => Directory.Exists(p)
-            ? Directory.EnumerateFiles(p, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".fhtml", StringComparison.Ordinal) || f.EndsWith(".fcss", StringComparison.Ordinal)).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            : new[] { p }).OrderBy(f => f, StringComparer.Ordinal).ToList();
-        var failed = 0;
-        foreach (var file in files)
-        {
-            var text = File.ReadAllText(file);
-            var formatted = file.EndsWith(".fcss", StringComparison.Ordinal)
-                ? Compiler.Html.FormaHtmlFormatter.FormatStylesheet(text, file, out var diagnostics)
-                : Compiler.Html.FormaHtmlFormatter.Format(text, file, out diagnostics);
-            if (diagnostics.Count > 0)
-            {
-                foreach (var diagnostic in diagnostics) Console.Error.WriteLine(diagnostic);
-                failed++;
-                continue;
-            }
-
-            if (formatted == text) continue;
-            if (check) { Console.Error.WriteLine($"{file}: not formatted"); failed++; }
-            else File.WriteAllText(file, formatted);
-        }
-
-        Console.WriteLine($"{files.Count - failed} of {files.Count} .fhtml/.fcss files {(check ? "pass the format check" : "formatted")}.");
-        return failed == 0 ? 0 : 1;
+        var legacy = args.Where(FormaHtmlSources.IsLegacy).Select(FormaHtmlSources.LegacyDiagnostic).ToArray();
+        if (legacy.Length > 0)
+            WriteDiagnostics(legacy, "human");
+        else
+            Console.Error.WriteLine("The Forma legacy formatter has been removed. Use your project's HTML and CSS formatter.");
+        return 1;
     }
 
     private static int Schema(string[] args)
@@ -286,6 +264,11 @@ internal static class Program
         foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
         {
             var file = source.Path;
+            if (FormaHtmlSources.IsLegacy(file))
+            {
+                diagnostics.Add(FormaHtmlSources.LegacyDiagnostic(file));
+                continue;
+            }
             if (!File.Exists(file))
             {
                 diagnostics.Add(new FormaDiagnostic(FormaDiagnosticCodes.XmlSyntax, FormaDiagnosticSeverity.Error, "File does not exist.", new FormaSourceLocation(file, 1, 1)));
@@ -304,7 +287,7 @@ internal static class Program
         return diagnostics;
     }
 
-    // Evaluated web views use their declaring project. Explicit paths and legacy discovery keep the nearest project rule.
+    // Evaluated web views use their declaring project. Explicit paths use the nearest project.
     internal static (FormaHtmlResult Result, string RelativePath) ConvertWebSource(string file, string? projectRoot = null)
     {
         var directory = Path.GetDirectoryName(file)!;
@@ -314,7 +297,7 @@ internal static class Program
                 if (probe.EnumerateFiles("*.csproj").Any()) { root = probe.FullName; break; }
         var project = new FormaHtmlProject(root) { SuggestHtmlSpellings = true };
         var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-        var result = relative.EndsWith(".css", StringComparison.OrdinalIgnoreCase) || relative.EndsWith(".fcss", StringComparison.OrdinalIgnoreCase)
+        var result = relative.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
             ? project.ConvertSheet(relative)
             : FormaHtmlConverter.Convert(File.ReadAllText(file), relative, project);
         return (result, relative);
@@ -326,12 +309,15 @@ internal static class Program
         foreach (var input in paths)
         {
             var path = Path.GetFullPath(input);
-            if (File.Exists(path) && Path.GetExtension(path) is var fileExtension && (fileExtension.Equals(".xaml", StringComparison.OrdinalIgnoreCase) || IsWebSource(fileExtension))) files.Add(path);
+            if (File.Exists(path) && IsValidationFile(path)) files.Add(path);
             else
             {
                 var directory = Directory.Exists(path) ? path : File.Exists(path) && Path.GetExtension(path).Equals(".csproj", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path)! : null;
                 if (directory == null) { files.Add(path); continue; }
-                foreach (var file in new[] { "*.xaml", "*.fhtml", "*.fcss" }.SelectMany(pattern => Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories)).Where(file => !file.Split(Path.DirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))) files.Add(Path.GetFullPath(file));
+                foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+                    if ((file.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || FormaHtmlSources.IsLegacy(file)) &&
+                        !file.Split(Path.DirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
+                        files.Add(Path.GetFullPath(file));
             }
         }
         return files;
@@ -383,14 +369,16 @@ internal static class Program
             foreach (var item in result.RootElement.GetProperty("Items").GetProperty("FormaWebView").EnumerateArray())
             {
                 var file = item.GetProperty("FullPath").GetString();
-                if (file != null && file.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                if (file != null && (file.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || FormaHtmlSources.IsLegacy(file)))
                     yield return new ValidationSource(file, root);
             }
         }
     }
 
+    private static bool IsValidationFile(string path) =>
+        path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || IsWebSource(Path.GetExtension(path)) || FormaHtmlSources.IsLegacy(path);
+
     private static bool IsWebSource(string extension) =>
-        extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".html", StringComparison.OrdinalIgnoreCase) || extension.Equals(".css", StringComparison.OrdinalIgnoreCase);
 
     private static void WriteDiagnostics(IReadOnlyList<FormaDiagnostic> diagnostics, string format)
@@ -421,15 +409,14 @@ internal static class Program
     {
         Console.Error.WriteLine("Usage: forma-xaml validate [--format human|json|sarif] [--require-compiled-bindings] <project|directory|file...>");
         Console.Error.WriteLine("       forma-xaml validate --project-web-views [--configuration <name>] <project|directory>");
-        Console.Error.WriteLine("       forma-xaml validate --layout [--lang l] [--scale n] [--size WxH] <View.fhtml>");
+        Console.Error.WriteLine("       forma-xaml validate --layout [--lang l] [--scale n] [--size WxH] <View.html>");
         Console.Error.WriteLine("       forma-xaml watch [--once] [--format human|json|sarif] <project|directory|file...>");
         Console.Error.WriteLine("       forma-xaml schema [--json]");
         Console.Error.WriteLine("       forma-xaml lsp --stdio");
-        Console.Error.WriteLine("       forma-xaml format [--check] <directory|file.fhtml...>");
-        Console.Error.WriteLine("       forma-xaml preview <View.fhtml> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n]");
+        Console.Error.WriteLine("       forma-xaml preview <View.html> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n]");
         Console.Error.WriteLine(InspectCommand.Usage);
         Console.Error.WriteLine("       forma-xaml docs --out <dir> [--check]");
-        Console.Error.WriteLine("       forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user]");
+        Console.Error.WriteLine("       forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user]");
         Console.Error.WriteLine("       forma-xaml mcp");
         Console.Error.WriteLine("       forma-xaml new screen <Name> [--dir <directory>] [--namespace <Namespace>]");
         return exitCode;

@@ -71,21 +71,6 @@ public sealed class CssSolidBrushPaintTest
     }
 
     [Test]
-    public void LegacyBrushAndStandardShadowColorKeepTheirExistingRepresentation()
-    {
-        var legacy = Build("""<f-border style="background-color: #28608980"></f-border>""", "paint.fhtml");
-        var standard = Build("""
-            <f-border style="background-color: #28608980; box-shadow: 0 8px 22px #28608980"></f-border>
-            """, "paint.html");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(((SolidColorBrush)((Border)legacy).Background!).Color, Is.EqualTo(new Color(40, 96, 137, 128)));
-            Assert.That(((Border)standard).Shadows[0].Color, Is.EqualTo(new Color(40, 96, 137, 128)));
-        });
-    }
-
-    [Test]
     public void RgbaFunctionStillReportsTheCurrentCssColorSubset()
     {
         var result = FormaHtmlConverter.Convert("""

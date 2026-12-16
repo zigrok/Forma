@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "Forma.slnx",
+    "projects": [
+      "src/Forma/Forma.csproj",
+      "src/Forma.DynamicText/Forma.DynamicText.csproj",
+      "src/Forma.Media/Forma.Media.csproj",
+      "src/Forma.Svg/Forma.Svg.csproj"
+    ]
+  }
+}

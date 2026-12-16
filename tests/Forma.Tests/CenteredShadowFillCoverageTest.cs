@@ -7,6 +7,36 @@ namespace Forma.Tests;
 
 public sealed class CenteredShadowFillCoverageTest
 {
+    [TestCase(4)]
+    [TestCase(8)]
+    public void CoverageMatchesEverySubpixelSample(int samples)
+    {
+        var shapes = new[]
+        {
+            (new Vector2(2, 3), new Vector2(8, 6), new CornerRadius(3), 1f),
+            (new Vector2(-2.31f, 1.63f), new Vector2(13.5f, 6.25f), new CornerRadius(3, 2, 0, 6), 1.25f),
+            (new Vector2(3.5f, 7.9f), new Vector2(0.25f, 0.65f), new CornerRadius(2), 2f),
+            (new Vector2(2, 3), new Vector2(0, 6), new CornerRadius(2), 1f),
+        };
+        foreach (var (origin, size, corners, scale) in shapes)
+        {
+            var shape = new CssCenteredShadowRaster.RoundedCoverage(origin, size, corners, scale);
+            for (var y = -1; y <= 11; y++)
+            for (var x = -4; x <= 13; x++)
+            {
+                var covered = 0;
+                for (var row = 0; row < samples; row++)
+                for (var column = 0; column < samples; column++)
+                {
+                    if (shape.Contains(x + (column + .5f) / samples, y + (row + .5f) / samples))
+                        covered++;
+                }
+                Assert.That(shape.PixelCoverage(x, y, samples), Is.EqualTo(covered / (float)(samples * samples)),
+                    $"pixel ({x}, {y}), shape origin {origin}, size {size}");
+            }
+        }
+    }
+
     [TestCase(1f, 0f)]
     [TestCase(1f, 0.5f)]
     [TestCase(2f, 0.25f)]

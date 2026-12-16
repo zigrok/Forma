@@ -210,7 +210,7 @@ public sealed class FormaXamlHotReloadService : IDisposable
     public Task RequestReloadAsync(string source) => RequestReloadAsync(NormalizeSource(source), null, TimeSpan.Zero);
 
     /// <summary>
-    /// Reloads a view authored in the HTML and CSS dialect: converts the changed .fhtml to canonical XAML, rewrites the generated
+    /// Reloads an HTML view: converts the changed .html to canonical XAML, rewrites the generated
     /// document the running view was compiled from, and reloads it like any XAML change. Invalid input reports diagnostics at the HTML
     /// location and leaves the live tree untouched.
     /// </summary>
@@ -218,6 +218,11 @@ public sealed class FormaXamlHotReloadService : IDisposable
     {
         ThrowIfDisposed();
         var normalized = NormalizeSource(source);
+        if (Forma.Xaml.Compiler.Html.FormaHtmlSources.IsLegacy(normalized))
+        {
+            DiagnosticsChanged?.Invoke([Forma.Xaml.Compiler.Html.FormaHtmlSources.LegacyDiagnostic(normalized)]);
+            return;
+        }
         var htmlFile = Path.Combine(_developmentRoot, normalized.Replace('/', Path.DirectorySeparatorChar));
         string html;
         try { html = await File.ReadAllTextAsync(htmlFile).ConfigureAwait(false); }
@@ -295,16 +300,16 @@ public sealed class FormaXamlHotReloadService : IDisposable
         var extension = Path.GetExtension(args.FullPath);
         if (extension.Equals(".xaml", StringComparison.OrdinalIgnoreCase))
             _ = RequestReloadAsync(NormalizeSource(Path.GetRelativePath(_developmentRoot, args.FullPath)), null, TimeSpan.FromMilliseconds(150));
-        else if (extension.Equals(".fhtml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".html", StringComparison.OrdinalIgnoreCase))
+        else if (extension.Equals(".html", StringComparison.OrdinalIgnoreCase))
             _ = RequestHtmlReloadAsync(Path.GetRelativePath(_developmentRoot, args.FullPath));
-        else if (extension.Equals(".fcss", StringComparison.OrdinalIgnoreCase) || extension.Equals(".css", StringComparison.OrdinalIgnoreCase))
+        else if (extension.Equals(".css", StringComparison.OrdinalIgnoreCase))
             _ = RequestStylesheetReloadAsync(Path.GetRelativePath(_developmentRoot, args.FullPath));
         else if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
             _ = RequestAllReloadsAsync(TimeSpan.FromMilliseconds(150));
     }
     /// <summary>
-    /// Reloads every view that links a changed .fcss stylesheet: each linking view is reconverted and reloaded. A sheet that does not
-    /// convert reports diagnostics at the .fcss line and leaves every live tree untouched.
+    /// Reloads every view that links a changed .css stylesheet: each linking view is reconverted and reloaded. A sheet that does not
+    /// convert reports diagnostics at the .css line and leaves every live tree untouched.
     /// </summary>
     public async Task RequestStylesheetReloadAsync(string source)
     {
@@ -321,7 +326,8 @@ public sealed class FormaXamlHotReloadService : IDisposable
         foreach (var sidecar in Directory.EnumerateFiles(_developmentRoot, "*.fhtmlmap", SearchOption.AllDirectories).ToArray())
         {
             if (Forma.Xaml.Compiler.Html.FormaHtmlSourceMap.Parse(await File.ReadAllTextAsync(sidecar).ConfigureAwait(false)) is not { } parsed ||
-                !parsed.Map.Dependencies.Contains(normalized, StringComparer.Ordinal) || sidecar.EndsWith(".dict.fhtmlmap", StringComparison.Ordinal)) continue;
+                !parsed.HtmlPath.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+                !parsed.Map.Dependencies.Contains(normalized, StringComparer.Ordinal)) continue;
             await RequestHtmlReloadAsync(parsed.HtmlPath).ConfigureAwait(false);
         }
     }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Mono.Cecil;
+using Mono.Cecil.Rocks;
 using System.Globalization;
 using System.Text.Json;
 using YamlDotNet.RepresentationModel;
@@ -29,7 +30,7 @@ static int Usage()
     Console.Error.WriteLine("  Forma.AssemblyInspector create-api-baseline <output-path> <assembly> [<assembly> ...]");
     Console.Error.WriteLine("  Forma.AssemblyInspector review-api <baseline-path> <migration-manifest> <release-notes> <repository-root> <assembly> [<assembly> ...]");
     Console.Error.WriteLine("  Forma.AssemblyInspector create-docs-baseline <api-yaml-directory> <output-path>");
-    Console.Error.WriteLine("  Forma.AssemblyInspector docs-coverage <api-yaml-directory> <site-directory> <control-story-directory> <minimum-type-percent> <minimum-member-percent> <baseline-path> <report-path>");
+    Console.Error.WriteLine("  Forma.AssemblyInspector docs-coverage <api-yaml-directory> <site-directory> <control-story-directory> <minimum-type-percent> <minimum-member-percent> <baseline-path> <report-path> [<assembly> ...]");
     Console.Error.WriteLine("  Forma.AssemblyInspector control-families <api-yaml-directory> <site-directory> <manifest>");
     Console.Error.WriteLine("  Forma.AssemblyInspector normalize-source-links <api-yaml-directory> <repository-url> <revision>");
     return 2;
@@ -156,7 +157,7 @@ static int CreateDocumentationBaseline(string[] arguments)
 
 static int CheckDocumentationCoverage(string[] arguments)
 {
-    if (arguments.Length != 8 ||
+    if (arguments.Length < 8 ||
         !double.TryParse(arguments[4], NumberStyles.Float, CultureInfo.InvariantCulture, out var minimumTypePercent) ||
         !double.TryParse(arguments[5], NumberStyles.Float, CultureInfo.InvariantCulture, out var minimumMemberPercent))
         return Usage();
@@ -166,7 +167,9 @@ static int CheckDocumentationCoverage(string[] arguments)
     var storyDirectory = Path.GetFullPath(arguments[3]);
     var baselinePath = Path.GetFullPath(arguments[6]);
     var reportPath = Path.GetFullPath(arguments[7]);
-    var items = ReadDocumentationItems(apiDirectory);
+    var generatedRecordMembers = ReadGeneratedRecordMemberIds(arguments.Skip(8));
+    var items = ReadDocumentationItems(apiDirectory)
+        .Where(item => item.CommentId is null || !generatedRecordMembers.Contains(item.CommentId)).ToArray();
     var types = items.Where(item => item.IsType).ToArray();
     var members = items.Where(item => !item.IsType).ToArray();
     var baseline = JsonSerializer.Deserialize<DocumentationBaseline>(File.ReadAllText(baselinePath),
@@ -188,7 +191,8 @@ static int CheckDocumentationCoverage(string[] arguments)
     var documentationByUid = items.ToDictionary(item => item.Uid, item => item.Documented, StringComparer.Ordinal);
     var missingMappings = new List<string>();
     var mappings = new List<ControlMapping>();
-    foreach (var storyPath in Directory.EnumerateFiles(storyDirectory, "*.xaml", SearchOption.TopDirectoryOnly).OrderBy(path => path, StringComparer.Ordinal))
+    foreach (var storyPath in Directory.EnumerateFiles(storyDirectory)
+        .Where(path => Path.GetExtension(path) is ".html" or ".xaml").OrderBy(path => path, StringComparer.Ordinal))
     {
         var controlName = Path.GetFileNameWithoutExtension(storyPath);
         var uid = $"Forma.{controlName}";
@@ -219,6 +223,35 @@ static int CheckDocumentationCoverage(string[] arguments)
         typeCoverage >= minimumTypePercent && memberCoverage >= minimumMemberPercent ? 0 : 1;
 }
 
+static HashSet<string> ReadGeneratedRecordMemberIds(IEnumerable<string> assemblyPaths)
+{
+    var result = new HashSet<string>(StringComparer.Ordinal);
+    foreach (var path in assemblyPaths)
+    {
+        using var assembly = AssemblyDefinition.ReadAssembly(path);
+        foreach (var type in assembly.MainModule.Types.SelectMany(FlattenTypes))
+        {
+            foreach (var method in type.Methods)
+            {
+                var standardOperation = method.Name is "Equals" or "GetHashCode" or "ToString" or "PrintMembers" or
+                    "Deconstruct" or "op_Equality" or "op_Inequality";
+                var copyConstructor = method.IsConstructor && method.Parameters.Count == 1 &&
+                    method.Parameters[0].ParameterType.FullName == type.FullName;
+                if ((standardOperation || copyConstructor) && IsCompilerGenerated(method))
+                    result.Add(DocCommentId.GetDocCommentId(method));
+            }
+
+            foreach (var property in type.Properties)
+                if (property.Name == "EqualityContract" && property.GetMethod is { } getter && IsCompilerGenerated(getter))
+                    result.Add(DocCommentId.GetDocCommentId(property));
+        }
+    }
+    return result;
+
+    static bool IsCompilerGenerated(MethodDefinition method) => method.CustomAttributes.Any(attribute =>
+        attribute.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+}
+
 static IReadOnlyList<DocumentationItem> ReadDocumentationItems(string apiDirectory)
 {
     var result = new List<DocumentationItem>();
@@ -239,7 +272,7 @@ static IReadOnlyList<DocumentationItem> ReadDocumentationItems(string apiDirecto
             var isType = kind is "Class" or "Struct" or "Interface" or "Enum" or "Delegate";
             var isMember = kind is "Constructor" or "Method" or "Property" or "Field" or "Event" or "Operator";
             if (isType || isMember)
-                result.Add(new DocumentationItem(uid, !string.IsNullOrWhiteSpace(Scalar(itemNode, "summary")), isType));
+                result.Add(new DocumentationItem(uid, Scalar(itemNode, "commentId"), !string.IsNullOrWhiteSpace(Scalar(itemNode, "summary")), isType));
         }
     }
     return result;
@@ -438,7 +471,9 @@ static IEnumerable<TypeDefinition> FlattenTypes(TypeDefinition type)
     foreach (var nested in type.NestedTypes.SelectMany(FlattenTypes)) yield return nested;
 }
 
-static bool IsPublicType(TypeDefinition type) => type.IsPublic || type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamilyOrAssembly;
+static bool IsPublicType(TypeDefinition type) => type.IsNested
+    ? (type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamilyOrAssembly) && IsPublicType(type.DeclaringType!)
+    : type.IsPublic;
 static bool IsVisibleField(FieldDefinition field) => field.IsPublic || field.IsFamily || field.IsFamilyOrAssembly;
 static bool IsVisibleMethod(MethodDefinition? method) => method != null && (method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly);
 static string FieldVisibility(FieldDefinition field) => field.IsPublic ? "public" : field.IsFamily ? "protected" : "protected-internal";
@@ -448,7 +483,7 @@ static string GenericSignature(GenericParameter parameter) => $"{parameter.Posit
 static string MethodSignature(TypeDefinition type, MethodDefinition method) =>
     $"method {MethodVisibility(method)} {(method.IsStatic ? "static " : "")}{(method.IsAbstract ? "abstract " : "")}{method.ReturnType.FullName} {type.FullName}::{method.Name}`{method.GenericParameters.Count}({string.Join(",", method.Parameters.Select(parameter => $"{parameter.ParameterType.FullName} {parameter.Name}"))})";
 
-sealed record DocumentationItem(string Uid, bool Documented, bool IsType);
+sealed record DocumentationItem(string Uid, string? CommentId, bool Documented, bool IsType);
 sealed record DocumentationBaseline(int SchemaVersion, IReadOnlyList<string> KnownPublicApiUids);
 sealed record ControlMapping(string Control, string Story, string ApiUid, bool MetadataExists, bool PageExists, bool Documented);
 sealed record DocumentationCoverageReport(
