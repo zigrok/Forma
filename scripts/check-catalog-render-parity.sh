@@ -35,20 +35,26 @@ if ! command -v jq >/dev/null; then
   exit 2
 fi
 
-dotnet run --project "$repository_root/samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj" \
-  --configuration Release \
-  "${monogame_msbuild_options[@]}" \
-  -- \
+monogame_project="$repository_root/samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj"
+fna_project="$repository_root/samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj"
+fna_msbuild_options=(-p:FormaRuntime=FNA -p:SvgBackend="$svg_backend")
+if [[ "${FORMA_PARITY_REUSE_MONOGAME:-0}" != 1 ]]; then
+  dotnet build "$monogame_project" -c Release -m:1 --nologo "${monogame_msbuild_options[@]}"
+fi
+dotnet build "$fna_project" -c Release -m:1 --nologo "${fna_msbuild_options[@]}"
+monogame_host="$(dotnet msbuild "$monogame_project" -getProperty:TargetPath -p:Configuration=Release "${monogame_msbuild_options[@]}" -nologo)"
+fna_host="$(dotnet msbuild "$fna_project" -getProperty:TargetPath -p:Configuration=Release "${fna_msbuild_options[@]}" -nologo)"
+test -f "$monogame_host"
+test -f "$fna_host"
+
+dotnet "$monogame_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --render-output "$monogame_report" \
   --frames 3 \
   --display-scale 2
 
 "${fna_environment[@]}" \
-  dotnet run --project "$repository_root/samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj" \
-  --configuration Release \
-  -p:FormaRuntime=FNA -p:SvgBackend="$svg_backend" \
-  -- \
+  dotnet "$fna_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --render-output "$fna_report" \
   --frames 3 \
@@ -80,11 +86,7 @@ jq -e \
   exit 1
 }
 
-dotnet run --project "$repository_root/samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj" \
-  --configuration Release \
-  "${monogame_msbuild_options[@]}" \
-  --no-build \
-  -- \
+dotnet "$monogame_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --render-output "$template_monogame_report" \
   --frames 3 \
@@ -92,11 +94,7 @@ dotnet run --project "$repository_root/samples/Forma.Catalog.MonoGame/Forma.Cata
   --story "Template Systems"
 
 "${fna_environment[@]}" \
-  dotnet run --project "$repository_root/samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj" \
-  --configuration Release \
-  -p:FormaRuntime=FNA -p:SvgBackend="$svg_backend" \
-  --no-build \
-  -- \
+  dotnet "$fna_host" \
   ${catalog_options[@]+"${catalog_options[@]}"} \
   --render-output "$template_fna_report" \
   --frames 3 \
