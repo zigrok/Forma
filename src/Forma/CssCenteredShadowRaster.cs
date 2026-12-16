@@ -125,7 +125,25 @@ namespace Forma
 
             public float PixelCoverage(int px, int py, int samples = 4)
             {
-                if (Contains(px, py) && Contains(px + 1, py) && Contains(px, py + 1) && Contains(px + 1, py + 1))
+                // Corner tests are monotone in both axes. Use the extrema of the
+                // sample grid to classify fully covered and fully rejected pixels.
+                var first = .5f / samples;
+                var last = (samples - .5f) / samples;
+                var left = (px + first) - _origin.X;
+                var top = (py + first) - _origin.Y;
+                var right = (px + last) - _origin.X;
+                var bottom = (py + last) - _origin.Y;
+                if (right < 0 || bottom < 0 || left >= _size.X || top >= _size.Y ||
+                    !InCorner(right, bottom, _corners.TopLeft) ||
+                    !InCorner(_size.X - left, bottom, _corners.TopRight) ||
+                    !InCorner(_size.X - left, _size.Y - top, _corners.BottomRight) ||
+                    !InCorner(right, _size.Y - top, _corners.BottomLeft))
+                    return 0;
+                if (left >= 0 && top >= 0 && right < _size.X && bottom < _size.Y &&
+                    InCorner(left, top, _corners.TopLeft) &&
+                    InCorner(_size.X - right, top, _corners.TopRight) &&
+                    InCorner(_size.X - right, _size.Y - bottom, _corners.BottomRight) &&
+                    InCorner(left, _size.Y - bottom, _corners.BottomLeft))
                     return 1;
                 var covered = 0;
                 for (var y = 0; y < samples; y++)
