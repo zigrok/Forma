@@ -36,6 +36,10 @@ namespace Forma
         private readonly List<Control> _inheritanceChildren = new List<Control>();
         private readonly ReadOnlyCollection<Control> _readOnlyChildren;
         private Vector2 _position;
+        private Vector2? _cachedGlobalPosition;
+        private bool? _cachedHasWorldTransform;
+        private Control _visualParent;
+        [ThreadStatic] private static int _projectionRemovalNotifications;
         private Vector2 _size;
         private Vector2 _customMinimumSize;
         private CssExtent _cssWidth;
@@ -139,7 +143,16 @@ namespace Forma
             }
         }
             public Control Parent { get; private set; }
-        public Control VisualParent { get; private set; }
+        public Control VisualParent
+        {
+            get => _visualParent;
+            private set
+            {
+                _visualParent = value;
+                InvalidateGlobalPosition();
+                InvalidateWorldTransformPresence();
+            }
+        }
         internal Control InheritanceParent { get; private set; }
         internal bool IsXamlInfrastructure { get; set; }
         public ReadOnlyCollection<Control> Children => _readOnlyChildren;
@@ -718,7 +731,35 @@ namespace Forma
         public virtual AccessibilityStates AccessibilityStates =>
             (!IsEffectivelyEnabled ? AccessibilityStates.Disabled : AccessibilityStates.None) |
             (IsPseudoStateActive("focus") ? AccessibilityStates.Focused : AccessibilityStates.None);
-        public Vector2 GlobalPosition => VisualParent == null ? Position : VisualParent.GlobalPosition + Position;
+        public Vector2 GlobalPosition => _projectionRemovalNotifications == 0
+            ? _cachedGlobalPosition ??= ResolveGlobalPosition()
+            : ResolveGlobalPosition();
+
+        private Vector2 ResolveGlobalPosition() =>
+            VisualParent is { } parent ? parent.GlobalPosition + Position : Position;
+
+        // Cache transform presence only. A transform resource can change its matrix in place.
+        private bool HasWorldTransform => _projectionRemovalNotifications == 0
+            ? _cachedHasWorldTransform ??= ResolveWorldTransformPresence()
+            : ResolveWorldTransformPresence();
+
+        private bool ResolveWorldTransformPresence() =>
+            (VisualParent?.HasWorldTransform ?? false) || RenderTransform != null;
+
+        private void InvalidateGlobalPosition()
+        {
+            // A cached descendant has already read its parent's cached position.
+            if (!_cachedGlobalPosition.HasValue) return;
+            _cachedGlobalPosition = null;
+            foreach (var child in _visualChildren) child.InvalidateGlobalPosition();
+        }
+
+        private void InvalidateWorldTransformPresence()
+        {
+            if (!_cachedHasWorldTransform.HasValue) return;
+            _cachedHasWorldTransform = null;
+            foreach (var child in _visualChildren) child.InvalidateWorldTransformPresence();
+        }
 
         public event EventHandler LayoutChanged;
         public event PropertyChangedEventHandler PropertyChanged;
@@ -868,7 +909,7 @@ namespace Forma
             {
                 previousVisualParent._visualChildren.Remove(child);
                 previousVisualParent._childOrderDirty = true;
-                previousVisualParent.VisualChildRemoved?.Invoke(previousVisualParent, child);
+                previousVisualParent.NotifyProjectionRemoval(child);
                 previousVisualParent.QueueLayout();
             }
             _visualChildren.Add(child);
@@ -889,6 +930,18 @@ namespace Forma
             child.NotifyInheritanceAncestryChanged();
             VisualChildAdded?.Invoke(this, child);
             QueueLayout();
+        }
+
+        private void NotifyProjectionRemoval(Control child)
+        {
+            var removed = VisualChildRemoved;
+            if (removed == null) return;
+
+            // The child still points to this parent during the removal notification, but is
+            // already absent from the child list that normally propagates cache invalidation.
+            _projectionRemovalNotifications++;
+            try { removed(this, child); }
+            finally { _projectionRemovalNotifications--; }
         }
 
         private void AddVisualChildCore(Control child, Control inheritanceParent)
@@ -1280,6 +1333,7 @@ namespace Forma
         }
         internal Matrix GetWorldRenderTransformMatrix()
         {
+            if (!HasWorldTransform) return Matrix.Identity;
             var transform = Matrix.Identity;
             for (var control = this; control != null; control = control.VisualParent)
                 if (control.RenderTransform != null)
@@ -1293,6 +1347,7 @@ namespace Forma
 
         private Rectangle GetVisualBounds(Rectangle bounds)
         {
+            if (!HasWorldTransform) return bounds;
             var transform = GetWorldRenderTransformMatrix();
             return transform == Matrix.Identity ? bounds : TransformBounds(bounds, transform);
         }
@@ -1359,6 +1414,8 @@ namespace Forma
             if (EqualityComparer<T>.Default.Equals(field, value)) return false;
             var previous = CaptureGeometryStates();
             field = value;
+            if (propertyName == nameof(Position)) InvalidateGlobalPosition();
+            if (propertyName == nameof(RenderTransform)) InvalidateWorldTransformPresence();
             if (queueLayout) QueueLayout();
             OnPropertyChanged(propertyName);
             NotifyGeometryChanges(previous);
@@ -1720,6 +1777,7 @@ namespace Forma
                 if (sizeChanged) _layoutDirty = true;
                 _position = newPosition;
                 _size = newSize;
+                if (positionChanged) InvalidateGlobalPosition();
                 if (positionChanged) OnPropertyChanged(nameof(Position));
                 if (sizeChanged) OnPropertyChanged(nameof(Size));
                 if (previousGeometry != null) NotifyGeometryChanges(previousGeometry);

@@ -376,6 +376,72 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Control_CachedGeometryTracksAnchorMovementBeforeNotifyingDescendants()
+        {
+            using var context = new UIContext();
+            var root = new Control { Size = new Vector2(100, 40) };
+            var anchored = new Control();
+            anchored.SetAnchorsAndOffsets(.5f, 0, 1, 1);
+            var leaf = new Control { Position = new Vector2(3, 4), Size = new Vector2(10, 12) };
+            root.AddChild(anchored);
+            anchored.AddChild(leaf);
+            context.Add(root);
+            context.Layout();
+            Assert.That(leaf.GlobalPosition, Is.EqualTo(new Vector2(53, 4)));
+
+            var positions = new List<Vector2>();
+            leaf.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(Control.GlobalPosition)) positions.Add(leaf.GlobalPosition);
+            };
+            root.Size = new Vector2(180, 40);
+            context.Layout();
+            root.Position = new Vector2(11, 0);
+
+            Assert.That(positions, Is.EqualTo(new[] { new Vector2(93, 4), new Vector2(104, 4) }));
+            Assert.That(leaf.VisualBounds, Is.EqualTo(new Rectangle(104, 4, 10, 12)));
+        }
+
+        [Test]
+        public void Control_CachedGeometryTracksProjectionAndMutableAncestorTransforms()
+        {
+            var owner = new Control();
+            var firstHost = new Control { Position = new Vector2(10, 0) };
+            var secondHost = new Control { Position = new Vector2(-20, 0) };
+            var content = new Control { Position = new Vector2(2, 0) };
+            var leaf = new Control { Position = new Vector2(3, 0), Size = new Vector2(10, 12) };
+            owner.AddChild(content);
+            content.AddChild(leaf);
+            firstHost.ProjectVisualChild(content);
+            Assert.That(leaf.VisualBounds, Is.EqualTo(new Rectangle(15, 0, 10, 12)));
+
+            var translate = new TranslateTransform { X = 4 };
+            firstHost.RenderTransform = translate;
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(19));
+            translate.X = 8;
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(23));
+
+            firstHost.VisualChildRemoved += (_, _) =>
+            {
+                firstHost.Position = new Vector2(20, 0);
+                firstHost.RenderTransform = null;
+                Assert.That(leaf.GlobalPosition.X, Is.EqualTo(25));
+                Assert.That(leaf.VisualBounds.Left, Is.EqualTo(25));
+            };
+            secondHost.ProjectVisualChild(content);
+            Assert.That(content.Parent, Is.SameAs(owner));
+            Assert.That(leaf.GlobalPosition.X, Is.EqualTo(-15));
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(-15));
+            firstHost.Position = new Vector2(100, 0);
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(-15));
+
+            secondHost.RenderTransform = translate;
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(-7));
+            secondHost.RenderTransform = null;
+            Assert.That(leaf.VisualBounds.Left, Is.EqualTo(-15));
+        }
+
+        [Test]
         public void Control_ContextDirectionNotifiesOnlyWhenEffectiveDirectionChanges()
         {
             using var context = new UIContext();
