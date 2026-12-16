@@ -13,6 +13,9 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 work_dir="$(mktemp -d "$package_root/.rid-check.XXXXXX")"
+# Each RID still resolves into an empty global-packages folder. Reuse HTTP
+# responses only within this invocation to avoid downloading the same packages.
+export NUGET_HTTP_CACHE_PATH="$work_dir/http-cache"
 pids=()
 logs=()
 failed=0
@@ -41,7 +44,7 @@ restore_and_publish() {
   )
 
   NUGET_PACKAGES="$consumer_cache" dotnet restore "$consumer_project" \
-    -r "$rid" -p:RestoreNoCache=true --nologo "${project_options[@]}"
+    -r "$rid" --nologo "${project_options[@]}"
   NUGET_PACKAGES="$consumer_cache" dotnet publish "$consumer_project" \
     --configuration Release -r "$rid" --self-contained false --no-restore --nologo \
     -p:PublishDir="$publish_dir/" "${project_options[@]}"
