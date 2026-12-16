@@ -21,6 +21,8 @@ namespace Forma
         private readonly UIRenderContext _renderer;
         private readonly Dictionary<FillKey, DrawingMesh> _cachedFills = new();
         private readonly Queue<FillKey> _fillInsertionOrder = new();
+        private readonly Dictionary<StrokeKey, DrawingMesh> _cachedStrokes = new();
+        private readonly Queue<StrokeKey> _strokeInsertionOrder = new();
         private readonly Dictionary<ClipKey, DrawingMesh> _cachedImageClips = new();
         private readonly Queue<ClipKey> _clipInsertionOrder = new();
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
@@ -112,7 +114,7 @@ namespace Forma
         public void StrokePath(DrawingPath path, DrawingLinearGradient gradient, float thickness, Matrix transform, float tolerance = .25f)
         {
             if (gradient == null) throw new ArgumentNullException(nameof(gradient));
-            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, null);
+            var mesh = GetStrokeMesh(path, transform, thickness, tolerance, null);
             Draw(mesh, gradient.Sample);
         }
 
@@ -124,9 +126,44 @@ namespace Forma
         public void StrokePath(DrawingPath path, Brush brush, Rectangle brushBounds, float thickness, Matrix transform, StrokeStyle style, float tolerance = .25f)
         {
             if (brush == null) throw new ArgumentNullException(nameof(brush));
-            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, style);
+            var mesh = GetStrokeMesh(path, transform, thickness, tolerance, style);
             DrawBrush(mesh, brush, brushBounds);
         }
+
+        private DrawingMesh GetStrokeMesh(DrawingPath path, Matrix transform, float thickness, float tolerance, StrokeStyle style)
+        {
+            style ??= StrokeStyle.Default;
+            var cacheable = path is { IsFrozen: true } && path.CommandSpan.Length <= 128 && style.DashArray.Count <= 32;
+            if (!cacheable)
+                return TessellateStroke(path, transform, thickness, tolerance, style);
+
+            // StrokeStyle is mutable. Capture its values and the read-only dash array
+            // (the setter replaces it with a fresh snapshot).
+            var key = new StrokeKey(path, transform, thickness, tolerance, style.StartLineCap, style.EndLineCap,
+                style.LineJoin, style.MiterLimit, style.DashArray, style.DashOffset, style.Alignment);
+            if (_cachedStrokes.TryGetValue(key, out var cached))
+                return cached;
+
+            var mesh = TessellateStroke(path, transform, thickness, tolerance, style);
+            if (mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+            {
+                if (_cachedStrokes.Count == MaximumCachedMeshes) _cachedStrokes.Remove(_strokeInsertionOrder.Dequeue());
+                _cachedStrokes.Add(key, mesh);
+                _strokeInsertionOrder.Enqueue(key);
+            }
+            return mesh;
+        }
+
+        private DrawingMesh TessellateStroke(DrawingPath path, Matrix transform, float thickness, float tolerance, StrokeStyle style)
+        {
+            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, style);
+            if (_renderer.FrameRecorder is { } recorder) recorder.PathStrokeTessellations++;
+            return mesh;
+        }
+
+        private readonly record struct StrokeKey(DrawingPath Path, Matrix Transform, float Thickness, float Tolerance,
+            StrokeLineCap StartCap, StrokeLineCap EndCap, StrokeLineJoin Join, float MiterLimit,
+            IReadOnlyList<float> Dashes, float DashOffset, StrokeAlignment Alignment);
 
         /// <summary>Strokes a path in user space before applying the transform to the full outline.</summary>
         /// <remarks>Stroke width, caps, joins, dashes, and curve tolerance use the path's local coordinates.
@@ -137,7 +174,8 @@ namespace Forma
             if (brush == null) throw new ArgumentNullException(nameof(brush));
             var determinant = (double)transform.M11 * transform.M22 - (double)transform.M12 * transform.M21;
             if (determinant == 0) return;
-            var mesh = DrawingPathTessellator.TessellateStroke(path, Matrix.Identity, thickness, tolerance, style);
+            // This variant transforms the outline in place, so it owns its mesh.
+            var mesh = TessellateStroke(path, Matrix.Identity, thickness, tolerance, style);
             for (var index = 0; index < mesh.Vertices.Length; index++)
                 mesh.Vertices[index] = Vector2.Transform(mesh.Vertices[index], transform);
             // A reflection changes triangle winding, which matters when the canvas uses a scissor.

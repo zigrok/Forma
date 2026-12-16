@@ -40,6 +40,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateFrameDiagnostics(graphicsDevice);
     ValidateClippedTraversal(graphicsDevice);
     ValidateRetainedVectorFills(graphicsDevice);
+    ValidateRetainedVectorStrokes(graphicsDevice);
     ValidateRetainedRoundedClips(graphicsDevice);
     ValidateInteriorRoundedClip(graphicsDevice);
     ValidateCanvasVectorBatch(graphicsDevice);
@@ -59,6 +60,7 @@ ValidateControlComposition(graphicsDevice);
 ValidateFrameDiagnostics(graphicsDevice);
 ValidateClippedTraversal(graphicsDevice);
 ValidateRetainedVectorFills(graphicsDevice);
+ValidateRetainedVectorStrokes(graphicsDevice);
 ValidateRetainedRoundedClips(graphicsDevice);
 ValidateInteriorRoundedClip(graphicsDevice);
 ValidateCanvasVectorBatch(graphicsDevice);
@@ -524,6 +526,54 @@ static void ValidateSvgConsumerSurfaces(GraphicsDevice graphicsDevice, UIFontFac
     Require(pixels[102 + 8 * target.Width].B > 200 && pixels[102 + 8 * target.Width].R < 40, "Image bitmap sources must retain precedence over vector and scalable sources.");
     Require(pixels.Skip(18 + 28 * target.Width).Take(12 * 10).Any(pixel => pixel.R > 200 && pixel.B > 200), "ImageDrawing transforms must be preserved for scalable sources.");
     Require(warm.Rasterizations == populated.Rasterizations && warm.Uploads == populated.Uploads, "Warm scalable consumer frames must share cached raster variants.");
+}
+
+static void ValidateRetainedVectorStrokes(GraphicsDevice graphicsDevice)
+{
+    const string commands = "M8 32 Q24 2 42 31 L65 14";
+    var mutable = DrawingPath.Parse(commands);
+    var frozen = DrawingPath.Parse(commands);
+    frozen.Freeze();
+    var requested = mutable;
+    var transform = Matrix.Identity;
+    var brush = new SolidColorBrush(Color.CornflowerBlue);
+    var style = new StrokeStyle { StartLineCap = StrokeLineCap.Round, EndLineCap = StrokeLineCap.Round };
+    using var ui = new UIContext { ViewportSize = new Vector2(96, 48), FrameDiagnosticsEnabled = true };
+    var canvas = new CanvasView { Size = ui.ViewportSize };
+    canvas.Rendering += (_, frame) => frame.Drawing.StrokePath(requested, brush, Rectangle.Empty, 5, transform, style, .12f);
+    ui.Add(canvas);
+    using var target = new RenderTarget2D(graphicsDevice, 192, 96, false, SurfaceFormat.Color,
+        DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    ui.DisplayScale = 2;
+
+    var fresh = Render(1);
+    requested = frozen;
+    Require(Render(1).SequenceEqual(fresh), "A frozen stroke must render the same pixels as a mutable stroke.");
+    Require(Render(0).SequenceEqual(fresh), "A warm stroke must preserve fractional coverage.");
+
+    brush.Color = Color.Gold;
+    var recolored = Render(0);
+    Require(!recolored.SequenceEqual(fresh), "Recoloring a stroke must reuse the mesh and update its pixels.");
+    style.StartLineCap = StrokeLineCap.Butt;
+    var recapped = Render(1);
+    Require(!recapped.SequenceEqual(recolored), "Changing the cap must invalidate the stroke mesh.");
+    style.DashArray = new[] { 6f, 4f };
+    var dashed = Render(1);
+    Require(!dashed.SequenceEqual(recapped), "Changing the dash pattern must invalidate the stroke mesh.");
+    transform = Matrix.CreateTranslation(4.25f, 3.75f, 0);
+    var moved = Render(1);
+    Require(!moved.SequenceEqual(dashed), "Moving a stroke must use the new transform.");
+
+    requested = mutable;
+    Require(Render(1).SequenceEqual(moved), "The cached style and transform must match a fresh stroke.");
+
+    Color[] Render(int expectedTessellations)
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        var actual = ui.TakeFrameDiagnostics().PathStrokeTessellations;
+        Require(actual == expectedTessellations, $"Expected {expectedTessellations} stroke tessellations, got {actual}.");
+        return ReadPixels(target);
+    }
 }
 
 static void ValidateRetainedVectorFills(GraphicsDevice graphicsDevice)
