@@ -971,6 +971,69 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Control_ReentrantAncestryChangesNotifyProjectedDescendantsOnce()
+        {
+            var outer = new Control { FontSize = 28 };
+            var moving = new Control();
+            var owner = new Control();
+            var host = new Control();
+            var projected = new Control();
+            moving.AddChild(owner);
+            moving.AddChild(host);
+            owner.AddChild(projected);
+            host.ProjectVisualChild(projected);
+
+            var nestedParent = new Control();
+            var nested = new Control();
+            var nestedLeaf = new Control();
+            nested.AddChild(nestedLeaf);
+            var events = new List<string>();
+            owner.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(Control.FontSize)) events.Add("owner font");
+            };
+            projected.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(Control.FontSize)) events.Add("projected font");
+            };
+            projected.ParentChanged += (_, args) =>
+            {
+                if (!args.IsAncestryInvalidation) return;
+                events.Add("projected ancestry");
+                if (nested.Parent == null) nestedParent.AddChild(nested);
+            };
+            nestedLeaf.ParentChanged += (_, args) =>
+            {
+                if (args.IsAncestryInvalidation) events.Add("nested ancestry");
+            };
+
+            outer.AddChild(moving);
+
+            Assert.That(events, Is.EqualTo(new[] { "owner font", "projected font", "projected ancestry", "nested ancestry" }));
+            Assert.That(projected.FontSize, Is.EqualTo(28));
+            Assert.That(projected.VisualParent, Is.SameAs(host));
+        }
+
+        [TestCase(0, 180_000L)]
+        [TestCase(16, 2_700_000L)]
+        public void Control_RepeatedReparentingKeepsSnapshotAllocationsBounded(int descendants, long allocationBudget)
+        {
+            var parent = new Control();
+            var child = new Control();
+            for (var index = 0; index < descendants; index++) child.AddChild(new Control());
+            parent.AddChild(child);
+            parent.RemoveChild(child);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 0; index < 256; index++)
+            {
+                parent.AddChild(child);
+                parent.RemoveChild(child);
+            }
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(allocated, Is.LessThan(allocationBudget), "allocated bytes over 256 add/remove cycles");
+        }
+
+        [Test]
         public void TemplatedControl_FailedReplacementPreservesPreviousInstance()
         {
             var control = new FailingTemplateProbe();
