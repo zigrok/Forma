@@ -1,54 +1,68 @@
 ---
 title: Forma documentation
-description: Learn to build game user interfaces with Forma on MonoGame and FNA.
+description: Build native game interfaces in C#, HTML and CSS, or XAML on MonoGame and FNA.
+formaLanding: true
+_layout: forma-home
 ---
 
-# Forma documentation
+<div class="home-hero">
+  <div class="hero-intro">
+    <p class="home-label">.NET UI toolkit for games</p>
+    <h1 id="forma-documentation">Build UI that<br class="hero-break"> feels in-game<span>.</span></h1>
+    <p class="hero-description">Design menus, HUDs, and tools with native controls, gamepad navigation, and a shared theme. Run the same UI on MonoGame or FNA.</p>
+    <div class="hero-actions">
+      <a class="home-primary" href="getting-started/csharp-first-ui.md">Get started <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="home-secondary" href="stories.md">Explore the catalog</a>
+    </div>
+    <p class="hero-note">Development preview · Run from source</p>
+  </div>
+  <figure class="hero-preview">
+    <div class="preview-toolbar">
+      <span>Forma Catalog</span>
+      <span class="preview-runtime">FNA</span>
+    </div>
+    <div class="preview-canvas">
+      <img src="images/instrument-panel.png" alt="Forma Catalog showing a live radial meter, sample sliders, and gamepad prompts.">
+    </div>
+    <figcaption><span>Responsive Instrument Panel</span><a href="getting-started/html-first-ui.md">View example <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></figcaption>
+  </figure>
+</div>
 
-Forma is a retained-mode .NET user-interface toolkit for games built on MonoGame or FNA. The
-project is currently preparing its first public preview; package commands will become the canonical
-installation path after the approved packages are published to NuGet.org.
+<section class="home-section" aria-labelledby="authoring">
+  <div class="home-heading">
+    <h2 id="authoring" class="no-anchor">Choose how you build</h2>
+    <p>Start with the authoring style that fits your game. You can mix all three in one project.</p>
+  </div>
+  <div class="home-grid">
+    <a class="home-card" href="getting-started/csharp-first-ui.md">
+      <span class="home-card-icon"><i class="bi bi-terminal" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">C#</h3>
+      <p>Compose your first control tree and wire it into the game loop.</p>
+      <span class="card-link">Build your first UI <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a class="home-card" href="getting-started/html-first-ui.md">
+      <span class="home-card-icon"><i class="bi bi-code-slash" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">HTML + CSS</h3>
+      <p>Use familiar markup, shared styles, and typed bindings to build game views.</p>
+      <span class="card-link">Run a compiled view <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a class="home-card" href="getting-started/xaml-first-ui.md">
+      <span class="home-card-icon"><i class="bi bi-braces" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">XAML</h3>
+      <p>Write typed, compiled views with templates and Debug hot reload.</p>
+      <span class="card-link">Build a XAML view <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+  </div>
+</section>
 
-## Start here
-
-- **Evaluate Forma:** run the [C# first UI](getting-started/csharp-first-ui.md), then browse the
-  [runtime support matrix](runtime-support.md) and Catalog.
-- **Review components:** register interactive previews in [Forma Stories](stories.md).
-- **Build with HTML and CSS:** run the [first compiled HTML view](getting-started/html-first-ui.md)
-  and use the [HTML and CSS reference](html-css-reference.md).
-- **Build with XAML:** read the [Forma XAML language contract](xaml-language.md) and the hot-reload
-  guidance in the Catalog and sample projects.
-- **Add text or SVG:** choose [dynamic text](dynamic-text.md) or a
-  [runtime SVG backend](runtime-svg.md) after the core UI is working.
-- **Find an API:** use the <xref:Forma> reference for public types and members.
-- **Investigate a hitch:** use the [UI frame-spike guide](troubleshooting/ui-performance.md)
-  to reproduce and measure slow screen transitions or navigation.
-- **Contribute:** start with the
-  [contribution guide](https://github.com/zigrok/Forma/blob/main/CONTRIBUTING.md), then use the
-  [architecture map](contributor-architecture.md) to choose focused validation.
-- **Prepare a release:** follow [release operations](release-operations.md) for tagged publication,
-  correction, symbols, ownership, and credential recovery.
-
-## Choose a runtime
-
-Forma publishes binary-incompatible peer packages for MonoGame and FNA. Keep every Forma package in
-one application on the same runtime family and version. The public API is intentionally equivalent;
-use the runtime already selected by the host game.
-
-| Host | Core package | Compiled XAML package |
-| --- | --- | --- |
-| MonoGame | `Forma.MonoGame` | `Forma.Xaml.Build.MonoGame` |
-| FNA | `Forma.FNA` | `Forma.Xaml.Build.FNA` |
-
-See [runtime support and migration](runtime-support.md) for the validated backend and platform matrix.
-
-## Choose an authoring route
-
-| Route | Start here | Use it when |
-| --- | --- | --- |
-| C# | [Build your first UI in C#](getting-started/csharp-first-ui.md) | The host creates and wires controls directly |
-| HTML and CSS | [Run a compiled HTML view](getting-started/html-first-ui.md) | The project uses game-native controls with CSS layout, themes, and typed bindings |
-| XAML | [Build your first UI in XAML](getting-started/xaml-first-ui.md) | The project wants compiled declarative views, typed bindings, or Debug hot reload |
-
-All three routes use the same controls, layout, themes, input, and runtime peer selection. A game
-can mix C#, HTML, and XAML views.
+<section class="home-section home-resources" aria-labelledby="reference">
+  <div class="home-heading">
+    <h2 id="reference" class="no-anchor">Guides and reference</h2>
+  </div>
+  <div class="resource-grid">
+    <a href="reference/controls/index.md"><strong>Control reference</strong><span>Find a control and see how it behaves.</span></a>
+    <a href="html-css-reference.md"><strong>HTML and CSS reference</strong><span>Look up elements, properties, and selectors.</span></a>
+    <a href="runtime-support.md"><strong>Runtime support</strong><span>Check MonoGame and FNA platform coverage.</span></a>
+    <a href="troubleshooting/index.md"><strong>Troubleshooting</strong><span>Fix build, rendering, and performance issues.</span></a>
+  </div>
+</section>
