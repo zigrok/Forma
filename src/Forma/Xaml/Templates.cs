@@ -113,7 +113,7 @@ namespace Forma
                 var failure = ExceptionDispatchInfo.Capture(exception);
                 try { context.DisposeFailedBuild(root); }
                 catch { }
-                try { XamlAttachment.DisposeScope(root); }
+                try { ViewAttachment.DisposeScope(root); }
                 catch { }
                 if (root != null && !ReferenceEquals(root, host) && root.Parent == null && root.VisualParent == null && root is IDisposable disposable)
                 {
@@ -303,7 +303,7 @@ namespace Forma
             NameScope.SetNameScope(root, NameScope);
             if (TemplatedParent != null) CompiledBindingSource.SetTemplatedParent(root, TemplatedParent);
             StyleBoundary.Set(root, Template, TemplatedParent);
-            var attachmentScope = XamlAttachment.PromoteTemplateScope(root);
+            var attachmentScope = ViewAttachment.PromoteTemplateScope(root);
             _attachments.Insert(0, new TemplateAttachment(TemplateAttachmentKind.Other, attachmentScope));
             _lifecycle.Insert(0, new TemplateLifecycleRegistration(attachmentScope.Activate, attachmentScope.Deactivate));
             _completed = true;
@@ -327,7 +327,7 @@ namespace Forma
             return previous;
         }
 
-        internal static void TrackXamlRoot(Control root) => _currentBuild?._xamlRoots.Add(root);
+        internal static void TrackViewRoot(Control root) => _currentBuild?._xamlRoots.Add(root);
 
         internal void DisposeFailedBuild(Control returnedRoot = null)
         {
@@ -350,7 +350,7 @@ namespace Forma
             }
             foreach (var root in _xamlRoots)
             {
-                try { XamlAttachment.DisposeScope(root); }
+                try { ViewAttachment.DisposeScope(root); }
                 catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
                 if (!ReferenceEquals(root, returnedRoot) && !ReferenceEquals(root, Host) && root.Parent == null && root.VisualParent == null && root is IDisposable disposable)
                 {

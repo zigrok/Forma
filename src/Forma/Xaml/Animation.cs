@@ -202,8 +202,8 @@ namespace Forma.Xaml
             try
             {
                 clocks.Add(clock);
-                XamlAttachment.RegisterActivationDisposable(root, clock);
-                XamlAttachment.RegisterUpdateParticipant(root, clock);
+                ViewAttachment.RegisterActivationDisposable(root, clock);
+                ViewAttachment.RegisterUpdateParticipant(root, clock);
                 return clock;
             }
             catch
@@ -226,7 +226,7 @@ namespace Forma.Xaml
         }
     }
 
-    public sealed class StoryboardClock : IXamlUpdateParticipant, IDisposable
+    public sealed class StoryboardClock : IViewUpdateParticipant, IDisposable
     {
         private readonly Storyboard _storyboard;
         private readonly Control _root;
@@ -291,7 +291,7 @@ namespace Forma.Xaml
             try { DisposeTimelines(); }
             catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
             _storyboard.Unregister(_root, this);
-            XamlAttachment.UnregisterActivation(_root, this, this);
+            ViewAttachment.UnregisterActivation(_root, this, this);
             failure?.Throw();
         }
 
@@ -303,7 +303,7 @@ namespace Forma.Xaml
                 Dispose();
                 return;
             }
-            XamlAttachment.UnregisterActivation(_root, null, this);
+            ViewAttachment.UnregisterActivation(_root, null, this);
         }
 
         private void Apply(TimeSpan time)
@@ -332,7 +332,7 @@ namespace Forma.Xaml
             try { DisposeTimelines(); }
             catch (Exception exception) { failure = ExceptionDispatchInfo.Capture(exception); }
             _storyboard.Unregister(_root, this);
-            XamlAttachment.UnregisterActivation(_root, this, this);
+            ViewAttachment.UnregisterActivation(_root, this, this);
             failure?.Throw();
         }
     }
@@ -344,7 +344,7 @@ namespace Forma.Xaml
         public static IDisposable AttachEvent<THandler>(Control root, Action<THandler> add, Action<THandler> remove, Func<Action, THandler> createHandler, Storyboard storyboard)
             where THandler : Delegate
         {
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
             {
                 StoryboardClock clock = null;
                 var subscription = BindingSubscriptions.Event(add, remove, createHandler(() =>
@@ -359,7 +359,7 @@ namespace Forma.Xaml
         public static IDisposable AttachProperty<TSource, TValue>(Control root, CompiledBindingPath<TSource, TValue> path, TSource source, TValue expected, Storyboard storyboard)
             where TSource : class
         {
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
             {
                 StoryboardClock clock = null;
                 Action update = () =>
@@ -388,7 +388,7 @@ namespace Forma.Xaml
 
         public static IDisposable AttachPseudoState(Control root, Control target, PseudoState state, Storyboard storyboard)
         {
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
             {
                 StoryboardClock clock = null;
                 var hovered = false;
@@ -500,7 +500,7 @@ namespace Forma.Xaml
             Storyboard storyboard)
             where TSource : class
         {
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
                 new CompiledPropertyStoryboardTrigger<TSource, TValue>(root, read, propertyName, expected, storyboard));
         }
 
@@ -515,7 +515,7 @@ namespace Forma.Xaml
             where THandler : Delegate
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
-            return XamlAttachment.RegisterReactivatable(root, () => BindingSubscriptions.Event(
+            return ViewAttachment.RegisterReactivatable(root, () => BindingSubscriptions.Event(
                 handler => add(target, handler),
                 handler => remove(target, handler),
                 createHandler(() => storyboard.Stop(root))));

@@ -308,7 +308,7 @@ namespace Forma.Xaml
             if (targetAdapter == null) throw new ArgumentNullException(nameof(targetAdapter));
             if (convert == null) throw new ArgumentNullException(nameof(convert));
             options ??= new BindingOptions<TTargetValue>();
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
                 new CompiledBindingExpression<TSource, TSourceValue, TTargetValue>(
                     root,
                     target,

@@ -1,13 +1,12 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Stories;
 
 /// <summary>Hosts Forma controls supplied by an application's story registry.</summary>
-public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
+public sealed class StoryBrowserView : Container, IViewUpdateParticipant
 {
     private const int PreviewPadding = 12;
     private readonly Control _layout;
@@ -39,7 +38,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
     /// <summary>Loads the browser's compiled layout with default English labels.</summary>
     public StoryBrowserView()
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this)!;
         _layout = scope.Find<Control>("BrowserLayout");
         _workspace = scope.Find<Control>("StoryWorkspace");
@@ -88,7 +87,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
                 option.Popup.Context?.Remove(option.Popup);
             }
         };
-        XamlAttachment.RegisterUpdateParticipant(this, this);
+        ViewAttachment.RegisterUpdateParticipant(this, this);
         SetLabels("Forma Stories", "Search stories", "Reset story", "Fit preview");
     }
 
@@ -180,7 +179,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
             Mount(_selected);
     }
 
-    void IXamlUpdateParticipant.Update(GameTime time)
+    void IViewUpdateParticipant.Update(GameTime time)
     {
         var height = _navigationScroll.Viewport.Y;
         if (_navigationViewportHeight != height)

@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Forma.Xaml
+namespace Forma
 {
     /// <summary>
     /// Applies a named theme to a view's resources. The HTML and CSS dialect emits a token's overrides as <c>name@theme</c> resources

@@ -180,8 +180,8 @@ namespace Forma.Tests
             using var context = new UIContext();
             var root = new Control();
             var participant = new AttachmentProbe();
-            XamlAttachment.RegisterDisposable(root, participant);
-            XamlAttachment.RegisterUpdateParticipant(root, participant);
+            ViewAttachment.RegisterDisposable(root, participant);
+            ViewAttachment.RegisterUpdateParticipant(root, participant);
 
             context.Add(root);
             context.Update(new GameTime(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
@@ -196,7 +196,7 @@ namespace Forma.Tests
             context.Update(new GameTime(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
             Assert.That(participant.UpdateCount, Is.EqualTo(1));
             Assert.That(participant.DisposeCount, Is.EqualTo(1));
-            Assert.Throws<ObjectDisposedException>(() => XamlAttachment.RegisterDisposable(root, new AttachmentProbe()));
+            Assert.Throws<ObjectDisposedException>(() => ViewAttachment.RegisterDisposable(root, new AttachmentProbe()));
         }
 
         [Test]
@@ -207,8 +207,8 @@ namespace Forma.Tests
             var template = DataTemplate.Create<string>((buildContext, item) =>
             {
                 var root = new Control { Name = item };
-                XamlAttachment.RegisterDisposable(root, participant);
-                XamlAttachment.RegisterUpdateParticipant(root, participant);
+                ViewAttachment.RegisterDisposable(root, participant);
+                ViewAttachment.RegisterUpdateParticipant(root, participant);
                 buildContext.RegisterRebind<string>(value => root.Name = value);
                 return root;
             });
@@ -247,8 +247,8 @@ namespace Forma.Tests
             var template = DataTemplate.Create<string>((_, _) =>
             {
                 var root = new Control();
-                XamlAttachment.RegisterDisposable(root, participant);
-                XamlAttachment.RegisterUpdateParticipant(root, participant);
+                ViewAttachment.RegisterDisposable(root, participant);
+                ViewAttachment.RegisterUpdateParticipant(root, participant);
                 return root;
             });
             var instance = template.CreateInstance("item");
@@ -273,7 +273,7 @@ namespace Forma.Tests
             var template = DataTemplate.Create<string>((buildContext, _) =>
             {
                 var root = new Control();
-                XamlAttachment.RegisterReactivatable(root, () =>
+                ViewAttachment.RegisterReactivatable(root, () =>
                 {
                     attachedItems.Add(currentItem);
                     return new CallbackDisposable(() => detachCount++);
@@ -303,13 +303,13 @@ namespace Forma.Tests
             var template = DataTemplate.Create<string>((_, _) =>
             {
                 var root = new Control();
-                XamlAttachment.RegisterDisposable(root, new CallbackDisposable(() => disposed.Add("first")));
-                XamlAttachment.RegisterDisposable(root, new CallbackDisposable(() =>
+                ViewAttachment.RegisterDisposable(root, new CallbackDisposable(() => disposed.Add("first")));
+                ViewAttachment.RegisterDisposable(root, new CallbackDisposable(() =>
                 {
                     disposed.Add("throwing");
                     throw new InvalidOperationException("Dispose failed.");
                 }));
-                XamlAttachment.RegisterDisposable(root, new CallbackDisposable(() => disposed.Add("last")));
+                ViewAttachment.RegisterDisposable(root, new CallbackDisposable(() => disposed.Add("last")));
                 return root;
             });
             var instance = template.CreateInstance("item");
@@ -470,7 +470,7 @@ namespace Forma.Tests
             var template = DataTemplate.Create<string>((buildContext, _) =>
             {
                 buildContext.RegisterAttachment(new CallbackDisposable(() => throw new InvalidOperationException("Cleanup failed.")));
-                XamlAttachment.RegisterDisposable(root, scopeAttachment);
+                ViewAttachment.RegisterDisposable(root, scopeAttachment);
                 return root;
             });
 
@@ -487,7 +487,7 @@ namespace Forma.Tests
             var root = new DisposableControl();
             var template = DataTemplate.Create<string>((_, _) =>
             {
-                XamlAttachment.RegisterDisposable(root, participant);
+                ViewAttachment.RegisterDisposable(root, participant);
                 throw new InvalidOperationException("Factory failed.");
             });
 
@@ -505,7 +505,7 @@ namespace Forma.Tests
             root.AddChild(nested);
             var template = DataTemplate.Create<string>((_, _) =>
             {
-                XamlAttachment.RegisterDisposable(root, new AttachmentProbe());
+                ViewAttachment.RegisterDisposable(root, new AttachmentProbe());
                 throw new InvalidOperationException("Factory failed.");
             });
 
@@ -523,8 +523,8 @@ namespace Forma.Tests
             var childParticipant = new AttachmentProbe();
             var child = new Control();
             root.AddChild(child);
-            XamlAttachment.RegisterDisposable(root, participant);
-            XamlAttachment.RegisterDisposable(child, childParticipant);
+            ViewAttachment.RegisterDisposable(root, participant);
+            ViewAttachment.RegisterDisposable(child, childParticipant);
             root.Detached += (_, _) => throw new InvalidOperationException("Detached failed.");
             context.Add(root);
 
@@ -605,7 +605,7 @@ namespace Forma.Tests
             {
                 var root = new Control { Name = "Duplicate" };
                 root.AddChild(new Control { Name = "Duplicate" });
-                XamlAttachment.RegisterDisposable(root, participant);
+                ViewAttachment.RegisterDisposable(root, participant);
                 return root;
             });
 
@@ -1638,7 +1638,7 @@ namespace Forma.Tests
             public string Value { get; set; }
         }
 
-        private sealed class AttachmentProbe : IDisposable, IXamlUpdateParticipant
+        private sealed class AttachmentProbe : IDisposable, IViewUpdateParticipant
         {
             public int UpdateCount { get; private set; }
             public int DisposeCount { get; private set; }

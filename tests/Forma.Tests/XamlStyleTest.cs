@@ -474,7 +474,7 @@ namespace Forma.Tests
             button.Classes.Add("second");
             Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
 
-            var scope = XamlAttachment.PromoteTemplateScope(outer);
+            var scope = ViewAttachment.PromoteTemplateScope(outer);
             scope.Activate();
             Assert.That(button.TooltipText, Is.EqualTo("later sheet"));
             Assert.That(StyleInspector.Inspect(button).Winners.Single(winner => winner.Property == "TooltipText").Source,

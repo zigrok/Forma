@@ -51,7 +51,7 @@ namespace Forma.Xaml
             XamlValueLayer layer = XamlValueLayer.Local,
             long priority = 0)
         {
-            return XamlAttachment.RegisterReactivatable(root, () =>
+            return ViewAttachment.RegisterReactivatable(root, () =>
                 new DynamicResourceExpression<T>(target, property, key, convert, layer, priority));
         }
     }

@@ -7,35 +7,41 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Microsoft.Xna.Framework;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
-    public interface IXamlUpdateParticipant
+    /// <summary>Receives update ticks while the owning view is attached.</summary>
+    public interface IViewUpdateParticipant
     {
         void Update(GameTime gameTime);
     }
 
-    public static class XamlAttachment
+    /// <summary>Registers resources and subscriptions owned by a view.</summary>
+    public static class ViewAttachment
     {
-        private static readonly ConditionalWeakTable<Control, XamlAttachmentScope> Scopes =
-            new ConditionalWeakTable<Control, XamlAttachmentScope>();
+        private static readonly ConditionalWeakTable<Control, ViewAttachmentScope> Scopes =
+            new ConditionalWeakTable<Control, ViewAttachmentScope>();
 
+        /// <summary>Disposes the attachment when the view scope ends.</summary>
         public static void RegisterDisposable(Control root, IDisposable attachment)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (attachment == null) throw new ArgumentNullException(nameof(attachment));
-            TemplateBuildContext.TrackXamlRoot(root);
-            Scopes.GetValue(root, control => new XamlAttachmentScope(control)).RegisterDisposable(attachment);
+            TemplateBuildContext.TrackViewRoot(root);
+            Scopes.GetValue(root, control => new ViewAttachmentScope(control)).RegisterDisposable(attachment);
         }
 
+        /// <summary>Registers a subscription that can be recreated when a recycled template is reactivated.</summary>
         public static IDisposable RegisterReactivatable(Control root, Func<IDisposable> attach)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (attach == null) throw new ArgumentNullException(nameof(attach));
-            TemplateBuildContext.TrackXamlRoot(root);
-            var registration = new ReactivatableXamlAttachment(attach);
+            TemplateBuildContext.TrackViewRoot(root);
+            var registration = new ReactivatableViewAttachment(attach);
             try
             {
-                Scopes.GetValue(root, control => new XamlAttachmentScope(control)).RegisterReactivatable(registration);
+                Scopes.GetValue(root, control => new ViewAttachmentScope(control)).RegisterReactivatable(registration);
                 return registration;
             }
             catch
@@ -49,27 +55,28 @@ namespace Forma.Xaml
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (attachment == null) throw new ArgumentNullException(nameof(attachment));
-            TemplateBuildContext.TrackXamlRoot(root);
-            Scopes.GetValue(root, control => new XamlAttachmentScope(control)).RegisterActivationDisposable(attachment);
+            TemplateBuildContext.TrackViewRoot(root);
+            Scopes.GetValue(root, control => new ViewAttachmentScope(control)).RegisterActivationDisposable(attachment);
         }
 
-        public static void RegisterUpdateParticipant(Control root, IXamlUpdateParticipant participant)
+        /// <summary>Registers a participant for the view’s update lifecycle.</summary>
+        public static void RegisterUpdateParticipant(Control root, IViewUpdateParticipant participant)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (participant == null) throw new ArgumentNullException(nameof(participant));
-            TemplateBuildContext.TrackXamlRoot(root);
-            Scopes.GetValue(root, control => new XamlAttachmentScope(control)).RegisterUpdateParticipant(participant);
+            TemplateBuildContext.TrackViewRoot(root);
+            Scopes.GetValue(root, control => new ViewAttachmentScope(control)).RegisterUpdateParticipant(participant);
         }
 
-        internal static void UnregisterActivation(Control root, IDisposable attachment, IXamlUpdateParticipant participant)
+        internal static void UnregisterActivation(Control root, IDisposable attachment, IViewUpdateParticipant participant)
         {
             if (root != null && Scopes.TryGetValue(root, out var scope)) scope.UnregisterActivation(attachment, participant);
         }
 
-        internal static XamlAttachmentScope PromoteTemplateScope(Control root)
+        internal static ViewAttachmentScope PromoteTemplateScope(Control root)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
-            var scope = Scopes.GetValue(root, control => new XamlAttachmentScope(control));
+            var scope = Scopes.GetValue(root, control => new ViewAttachmentScope(control));
             scope.PromoteToTemplateOwned();
             return scope;
         }
@@ -112,20 +119,20 @@ namespace Forma.Xaml
             if (handler == null) throw new ArgumentNullException(nameof(handler));
             if (add == null) throw new ArgumentNullException(nameof(add));
             if (remove == null) throw new ArgumentNullException(nameof(remove));
-            return XamlAttachment.RegisterReactivatable(root, () => BindingSubscriptions.Event<THandler>(
+            return ViewAttachment.RegisterReactivatable(root, () => BindingSubscriptions.Event<THandler>(
                 value => add(target, value),
                 value => remove(target, value),
                 handler));
         }
     }
 
-    internal sealed class XamlAttachmentScope : IDisposable
+    internal sealed class ViewAttachmentScope : IDisposable
     {
         private readonly List<IDisposable> _owned = new List<IDisposable>();
         private readonly List<IDisposable> _activationOwned = new List<IDisposable>();
-        private readonly List<ReactivatableXamlAttachment> _reactivatable = new List<ReactivatableXamlAttachment>();
-        private readonly List<IXamlUpdateParticipant> _updateParticipants = new List<IXamlUpdateParticipant>();
-        private readonly List<IXamlUpdateParticipant> _activationUpdateParticipants = new List<IXamlUpdateParticipant>();
+        private readonly List<ReactivatableViewAttachment> _reactivatable = new List<ReactivatableViewAttachment>();
+        private readonly List<IViewUpdateParticipant> _updateParticipants = new List<IViewUpdateParticipant>();
+        private readonly List<IViewUpdateParticipant> _activationUpdateParticipants = new List<IViewUpdateParticipant>();
         private UIContext _context;
         private Action _disposeOwner;
         private bool _templateOwned;
@@ -133,7 +140,7 @@ namespace Forma.Xaml
         private bool _active;
         private bool _disposed;
 
-        public XamlAttachmentScope(Control root)
+        public ViewAttachmentScope(Control root)
         {
             if (root.Context != null)
             {
@@ -155,7 +162,7 @@ namespace Forma.Xaml
             _activationOwned.Add(attachment);
         }
 
-        public void UnregisterActivation(IDisposable attachment, IXamlUpdateParticipant participant)
+        public void UnregisterActivation(IDisposable attachment, IViewUpdateParticipant participant)
         {
             if (_disposed) return;
             if (attachment != null) _activationOwned.Remove(attachment);
@@ -171,13 +178,13 @@ namespace Forma.Xaml
 
         public bool IsDisposed => _disposed;
 
-        public void RegisterReactivatable(ReactivatableXamlAttachment attachment)
+        public void RegisterReactivatable(ReactivatableViewAttachment attachment)
         {
             ThrowIfDisposed();
             _reactivatable.Add(attachment);
         }
 
-        public void RegisterUpdateParticipant(IXamlUpdateParticipant participant)
+        public void RegisterUpdateParticipant(IViewUpdateParticipant participant)
         {
             ThrowIfDisposed();
             if (_templateOwned && _activationRequested) _activationUpdateParticipants.Add(participant);
@@ -187,7 +194,7 @@ namespace Forma.Xaml
         public void SetOwnerDispose(Action disposeOwner)
         {
             ThrowIfDisposed();
-            if (_disposeOwner != null) throw new InvalidOperationException("The XAML attachment scope already has an owner.");
+            if (_disposeOwner != null) throw new InvalidOperationException("The view attachment scope already has an owner.");
             _disposeOwner = disposeOwner ?? throw new ArgumentNullException(nameof(disposeOwner));
         }
 
@@ -212,7 +219,7 @@ namespace Forma.Xaml
         public void Activate()
         {
             ThrowIfDisposed();
-            if (!_templateOwned) throw new InvalidOperationException("Only template-owned XAML scopes can be reactivated.");
+            if (!_templateOwned) throw new InvalidOperationException("Only template-owned view scopes can be reactivated.");
             if (_activationRequested) return;
             _activationRequested = true;
             try
@@ -232,7 +239,7 @@ namespace Forma.Xaml
         public void Deactivate()
         {
             if (_disposed) return;
-            if (!_templateOwned) throw new InvalidOperationException("Only template-owned XAML scopes can be deactivated.");
+            if (!_templateOwned) throw new InvalidOperationException("Only template-owned view scopes can be deactivated.");
             if (!_activationRequested) return;
             _activationRequested = false;
             _active = false;
@@ -273,7 +280,7 @@ namespace Forma.Xaml
         {
             if (_disposed) return;
             _disposed = true;
-            _context?.UnregisterXamlScope(this);
+            _context?.UnregisterViewScope(this);
             _context = null;
             _activationRequested = false;
             _active = false;
@@ -306,14 +313,14 @@ namespace Forma.Xaml
 
         private void Associate(UIContext context)
         {
-            _context?.UnregisterXamlScope(this);
+            _context?.UnregisterViewScope(this);
             _context = context;
-            context.RegisterXamlScope(this);
+            context.RegisterViewScope(this);
         }
 
         private void ThrowIfDisposed()
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(XamlAttachmentScope));
+            if (_disposed) throw new ObjectDisposedException(nameof(ViewAttachmentScope));
         }
 
         private ExceptionDispatchInfo DeactivateAttachments()
@@ -336,13 +343,13 @@ namespace Forma.Xaml
         }
     }
 
-    internal sealed class ReactivatableXamlAttachment : IDisposable
+    internal sealed class ReactivatableViewAttachment : IDisposable
     {
         private readonly Func<IDisposable> _attach;
         private IDisposable _activeAttachment;
         private bool _disposed;
 
-        public ReactivatableXamlAttachment(Func<IDisposable> attach)
+        public ReactivatableViewAttachment(Func<IDisposable> attach)
         {
             _attach = attach;
             Activate();
@@ -350,7 +357,7 @@ namespace Forma.Xaml
 
         public void Activate()
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(ReactivatableXamlAttachment));
+            if (_disposed) throw new ObjectDisposedException(nameof(ReactivatableViewAttachment));
             if (_activeAttachment != null) return;
             _activeAttachment = _attach() ?? throw new InvalidOperationException("A reactivatable XAML attachment factory returned null.");
         }

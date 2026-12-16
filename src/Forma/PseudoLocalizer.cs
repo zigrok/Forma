@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Forma.Xaml
+namespace Forma
 {
     /// <summary>Options for <see cref="PseudoLocalizer"/>.</summary>
     public sealed class PseudoLocaleOptions
