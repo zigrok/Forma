@@ -189,14 +189,15 @@ inspect_xaml_build_package() {
     tools/net10.0/Forma.Xaml.Build.dll \
     tools/net10.0/Forma.Xaml.Compiler.dll \
     tools/net10.0/Forma.ViewCompiler.dll \
-    tools/net10.0/XamlX.dll \
-    tools/net10.0/XamlX.IL.Cecil.dll \
+    tools/net10.0/Forma.View.Build.dll \
+    tools/net10.0/Forma.ViewEmitter.dll \
+    tools/net10.0/Forma.ViewEmitter.Backend.dll \
     tools/net10.0/Mono.Cecil.dll \
     licenses/XamlX/LICENSE \
     LICENSE NOTICE.md README.md THIRD-PARTY-NOTICES.md; do
     grep -Fxq "$required_entry" <<<"$entries"
   done
-  if grep -Eq '^(lib|ref)/|\.xaml$|AngleSharp|Forma\.Html\.' <<<"$entries"; then
+  if grep -Eq '^(lib|ref)/|\.xaml$|AngleSharp|Forma\.Html\.|XamlX[^/]*\.dll' <<<"$entries"; then
     printf 'Forma.Xaml.Build for %s contains runtime or source-XAML assets.\n' "$runtime" >&2
     exit 1
   fi
@@ -212,6 +213,7 @@ inspect_xaml_build_package() {
 
 inspect_xaml_build_package MonoGame FNA.NET
 inspect_xaml_build_package FNA MonoGame.Framework
+bash "$repository_root/scripts/test-authoring-package-isolation.sh" "$package_root"
 
 for runtime in MonoGame FNA; do
   dotnet "$assembly_inspector" forbid-references \
@@ -278,7 +280,9 @@ assert_no_xaml_development_artifacts() {
     -iname 'XamlX*' -o \
     -iname 'Mono.Cecil*' -o \
     -iname 'Forma.Xaml.Build*' -o -iname 'Forma.Html.Build*' -o \
-    -iname 'Forma.Xaml.Compiler*' -o \
+    -iname 'Forma.Xaml.Compiler*' -o -iname 'Forma.Html.Compiler*' -o \
+    -iname 'Forma.ViewCompiler*' -o -iname 'Forma.View.Build*' -o -iname 'Forma.ViewEmitter*' -o \
+    -iname '*.formaview' -o -iname 'Forma.Html.HotReload*' -o \
     -iname 'Forma.Xaml.HotReload*' \) -print -quit | grep -q .; then
     printf 'Release output contains a Forma XAML development artifact: %s\n' "$output_dir" >&2
     exit 1

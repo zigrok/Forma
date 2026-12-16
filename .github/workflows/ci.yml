@@ -265,6 +265,8 @@ jobs:
         run: bash scripts/retry.sh make nativeaot
       - name: Validate packaged HTML, CSS, Canvas and ThorVG on both runtimes
         run: NATIVEAOT_PROFILE=web bash scripts/retry.sh make nativeaot
+      - name: Validate standalone authoring packages under NativeAOT
+        run: FORMA_AUTHORING_AOT=true bash scripts/retry.sh bash scripts/test-authoring-package-isolation.sh
       - name: Summarize packaged web renderer diagnostics
         if: always()
         shell: bash

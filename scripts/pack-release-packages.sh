@@ -63,13 +63,13 @@ while IFS=$'\t' read -r project runtime package_id; do
       -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output_root" --nologo
   fi
 
-done < <(jq -r '.packages[] | [.project, .runtime, .id] | @tsv' "$manifest_path")
+done < <(jq -r '(.packages + .tools)[] | [.project, .runtime, .id] | @tsv' "$manifest_path")
 
 expected_paths="$output_root/.expected-packages"
 actual_paths="$output_root/.actual-packages"
 {
-  jq -r --arg version "$version" '.packages[].id + "." + $version + ".nupkg"' "$manifest_path"
-  jq -r --arg version "$version" '.packages[] | select(.symbols != false) | .id + "." + $version + ".snupkg"' "$manifest_path"
+  jq -r --arg version "$version" '(.packages + .tools)[].id + "." + $version + ".nupkg"' "$manifest_path"
+  jq -r --arg version "$version" '(.packages + .tools)[] | select(.symbols != false) | .id + "." + $version + ".snupkg"' "$manifest_path"
 } | sort >"$expected_paths"
 find "$output_root" -maxdepth 1 -type f \( -name '*.nupkg' -o -name '*.snupkg' \) -exec basename {} \; |
   sort >"$actual_paths"
@@ -84,27 +84,36 @@ while IFS=$'\t' read -r _ _ package_id; do
   nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
   grep -Fq "<version>$version</version>" <<<"$nuspec"
   grep -Fq 'repository type="git" url="https://github.com/zigrok/Forma"' <<<"$nuspec"
-done < <(jq -r '.packages[] | [.project, .runtime, .id] | @tsv' "$manifest_path")
+done < <(jq -r '(.packages + .tools)[] | [.project, .runtime, .id] | @tsv' "$manifest_path")
 
 for runtime in MonoGame FNA; do
-  package_id="Forma.Xaml.HotReload.$runtime"
-  package_path="$output_root/$package_id.$version.nupkg"
-  entries="$(unzip -Z1 "$package_path")"
-  nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
-  for required_entry in \
-    lib/net10.0/Forma.Xaml.HotReload.dll \
-    lib/net10.0/Forma.Xaml.Compiler.dll \
-    lib/net10.0/XamlX.dll \
-    lib/net10.0/XamlX.IL.Cecil.dll \
-    licenses/XamlX/LICENSE; do
-    grep -Fxq "$required_entry" <<<"$entries"
+  for format in Html Xaml; do
+    package_id="Forma.$format.HotReload.$runtime"
+    package_path="$output_root/$package_id.$version.nupkg"
+    entries="$(unzip -Z1 "$package_path")"
+    nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
+    for required_entry in \
+      "lib/net10.0/Forma.$format.HotReload.dll" \
+      "lib/net10.0/Forma.$format.Compiler.dll" \
+      lib/net10.0/Forma.ViewCompiler.dll \
+      lib/net10.0/Forma.ViewEmitter.dll \
+      lib/net10.0/Forma.ViewEmitter.Backend.dll \
+      licenses/XamlX/LICENSE; do
+      grep -Fxq "$required_entry" <<<"$entries"
+    done
+    grep -Fq 'dependency id="Mono.Cecil" version="0.11.6"' <<<"$nuspec"
+    if grep -Eq 'dependency id="Forma\.[^"]*Compiler"' <<<"$nuspec"; then
+      printf '%s must bundle its private compiler assemblies.\n' "$package_id" >&2
+      exit 1
+    fi
   done
-  grep -Fq 'dependency id="Mono.Cecil" version="0.11.6"' <<<"$nuspec"
-  if grep -Fq 'dependency id="Forma.Xaml.Compiler"' <<<"$nuspec"; then
-    printf '%s must embed the private compiler instead of depending on an unpublished package.\n' "$package_id" >&2
-    exit 1
-  fi
 done
+
+while IFS=$'\t' read -r package_id command; do
+  entries="$(unzip -Z1 "$output_root/$package_id.$version.nupkg")"
+  grep -Fxq 'tools/net10.0/any/DotnetToolSettings.xml' <<<"$entries"
+  grep -Fxq "tools/net10.0/any/$command.dll" <<<"$entries"
+done < <(jq -r '.tools[] | [.id, .command] | @tsv' "$manifest_path")
 
 for runtime in MonoGame FNA; do
   package_id="Forma.Stories.$runtime"

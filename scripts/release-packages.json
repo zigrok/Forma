@@ -21,6 +21,10 @@
     { "project": "src/Forma.Stories/Forma.Stories.csproj", "runtime": "MonoGame", "id": "Forma.Stories.MonoGame" },
     { "project": "src/Forma.Stories/Forma.Stories.csproj", "runtime": "FNA", "id": "Forma.Stories.FNA" }
   ],
+  "tools": [
+    { "project": "tools/Forma.Html.Tool/Forma.Html.Tool.csproj", "runtime": "MonoGame", "id": "Forma.Html.Tool", "command": "forma-html", "symbols": false },
+    { "project": "tools/Forma.Xaml.Tool/Forma.Xaml.Tool.csproj", "runtime": "MonoGame", "id": "Forma.Xaml.Tool", "command": "forma-xaml", "symbols": false }
+  ],
   "excludedPackages": [
     {
       "project": "src/Forma.Svg.Compatibility/Forma.Svg.Compatibility.csproj",
