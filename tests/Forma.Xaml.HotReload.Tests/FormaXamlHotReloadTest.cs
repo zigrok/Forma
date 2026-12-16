@@ -48,14 +48,14 @@ public class FormaXamlHotReloadTest
     }
 
     [Test]
-    public async Task HtmlReload_ConvertsTheChangedFhtmlAndReloadsTheView_AndInvalidInputLeavesTheTreeIntact()
+    public async Task HtmlReload_ConvertsTheChangedHtmlAndReloadsTheView_AndInvalidInputLeavesTheTreeIntact()
     {
-        const string generated = "obj/html/View.fhtml.xaml";
+        const string generated = "obj/html/View.html.xaml";
         Directory.CreateDirectory(Path.Combine(_directory, "obj", "html"));
-        await File.WriteAllTextAsync(Path.Combine(_directory, "View.fhtml"), "<div id=\"Root\"><span id=\"Label\">one</span></div>");
-        var first = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert("<div id=\"Root\"><span id=\"Label\">one</span></div>", "View.fhtml");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "View.html"), "<div id=\"Root\"><span id=\"Label\">one</span></div>");
+        var first = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert("<div id=\"Root\"><span id=\"Label\">one</span></div>", "View.html");
         await File.WriteAllTextAsync(Path.Combine(_directory, generated), first.Xaml);
-        await File.WriteAllTextAsync(Path.Combine(_directory, generated + ".fhtmlmap"), first.Map.Serialize("View.fhtml"));
+        await File.WriteAllTextAsync(Path.Combine(_directory, generated + ".fhtmlmap"), first.Map.Serialize("View.html"));
         using var context = new UIContext();
         Control current = (Control)Forma.Xaml.Compiler.FormaXamlCompiler.CreateSre().CompileSre(first.Xaml, generated).Build(null);
         context.Add(current);
@@ -69,33 +69,33 @@ public class FormaXamlHotReloadTest
             current = newValue;
         });
 
-        await File.WriteAllTextAsync(Path.Combine(_directory, "View.fhtml"), "<div id=\"Root\"><span id=\"Label\">two</span></div>");
-        await service.RequestHtmlReloadAsync("View.fhtml");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "View.html"), "<div id=\"Root\"><span id=\"Label\">two</span></div>");
+        await service.RequestHtmlReloadAsync("View.html");
         context.Update(new GameTime(), new MouseState(), new KeyboardState());
         Assert.That(((Label)NameScope.GetNameScope(current)!.Find("Label")!).Text, Is.EqualTo("two"));
 
         var good = current;
-        await File.WriteAllTextAsync(Path.Combine(_directory, "View.fhtml"), "<div style=\"position: absolute\"></div>");
-        await service.RequestHtmlReloadAsync("View.fhtml");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "View.html"), "<div style=\"position: absolute\"></div>");
+        await service.RequestHtmlReloadAsync("View.html");
         context.Update(new GameTime(), new MouseState(), new KeyboardState());
 
         Assert.That(current, Is.SameAs(good));
         Assert.That(diagnostics.Single().Code, Is.EqualTo("FHTML2005"));
-        Assert.That(diagnostics.Single().Location.FilePath, Is.EqualTo("View.fhtml"));
+        Assert.That(diagnostics.Single().Location.FilePath, Is.EqualTo("View.html"));
     }
 
     [Test]
     public async Task StylesheetReload_ReconvertsEveryLinkingView_AndInvalidInputLeavesTheTreeIntact()
     {
         Directory.CreateDirectory(Path.Combine(_directory, "obj", "html"));
-        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.fcss"), "span.x { opacity: 0.5; }");
-        const string html = "<link rel=\"stylesheet\" href=\"theme.fcss\">\n<div><span id=\"L\" class=\"x\">one</span></div>";
-        await File.WriteAllTextAsync(Path.Combine(_directory, "View.fhtml"), html);
+        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.css"), "span.x { opacity: 0.5; }");
+        const string html = "<link rel=\"stylesheet\" href=\"theme.css\">\n<div><span id=\"L\" class=\"x\">one</span></div>";
+        await File.WriteAllTextAsync(Path.Combine(_directory, "View.html"), html);
         var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(_directory);
-        var first = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert(html, "View.fhtml", project);
-        const string generated = "obj/html/View.fhtml.xaml";
+        var first = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert(html, "View.html", project);
+        const string generated = "obj/html/View.html.xaml";
         await File.WriteAllTextAsync(Path.Combine(_directory, generated), first.Xaml);
-        await File.WriteAllTextAsync(Path.Combine(_directory, generated + ".fhtmlmap"), first.Map.Serialize("View.fhtml"));
+        await File.WriteAllTextAsync(Path.Combine(_directory, generated + ".fhtmlmap"), first.Map.Serialize("View.html"));
         using var context = new UIContext();
         Control current = (Control)Forma.Xaml.Compiler.FormaXamlCompiler.CreateSre().CompileSre(first.Xaml, generated).Build(null);
         context.Add(current);
@@ -110,19 +110,19 @@ public class FormaXamlHotReloadTest
         });
         Assert.That(((Label)NameScope.GetNameScope(current)!.Find("L")!).Opacity, Is.EqualTo(0.5f));
 
-        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.fcss"), "span.x { opacity: 0.25; }");
-        await service.RequestStylesheetReloadAsync("theme.fcss");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.css"), "span.x { opacity: 0.25; }");
+        await service.RequestStylesheetReloadAsync("theme.css");
         context.Update(new GameTime(), new MouseState(), new KeyboardState());
         Assert.That(((Label)NameScope.GetNameScope(current)!.Find("L")!).Opacity, Is.EqualTo(0.25f));
 
         var good = current;
-        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.fcss"), "span.x {\n  box-shadow: 0 0 2px #000000;\n}");
-        await service.RequestStylesheetReloadAsync("theme.fcss");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "theme.css"), "span.x {\n  box-shadow: 0 0 2px #000000;\n}");
+        await service.RequestStylesheetReloadAsync("theme.css");
         context.Update(new GameTime(), new MouseState(), new KeyboardState());
 
         Assert.That(current, Is.SameAs(good));
         Assert.That(diagnostics.Single().Code, Is.EqualTo("FHTML2005"));
-        Assert.That((diagnostics.Single().Location.FilePath, diagnostics.Single().Location.Line), Is.EqualTo(("theme.fcss", 2)));
+        Assert.That((diagnostics.Single().Location.FilePath, diagnostics.Single().Location.Line), Is.EqualTo(("theme.css", 2)));
     }
 
     [Test]
