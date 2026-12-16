@@ -91,12 +91,15 @@ run_cell() {
         peer_version="2.2.11.2602"
     fi
     mkdir -p "$project"
-    local imports="" checks="" reload_args=""
+    local imports="" checks="" reload_args="" reload_source=""
     if [[ "$mode" == Html || "$mode" == Mixed ]]; then
         imports+="<PackageReference Include=\"Forma.Html.Build.$runtime\" Version=\"$version\" PrivateAssets=\"All\" />"
         if [[ "$mode" == Html ]]; then
             imports+="<PackageReference Include=\"Forma.Html.HotReload.$runtime\" Version=\"$version\" Condition=\"'\$(Configuration)' == 'Debug'\" />"
             reload_args='using ReloadService = Forma.Html.HotReload.HtmlHotReloadService;'
+            reload_source=Reload.html
+            printf '%s\n' '<div><button id="Reloaded">New</button></div>' > "$project/$reload_source.txt"
+            printf '%s\n' '<link rel="stylesheet" href="missing.css"><div></div>' > "$project/InvalidReload.txt"
         fi
         imports+='<FormaWebView Include="Html.html" />'
         checks+='Check(new HtmlView());'
@@ -107,6 +110,9 @@ run_cell() {
         if [[ "$mode" == Xaml ]]; then
             imports+="<PackageReference Include=\"Forma.Xaml.HotReload.$runtime\" Version=\"$version\" Condition=\"'\$(Configuration)' == 'Debug'\" />"
             reload_args='using ReloadService = Forma.Xaml.HotReload.FormaXamlHotReloadService;'
+            reload_source=Reload.xaml
+            printf '%s\n' '<Container xmlns="https://forma.dev/xaml"><Button Name="Reloaded" Text="New" /></Container>' > "$project/$reload_source.txt"
+            printf '%s\n' '<Container xmlns="https://forma.dev/xaml">' > "$project/InvalidReload.txt"
         fi
         checks+='Check(new XamlView());'
         write_view Xaml "$project" Xaml
@@ -135,6 +141,7 @@ PROJECT
     cat >"$project/Program.cs" <<CODE
 using System.ComponentModel;
 using Forma;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Smoke;
 $reload_args
@@ -142,7 +149,30 @@ $checks
 #if ISOLATED_RELOAD
 using (var context = new UIContext())
 using (var reload = new ReloadService(context, Directory.GetCurrentDirectory(), watchFiles: false))
-    Console.WriteLine("reload service created");
+{
+    const string reloadSource = "$reload_source";
+    File.Copy(reloadSource + ".txt", reloadSource, overwrite: true);
+    Control current = new Container();
+    context.Add(current);
+    using var registration = reload.Register(reloadSource, () => current, (oldView, replacement) =>
+    {
+        context.Remove(oldView);
+        context.Add(replacement);
+        current = replacement;
+    });
+    await reload.RequestReloadAsync(reloadSource);
+    if (current.FindName<Button>("Reloaded") != null) throw new Exception("View was swapped before the frame boundary.");
+    context.Update(new GameTime(), new MouseState(), new KeyboardState());
+    if (current.FindName<Button>("Reloaded")?.Text != "New") throw new Exception("Packaged reload did not rebuild the view.");
+
+    var lastGood = current;
+    File.Copy("InvalidReload.txt", reloadSource, overwrite: true);
+    await reload.RequestReloadAsync(reloadSource);
+    context.Update(new GameTime(), new MouseState(), new KeyboardState());
+    if (!ReferenceEquals(lastGood, current)) throw new Exception("An invalid reload replaced the last valid view.");
+    File.Delete(reloadSource);
+    Console.WriteLine("packaged reload passed");
+}
 #endif
 Console.WriteLine("compiled views passed");
 static void Check(Control root)
@@ -177,7 +207,7 @@ CODE
         dotnet run -m:1 --configuration Debug >debug.log 2>&1
         grep -q 'compiled views passed' debug.log
         if [[ "$mode" != Mixed ]]; then
-            grep -q 'reload service created' debug.log
+            grep -q 'packaged reload passed' debug.log
             local opposite=Html
             [[ "$mode" == Html ]] && opposite=Xaml
             if grep -Eqi "Forma\.$opposite\.|XamlX(\.IL\.Cecil)?\.dll" obj/project.assets.json; then
