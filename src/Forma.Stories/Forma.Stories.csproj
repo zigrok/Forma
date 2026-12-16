@@ -7,7 +7,7 @@
     <PackageReadmeFile>stories.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
     <FormaXamlBuildConfiguration Condition="'$(FormaXamlBuildConfiguration)' == ''">Debug</FormaXamlBuildConfiguration>
-    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.111" PrivateAssets="all" />
