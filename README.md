@@ -57,6 +57,13 @@ are excluded from the first public release. Core packages remain free of both ba
 source loading, compiled XAML assets, scaling, cache diagnostics, security limits, theme policy,
 deployment, and rollback.
 
+## Forma HTML and CSS
+
+Pair `Forma.Html.Build.MonoGame` or `Forma.Html.Build.FNA` with the matching core package.
+Declare each HTML view as a `FormaWebView` item and link its stylesheets in the HTML.
+The `forma-html` tool validates views and runs project previews. See the
+[HTML and CSS quick start](https://zigrok.github.io/Forma/latest/getting-started/html-first-ui.html).
+
 ## Forma XAML
 
 Forma XAML is an optional, Forma-native declarative UI language. After the first packages are
@@ -72,7 +79,7 @@ package with the selected runtime:
 
 Use the `.FNA` peers for an FNA application. Project `.xaml` files are discovered automatically.
 Views use `xmlns="https://forma.dev/xaml"`, an `x:Class` root that calls
-`FormaXamlLoader.Load(this)`, and `x:DataType` for release-safe typed bindings. Named controls are
+`ViewLoader.Load(this)`, and `x:DataType` for release-safe typed bindings. Named controls are
 resolved with `NameScope.GetNameScope(view).Find<T>("Name")`; names do not generate fields.
 
 The language includes direct-rendered primitives, brushes/effects, flex and explicit grid layout,

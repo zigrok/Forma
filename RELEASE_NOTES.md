@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Split HTML/CSS and XAML build packages, commands, and Debug hot reload. Both
+  authoring formats use the same typed view emitter. The HTML/CSS package no longer
+  requires the XAML compiler. Rebuild previously compiled views when migrating
+  to the shared `Forma` code-behind APIs. See the
+  [authoring migration guide](docs/getting-started/authoring-migration.md).
+
 - Added `Forma.Stories.MonoGame` and `Forma.Stories.FNA` for development hosts
   that preview real application components. Forma Catalog uses the same browser
   for its built-in stories. See [Forma Stories](docs/stories.md).
