@@ -24,13 +24,13 @@
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">
     <DirectPInvoke Include="forma_thorvg" />
     <NativeLibrary Include="../../artifacts/native/thorvg/osx-arm64/output/libforma_thorvg.a" />
-    <LinkerArg Include="-lc++" />
+    <NativeSystemLibrary Include="c++" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
     <DirectPInvoke Include="forma_thorvg" />
     <NativeLibrary Include="../../artifacts/native/thorvg/linux-x64/output/libforma_thorvg.a" />
-    <LinkerArg Include="-lstdc++" />
+    <NativeSystemLibrary Include="stdc++" />
   </ItemGroup>
 
 </Project>
