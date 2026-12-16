@@ -663,6 +663,46 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void TypeFilteredStylesKeepBaseTypesSelectorListsAndDeclarationOrder()
+        {
+            var root = new Control();
+            var button = new Button();
+            var label = new Label();
+            label.Classes.Add("primary");
+            root.AddChild(button);
+            root.AddChild(label);
+            var qualifiedSelector = new StyleSelector(new[]
+            {
+                new StyleSelectorArm(new[]
+                {
+                    new StyleSelectorCompound(typeof(Label).FullName, false, null, Array.Empty<string>(),
+                        Array.Empty<string>(), Array.Empty<StyleSelectorCompound>()),
+                }, Array.Empty<StyleSelectorCombinator>()),
+            });
+            var qualifiedStyle = new Style(qualifiedSelector);
+            qualifiedStyle.AddSetter(new StyleSetter<string>(TooltipProperty, "qualified label"));
+            using var attachment = new StyleAttachment(root, new[]
+            {
+                CreateStyle("Label", "label"),
+                CreateStyle("Button, .primary", "selector list"),
+                CreateStyle("BaseButton", "base button"),
+                CreateStyle("Control.scope > Button", "scoped button"),
+                CreateStyle("Control", "last base control"),
+                qualifiedStyle,
+            }, firstRuleOrder: 0);
+
+            Assert.That(attachment.GetStylesForSubjectType(typeof(Button)), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(attachment.GetStylesForSubjectType(typeof(Label)), Is.EqualTo(new[] { 0, 1, 4, 5 }));
+            Assert.That(button.TooltipText, Is.EqualTo("last base control"));
+            Assert.That(label.TooltipText, Is.EqualTo("selector list"));
+
+            root.Classes.Add("scope");
+            label.Classes.Remove("primary");
+            Assert.That(button.TooltipText, Is.EqualTo("scoped button"));
+            Assert.That(label.TooltipText, Is.EqualTo("qualified label"));
+        }
+
+        [Test]
         public void Selectors_UseExtensiblePseudoStateProvider()
         {
             var control = new SelectorStateProbe { TooltipText = "base" };
