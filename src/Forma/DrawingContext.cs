@@ -44,6 +44,7 @@ namespace Forma
             if (bounds.Width <= 0 || bounds.Height <= 0) return;
             if (_state.OpacityMask == null && _state.Clip == null && _state.Effect == null)
             {
+                _renderer.FlushCanvasVectorBatch();
                 _renderer.Fill(bounds, color * _state.Opacity);
                 return;
             }
@@ -200,8 +201,15 @@ namespace Forma
             if (vertexCount == 0) return true;
             if (!HasDefaultPaintState) return false;
 
-            _renderer.DrawTriangles(vertices, vertexCount);
+            _renderer.DrawPreparedTriangles(vertices, vertexCount);
             return true;
+        }
+
+        /// <summary>Submits adjacent solid vector operations together while preserving drawing order.</summary>
+        public void BatchVectorDraws(Action draw)
+        {
+            ArgumentNullException.ThrowIfNull(draw);
+            _renderer.DrawCanvasVectorBatch(draw);
         }
 
         /// <summary>Saves the current drawing state.</summary>
@@ -292,6 +300,7 @@ namespace Forma
         public void DrawText(UIFont font, string text, Vector2 position, Color color)
         {
             if (font == null) throw new ArgumentNullException(nameof(font));
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Text(font, text ?? string.Empty, position, color);
         }
 
@@ -299,6 +308,7 @@ namespace Forma
         public void DrawTextLayout(TextLayout layout, Vector2 position, Color color)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Text(layout, position, color);
         }
 
@@ -312,6 +322,7 @@ namespace Forma
         /// <summary>Draws an SVG-first theme icon with its configured bitmap fallback.</summary>
         public void DrawIcon(ThemeIcon icon, Rectangle destination, Color tint)
         {
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Icon(icon, destination, tint);
         }
 
@@ -1231,6 +1242,14 @@ namespace Forma
             if (!float.IsFinite(thickness) || thickness <= 0) throw new ArgumentOutOfRangeException(nameof(thickness));
             style ??= StrokeStyle.Default;
             style.Validate();
+            ArgumentNullException.ThrowIfNull(path);
+            if (!float.IsFinite(tolerance) || tolerance <= 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
+            if (style.DashArray.Count == 0 && path.CommandSpan is
+                [{ Kind: DrawingPathCommandKind.Move, First: var first }, { Kind: DrawingPathCommandKind.Line, First: var last }])
+            {
+                return TessellateSingleStroke(Vector2.Transform(first, transform), Vector2.Transform(last, transform), thickness, style);
+            }
+
             var contours = DrawingPathFlattener.Flatten(path, transform, tolerance);
             var vertices = new List<Vector2>();
             var indices = new List<int>();
@@ -1251,16 +1270,14 @@ namespace Forma
                     var direction = end - start;
                     if (direction.LengthSquared() <= float.Epsilon) continue;
                     direction.Normalize();
-                    var normal = new Vector2(-direction.Y, direction.X);
                     var startCap = segments[index].StartsDash || index == 0 ? style.StartLineCap : StrokeLineCap.Butt;
                     var endCap = segments[index].EndsDash || index == segments.Count - 1 ? style.EndLineCap : StrokeLineCap.Butt;
-                    var capStart = startCap == StrokeLineCap.Square ? -direction * thickness * .5f : Vector2.Zero;
-                    var capEnd = endCap == StrokeLineCap.Square ? direction * thickness * .5f : Vector2.Zero;
                     var vertexOffset = vertices.Count;
-                    vertices.Add(start + capStart + normal * endOffset);
-                    vertices.Add(start + capStart + normal * startOffset);
-                    vertices.Add(end + capEnd + normal * endOffset);
-                    vertices.Add(end + capEnd + normal * startOffset);
+                    var (a, b, c, d) = StrokeQuad(start, end, direction, thickness, startOffset, endOffset, startCap, endCap);
+                    vertices.Add(a);
+                    vertices.Add(b);
+                    vertices.Add(c);
+                    vertices.Add(d);
                     indices.Add(vertexOffset);
                     indices.Add(vertexOffset + 1);
                     indices.Add(vertexOffset + 2);
@@ -1275,6 +1292,42 @@ namespace Forma
             }
 
             return new DrawingMesh(vertices.ToArray(), indices.ToArray());
+        }
+
+        private static readonly int[] StrokeQuadIndices = [0, 1, 2, 2, 1, 3];
+
+        private static DrawingMesh TessellateSingleStroke(Vector2 start, Vector2 end, float thickness, StrokeStyle style)
+        {
+            var direction = end - start;
+            if (direction.LengthSquared() <= float.Epsilon)
+                return new DrawingMesh(Array.Empty<Vector2>(), Array.Empty<int>());
+            direction.Normalize();
+
+            var startRound = style.StartLineCap == StrokeLineCap.Round;
+            var endRound = style.EndLineCap == StrokeLineCap.Round;
+            var roundCaps = (startRound ? 1 : 0) + (endRound ? 1 : 0);
+            var vertices = new Vector2[4 + roundCaps * RoundCapVertices];
+            var indices = new int[6 + roundCaps * RoundCapIndices];
+            var radius = thickness * .5f;
+            (vertices[0], vertices[1], vertices[2], vertices[3]) = StrokeQuad(
+                start, end, direction, thickness, -radius, radius, style.StartLineCap, style.EndLineCap);
+            StrokeQuadIndices.CopyTo(indices, 0);
+
+            if (startRound)
+                WriteRoundCap(vertices, indices, 4, 6, start, -direction, radius);
+            if (endRound)
+                WriteRoundCap(vertices, indices, vertices.Length - RoundCapVertices, indices.Length - RoundCapIndices, end, direction, radius);
+            return new DrawingMesh(vertices, indices);
+        }
+
+        private static (Vector2, Vector2, Vector2, Vector2) StrokeQuad(Vector2 start, Vector2 end, Vector2 direction,
+            float thickness, float startOffset, float endOffset, StrokeLineCap startCap, StrokeLineCap endCap)
+        {
+            var normal = new Vector2(-direction.Y, direction.X);
+            var capStart = startCap == StrokeLineCap.Square ? -direction * thickness * .5f : Vector2.Zero;
+            var capEnd = endCap == StrokeLineCap.Square ? direction * thickness * .5f : Vector2.Zero;
+            return (start + capStart + normal * endOffset, start + capStart + normal * startOffset,
+                end + capEnd + normal * endOffset, end + capEnd + normal * startOffset);
         }
 
         private static List<StrokeSegment> BuildStrokeSegments(IReadOnlyList<Vector2> contour, StrokeStyle style)
@@ -1333,19 +1386,35 @@ namespace Forma
             return result;
         }
 
+        private const int RoundCapSteps = 8;
+        private const int RoundCapVertices = RoundCapSteps + 2;
+        private const int RoundCapIndices = RoundCapSteps * 3;
+
         private static void AddRoundCap(List<Vector2> vertices, List<int> indices, Vector2 center, Vector2 direction, float radius)
         {
-            const int steps = 8;
+            var vertexOffset = vertices.Count;
+            var indexOffset = indices.Count;
+            CollectionsMarshal.SetCount(vertices, vertexOffset + RoundCapVertices);
+            CollectionsMarshal.SetCount(indices, indexOffset + RoundCapIndices);
+            WriteRoundCap(CollectionsMarshal.AsSpan(vertices), CollectionsMarshal.AsSpan(indices),
+                vertexOffset, indexOffset, center, direction, radius);
+        }
+
+        private static void WriteRoundCap(Span<Vector2> vertices, Span<int> indices, int vertexOffset, int indexOffset,
+            Vector2 center, Vector2 direction, float radius)
+        {
             var baseAngle = MathF.Atan2(direction.Y, direction.X) - MathF.PI * .5f;
-            var centerIndex = vertices.Count;
-            vertices.Add(center);
-            for (var step = 0; step <= steps; step++)
-                vertices.Add(center + new Vector2(MathF.Cos(baseAngle + MathF.PI * step / steps), MathF.Sin(baseAngle + MathF.PI * step / steps)) * radius);
-            for (var step = 0; step < steps; step++)
+            vertices[vertexOffset] = center;
+            for (var step = 0; step <= RoundCapSteps; step++)
             {
-                indices.Add(centerIndex);
-                indices.Add(centerIndex + step + 1);
-                indices.Add(centerIndex + step + 2);
+                var angle = baseAngle + MathF.PI * step / RoundCapSteps;
+                vertices[vertexOffset + step + 1] = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
+            }
+            for (var step = 0; step < RoundCapSteps; step++)
+            {
+                indices[indexOffset++] = vertexOffset;
+                indices[indexOffset++] = vertexOffset + step + 1;
+                indices[indexOffset++] = vertexOffset + step + 2;
             }
         }
 
