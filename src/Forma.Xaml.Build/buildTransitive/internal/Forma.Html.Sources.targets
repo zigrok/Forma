@@ -59,11 +59,6 @@
   <Target Name="FormaCopyHtmlDevelopmentSources"
           AfterTargets="FormaCompileViews"
           Condition="'$(FormaHtmlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and '@(FormaWebView)' != ''">
-    <Copy SourceFiles="@(_FormaHtmlGenerated)"
-          DestinationFiles="@(_FormaHtmlGenerated->'$(FormaHtmlDevelopmentOutputDirectory)/%(Identity)')"
-          SkipUnchangedFiles="true" />
-        <!-- HTML and CSS views: the sources and their source maps travel with the generated XAML so hot reload can convert on change.
-         Debug development output only; release and NativeAOT artifacts never receive them. -->
     <Copy SourceFiles="@(FormaWebView)"
           DestinationFiles="@(FormaWebView->'$(FormaHtmlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"
@@ -72,10 +67,6 @@
           DestinationFiles="@(_FormaWebStylesheets->'$(FormaHtmlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"
           Condition="'@(_FormaWebStylesheets)' != ''" />
-    <Copy SourceFiles="@(_FormaHtmlGenerated->'%(Identity).fhtmlmap')"
-          DestinationFiles="@(_FormaHtmlGenerated->'$(FormaHtmlDevelopmentOutputDirectory)/%(Identity).fhtmlmap')"
-          SkipUnchangedFiles="true"
-          Condition="'@(_FormaHtmlGenerated)' != ''" />
     <Copy SourceFiles="@(FormaSvg)"
           DestinationFiles="@(FormaSvg->'$(FormaHtmlDevelopmentOutputDirectory)/%(Identity)')"
           SkipUnchangedFiles="true"

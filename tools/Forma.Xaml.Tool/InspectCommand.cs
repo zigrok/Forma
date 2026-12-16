@@ -12,7 +12,7 @@ namespace Forma.Xaml.Tool;
 
 internal static class InspectCommand
 {
-    internal const string Usage = "       forma-xaml inspect <View.html> [--selector <selector>] [--size WxH]  (standalone HTML, JSON output)";
+    internal const string Usage = $"       {Program.Command} inspect <View.html> [--selector <selector>] [--size WxH]  (standalone HTML, JSON output)";
 
     internal static int Run(string[] args)
     {

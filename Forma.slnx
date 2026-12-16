@@ -21,6 +21,7 @@
     <Project Path="src/Forma.Html.Build/Forma.Html.Build.csproj" />
     <Project Path="src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" />
     <Project Path="src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" />
+    <Project Path="src/Forma.Html.HotReload/Forma.Html.HotReload.csproj" />
     <Project Path="src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -54,6 +55,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/Forma.AssemblyInspector/Forma.AssemblyInspector.csproj" />
     <Project Path="tools/Forma.IconPipeline/Forma.IconPipeline.csproj" />
+    <Project Path="tools/Forma.Html.Tool/Forma.Html.Tool.csproj" />
     <Project Path="tools/Forma.Xaml.Tool/Forma.Xaml.Tool.csproj" />
     <Project Path="tools/Forma.UnicodePipeline/Forma.UnicodePipeline.csproj" />
   </Folder>
