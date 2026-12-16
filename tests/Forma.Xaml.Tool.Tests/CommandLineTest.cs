@@ -186,6 +186,10 @@ public sealed class CommandLineTest
         Assert.That(Quiet("agent", "install", "--dir", _directory), Is.EqualTo(0));
         Assert.That(File.ReadAllText(Path.Combine(_directory, ".opencode", "skills", "forma-ui", "SKILL.md")), Does.StartWith("---\nname: forma-ui"));
         Assert.That(File.Exists(Path.Combine(_directory, ".claude", "skills", "forma-ui", "references", "support-matrix.md")), Is.True);
+        var codexSkill = Path.Combine(_directory, ".agents", "skills", "forma-ui");
+        Assert.That(File.ReadAllText(Path.Combine(codexSkill, "SKILL.md")), Does.Contain("TakeFrameDiagnostics()"));
+        var projectNotes = Path.Combine(codexSkill, "project-notes.md");
+        File.WriteAllText(projectNotes, "Project-owned notes.");
         var agents = File.ReadAllText(Path.Combine(_directory, "AGENTS.md"));
         Assert.That(agents, Does.Contain("Keep this."));
         Assert.That(agents, Does.Contain("forma-agent:begin"));
@@ -194,6 +198,7 @@ public sealed class CommandLineTest
         File.AppendAllText(Path.Combine(_directory, ".opencode", "skills", "forma-ui", "SKILL.md"), "tampered");
         Assert.That(Quiet("agent", "doctor", "--dir", _directory), Is.EqualTo(1), "an edited skill is out of date");
         Assert.That(Quiet("agent", "update", "--dir", _directory), Is.EqualTo(0));
+        Assert.That(File.ReadAllText(projectNotes), Is.EqualTo("Project-owned notes."));
         Assert.That(Quiet("agent", "doctor", "--dir", _directory), Is.EqualTo(0));
         Assert.That(Quiet("agent", "install", "--dir", _directory), Is.EqualTo(0));
         Assert.That(File.ReadAllText(Path.Combine(_directory, "AGENTS.md")).Split("forma-agent:begin").Length, Is.EqualTo(2), "the block is replaced, not duplicated");

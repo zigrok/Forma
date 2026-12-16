@@ -8,7 +8,7 @@ using Forma.Xaml.Compiler.Html;
 
 namespace Forma.Xaml.Tool;
 
-// forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
+// forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
 internal static class AgentCommands
 {
     internal static int Run(string[] args)
@@ -18,8 +18,8 @@ internal static class AgentCommands
         var target = Option(args, "--target") ?? "all";
         var scope = Option(args, "--scope") ?? "project";
         var root = Path.GetFullPath(Option(args, "--dir") ?? Directory.GetCurrentDirectory());
-        if (target is not ("opencode" or "claude" or "agents-md" or "all") || scope is not ("project" or "user")) return Usage();
-        var targets = target == "all" ? new[] { "opencode", "claude", "agents-md" } : new[] { target };
+        if (target is not ("codex" or "opencode" or "claude" or "agents-md" or "all") || scope is not ("project" or "user")) return Usage();
+        var targets = target == "all" ? new[] { "codex", "opencode", "claude", "agents-md" } : new[] { target };
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var problems = new List<string>();
         foreach (var name in targets)
@@ -37,7 +37,8 @@ internal static class AgentCommands
                 continue;
             }
 
-            var skillRoot = Path.Combine(scope == "user" ? home : root, name == "opencode" ? ".opencode" : ".claude", "skills", "forma-ui");
+            var skillDirectory = name == "codex" ? ".agents" : $".{name}";
+            var skillRoot = Path.Combine(scope == "user" ? home : root, skillDirectory, "skills", "forma-ui");
             if (command == "doctor") CheckSkill(skillRoot, problems);
             else WriteSkill(skillRoot);
         }
@@ -51,7 +52,6 @@ internal static class AgentCommands
 
     private static void WriteSkill(string skillRoot)
     {
-        if (Directory.Exists(skillRoot)) Directory.Delete(skillRoot, recursive: true);
         foreach (var (relative, content) in AgentKit.SkillFiles())
         {
             var path = Path.Combine(skillRoot, relative.Replace('/', Path.DirectorySeparatorChar));
@@ -117,7 +117,7 @@ internal static class AgentCommands
 
     private static int Usage()
     {
-        Console.Error.WriteLine("Usage: forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
+        Console.Error.WriteLine("Usage: forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
         return 2;
     }
 }

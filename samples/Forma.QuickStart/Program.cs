@@ -8,6 +8,7 @@ var maximumFrames = 0;
 string? screenshotPath = null;
 var viewKind = QuickStartViewKind.CSharp;
 var displayScale = 1f;
+var frameDiagnostics = false;
 for (var index = 0; index < args.Length; index++)
 {
     switch (args[index])
@@ -45,6 +46,9 @@ for (var index = 0; index < args.Length; index++)
         case "--runtime-svg":
             viewKind = QuickStartViewKind.RuntimeSvg;
             break;
+        case "--frame-diagnostics":
+            frameDiagnostics = true;
+            break;
         case "--display-scale" when index + 1 < args.Length
             && float.TryParse(args[++index], NumberStyles.Float, CultureInfo.InvariantCulture, out var scale)
             && float.IsFinite(scale)
@@ -60,5 +64,5 @@ for (var index = 0; index < args.Length; index++)
 Environment.SetEnvironmentVariable("FNA_GRAPHICS_ENABLE_HIGHDPI", "1");
 #endif
 if (viewKind == QuickStartViewKind.RuntimeSvg) _ = SvgSkiaBackendDefaults.Verify();
-using var game = new QuickStartGame(maximumFrames, screenshotPath, viewKind, displayScale);
+using var game = new QuickStartGame(maximumFrames, screenshotPath, viewKind, displayScale, frameDiagnostics);
 game.Run();
