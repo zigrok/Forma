@@ -40,8 +40,8 @@
     <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
     <None Include="$(TargetDir)Forma.ViewCompiler.dll" Pack="true" PackagePath="lib/net10.0/" />
     <None Include="$(TargetDir)Forma.Xaml.Compiler.dll" Pack="true" PackagePath="lib/net10.0/" />
-    <None Include="$(TargetDir)XamlX.dll" Pack="true" PackagePath="lib/net10.0/" />
-    <None Include="$(TargetDir)XamlX.IL.Cecil.dll" Pack="true" PackagePath="lib/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewEmitter.dll" Pack="true" PackagePath="lib/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewEmitter.Backend.dll" Pack="true" PackagePath="lib/net10.0/" />
   </ItemGroup>
 
 </Project>

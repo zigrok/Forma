@@ -1,0 +1,16 @@
+<Project>
+  <UsingTask TaskName="Forma.Xaml.Build.PrepareFormaXaml" AssemblyFile="$(FormaXamlBuildAssembly)" />
+  <Target Name="FormaXamlPrepare" BeforeTargets="FormaViewCompilationInputs"
+          Condition="'@(FormaXaml)' != ''">
+    <PrepareFormaXaml XamlFiles="@(FormaXaml)" ProjectDirectory="$(MSBuildProjectDirectory)"
+                     OutputDirectory="$(FormaViewIntermediateDirectory)/xaml"
+                     RequireCompiledBindings="$(FormaViewRequireCompiledBindings)"
+                     Authoring="$(FormaXamlAuthoring)" AuthoringSourceRoot="$(FormaXamlSourceRoot)">
+      <Output TaskParameter="Views" ItemName="_FormaXamlPrepared" />
+    </PrepareFormaXaml>
+    <ItemGroup>
+      <_FormaViewsToCompile Include="@(_FormaXamlPrepared)" />
+      <AdditionalFiles Include="@(_FormaXamlPrepared)" />
+    </ItemGroup>
+  </Target>
+</Project>

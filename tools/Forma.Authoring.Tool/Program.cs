@@ -328,7 +328,7 @@ internal static class Program
                 diagnostics.Add(new FormaDiagnostic("FORMA1002", FormaDiagnosticSeverity.Error, "Expected a Forma XAML view.", new FormaSourceLocation(file, 1, 1)));
                 continue;
             }
-            diagnostics.AddRange(parser.Parse(File.ReadAllText(file), file, new FormaXamlParseOptions { RequireCompiledBindings = requireCompiledBindings }).Diagnostics);
+            diagnostics.AddRange(parser.Parse(File.ReadAllText(file), file, new ViewValidationOptions { RequireCompiledBindings = requireCompiledBindings }).Diagnostics);
 #endif
         }
         return diagnostics;
@@ -347,7 +347,7 @@ internal static class Program
         var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
         var result = relative.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
             ? project.ConvertSheet(relative)
-            : FormaHtmlConverter.Convert(File.ReadAllText(file), relative, project);
+            : FormaHtmlConverter.ReadView(File.ReadAllText(file), relative, project);
         return (result, relative);
     }
 

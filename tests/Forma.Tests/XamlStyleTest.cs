@@ -10,7 +10,7 @@ namespace Forma.Tests
 {
     public class XamlStyleTest
     {
-        private static readonly XamlProperty<string> TooltipProperty = new XamlProperty<string>(
+        private static readonly ViewProperty<string> TooltipProperty = new ViewProperty<string>(
             nameof(Control.TooltipText), target => ((Control)target).TooltipText, (target, value) => ((Control)target).TooltipText = value);
 
         [Test]
@@ -59,7 +59,7 @@ namespace Forma.Tests
         [Test]
         public void Resources_KeepRemainingBindingsLiveAfterOneIsDisposedAndTheTargetMoves()
         {
-            var secondValue = new XamlProperty<string>(nameof(Control.Name), target => ((Control)target).Name,
+            var secondValue = new ViewProperty<string>(nameof(Control.Name), target => ((Control)target).Name,
                 (target, value) => ((Control)target).Name = value);
             using var context = new UIContext();
             var root = new Control();
@@ -97,12 +97,12 @@ namespace Forma.Tests
             var secondScope = new Control();
             firstScope.Resources["value"] = "first";
             secondScope.Resources["value"] = "second";
-            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+            var nameProperty = new ViewProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
                 (control, value) => ((Control)control).Name = value);
             using var first = new DynamicResourceExpression<string>(target, TooltipProperty, "value", null,
-                XamlValueLayer.Style, 0, firstScope);
+                ViewValueLayer.Style, 0, firstScope);
             using var second = new DynamicResourceExpression<string>(target, nameProperty, "value", null,
-                XamlValueLayer.Style, 0, secondScope);
+                ViewValueLayer.Style, 0, secondScope);
 
             firstScope.Resources["value"] = "updated";
             Assert.That(target.TooltipText, Is.EqualTo("updated"));
@@ -119,16 +119,16 @@ namespace Forma.Tests
             target.Resources["text"] = "first";
             target.Resources["name"] = "linked";
             IDisposable second = null;
-            var cancellingProperty = new XamlProperty<string>(nameof(Control.TooltipText), control => ((Control)control).TooltipText,
+            var cancellingProperty = new ViewProperty<string>(nameof(Control.TooltipText), control => ((Control)control).TooltipText,
                 (control, value) =>
                 {
                     ((Control)control).TooltipText = value;
                     if (value == "cancel") second?.Dispose();
                 });
-            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+            var nameProperty = new ViewProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
                 (control, value) => ((Control)control).Name = value);
-            using var first = new DynamicResourceExpression<string>(target, cancellingProperty, "text", null, XamlValueLayer.Local, 0);
-            using var secondBinding = new DynamicResourceExpression<string>(target, nameProperty, "name", null, XamlValueLayer.Local, 0);
+            using var first = new DynamicResourceExpression<string>(target, cancellingProperty, "text", null, ViewValueLayer.Local, 0);
+            using var secondBinding = new DynamicResourceExpression<string>(target, nameProperty, "name", null, ViewValueLayer.Local, 0);
             second = secondBinding;
             Assert.That(target.Name, Is.EqualTo("linked"));
 
@@ -436,7 +436,7 @@ namespace Forma.Tests
             StyleEngine.Attach(button, new[] { typeStyle, classStyle, nameStyle });
             Assert.That(button.TooltipText, Is.EqualTo("name"));
 
-            using var local = XamlValues.Set(button, TooltipProperty, XamlValueLayer.Local, "local");
+            using var local = ViewValues.Set(button, TooltipProperty, ViewValueLayer.Local, "local");
             button.Name = "Other";
             Assert.That(button.TooltipText, Is.EqualTo("local"));
             local.Dispose();

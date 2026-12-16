@@ -357,7 +357,7 @@ public sealed class FormaCssBuildTaskTest
             OutputDirectory = Path.Combine(_directory, "obj"),
             ProjectDirectory = _directory,
         };
-        return (task.Execute(), engine, task.XamlFiles.ToDictionary(item => item.GetMetadata("SourceView"), item => item.ItemSpec));
+        return (task.Execute(), engine, task.Views.ToDictionary(item => item.GetMetadata("SourceView"), item => item.ItemSpec));
     }
 
     [Test]

@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Forma;
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Catalog;
@@ -115,7 +114,7 @@ public sealed class CatalogFlowContainerStoryRoot : FlowContainer
 
 public sealed class CompositionSystemsStoryView : BoxContainer
 {
-    public CompositionSystemsStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public CompositionSystemsStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 
     public int ThemeReplacementCount { get; private set; }
 
@@ -186,7 +185,7 @@ public sealed class CollectionSystemsStoryView : BoxContainer
     {
         ViewModel = new CatalogCollectionStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     public CatalogCollectionStoryViewModel ViewModel { get; }
@@ -200,7 +199,7 @@ public sealed class CollectionSystemsStoryView : BoxContainer
 
 public sealed class CatalogEventfulRow : Control
 {
-    public CatalogEventfulRow() => FormaXamlLoader.Load(this);
+    public CatalogEventfulRow() => ViewLoader.Load(this);
 
     public int HandlerCalls { get; private set; }
 
@@ -213,7 +212,7 @@ public sealed class DynamicSizesStoryView : BoxContainer
     {
         ViewModel = new CatalogStoryViewModel { Status = "28 px" };
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var family = NameScope.GetNameScope(this).Find<OptionButton>("fontFamily");
         family.AddItem("Inter");
         family.AddItem("Noto Sans SC");
@@ -224,29 +223,29 @@ public sealed class DynamicSizesStoryView : BoxContainer
 
 public sealed class LetterSpacingStoryView : BoxContainer
 {
-    public LetterSpacingStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public LetterSpacingStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class DisplayDensityStoryView : BoxContainer
 {
-    public DisplayDensityStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public DisplayDensityStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class FallbackChainStoryView : BoxContainer
 {
-    public FallbackChainStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public FallbackChainStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class ShapingFeaturesStoryView : BoxContainer
 {
-    public ShapingFeaturesStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public ShapingFeaturesStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class BidirectionalStoryView : BoxContainer
 {
     public BidirectionalStoryView() : base(Orientation.Vertical)
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var direction = NameScope.GetNameScope(this).Find<OptionButton>("bidiDirection");
         direction.AddItem("Auto");
         direction.AddItem("LTR");
@@ -258,7 +257,7 @@ public sealed class WrappingSelectionStoryView : BoxContainer
 {
     public WrappingSelectionStoryView() : base(Orientation.Vertical)
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         var wrapping = scope.Find<OptionButton>("wrappingMode");
         wrapping.AddItem("No wrap");
@@ -278,29 +277,29 @@ public sealed class WrappingSelectionStoryView : BoxContainer
 
 public sealed class SpriteFontCompatibilityStoryView : BoxContainer
 {
-    public SpriteFontCompatibilityStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public SpriteFontCompatibilityStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class AtlasInspectorStoryView : BoxContainer
 {
-    public AtlasInspectorStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public AtlasInspectorStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class FailureStatesStoryView : BoxContainer
 {
-    public FailureStatesStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public FailureStatesStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class StylesStoryView : BoxContainer
 {
-    public StylesStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public StylesStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class TemplateGalleryStoryView : BoxContainer
 {
     public TemplateGalleryStoryView() : base(Orientation.Vertical)
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         var list = scope.Find<ListBox>("ReferenceList");
         list.ItemsSource = new[] { new CatalogTemplateItem("Runtime parity") };
@@ -329,7 +328,7 @@ public sealed class AnimationsStoryView : BoxContainer
     {
         ViewModel = new CatalogAnimationStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     public CatalogAnimationStoryViewModel ViewModel { get; }
@@ -341,7 +340,7 @@ public sealed class DataBindingStoryView : BoxContainer
     {
         ViewModel = new CatalogBindingStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     public CatalogBindingStoryViewModel ViewModel { get; }
@@ -351,12 +350,12 @@ public sealed class DataBindingStoryView : BoxContainer
 
 public sealed class IconInventoryStoryView : BoxContainer
 {
-    public IconInventoryStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public IconInventoryStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class RuntimeSvgStoryView : BoxContainer
 {
-    public RuntimeSvgStoryView() : base(Orientation.Vertical) => FormaXamlLoader.Load(this);
+    public RuntimeSvgStoryView() : base(Orientation.Vertical) => ViewLoader.Load(this);
 }
 
 public sealed class SvgAtlasPreview : DrawingElement
@@ -429,7 +428,7 @@ public sealed class IconCustomizationStoryView : BoxContainer
 {
     public IconCustomizationStoryView() : base(Orientation.Vertical)
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         scope.Find<OptionButton>("default").AddItem("Density");
         scope.Find<OptionButton>("override").AddItem("Density");
@@ -443,7 +442,7 @@ public sealed class IconDiagnosticsStoryView : BoxContainer
     {
         ViewModel = new CatalogStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
     }
 
     public CatalogStoryViewModel ViewModel { get; }

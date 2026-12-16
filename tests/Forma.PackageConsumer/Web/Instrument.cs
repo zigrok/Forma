@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -28,7 +27,7 @@ public sealed class Instrument : Container
     public Instrument()
     {
         DataContext = new WebInstrumentModel();
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         _level = NameScope.GetNameScope(this).Find<Button>("Level");
     }
 
@@ -68,7 +67,7 @@ public sealed class Instrument : Container
         ui.Layout();
         if (image.GlobalPosition.X - canvas.GlobalPosition.X != 116 || canvas.Bounds.Height != 54 || caption.FontColor != new Color(99, 231, 208))
             throw new InvalidOperationException($"The shipped stylesheet did not apply its wide grid or text style: canvas {canvas.Bounds}, SVG {image.Bounds}, caption {caption.FontColor}.");
-        if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("1.25"))
+        if (caption.CssLineHeight != ViewValueConverter.ParseCssLineHeight("1.25"))
             throw new InvalidOperationException("The shipped stylesheet did not apply the unitless line height.");
         if (captionViewport.Background is not LinearGradientBrush { GradientStops.Count: 2 })
             throw new InvalidOperationException("The shipped stylesheet did not apply the scroll viewport gradient.");
@@ -97,7 +96,7 @@ public sealed class Instrument : Container
         if (image.GlobalPosition.X != canvas.GlobalPosition.X || image.Bounds.Top <= canvas.Bounds.Top || grid.RowGap != 4 || canvas.Bounds.Height != 42 ||
             view._level.Text != "High" || ui.FocusedControl != view._level)
             throw new InvalidOperationException($"The shipped compact layout or bound input event failed: canvas {canvas.Bounds}, SVG {image.Bounds}, row gap {grid.RowGap}, level {view._level.Text}.");
-        if (caption.CssLineHeight != XamlValueConverter.ParseCssLineHeight("18px"))
+        if (caption.CssLineHeight != ViewValueConverter.ParseCssLineHeight("18px"))
             throw new InvalidOperationException("The shipped stylesheet did not apply the compact pixel line height.");
         if (captionViewport.Background is not SolidColorBrush { Color: var color } || color != Color.Transparent)
             throw new InvalidOperationException("The compact stylesheet did not override the viewport gradient.");

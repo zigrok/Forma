@@ -20,11 +20,11 @@ public sealed class AdaptiveVisibilityHoverTest
         var presses = 0;
         button.Pressed += (_, _) => presses++;
 
-        var tooltip = new XamlProperty<string>(nameof(Control.TooltipText), target => ((Control)target).TooltipText,
+        var tooltip = new ViewProperty<string>(nameof(Control.TooltipText), target => ((Control)target).TooltipText,
             (target, value) => ((Control)target).TooltipText = value);
         var hoverStyle = new Style("Button.pointer-current:hover");
         hoverStyle.AddSetter(new StyleSetter<string>(tooltip, "hovered"));
-        var visible = new XamlProperty<bool>(nameof(Control.Visible), target => ((Control)target).Visible,
+        var visible = new ViewProperty<bool>(nameof(Control.Visible), target => ((Control)target).Visible,
             (target, value) => ((Control)target).Visible = value);
         var gamepadStyle = new Style("Button") { Condition = new AdaptiveCondition { InputModality = InputModality.Gamepad } };
         gamepadStyle.AddSetter(new StyleSetter<bool>(visible, false));
@@ -70,7 +70,7 @@ public sealed class AdaptiveVisibilityHoverTest
             if (args.PropertyName == nameof(Control.Visible) && !button.Visible && button.VisualParent == root)
                 root.RemoveChild(button);
         };
-        var visible = new XamlProperty<bool>(nameof(Control.Visible), target => ((Control)target).Visible,
+        var visible = new ViewProperty<bool>(nameof(Control.Visible), target => ((Control)target).Visible,
             (target, value) => ((Control)target).Visible = value);
         var gamepadStyle = new Style("Button") { Condition = new AdaptiveCondition { InputModality = InputModality.Gamepad } };
         gamepadStyle.AddSetter(new StyleSetter<bool>(visible, false));

@@ -145,27 +145,27 @@ namespace Forma.Tests
         [Test]
         public void XamlValueConverter_HandlesFormaLiteralTypes()
         {
-            Assert.That(XamlValueConverter.Convert("Fill, Expand", typeof(SizeFlags)), Is.EqualTo(SizeFlags.Fill | SizeFlags.Expand));
-            Assert.That(XamlValueConverter.Convert("#80402010", typeof(Color)), Is.EqualTo(new Color(0x40, 0x20, 0x10, 0x80)));
-            Assert.That(XamlValueConverter.Convert("CornflowerBlue", typeof(Color)), Is.EqualTo(new Color(100, 149, 237)));
-            Assert.That(XamlValueConverter.Convert("2.5,4", typeof(Vector2)), Is.EqualTo(new Vector2(2.5f, 4f)));
-            Assert.That(XamlValueConverter.Convert("1,2,3,4", typeof(Thickness)), Is.EqualTo(new Thickness(1, 2, 3, 4)));
-            Assert.That(XamlValueConverter.Convert("1,2,3,4", typeof(CornerRadius)), Is.EqualTo(new CornerRadius(1, 2, 3, 4)));
-            Assert.That(((SolidColorBrush)XamlValueConverter.Convert("#80402010", typeof(Brush))).Color, Is.EqualTo(new Color(0x40, 0x20, 0x10, 0x80)));
-            Assert.That(XamlValueConverter.Convert("M0 0 H10 V10 Z", typeof(Geometry)), Is.TypeOf<PathGeometry>());
-            Assert.That(XamlValueConverter.Convert("0:0:0.35", typeof(TimeSpan)), Is.EqualTo(TimeSpan.FromMilliseconds(350)));
-            Assert.That(XamlValueConverter.Convert("", typeof(float?)), Is.Null);
-            Assert.That(XamlValueConverter.TryConvert("not-a-color", typeof(Color), out _), Is.False);
+            Assert.That(ViewValueConverter.Convert("Fill, Expand", typeof(SizeFlags)), Is.EqualTo(SizeFlags.Fill | SizeFlags.Expand));
+            Assert.That(ViewValueConverter.Convert("#80402010", typeof(Color)), Is.EqualTo(new Color(0x40, 0x20, 0x10, 0x80)));
+            Assert.That(ViewValueConverter.Convert("CornflowerBlue", typeof(Color)), Is.EqualTo(new Color(100, 149, 237)));
+            Assert.That(ViewValueConverter.Convert("2.5,4", typeof(Vector2)), Is.EqualTo(new Vector2(2.5f, 4f)));
+            Assert.That(ViewValueConverter.Convert("1,2,3,4", typeof(Thickness)), Is.EqualTo(new Thickness(1, 2, 3, 4)));
+            Assert.That(ViewValueConverter.Convert("1,2,3,4", typeof(CornerRadius)), Is.EqualTo(new CornerRadius(1, 2, 3, 4)));
+            Assert.That(((SolidColorBrush)ViewValueConverter.Convert("#80402010", typeof(Brush))).Color, Is.EqualTo(new Color(0x40, 0x20, 0x10, 0x80)));
+            Assert.That(ViewValueConverter.Convert("M0 0 H10 V10 Z", typeof(Geometry)), Is.TypeOf<PathGeometry>());
+            Assert.That(ViewValueConverter.Convert("0:0:0.35", typeof(TimeSpan)), Is.EqualTo(TimeSpan.FromMilliseconds(350)));
+            Assert.That(ViewValueConverter.Convert("", typeof(float?)), Is.Null);
+            Assert.That(ViewValueConverter.TryConvert("not-a-color", typeof(Color), out _), Is.False);
         }
 
         [Test]
         public void ThemeAndStyleBoxesRemainDirectlyDeclarative()
         {
-            var theme = new Theme { AccentColor = (Color)XamlValueConverter.Convert("#FF56C596", typeof(Color)) };
+            var theme = new Theme { AccentColor = (Color)ViewValueConverter.Convert("#FF56C596", typeof(Color)) };
             var style = new StyleBoxFlat
             {
-                BackgroundColor = (Color)XamlValueConverter.Convert("#E6202630", typeof(Color)),
-                ContentMargin = (Thickness)XamlValueConverter.Convert("16", typeof(Thickness)),
+                BackgroundColor = (Color)ViewValueConverter.Convert("#E6202630", typeof(Color)),
+                ContentMargin = (Thickness)ViewValueConverter.Convert("16", typeof(Thickness)),
             };
             var control = new Control { ThemeOverride = theme };
             control.ThemeStyleOverrides["panel"] = style;
@@ -373,7 +373,7 @@ namespace Forma.Tests
             var path = new CompiledBindingPath<BindingAncestor, string>(
                 source => BindingValue<string>.FromValue(source.Value),
                 (source, update) => BindingSubscriptions.PropertyChanged(source, nameof(BindingAncestor.Value), update));
-            var property = new XamlProperty<string>(nameof(Label.Text), value => ((Label)value).Text, (value, text) => ((Label)value).Text = text);
+            var property = new ViewProperty<string>(nameof(Label.Text), value => ((Label)value).Text, (value, text) => ((Label)value).Text = text);
             using var binding = CompiledBinding.Attach(
                 target,
                 target,
@@ -1374,13 +1374,13 @@ namespace Forma.Tests
                 context.Layout();
                 Assert.That(control.TemplateRoot.Name, Is.EqualTo("Replacement"));
 
-                var templateProperty = new XamlProperty<ControlTemplate>(nameof(TemplatedControl.Template),
+                var templateProperty = new ViewProperty<ControlTemplate>(nameof(TemplatedControl.Template),
                     target => ((TemplatedControl)target).Template,
                     (target, value) => ((TemplatedControl)target).Template = value);
-                using (var style = XamlValues.Set(control, templateProperty, XamlValueLayer.Style, styleTemplate))
+                using (var style = ViewValues.Set(control, templateProperty, ViewValueLayer.Style, styleTemplate))
                 {
                     Assert.That(control.TemplateRoot.Name, Is.EqualTo("Style"));
-                    using (var local = XamlValues.Set(control, templateProperty, XamlValueLayer.Local, localTemplate))
+                    using (var local = ViewValues.Set(control, templateProperty, ViewValueLayer.Local, localTemplate))
                         Assert.That(control.TemplateRoot.Name, Is.EqualTo("Local"));
                     Assert.That(control.TemplateRoot.Name, Is.EqualTo("Style"));
                 }
@@ -1510,10 +1510,10 @@ namespace Forma.Tests
         public void XamlValues_ResolvePrecedenceAndRestoreUnderlyingValues()
         {
             var target = new ValueTarget { Value = 10 };
-            var property = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value, (value, current) => ((ValueTarget)value).Value = current);
-            using var style = XamlValues.Set(target, property, XamlValueLayer.Style, 20);
-            using var local = XamlValues.Set(target, property, XamlValueLayer.Local, 30);
-            using (var animation = XamlValues.Set(target, property, XamlValueLayer.Animation, 40))
+            var property = new ViewProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value, (value, current) => ((ValueTarget)value).Value = current);
+            using var style = ViewValues.Set(target, property, ViewValueLayer.Style, 20);
+            using var local = ViewValues.Set(target, property, ViewValueLayer.Local, 30);
+            using (var animation = ViewValues.Set(target, property, ViewValueLayer.Animation, 40))
             {
                 Assert.That(target.Value, Is.EqualTo(40));
                 animation.Value = 41;
@@ -1530,14 +1530,14 @@ namespace Forma.Tests
         public void XamlValues_InspectedContributionsFollowSubsequentEdits()
         {
             var target = new Control { TooltipText = "base" };
-            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+            var property = new ViewProperty<string>(nameof(Control.TooltipText),
                 value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
-            Assert.That(XamlValues.Inspect<string>(target, property.Name), Is.Null);
+            Assert.That(ViewValues.Inspect<string>(target, property.Name), Is.Null);
 
-            using var style = XamlValues.Set(target, property, XamlValueLayer.Style, "style");
-            var contributions = XamlValues.Inspect<string>(target, property.Name).Contributions;
+            using var style = ViewValues.Set(target, property, ViewValueLayer.Style, "style");
+            var contributions = ViewValues.Inspect<string>(target, property.Name).Contributions;
             Assert.That(contributions, Is.EqualTo(new[] { style }));
-            using var local = XamlValues.Set(target, property, XamlValueLayer.Local, "local");
+            using var local = ViewValues.Set(target, property, ViewValueLayer.Local, "local");
             Assert.That(contributions, Is.EqualTo(new[] { style, local }));
             Assert.That(target.TooltipText, Is.EqualTo("local"));
             style.Dispose();
@@ -1545,7 +1545,7 @@ namespace Forma.Tests
             local.Dispose();
             Assert.That(contributions, Is.Empty);
             Assert.That(target.TooltipText, Is.EqualTo("base"));
-            using var next = XamlValues.Set(target, property, XamlValueLayer.Style, "next");
+            using var next = ViewValues.Set(target, property, ViewValueLayer.Style, "next");
             Assert.That(contributions, Is.EqualTo(new[] { next }));
         }
 
@@ -1553,21 +1553,21 @@ namespace Forma.Tests
         public void XamlValues_FailedSetterRollsBackAfterReentrantAddition()
         {
             var target = new ValueTarget { Value = 10 };
-            XamlProperty<int> property = null;
-            XamlValueContribution<int> local = null;
-            property = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
+            ViewProperty<int> property = null;
+            ViewValueContribution<int> local = null;
+            property = new ViewProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
                 (value, current) =>
                 {
                     ((ValueTarget)value).Value = current;
                     if (current == 20)
                     {
-                        local = XamlValues.Set(value, property, XamlValueLayer.Local, 30);
+                        local = ViewValues.Set(value, property, ViewValueLayer.Local, 30);
                         throw new InvalidOperationException("Setter failed after adding a value.");
                     }
                 });
 
-            Assert.Throws<InvalidOperationException>(() => XamlValues.Set(target, property, XamlValueLayer.Style, 20));
-            Assert.That(XamlValues.Inspect<int>(target, property.Name).Contributions, Is.EqualTo(new[] { local }));
+            Assert.Throws<InvalidOperationException>(() => ViewValues.Set(target, property, ViewValueLayer.Style, 20));
+            Assert.That(ViewValues.Inspect<int>(target, property.Name).Contributions, Is.EqualTo(new[] { local }));
             Assert.That(target.Value, Is.EqualTo(30));
             local.Dispose();
             Assert.That(target.Value, Is.EqualTo(10));
@@ -1577,17 +1577,17 @@ namespace Forma.Tests
         public void XamlValues_SingleStyleContributionAvoidsListAllocation()
         {
             const int targetCount = 1024;
-            var property = new XamlProperty<string>(nameof(Control.TooltipText),
+            var property = new ViewProperty<string>(nameof(Control.TooltipText),
                 value => ((Control)value).TooltipText, (value, current) => ((Control)value).TooltipText = current);
             var targets = new Control[targetCount];
             for (var i = 0; i < targets.Length; i++)
                 targets[i] = new Control();
             var warmup = new Control();
-            using var warmupValue = XamlValues.Set(warmup, property, XamlValueLayer.Style, "style");
+            using var warmupValue = ViewValues.Set(warmup, property, ViewValueLayer.Style, "style");
 
             var before = GC.GetAllocatedBytesForCurrentThread();
             foreach (var target in targets)
-                XamlValues.Set(target, property, XamlValueLayer.Style, "style");
+                ViewValues.Set(target, property, ViewValueLayer.Style, "style");
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
             TestContext.Out.WriteLine($"{targetCount} first style values allocated {allocated} bytes.");
@@ -1599,13 +1599,13 @@ namespace Forma.Tests
         {
             var target = new ValueTarget { Value = 10 };
             var identity = typeof(ValueTarget).GetProperty(nameof(ValueTarget.Value));
-            var normal = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
+            var normal = new ViewProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
                 (value, current) => ((ValueTarget)value).Value = current, identity);
-            var selected = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
+            var selected = new ViewProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value,
                 (value, current) => ((ValueTarget)value).Value = current, identity);
 
-            using var normalValue = XamlValues.Set(target, normal, XamlValueLayer.Style, 20, priority: 1);
-            var selectedValue = XamlValues.Set(target, selected, XamlValueLayer.Style, 24, priority: 2);
+            using var normalValue = ViewValues.Set(target, normal, ViewValueLayer.Style, 20, priority: 1);
+            var selectedValue = ViewValues.Set(target, selected, ViewValueLayer.Style, 24, priority: 2);
             Assert.That(target.Value, Is.EqualTo(24));
 
             selectedValue.Dispose();
@@ -1617,16 +1617,16 @@ namespace Forma.Tests
         public void XamlValues_UsePriorityThenDeclarationOrderAndExplicitBaseRefresh()
         {
             var target = new ValueTarget { Value = 1 };
-            var property = new XamlProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value, (value, current) => ((ValueTarget)value).Value = current);
-            using var earlier = XamlValues.Set(target, property, XamlValueLayer.Style, 2, priority: 10);
-            using var later = XamlValues.Set(target, property, XamlValueLayer.Style, 3, priority: 10);
-            using var specific = XamlValues.Set(target, property, XamlValueLayer.Style, 4, priority: 20);
+            var property = new ViewProperty<int>(nameof(ValueTarget.Value), value => ((ValueTarget)value).Value, (value, current) => ((ValueTarget)value).Value = current);
+            using var earlier = ViewValues.Set(target, property, ViewValueLayer.Style, 2, priority: 10);
+            using var later = ViewValues.Set(target, property, ViewValueLayer.Style, 3, priority: 10);
+            using var specific = ViewValues.Set(target, property, ViewValueLayer.Style, 4, priority: 20);
             Assert.That(target.Value, Is.EqualTo(4));
             specific.Dispose();
             Assert.That(target.Value, Is.EqualTo(3));
 
             target.Value = 9;
-            XamlValues.RefreshBaseValue(target, property);
+            ViewValues.RefreshBaseValue(target, property);
             Assert.That(target.Value, Is.EqualTo(3));
             later.Dispose();
             earlier.Dispose();

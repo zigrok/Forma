@@ -8,6 +8,7 @@
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Validation, previews, and editor tooling for Forma HTML and CSS.</Description>
     <PackAsTool>true</PackAsTool>
+    <IncludeSymbols>false</IncludeSymbols>
     <ToolCommandName>forma-html</ToolCommandName>
     <IsPackable>true</IsPackable>
     <DefineConstants>$(DefineConstants);FORMA_HTML_TOOL</DefineConstants>
@@ -19,7 +20,7 @@
     <ProjectReference Include="$(MonoGameProjectPath)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' != ''" />
     <ProjectReference Include="$(FnaProjectPath)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' != ''" />
     <ProjectReference Include="../../src/Forma.Html.Compiler/Forma.Html.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
-    <ProjectReference Include="../../src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
+    <ProjectReference Include="../../src/Forma.ViewEmitter/Forma.ViewEmitter.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,6 +5,8 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Forma.Xaml.Compiler;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.HotReload;
 
 public enum FormaXamlArtifactKind
@@ -310,7 +312,7 @@ public sealed class FormaXamlHotReloadService : IDisposable
             _replacements.Enqueue(new ReplacementSet(preparedArtifacts));
             DiagnosticsChanged?.Invoke(Array.Empty<FormaDiagnostic>());
         }
-        catch (FormaXamlCompilationException exception)
+        catch (ViewCompilationException exception)
         {
             DiagnosticsChanged?.Invoke(exception.Diagnostics);
         }

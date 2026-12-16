@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Description>Code generation for Forma's shared view representation.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Forma.ViewCompiler/Forma.ViewCompiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
+    <ProjectReference Include="../Forma.ViewEmitter.Backend/Forma.ViewEmitter.Backend.csproj" />
+  </ItemGroup>
+</Project>

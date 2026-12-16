@@ -21,6 +21,7 @@
     <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" />
     <ProjectReference Include="../../src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" Condition="'$(FormaXamlHotReload)' == 'true'" />
+    <ProjectReference Include="../../src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" Condition="'$(FormaXamlHotReload)' == 'true'" />
     <AssemblyMetadata Include="FormaQuickStartXamlRoot" Value="$(MSBuildProjectDirectory)" Condition="'$(FormaXamlHotReload)' == 'true'" />
   </ItemGroup>
 

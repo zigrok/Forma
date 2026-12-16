@@ -965,7 +965,7 @@ namespace Forma
             value ??= string.Empty;
             if (template == value) return;
             tracks = value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Select(Xaml.XamlValueConverter.ParseGridTrackSize).ToArray();
+                .Select(ViewValueConverter.ParseGridTrackSize).ToArray();
             template = value;
             QueueLayout();
         }

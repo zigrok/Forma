@@ -3,8 +3,9 @@
 
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
-using Forma.Xaml.Compiler;
 using Forma.Html.Compiler;
+
+using Forma.Authoring;
 
 namespace Forma.Html.HotReload;
 
@@ -119,7 +120,7 @@ public sealed class HtmlHotReloadService : IDisposable
                 source = group.Key;
                 var fullPath = Path.Combine(_root, source);
                 var html = await File.ReadAllTextAsync(fullPath).ConfigureAwait(false);
-                var result = FormaHtmlConverter.Convert(html, source, sourceProject);
+                var result = FormaHtmlConverter.ReadView(html, source, sourceProject);
                 if (!result.Succeeded)
                 {
                     ReportIfCurrent(requested, result.Diagnostics);
@@ -129,19 +130,19 @@ public sealed class HtmlHotReloadService : IDisposable
                 foreach (var roots in group.GroupBy(entry => entry.Registration.CodeBehind))
                 {
                     var type = roots.Key;
-                    var compiler = FormaXamlCompiler.CreateSre(type?.Assembly.GetName().Name);
+                    var compiler = ViewEmitter.CreateSre(type?.Assembly.GetName().Name);
                     FormaCompiledCallbacks program;
                     try
                     {
-                        var lowered = compiler.Lower(result.Xaml, fullPath);
+                        var document = new ViewDocument(fullPath, result.Document!.Root, result.Document.Namespaces);
+                        var lowered = new ViewLowerer().Lower("", document);
                         if (lowered.RootClass != type?.FullName)
                             throw new InvalidOperationException("The view's data-class must match the registered code-behind factory.");
                         program = compiler.CompileSre(lowered, type);
                     }
-                    catch (FormaXamlCompilationException exception)
+                    catch (ViewCompilationException exception)
                     {
-                        ReportIfCurrent(requested, exception.Diagnostics.Select(diagnostic =>
-                            diagnostic with { Location = result.Map.Map(source, diagnostic.Location.Line) ?? diagnostic.Location }).ToArray());
+                        ReportIfCurrent(requested, exception.Diagnostics);
                         return;
                     }
                     foreach (var (registration, version) in roots)

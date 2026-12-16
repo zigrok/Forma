@@ -245,7 +245,7 @@ public sealed class FormaHtmlConverterTest
         var result = Convert(html);
         Assert.That(result.Succeeded, Is.True);
 
-        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.html.xaml", new FormaXamlParseOptions());
+        var parsed = new FormaXamlParser().Parse(result.Xaml, "view.html.xaml", new ViewValidationOptions());
         var duplicate = parsed.Diagnostics.First(d => d.Code == FormaDiagnosticCodes.DuplicateName);
         var mapped = result.Map.Map("view.html", duplicate.Location.Line);
 

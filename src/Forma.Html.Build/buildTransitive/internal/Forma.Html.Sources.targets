@@ -25,19 +25,16 @@
   </Target>
 
   <Target Name="FormaHtmlConvert"
-          BeforeTargets="FormaXamlAuthoringIdentity;FormaViewCompilationInputs;FormaDiscoverViews;FormaValidateSvgAssets"
+          BeforeTargets="FormaXamlAuthoringIdentity;FormaViewCompilationInputs;FormaValidateSvgAssets"
           DependsOnTargets="FormaRejectLegacyWebSources"
           Condition="'@(FormaWebView)' != ''">
-    <ConvertFormaHtml HtmlFiles="@(FormaWebView)" OutputDirectory="$(FormaViewIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)">
-      <Output TaskParameter="XamlFiles" ItemName="_FormaHtmlGenerated" />
+    <ConvertFormaHtml HtmlFiles="@(FormaWebView)" OutputDirectory="$(FormaViewIntermediateDirectory)/html" ProjectDirectory="$(MSBuildProjectDirectory)" EmitOrigins="$(FormaHtmlEmitOrigins)" RequireCompiledBindings="$(FormaViewRequireCompiledBindings)">
+      <Output TaskParameter="Views" ItemName="_FormaHtmlGenerated" />
       <Output TaskParameter="LinkedStylesheets" ItemName="_FormaWebStylesheets" />
     </ConvertFormaHtml>
     <ItemGroup>
       <_FormaViewsToCompile Include="@(_FormaHtmlGenerated)" />
-      <!-- The generated XAML is only known now, after evaluation. Without it as a compiler input, editing HTML or CSS alone leaves CoreCompile
-           up to date, and Cecil injection would then run on an assembly that already holds the previous injection (a stale UI). -->
-      <_FormaViewSourceMaps Include="@(_FormaHtmlGenerated->'%(Identity).fhtmlmap')" />
-      <AdditionalFiles Include="@(_FormaHtmlGenerated);@(_FormaViewSourceMaps)" />
+      <AdditionalFiles Include="@(_FormaHtmlGenerated)" />
     </ItemGroup>
   </Target>
 

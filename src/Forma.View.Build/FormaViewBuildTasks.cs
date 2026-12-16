@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml.Compiler;
+using Forma.Xaml;
 using System.Globalization;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
@@ -12,18 +12,16 @@ using XamlX.TypeSystem;
 
 using Forma.Authoring;
 
-namespace Forma.Xaml.Build;
+namespace Forma.Authoring.Build;
 
-public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
+public abstract class FormaBuildTask : Microsoft.Build.Utilities.Task
 {
     protected bool LogDiagnostics(IEnumerable<FormaDiagnostic> diagnostics)
     {
         var success = true;
         foreach (var diagnostic in diagnostics)
         {
-            var location = diagnostic.Location.FilePath.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)
-                ? Forma.Authoring.ViewSourceMap.Remap(diagnostic.Location)
-                : diagnostic.Location;
+            var location = diagnostic.Location;
             var category = diagnostic.Code.StartsWith("FHTML", StringComparison.Ordinal) ||
                 location.FilePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
                 location.FilePath.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
@@ -41,102 +39,43 @@ public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
         return success;
     }
 
+    protected static void WriteIfChanged(string path, string content)
+    {
+        if (!File.Exists(path) || File.ReadAllText(path) != content) File.WriteAllText(path, content);
+    }
+
     protected static string ReadSource(ITaskItem item, bool authoring = false) => authoring
         ? AuthoringSourceText.Decode(File.ReadAllBytes(item.GetMetadata("FullPath")))
         : File.ReadAllText(item.GetMetadata("FullPath"));
 }
 
-public sealed class DiscoverFormaXaml : FormaXamlTask
+public sealed class CompileFormaViews : FormaBuildTask
 {
-    [Required] public ITaskItem[] XamlFiles { get; set; } = [];
-    public bool RequireCompiledBindings { get; set; }
-    public bool Authoring { get; set; }
-    [Output] public ITaskItem[] Roots { get; private set; } = [];
-
-    public override bool Execute()
-    {
-        var parser = new FormaXamlParser();
-        var roots = new List<ITaskItem>();
-        var success = true;
-        foreach (var file in XamlFiles)
-        {
-            var source = ReadSource(file, Authoring);
-            if (Authoring)
-            {
-                try { _ = new XamlSourceDocument(file.ItemSpec, source); }
-                catch (System.Xml.XmlException error) { Log.LogError(error.Message); return false; }
-            }
-            var result = parser.Parse(Authoring ? AuthoringSourceText.ParserText(source) : source, file.ItemSpec,
-                new FormaXamlParseOptions { RequireCompiledBindings = RequireCompiledBindings });
-            success &= LogDiagnostics(result.Diagnostics);
-            if (result.Document == null) continue;
-            var root = new TaskItem(file);
-            root.SetMetadata("RootClass", result.Document.RootClass ?? string.Empty);
-            roots.Add(root);
-        }
-
-        foreach (var duplicate in roots.Where(root => !string.IsNullOrWhiteSpace(root.GetMetadata("RootClass"))).GroupBy(root => root.GetMetadata("RootClass"), StringComparer.Ordinal).Where(group => group.Count() > 1))
-        {
-            foreach (var item in duplicate)
-                Log.LogError("Forma XAML", FormaDiagnosticCodes.DuplicateRootClass, null, item.ItemSpec, 1, 1, 0, 0, $"Multiple implicit XAML files target root class '{duplicate.Key}'.");
-            success = false;
-        }
-        Roots = roots.ToArray();
-        return success;
-    }
-}
-
-public sealed class CompileFormaXaml : FormaXamlTask
-{
-    [Required] public ITaskItem[] XamlFiles { get; set; } = [];
+    [Required] public ITaskItem[] Views { get; set; } = [];
     [Required] public string TargetAssembly { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
     public string? TargetPdb { get; set; }
     public ITaskItem[] References { get; set; } = [];
-    public bool RequireCompiledBindings { get; set; }
     public bool ValidateOnly { get; set; }
-    public bool Authoring { get; set; }
-    public string? AuthoringSourceRoot { get; set; }
 
     public override bool Execute()
     {
-        if (Authoring && (string.IsNullOrWhiteSpace(AuthoringSourceRoot) || !Path.IsPathFullyQualified(AuthoringSourceRoot)))
+        var documents = Views.Select(file =>
         {
-            Log.LogError("Authoring requires an explicit absolute FormaXamlSourceRoot.");
-            return false;
-        }
-        var parser = new FormaXamlParser();
-        var documents = new List<(ITaskItem Item, string Source, FormaXamlDocument Document)>();
+            var (document, source) = ViewInterchange.Read(ReadSource(file));
+            return (Document: document, Source: source, Authoring: file.GetMetadata("EmitAuthoringMetadata") == "true");
+        }).ToArray();
         var success = true;
-        foreach (var file in XamlFiles)
-        {
-            var source = ReadSource(file, Authoring);
-            var sourceIdentity = file.ItemSpec;
-            if (Authoring)
-            {
-                try
-                {
-                    sourceIdentity = AuthoringSourceIdentity.RelativeDocument(AuthoringSourceRoot!, Path.GetFullPath(file.ItemSpec, ProjectDirectory));
-                    _ = new XamlSourceDocument(sourceIdentity, source);
-                }
-                catch (Exception error) when (error is ArgumentException or System.Xml.XmlException)
-                {
-                    Log.LogError(error.Message);
-                    return false;
-                }
-            }
-            var result = parser.Parse(Authoring ? AuthoringSourceText.ParserText(source) : source, sourceIdentity,
-                new FormaXamlParseOptions { RequireCompiledBindings = RequireCompiledBindings });
-            success &= LogDiagnostics(result.Diagnostics);
-            if (result.Document != null) documents.Add((file, source, result.Document));
-        }
-        foreach (var duplicate in documents.Where(item => item.Document.RootClass != null).GroupBy(item => item.Document.RootClass!, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        foreach (var duplicate in documents.Where(item => item.Document.RootClass != null)
+                     .GroupBy(item => item.Document.RootClass!, StringComparer.Ordinal)
+                     .Where(group => group.Count() > 1))
         {
             foreach (var item in duplicate)
-                Log.LogError("Forma XAML", FormaDiagnosticCodes.DuplicateRootClass, null, item.Item.ItemSpec, 1, 1, 0, 0, $"Multiple implicit XAML files target root class '{duplicate.Key}'.");
+                Log.LogError("Forma", FormaDiagnosticCodes.DuplicateRootClass, null, item.Document.SourcePath, 1, 1, 0, 0,
+                    $"Multiple compiled views target root class '{duplicate.Key}'.");
             success = false;
         }
-        if (!success || ValidateOnly || documents.Count == 0) return success;
+        if (!success || ValidateOnly || documents.Length == 0) return success;
 
         try
         {
@@ -148,15 +87,14 @@ public sealed class CompileFormaXaml : FormaXamlTask
             using var typeSystem = new CecilTypeSystem(referencePaths, TargetAssembly);
             var assembly = typeSystem.TargetAssemblyDefinition;
             var module = assembly.MainModule;
-            var compiler = new FormaXamlCompiler(typeSystem, assembly.Name.Name, ProjectDirectory);
+            var compiler = new ViewEmitter(typeSystem, assembly.Name.Name, ProjectDirectory);
             foreach (var item in documents)
             {
-                var lowered = new FormaXamlLowerer().Lower(
-                    Authoring ? AuthoringSourceText.ParserText(item.Source) : item.Source, item.Document, item.Source);
-                CompileDocument(compiler, typeSystem, module, item.Item.ItemSpec, lowered, Authoring);
+                var lowered = new ViewLowerer().Lower(AuthoringSourceText.ParserText(item.Source), item.Document, item.Source);
+                CompileDocument(compiler, typeSystem, module, item.Document.SourcePath, lowered, item.Authoring);
             }
             var writeSymbols = !string.IsNullOrWhiteSpace(TargetPdb) && File.Exists(TargetPdb);
-            FormaXamlAssemblyWriter.WriteWithRetry(
+            ViewAssemblyWriter.WriteWithRetry(
                 () => assembly.Write(TargetAssembly, new WriterParameters
                 {
                     WriteSymbols = writeSymbols,
@@ -164,32 +102,32 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 }),
                 retrying: (attempt, delay, exception) => Log.LogMessage(
                     MessageImportance.Low,
-                    $"Forma XAML output is temporarily unavailable ({exception.Message}); retrying write after {delay.TotalMilliseconds:0} ms (attempt {attempt + 1}/{FormaXamlAssemblyWriter.MaxAttempts})."));
-            Log.LogMessage(MessageImportance.High, $"Compiled {documents.Count} Forma XAML document(s) into {TargetAssembly}.");
+                    $"Forma output is temporarily unavailable ({exception.Message}); retrying write after {delay.TotalMilliseconds:0} ms (attempt {attempt + 1}/{ViewAssemblyWriter.MaxAttempts})."));
+            Log.LogMessage(MessageImportance.High, $"Compiled {documents.Length} Forma view(s) into {TargetAssembly}.");
             return true;
         }
-        catch (FormaXamlCompilationException exception)
+        catch (ViewCompilationException exception)
         {
             return LogDiagnostics(exception.Diagnostics);
         }
         catch (Exception exception)
         {
-            Log.LogError("Forma XAML", FormaDiagnosticCodes.Emission, null, TargetAssembly, 1, 1, 0, 0, exception.ToString());
+            Log.LogError("Forma", FormaDiagnosticCodes.Emission, null, TargetAssembly, 1, 1, 0, 0, exception.ToString());
             return false;
         }
     }
 
-    private static void CompileDocument(FormaXamlCompiler compiler, CecilTypeSystem typeSystem, ModuleDefinition module, string sourcePath, FormaLoweredDocument lowered, bool authoring)
+    private static void CompileDocument(ViewEmitter compiler, CecilTypeSystem typeSystem, ModuleDefinition module, string sourcePath, FormaLoweredDocument lowered, bool authoring)
     {
         var suffix = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sourcePath))).Substring(0, 16);
-        var generatedType = new TypeDefinition("Forma.Xaml.Generated", $"View_{suffix}", TypeAttributes.Class | TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object);
-        var contextType = new TypeDefinition("Forma.Xaml.Generated", $"View_{suffix}Context", TypeAttributes.Class | TypeAttributes.NotPublic, module.TypeSystem.Object);
+        var generatedType = new TypeDefinition("Forma.Generated", $"View_{suffix}", TypeAttributes.Class | TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object);
+        var contextType = new TypeDefinition("Forma.Generated", $"View_{suffix}Context", TypeAttributes.Class | TypeAttributes.NotPublic, module.TypeSystem.Object);
         module.Types.Add(generatedType);
         module.Types.Add(contextType);
         var rootType = lowered.RootClass == null ? null : FindType(module, lowered.RootClass)
-            ?? throw new InvalidOperationException($"x:Class type '{lowered.RootClass}' was not found in {module.Assembly.Name.Name}.");
+            ?? throw new InvalidOperationException($"Code-behind type '{lowered.RootClass}' was not found in {module.Assembly.Name.Name}.");
         if (authoring && rootType == null)
-            throw new InvalidOperationException("Authoring metadata currently requires an x:Class view; standalone resources remain source-only.");
+            throw new InvalidOperationException("Authoring metadata currently requires an typed view; standalone resources remain source-only.");
         ValidateTemplates(typeSystem, module, lowered);
         var eventMemberNames = FindEventMemberNames(typeSystem, module, lowered);
         Dictionary<int, string>? sourceMetadata = null;
@@ -211,7 +149,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         if (rootType == null)
         {
             rootType = ResolveObjectType(typeSystem, module, lowered.Nodes[lowered.RootNodeId.Value], lowered)
-                ?? throw new InvalidOperationException($"XAML root type '{lowered.Nodes[lowered.RootNodeId.Value].TypeName}' could not be resolved.");
+                ?? throw new InvalidOperationException($"View root type '{lowered.Nodes[lowered.RootNodeId.Value].TypeName}' could not be resolved.");
             RegisterFactory(typeSystem, module, generatedType, rootType);
             return;
         }
@@ -303,7 +241,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         foreach (var template in lowered.Templates)
         {
             var node = lowered.Nodes[template.NodeId.Value];
-            if (template.Kind == FormaXamlTemplateKind.Data)
+            if (template.Kind == ViewTemplateKind.Data)
             {
                 if (template.DataTypeSymbolId.IsResolved && ResolveSymbolType(typeSystem, module, lowered, template.DataTypeSymbolId) == null)
                     diagnostics.Add(TemplateDiagnostic(node.SourceRange, $"DataTemplate x:DataType '{node.FindDirective("DataType")}' could not be resolved."));
@@ -316,7 +254,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                             $"Event attribute '{member.Name}' is not allowed directly inside DataTemplate; instantiate a separate x:Class row control and handle the event there."));
                 }
             }
-            else if (template.Kind == FormaXamlTemplateKind.Control)
+            else if (template.Kind == ViewTemplateKind.Control)
             {
                 var targetType = ResolveSymbolType(typeSystem, module, lowered, template.TargetTypeSymbolId);
                 if (targetType == null)
@@ -334,9 +272,9 @@ public sealed class CompileFormaXaml : FormaXamlTask
                     var property = ownerType == null ? null : FindProperty(ownerType, propertyName);
                     var templateTypeName = template.Kind switch
                     {
-                        FormaXamlTemplateKind.Data => "Forma.DataTemplate",
-                        FormaXamlTemplateKind.Control => "Forma.ControlTemplate",
-                        FormaXamlTemplateKind.ItemsPanel => "Forma.ItemsPanelTemplate",
+                        ViewTemplateKind.Data => "Forma.DataTemplate",
+                        ViewTemplateKind.Control => "Forma.ControlTemplate",
+                        ViewTemplateKind.ItemsPanel => "Forma.ItemsPanelTemplate",
                         _ => string.Empty,
                     };
                     if (property == null || property.SetMethod == null || property.PropertyType.FullName != templateTypeName)
@@ -407,14 +345,14 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 diagnostics.Add(StyleDiagnostic(selectorMember.SourceRange, exception.Message));
             }
         }
-        if (diagnostics.Count != 0) throw new FormaXamlCompilationException(diagnostics);
+        if (diagnostics.Count != 0) throw new ViewCompilationException(diagnostics);
     }
 
-    private static string TemplateTypeName(FormaXamlTemplateKind kind) => kind switch
+    private static string TemplateTypeName(ViewTemplateKind kind) => kind switch
     {
-        FormaXamlTemplateKind.Data => "Forma.DataTemplate",
-        FormaXamlTemplateKind.Control => "Forma.ControlTemplate",
-        FormaXamlTemplateKind.ItemsPanel => "Forma.ItemsPanelTemplate",
+        ViewTemplateKind.Data => "Forma.DataTemplate",
+        ViewTemplateKind.Control => "Forma.ControlTemplate",
+        ViewTemplateKind.ItemsPanel => "Forma.ItemsPanelTemplate",
         _ => string.Empty,
     };
 
@@ -488,16 +426,16 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
         var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
-        var compiledBindingType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBinding");
-        var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBindingSource");
-        var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
-        var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.DynamicResource");
-        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
+        var compiledBindingType = formaAssembly.MainModule.GetType("Forma.CompiledBinding");
+        var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.CompiledBindingSource");
+        var staticResourceType = formaAssembly.MainModule.GetType("Forma.StaticResource");
+        var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.DynamicResource");
+        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.ViewProperty`1");
         var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
-        var styleType = formaAssembly.MainModule.GetType("Forma.Xaml.Style");
-        var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSetter`1");
-        var styleEngineType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleEngine");
-        var bindingAdaptersType = formaAssembly.MainModule.GetType("Forma.Xaml.BindingTargetAdapters");
+        var styleType = formaAssembly.MainModule.GetType("Forma.Style");
+        var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.StyleSetter`1");
+        var styleEngineType = formaAssembly.MainModule.GetType("Forma.StyleEngine");
+        var bindingAdaptersType = formaAssembly.MainModule.GetType("Forma.BindingTargetAdapters");
         var createNameScope = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "CreateForTree"));
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
@@ -510,7 +448,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var resolveResourceDefinition = module.ImportReference(staticResourceType.Methods.Single(method => method.Name == "Resolve"));
         var attachResourceDefinition = module.ImportReference(dynamicResourceType.Methods.Single(method => method.Name == "Attach"));
         var styleConstructor = module.ImportReference(styleType.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 1 &&
-            method.Parameters[0].ParameterType.FullName == "Forma.Xaml.StyleSelector"));
+            method.Parameters[0].ParameterType.FullName == "Forma.StyleSelector"));
         var addSetter = module.ImportReference(styleType.Methods.Single(method => method.Name == "AddSetter"));
         var resourcesGetter = module.ImportReference(FindProperty(controlType, "Resources")!.GetMethod);
         var addResource = module.ImportReference(resourceDictionaryType.Methods.Single(method => method.Name == "Add" && method.Parameters.Count == 2 && method.Parameters[0].ParameterType.FullName == "System.String"));
@@ -528,7 +466,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             var controls = ScopeNodes(lowered, template.Scope)
                 .Where(node => IsControl(ResolveObjectType(typeSystem, module, node, lowered), controlType))
                 .ToArray();
-            var dataContextType = template.Kind == FormaXamlTemplateKind.Data
+            var dataContextType = template.Kind == ViewTemplateKind.Data
                 ? ResolveSymbolType(typeSystem, module, lowered, template.DataTypeSymbolId)
                     ?? throw new InvalidOperationException("Compiled data-template binding emission requires a resolvable x:DataType.")
                 : null;
@@ -653,7 +591,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 body.Emit(OpCodes.Newobj, propertyConstructor);
                 body.Emit(OpCodes.Ldstr, resource.Key);
                 EmitDynamicResourceConverter(body, module, formaAssembly, valueType, resource);
-                body.Emit(OpCodes.Ldc_I4, (int)XamlValueLayer.Local);
+                body.Emit(OpCodes.Ldc_I4, (int)ViewValueLayer.Local);
                 body.Emit(OpCodes.Ldc_I8, 0L);
                 body.Emit(OpCodes.Call, attachResource);
                 body.Emit(OpCodes.Pop);
@@ -738,7 +676,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 body.Emit(OpCodes.Call, attachStyles);
                 body.Emit(OpCodes.Pop);
             }
-            var triggerSourceType = template.Kind == FormaXamlTemplateKind.Data
+            var triggerSourceType = template.Kind == ViewTemplateKind.Data
                 ? ResolveSymbolType(typeSystem, module, lowered, template.DataTypeSymbolId)
                 : null;
             EmitStoryboardsAndTriggers(
@@ -803,7 +741,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             }
             var factory = generatedType.Methods.Single(method => method.Name == $"__TemplateFactory{index}");
 
-            if (template.Kind == FormaXamlTemplateKind.Data)
+            if (template.Kind == ViewTemplateKind.Data)
             {
                 var dataType = ResolveSymbolType(typeSystem, module, lowered, template.DataTypeSymbolId)
                     ?? throw new InvalidOperationException("A DataTemplate requires a resolvable x:DataType.");
@@ -814,7 +752,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 create.GenericArguments.Add(module.ImportReference(dataType));
                 body.Emit(OpCodes.Call, create);
             }
-            else if (template.Kind == FormaXamlTemplateKind.Control)
+            else if (template.Kind == ViewTemplateKind.Control)
             {
                 var targetType = ResolveSymbolType(typeSystem, module, lowered, template.TargetTypeSymbolId)
                     ?? throw new InvalidOperationException("A ControlTemplate requires a resolvable TargetType.");
@@ -926,12 +864,12 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
         var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
-        var storyboardType = formaAssembly.MainModule.GetType("Forma.Xaml.Storyboard");
-        var repeatBehaviorType = formaAssembly.MainModule.GetType("Forma.Xaml.RepeatBehavior");
-        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
-        var keyFrameDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.KeyFrame`1");
-        var timelineDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.Timeline`1");
-        var compiledTriggerType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledStoryboardTrigger");
+        var storyboardType = formaAssembly.MainModule.GetType("Forma.Storyboard");
+        var repeatBehaviorType = formaAssembly.MainModule.GetType("Forma.RepeatBehavior");
+        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.ViewProperty`1");
+        var keyFrameDefinition = formaAssembly.MainModule.GetType("Forma.KeyFrame`1");
+        var timelineDefinition = formaAssembly.MainModule.GetType("Forma.Timeline`1");
+        var compiledTriggerType = formaAssembly.MainModule.GetType("Forma.CompiledStoryboardTrigger");
         var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
@@ -1005,7 +943,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                 var xamlPropertyType = new GenericInstanceType(module.ImportReference(xamlPropertyDefinition));
                 xamlPropertyType.GenericArguments.Add(valueType);
                 var xamlPropertyConstructor = MakeClosedMethod(module, xamlPropertyDefinition.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 4), xamlPropertyType);
-                var timelineType = formaAssembly.MainModule.GetType($"Forma.Xaml.{timelineNode.TypeName}");
+                var timelineType = formaAssembly.MainModule.GetType($"Forma.{timelineNode.TypeName}");
                 var timelineVariable = new VariableDefinition(module.ImportReference(timelineType));
                 wrapper.Body.Variables.Add(timelineVariable);
                 body.Emit(OpCodes.Ldstr, targetName);
@@ -1180,9 +1118,9 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
         var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
-        var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
-        var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.DynamicResource");
-        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
+        var staticResourceType = formaAssembly.MainModule.GetType("Forma.StaticResource");
+        var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.DynamicResource");
+        var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.ViewProperty`1");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
         var resolveDefinition = module.ImportReference(staticResourceType.Methods.Single(method => method.Name == "Resolve"));
@@ -1244,7 +1182,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             body.Emit(OpCodes.Newobj, propertyConstructor);
             body.Emit(OpCodes.Ldstr, key);
             EmitDynamicResourceConverter(body, module, formaAssembly, valueType, resource);
-            body.Emit(OpCodes.Ldc_I4, (int)XamlValueLayer.Local);
+            body.Emit(OpCodes.Ldc_I4, (int)ViewValueLayer.Local);
             body.Emit(OpCodes.Ldc_I8, 0L);
             body.Emit(OpCodes.Call, attach);
             body.Emit(OpCodes.Pop);
@@ -1263,9 +1201,9 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
         var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
-        var compiledBindingType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBinding");
-        var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBindingSource");
-        var bindingAdaptersType = formaAssembly.MainModule.GetType("Forma.Xaml.BindingTargetAdapters");
+        var compiledBindingType = formaAssembly.MainModule.GetType("Forma.CompiledBinding");
+        var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.CompiledBindingSource");
+        var bindingAdaptersType = formaAssembly.MainModule.GetType("Forma.BindingTargetAdapters");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
         var attachDefinition = module.ImportReference(compiledBindingType.Methods.Single(method => method.Name == "AttachOneWay" && method.Parameters.Count == 6));
@@ -1418,7 +1356,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             throw new InvalidOperationException("Compiled binding emission requires a resolvable source type.");
 
         var range = member.SourceRange;
-        throw new FormaXamlCompilationException([
+        throw new ViewCompilationException([
             new FormaDiagnostic(
                 FormaDiagnosticCodes.RelativeSource,
                 FormaDiagnosticSeverity.Error,
@@ -1522,16 +1460,16 @@ public sealed class CompileFormaXaml : FormaXamlTask
             var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
             var controlType = formaAssembly.MainModule.GetType("Forma.Control");
             var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
-            var styleType = formaAssembly.MainModule.GetType("Forma.Xaml.Style");
-            var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSetter`1");
-            var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
-            var styleEngineType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleEngine");
-            var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
+            var styleType = formaAssembly.MainModule.GetType("Forma.Style");
+            var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.StyleSetter`1");
+            var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.ViewProperty`1");
+            var styleEngineType = formaAssembly.MainModule.GetType("Forma.StyleEngine");
+            var staticResourceType = formaAssembly.MainModule.GetType("Forma.StaticResource");
             var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
             var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
             var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
             var styleConstructor = module.ImportReference(styleType.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 1 &&
-                method.Parameters[0].ParameterType.FullName == "Forma.Xaml.StyleSelector"));
+                method.Parameters[0].ParameterType.FullName == "Forma.StyleSelector"));
             var addSetter = module.ImportReference(styleType.Methods.Single(method => method.Name == "AddSetter"));
             var addTransition = module.ImportReference(styleType.Methods.Single(method => method.Name == "AddTransition"));
             var resourcesGetter = module.ImportReference(FindProperty(controlType, "Resources")!.GetMethod);
@@ -1596,7 +1534,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                     }
                     if (valueMember.Value is FormaResourceValue { IsDynamic: true } dynamicResource)
                     {
-                        var dynamicSetterDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.DynamicStyleSetter`1");
+                        var dynamicSetterDefinition = formaAssembly.MainModule.GetType("Forma.DynamicStyleSetter`1");
                         var dynamicSetterType = new GenericInstanceType(module.ImportReference(dynamicSetterDefinition));
                         dynamicSetterType.GenericArguments.Add(valueType);
                         body.Emit(OpCodes.Ldstr, dynamicResource.Key);
@@ -1643,7 +1581,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
                     var xamlPropertyType = new GenericInstanceType(module.ImportReference(xamlPropertyDefinition));
                     xamlPropertyType.GenericArguments.Add(valueType);
                     var xamlPropertyConstructor = MakeClosedMethod(module, xamlPropertyDefinition.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 4), xamlPropertyType);
-                    var transitionType = formaAssembly.MainModule.GetType("Forma.Xaml." + transition.TypeName)
+                    var transitionType = formaAssembly.MainModule.GetType("Forma." + transition.TypeName)
                         ?? throw new InvalidOperationException($"Style transition type '{transition.TypeName}' was not found.");
                     var transitionConstructor = module.ImportReference(transitionType.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 3));
                     body.Emit(OpCodes.Ldloc, styleVariable);
@@ -1817,7 +1755,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             }
 
             var registrations = candidateType.Module.Assembly.CustomAttributes.Where(attribute =>
-                attribute.AttributeType.FullName == "Forma.Xaml.PseudoStateAttribute" && attribute.ConstructorArguments.Count == 4 &&
+                attribute.AttributeType.FullName == "Forma.PseudoStateAttribute" && attribute.ConstructorArguments.Count == 4 &&
                 string.Equals(attribute.ConstructorArguments[0].Value as string, state, StringComparison.Ordinal)).ToArray();
             if (registrations.Length == 0)
                 throw new InvalidOperationException($"Pseudo state ':{state}' is not registered for selector type '{candidateType.Name}'.");
@@ -1858,8 +1796,8 @@ public sealed class CompileFormaXaml : FormaXamlTask
 
     private static void EmitStyleSelector(ILProcessor body, ModuleDefinition module, AssemblyDefinition formaAssembly, StyleSelector selector)
     {
-        var selectorType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelector");
-        var armType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorArm");
+        var selectorType = formaAssembly.MainModule.GetType("Forma.StyleSelector");
+        var armType = formaAssembly.MainModule.GetType("Forma.StyleSelectorArm");
         EmitReferenceArray(body, module, module.ImportReference(armType), selector.Arms, arm =>
             EmitStyleSelectorArm(body, module, formaAssembly, arm));
         body.Emit(OpCodes.Newobj, module.ImportReference(selectorType.Methods.Single(method => method.IsConstructor && !method.IsStatic)));
@@ -1867,9 +1805,9 @@ public sealed class CompileFormaXaml : FormaXamlTask
 
     private static void EmitStyleSelectorArm(ILProcessor body, ModuleDefinition module, AssemblyDefinition formaAssembly, StyleSelectorArm arm)
     {
-        var compoundType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorCompound");
-        var combinatorType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorCombinator");
-        var armType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorArm");
+        var compoundType = formaAssembly.MainModule.GetType("Forma.StyleSelectorCompound");
+        var combinatorType = formaAssembly.MainModule.GetType("Forma.StyleSelectorCombinator");
+        var armType = formaAssembly.MainModule.GetType("Forma.StyleSelectorArm");
         EmitReferenceArray(body, module, module.ImportReference(compoundType), arm.Compounds, compound =>
             EmitStyleSelectorCompound(body, module, formaAssembly, compound));
         body.Emit(OpCodes.Ldc_I4, arm.Combinators.Count);
@@ -1886,7 +1824,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
 
     private static void EmitStyleSelectorCompound(ILProcessor body, ModuleDefinition module, AssemblyDefinition formaAssembly, StyleSelectorCompound compound)
     {
-        var compoundType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorCompound");
+        var compoundType = formaAssembly.MainModule.GetType("Forma.StyleSelectorCompound");
         EmitNullableString(body, NormalizeSelectorTypeName(compound.TypeName));
         body.Emit(compound.IsUniversal ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
         EmitNullableString(body, compound.Name);
@@ -1894,7 +1832,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         EmitStringArray(body, module, compound.PseudoStates);
         EmitReferenceArray(body, module, module.ImportReference(compoundType), compound.Negations, negation =>
             EmitStyleSelectorCompound(body, module, formaAssembly, negation));
-        var predicateType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSelectorPredicate");
+        var predicateType = formaAssembly.MainModule.GetType("Forma.StyleSelectorPredicate");
         EmitReferenceArray(body, module, module.ImportReference(predicateType), compound.Predicates, predicate =>
         {
             EmitNullableString(body, predicate.Kind);
@@ -1981,8 +1919,8 @@ public sealed class CompileFormaXaml : FormaXamlTask
     {
         var conditionNode = FindAdaptiveCondition(lowered, styleNode);
         if (conditionNode == null) return;
-        var adaptiveType = formaAssembly.MainModule.GetType("Forma.Xaml.AdaptiveCondition");
-        var styleType = formaAssembly.MainModule.GetType("Forma.Xaml.Style");
+        var adaptiveType = formaAssembly.MainModule.GetType("Forma.AdaptiveCondition");
+        var styleType = formaAssembly.MainModule.GetType("Forma.Style");
         var conditionVariable = new VariableDefinition(module.ImportReference(adaptiveType));
         method.Body.Variables.Add(conditionVariable);
         method.Body.InitLocals = true;
@@ -2083,7 +2021,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
             body.Emit(OpCodes.Ldc_I4, Convert.ToInt32(field.Constant, System.Globalization.CultureInfo.InvariantCulture));
             return;
         }
-        var converterType = formaAssembly.MainModule.GetType("Forma.Xaml.XamlValueConverter");
+        var converterType = formaAssembly.MainModule.GetType("Forma.ViewValueConverter");
         var methodName = valueType.FullName switch
         {
             "Microsoft.Xna.Framework.Color" => "ParseColor",
@@ -2352,11 +2290,11 @@ public sealed class CompileFormaXaml : FormaXamlTask
         const string colorType = "Microsoft.Xna.Framework.Color";
         var converterName = valueType.FullName switch
         {
-            colorType => nameof(XamlValueConverter.PremultiplyCssResourceColor),
-            "System.Nullable`1<Microsoft.Xna.Framework.Color>" => nameof(XamlValueConverter.PremultiplyCssNullableResourceColor),
+            colorType => nameof(ViewValueConverter.PremultiplyCssResourceColor),
+            "System.Nullable`1<Microsoft.Xna.Framework.Color>" => nameof(ViewValueConverter.PremultiplyCssNullableResourceColor),
             _ => throw new InvalidOperationException("A CSS paint resource requires a Color or nullable Color property."),
         };
-        var converter = formaAssembly.MainModule.GetType("Forma.Xaml.XamlValueConverter").Methods
+        var converter = formaAssembly.MainModule.GetType("Forma.ViewValueConverter").Methods
             .Single(method => method.Name == converterName);
         var delegateType = MakeDelegateType(module, typeof(Func<,>), module.TypeSystem.Object, valueType);
         EmitDelegate(body, delegateType, module.ImportReference(converter));
@@ -2373,7 +2311,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
     }
 }
 
-internal static class FormaXamlAssemblyWriter
+internal static class ViewAssemblyWriter
 {
     internal const int MaxAttempts = 5;
     private const int InitialDelayMilliseconds = 50;
@@ -2403,7 +2341,7 @@ internal static class FormaXamlAssemblyWriter
     }
 }
 
-public sealed class ValidateFormaSvg : FormaXamlTask
+public sealed class ValidateFormaSvg : FormaBuildTask
 {
     [Required] public ITaskItem[] SvgFiles { get; set; } = [];
     [Required] public string AssemblyName { get; set; } = string.Empty;
@@ -2421,7 +2359,7 @@ public sealed class ValidateFormaSvg : FormaXamlTask
             if (string.IsNullOrWhiteSpace(fullPath)) fullPath = Path.GetFullPath(file.ItemSpec);
             if (!File.Exists(fullPath))
             {
-                Log.LogError("Forma XAML", FormaDiagnosticCodes.SvgAssetMissing, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' was not found.");
+                Log.LogError("Forma", FormaDiagnosticCodes.SvgAssetMissing, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' was not found.");
                 success = false;
                 continue;
             }
@@ -2433,13 +2371,13 @@ public sealed class ValidateFormaSvg : FormaXamlTask
             }
             catch (Exception exception) when (exception is SvgLoadException or IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                Log.LogError("Forma XAML", FormaDiagnosticCodes.SvgAssetInvalid, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' is invalid: {exception.Message}");
+                Log.LogError("Forma", FormaDiagnosticCodes.SvgAssetInvalid, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' is invalid: {exception.Message}");
                 success = false;
                 continue;
             }
             if (logicalNames.TryGetValue(logicalName, out var existing))
             {
-                Log.LogError("Forma XAML", FormaDiagnosticCodes.SvgAssetDuplicate, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' duplicates '{existing.ItemSpec}'.");
+                Log.LogError("Forma", FormaDiagnosticCodes.SvgAssetDuplicate, null, file.ItemSpec, 1, 1, 0, 0, $"SVG asset '{file.ItemSpec}' duplicates '{existing.ItemSpec}'.");
                 success = false;
                 continue;
             }

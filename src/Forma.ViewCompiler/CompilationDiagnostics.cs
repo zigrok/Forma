@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-namespace Forma.Xaml.Compiler;
+namespace Forma.Authoring;
 
 public static class FormaDiagnosticCodes
 {
@@ -29,10 +29,10 @@ public static class FormaDiagnosticCodes
     public const string DuplicateRootClass = "FXAML7002";
 }
 
-public sealed class FormaXamlCompilationException : Exception
+public sealed class ViewCompilationException : Exception
 {
-    public FormaXamlCompilationException(IReadOnlyList<FormaDiagnostic> diagnostics)
-        : base(diagnostics.Count == 0 ? "Forma XAML compilation failed." : diagnostics[0].ToString())
+    public ViewCompilationException(IReadOnlyList<FormaDiagnostic> diagnostics)
+        : base(diagnostics.Count == 0 ? "Forma view compilation failed." : diagnostics[0].ToString())
     {
         Diagnostics = diagnostics;
     }

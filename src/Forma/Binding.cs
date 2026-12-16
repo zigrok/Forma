@@ -8,7 +8,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     public enum BindingMode { OneTime, OneWay, TwoWay }
     public enum UpdateSourceTrigger { Default, PropertyChanged, LostFocus }
@@ -57,7 +59,7 @@ namespace Forma.Xaml
     public sealed class BindingTargetAdapter<T>
     {
         public BindingTargetAdapter(
-            XamlProperty<T> property,
+            ViewProperty<T> property,
             Func<object, Action, IDisposable> subscribeChanged = null,
             Func<object, Action, IDisposable> subscribeCommit = null,
             UpdateSourceTrigger defaultTrigger = UpdateSourceTrigger.PropertyChanged)
@@ -68,7 +70,7 @@ namespace Forma.Xaml
             DefaultTrigger = defaultTrigger;
         }
 
-        public XamlProperty<T> Property { get; }
+        public ViewProperty<T> Property { get; }
         public Func<object, Action, IDisposable> SubscribeChanged { get; }
         public Func<object, Action, IDisposable> SubscribeCommit { get; }
         public UpdateSourceTrigger DefaultTrigger { get; }
@@ -77,7 +79,7 @@ namespace Forma.Xaml
     public static class BindingTargetAdapters
     {
         public static readonly BindingTargetAdapter<string> LineEditText = new BindingTargetAdapter<string>(
-            new XamlProperty<string>(nameof(LineEdit.Text), target => ((LineEdit)target).Text, (target, value) => ((LineEdit)target).Text = value),
+            new ViewProperty<string>(nameof(LineEdit.Text), target => ((LineEdit)target).Text, (target, value) => ((LineEdit)target).Text = value),
             (target, update) => BindingSubscriptions.Event<Action<LineEdit, string>>(
                 handler => ((LineEdit)target).TextChanged += handler,
                 handler => ((LineEdit)target).TextChanged -= handler,
@@ -89,42 +91,42 @@ namespace Forma.Xaml
             UpdateSourceTrigger.PropertyChanged);
 
         public static readonly BindingTargetAdapter<float> RangeValue = new BindingTargetAdapter<float>(
-            new XamlProperty<float>(nameof(Range.Value), target => ((Range)target).Value, (target, value) => ((Range)target).Value = value),
+            new ViewProperty<float>(nameof(Range.Value), target => ((Range)target).Value, (target, value) => ((Range)target).Value = value),
             (target, update) => BindingSubscriptions.Event<Action<Range, float>>(
                 handler => ((Range)target).ValueChanged += handler,
                 handler => ((Range)target).ValueChanged -= handler,
                 (_, _) => update()));
 
         public static readonly BindingTargetAdapter<bool> ButtonPressed = new BindingTargetAdapter<bool>(
-            new XamlProperty<bool>(nameof(BaseButton.ButtonPressed), target => ((BaseButton)target).ButtonPressed, (target, value) => ((BaseButton)target).ButtonPressed = value),
+            new ViewProperty<bool>(nameof(BaseButton.ButtonPressed), target => ((BaseButton)target).ButtonPressed, (target, value) => ((BaseButton)target).ButtonPressed = value),
             (target, update) => BindingSubscriptions.Event<Action<BaseButton, bool>>(
                 handler => ((BaseButton)target).Toggled += handler,
                 handler => ((BaseButton)target).Toggled -= handler,
                 (_, _) => update()));
 
         public static readonly BindingTargetAdapter<bool> CheckBoxChecked = new BindingTargetAdapter<bool>(
-            new XamlProperty<bool>(nameof(CheckBox.Checked), target => ((CheckBox)target).Checked, (target, value) => ((CheckBox)target).Checked = value),
+            new ViewProperty<bool>(nameof(CheckBox.Checked), target => ((CheckBox)target).Checked, (target, value) => ((CheckBox)target).Checked = value),
             (target, update) => BindingSubscriptions.Event<Action<BaseButton, bool>>(
                 handler => ((CheckBox)target).Toggled += handler,
                 handler => ((CheckBox)target).Toggled -= handler,
                 (_, _) => update()));
 
         public static readonly BindingTargetAdapter<int> OptionButtonSelected = new BindingTargetAdapter<int>(
-            new XamlProperty<int>(nameof(OptionButton.Selected), target => ((OptionButton)target).Selected, (target, value) => ((OptionButton)target).Select(value)),
+            new ViewProperty<int>(nameof(OptionButton.Selected), target => ((OptionButton)target).Selected, (target, value) => ((OptionButton)target).Select(value)),
             (target, update) => BindingSubscriptions.Event<Action<OptionButton, int>>(
                 handler => ((OptionButton)target).ItemSelected += handler,
                 handler => ((OptionButton)target).ItemSelected -= handler,
                 (_, _) => update()));
 
         public static readonly BindingTargetAdapter<int> ListBoxSelectedIndex = new BindingTargetAdapter<int>(
-            new XamlProperty<int>(nameof(ListBox.SelectedIndex), target => ((ListBox)target).SelectedIndex, (target, value) => ((ListBox)target).SelectedIndex = value),
+            new ViewProperty<int>(nameof(ListBox.SelectedIndex), target => ((ListBox)target).SelectedIndex, (target, value) => ((ListBox)target).SelectedIndex = value),
             (target, update) => BindingSubscriptions.Event<EventHandler<ListBoxSelectionChangedEventArgs>>(
                 handler => ((ListBox)target).SelectionChanged += handler,
                 handler => ((ListBox)target).SelectionChanged -= handler,
                 (_, _) => update()));
 
         public static readonly BindingTargetAdapter<object> ListBoxSelectedItem = new BindingTargetAdapter<object>(
-            new XamlProperty<object>(nameof(ListBox.SelectedItem), target => ((ListBox)target).SelectedItem, (target, value) => ((ListBox)target).SelectedItem = value),
+            new ViewProperty<object>(nameof(ListBox.SelectedItem), target => ((ListBox)target).SelectedItem, (target, value) => ((ListBox)target).SelectedItem = value),
             (target, update) => BindingSubscriptions.Event<EventHandler<ListBoxSelectionChangedEventArgs>>(
                 handler => ((ListBox)target).SelectionChanged += handler,
                 handler => ((ListBox)target).SelectionChanged -= handler,
@@ -148,7 +150,7 @@ namespace Forma.Xaml
                 (source, update) => source is INotifyPropertyChanged notifications
                     ? BindingSubscriptions.PropertyChanged(notifications, sourcePropertyName, update)
                     : null);
-            var property = new XamlProperty<TValue>(sourcePropertyName, getTarget, setTarget);
+            var property = new ViewProperty<TValue>(sourcePropertyName, getTarget, setTarget);
             return Attach(root, target, path, new BindingTargetAdapter<TValue>(property), value => value);
         }
 
@@ -168,7 +170,7 @@ namespace Forma.Xaml
                 (source, update) => source is INotifyPropertyChanged notifications
                     ? BindingSubscriptions.PropertyChanged(notifications, sourcePropertyName, update)
                     : null);
-            var property = new XamlProperty<TValue>(sourcePropertyName, getTarget, setTarget);
+            var property = new ViewProperty<TValue>(sourcePropertyName, getTarget, setTarget);
             return Attach(root, target, resolveSource, path, new BindingTargetAdapter<TValue>(property), value => value);
         }
 
@@ -206,7 +208,7 @@ namespace Forma.Xaml
         {
             if (read == null) throw new ArgumentNullException(nameof(read));
             var path = new CompiledBindingPath<TSource, TValue>(source => BindingValue<TValue>.FromValue(read(source)));
-            var property = new XamlProperty<TValue>(sourcePropertyName, getTarget, setTarget);
+            var property = new ViewProperty<TValue>(sourcePropertyName, getTarget, setTarget);
             return Attach(root, target, resolveSource, path, new BindingTargetAdapter<TValue>(property), value => value, null,
                 new BindingOptions<TValue> { Mode = BindingMode.OneTime }, observeAncestry);
         }
@@ -369,7 +371,7 @@ namespace Forma.Xaml
         private readonly Func<TTargetValue, TSourceValue> _convertBack;
         private readonly BindingOptions<TTargetValue> _options;
         private readonly bool _observeAncestry;
-        private XamlValueContribution<TTargetValue> _targetValue;
+        private ViewValueContribution<TTargetValue> _targetValue;
         private IDisposable _sourceSubscription;
         private IDisposable _targetSubscription;
         private IDisposable _commitSubscription;
@@ -403,7 +405,7 @@ namespace Forma.Xaml
             Validate();
             try
             {
-                _targetValue = XamlValues.Set(target, targetAdapter.Property, XamlValueLayer.Local, targetAdapter.Property.GetValue(target));
+                _targetValue = ViewValues.Set(target, targetAdapter.Property, ViewValueLayer.Local, targetAdapter.Property.GetValue(target));
                 if (_options.Mode != BindingMode.OneTime) _root.DataContextChanged += DataContextChanged;
                 if (_observeAncestry)
                 {

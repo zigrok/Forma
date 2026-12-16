@@ -4,9 +4,10 @@
 using System.Globalization;
 using System.Text.Json;
 using Forma.Xaml;
-using Forma.Xaml.Compiler;
 using Forma.Html.Compiler;
 using Microsoft.Xna.Framework;
+
+using Forma.Authoring;
 
 namespace Forma.Html.Tool;
 
@@ -49,23 +50,24 @@ internal static class InspectCommand
             return 2;
         }
 
-        var (source, relativePath) = Program.ConvertWebSource(file);
+        var (source, _) = Program.ConvertWebSource(file);
         if (!source.Succeeded)
             return ReportDiagnostics(source.Diagnostics);
 
         Control root;
-        var generatedPath = file + ".xaml";
         try
         {
-            var callbacks = FormaXamlCompiler.CreateSre().CompileSre(source.Xaml, generatedPath);
+            var document = new ViewDocument(file, source.Document!.Root, source.Document.Namespaces);
+            var diagnostics = new List<FormaDiagnostic>();
+            ViewValidator.Validate(document, new ViewValidationOptions { DataTypeAttribute = "data-type" }, diagnostics);
+            if (diagnostics.Any(diagnostic => diagnostic.Severity == FormaDiagnosticSeverity.Error))
+                return ReportDiagnostics(source.Diagnostics.Concat(diagnostics));
+            var callbacks = ViewEmitter.CreateSre().CompileSre(new ViewLowerer().Lower("", document));
             root = (Control)callbacks.Build(null);
         }
-        catch (FormaXamlCompilationException error)
+        catch (ViewCompilationException error)
         {
-            var diagnostics = error.Diagnostics.Select(diagnostic => diagnostic.Location.FilePath == generatedPath
-                ? diagnostic with { Location = source.Map.Map(relativePath, diagnostic.Location.Line) ?? new FormaSourceLocation(relativePath, 1, 1) }
-                : diagnostic);
-            return ReportDiagnostics(source.Diagnostics.Concat(diagnostics));
+            return ReportDiagnostics(source.Diagnostics.Concat(error.Diagnostics));
         }
 
         using var context = new UIContext { ViewportSize = viewport };

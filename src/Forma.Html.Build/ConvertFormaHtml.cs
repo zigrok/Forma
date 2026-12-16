@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using Forma.Authoring;
 using Forma.Html.Compiler;
-using Forma.Xaml.Build;
+using Forma.Authoring.Build;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
 
@@ -12,13 +13,14 @@ namespace Forma.Html.Build;
 /// Converts declared .html views and their linked .css to canonical XAML in the intermediate directory.
 /// Shared stylesheets are parsed once per build and expanded in the context of each linking view.
 /// </summary>
-public sealed class ConvertFormaHtml : FormaXamlTask
+public sealed class ConvertFormaHtml : FormaBuildTask
 {
     [Required] public ITaskItem[] HtmlFiles { get; set; } = [];
     [Required] public string OutputDirectory { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
     public bool EmitOrigins { get; set; } = true;
-    [Output] public ITaskItem[] XamlFiles { get; private set; } = [];
+    public bool RequireCompiledBindings { get; set; }
+    [Output] public ITaskItem[] Views { get; private set; } = [];
     [Output] public ITaskItem[] LinkedStylesheets { get; private set; } = [];
 
     public override bool Execute()
@@ -33,27 +35,28 @@ public sealed class ConvertFormaHtml : FormaXamlTask
         {
             var path = file.GetMetadata("FullPath");
             var relative = Path.GetRelativePath(ProjectDirectory, path).Replace(Path.DirectorySeparatorChar, '/');
-            var result = FormaHtmlConverter.Convert(File.ReadAllText(path), relative, project);
+            var result = FormaHtmlConverter.ReadView(File.ReadAllText(path), relative, project);
             success &= LogDiagnostics(Fresh(result.Diagnostics));
             if (!result.Succeeded) continue;
+            var validation = new List<FormaDiagnostic>();
+            ViewValidator.Validate(result.Document!, new ViewValidationOptions
+            {
+                RequireCompiledBindings = RequireCompiledBindings,
+                DataTypeAttribute = "data-type",
+            }, validation);
+            if (!LogDiagnostics(Fresh(validation))) { success = false; continue; }
+
             var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(relative)));
-            var output = Path.Combine(OutputDirectory, id + ".xaml");
-            WriteIfChanged(output, result.Xaml);
-            WriteIfChanged(output + ".fhtmlmap", result.Map.Serialize(relative));
+            var output = Path.Combine(OutputDirectory, id + ".formaview");
+            WriteIfChanged(output, ViewInterchange.Write(result.Document!));
             var item = new TaskItem(output);
             item.SetMetadata("SourceView", relative);
             generated.Add(item);
         }
 
-        XamlFiles = generated.ToArray();
+        Views = generated.ToArray();
         LinkedStylesheets = project.Sheets.Where(sheet => sheet.Exists &&
             sheet.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)).Select(sheet => new TaskItem(sheet.Path)).ToArray();
         return success;
-    }
-
-    private static void WriteIfChanged(string path, string content)
-    {
-        if (File.Exists(path) && File.ReadAllText(path) == content) return;
-        File.WriteAllText(path, content);
     }
 }

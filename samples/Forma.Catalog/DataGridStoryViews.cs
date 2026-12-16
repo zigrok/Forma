@@ -4,7 +4,6 @@
 using System.Collections;
 using System.Collections.ObjectModel;
 using Forma;
-using Forma.Xaml;
 
 namespace Forma.Catalog;
 
@@ -58,7 +57,7 @@ public sealed class FlatDataGridStoryView : BoxContainer
     {
         ViewModel = new CatalogGridStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         _grid = scope.Find<DataGrid>("FlatGrid");
         _filter = scope.Find<LineEdit>("GridFilter");
@@ -143,7 +142,7 @@ public sealed class HierarchicalDataGridStoryView : BoxContainer
     {
         ViewModel = new CatalogTreeStoryViewModel();
         DataContext = ViewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         _grid = scope.Find<DataGrid>("TreeGrid");
         _filter = scope.Find<LineEdit>("TreeFilter");
