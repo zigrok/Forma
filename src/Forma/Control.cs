@@ -40,6 +40,7 @@ namespace Forma
         private bool? _cachedHasWorldTransform;
         private Control _visualParent;
         [ThreadStatic] private static int _projectionRemovalNotifications;
+        [ThreadStatic] private static HashSet<Control> _ancestryVisitBuffer;
         private Vector2 _size;
         private Vector2 _customMinimumSize;
         private CssExtent _cssWidth;
@@ -990,7 +991,23 @@ namespace Forma
 
         private void NotifyInheritanceAncestryChanged()
         {
-            NotifyAncestryChanged(new HashSet<Control>());
+            var visited = _ancestryVisitBuffer ?? new HashSet<Control>();
+            // A ParentChanged handler can mutate another tree synchronously.
+            // Give each active traversal exclusive use of its visit set.
+            _ancestryVisitBuffer = null;
+            try
+            {
+                NotifyAncestryChanged(visited);
+            }
+            finally
+            {
+                // Do not retain a large screen's capacity on the UI thread.
+                if (visited.Count <= 256)
+                {
+                    visited.Clear();
+                    _ancestryVisitBuffer = visited;
+                }
+            }
         }
 
         private void NotifyAncestryChanged(HashSet<Control> visited)
@@ -1470,46 +1487,54 @@ namespace Forma
                 if (!EqualityComparer<T>.Default.Equals(pair.Value, getValue(pair.Key))) pair.Key.OnPropertyChanged(propertyName);
         }
 
-        private Dictionary<Control, InheritedState> CaptureInheritedStates()
+        private InheritedStateSnapshot CaptureInheritedStates()
         {
-            var states = new Dictionary<Control, InheritedState>();
-            CaptureInheritedStates(this, states);
-            return states;
+            var root = new InheritedState(this);
+            if (_inheritanceChildren.Count == 0) return new InheritedStateSnapshot(root, null);
+
+            var descendants = new List<(Control, InheritedState)>(_inheritanceChildren.Count);
+            foreach (var child in _inheritanceChildren) CaptureDescendantStates(child, descendants);
+            return new InheritedStateSnapshot(root, descendants);
         }
 
-        private static void CaptureInheritedStates(Control control, Dictionary<Control, InheritedState> states)
+        private static void CaptureDescendantStates(Control control, List<(Control Control, InheritedState State)> states)
         {
-            states.Add(control, new InheritedState(control));
-            foreach (var child in control._inheritanceChildren) CaptureInheritedStates(child, states);
+            states.Add((control, new InheritedState(control)));
+            foreach (var child in control._inheritanceChildren) CaptureDescendantStates(child, states);
         }
 
-        private void NotifyInheritedStateChanges(Dictionary<Control, InheritedState> previous)
+        private void NotifyInheritedStateChanges(InheritedStateSnapshot previous)
         {
-            foreach (var pair in previous)
+            NotifyInheritedStateChange(this, previous.Root);
+            if (previous.Descendants == null) return;
+            foreach (var (control, state) in previous.Descendants) NotifyInheritedStateChange(control, state);
+        }
+
+        private static void NotifyInheritedStateChange(Control control, InheritedState state)
+        {
+            if (state.IsEffectivelyEnabled != control.IsEffectivelyEnabled)
             {
-                var control = pair.Key;
-                var state = pair.Value;
-                if (state.IsEffectivelyEnabled != control.IsEffectivelyEnabled)
-                {
-                    control.OnPropertyChanged(nameof(IsEffectivelyEnabled));
-                    control.NotifyPseudoStateChanged("disabled");
-                }
-                if (state.Foreground != control.Foreground) control.OnPropertyChanged(nameof(Foreground));
-                if (!ReferenceEquals(state.FontFamily, control.FontFamily)) control.OnPropertyChanged(nameof(FontFamily));
-                if (state.FontSize != control.FontSize) control.OnPropertyChanged(nameof(FontSize));
-                if (state.FontWeight != control.FontWeightState)
-                {
-                    control.QueueLayout();
-                    control.OnPropertyChanged(nameof(FontWeight));
-                }
-                if (state.FontStyle != control.FontStyle) control.OnPropertyChanged(nameof(FontStyle));
-                if (state.FontStretch != control.FontStretch) control.OnPropertyChanged(nameof(FontStretch));
-                if (state.Language != control.Language) control.OnPropertyChanged(nameof(Language));
-                if (state.LayoutDirection != control.EffectiveLayoutDirection) control.OnPropertyChanged(nameof(EffectiveLayoutDirection));
-                if (state.PixelSnapping != control.IsPixelSnappingEnabled) control.OnPropertyChanged(nameof(IsPixelSnappingEnabled));
-                if (state.Cursor != control.EffectiveCursor) control.OnPropertyChanged(nameof(EffectiveCursor));
+                control.OnPropertyChanged(nameof(IsEffectivelyEnabled));
+                control.NotifyPseudoStateChanged("disabled");
             }
+            if (state.Foreground != control.Foreground) control.OnPropertyChanged(nameof(Foreground));
+            if (!ReferenceEquals(state.FontFamily, control.FontFamily)) control.OnPropertyChanged(nameof(FontFamily));
+            if (state.FontSize != control.FontSize) control.OnPropertyChanged(nameof(FontSize));
+            if (state.FontWeight != control.FontWeightState)
+            {
+                control.QueueLayout();
+                control.OnPropertyChanged(nameof(FontWeight));
+            }
+            if (state.FontStyle != control.FontStyle) control.OnPropertyChanged(nameof(FontStyle));
+            if (state.FontStretch != control.FontStretch) control.OnPropertyChanged(nameof(FontStretch));
+            if (state.Language != control.Language) control.OnPropertyChanged(nameof(Language));
+            if (state.LayoutDirection != control.EffectiveLayoutDirection) control.OnPropertyChanged(nameof(EffectiveLayoutDirection));
+            if (state.PixelSnapping != control.IsPixelSnappingEnabled) control.OnPropertyChanged(nameof(IsPixelSnappingEnabled));
+            if (state.Cursor != control.EffectiveCursor) control.OnPropertyChanged(nameof(EffectiveCursor));
         }
+
+        private readonly record struct InheritedStateSnapshot(InheritedState Root,
+            List<(Control Control, InheritedState State)> Descendants);
 
         private readonly struct InheritedState
         {
