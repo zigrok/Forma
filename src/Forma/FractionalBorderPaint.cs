@@ -11,8 +11,37 @@ namespace Forma
     /// <summary>Caches horizontal runs of equal premultiplied paint in physical pixel coordinates.</summary>
     internal sealed class FractionalBorderPaint
     {
-        private readonly record struct PaintKey(Vector2 Origin, Vector2 Size, float Scale, Thickness Inset,
+        internal readonly record struct PaintKey(Vector2 Origin, Vector2 Size, float Scale, Thickness Inset,
             CornerRadius OuterRadius, CornerRadius InnerRadius, Color Edge, Color Fill);
+
+        internal sealed class MeshCache
+        {
+            internal const int MaximumEntries = 64;
+            internal const int MaximumVertices = 32_768;
+            private readonly Dictionary<PaintKey, VertexPositionColor[]> _meshes = new();
+            private readonly Queue<PaintKey> _insertionOrder = new();
+            private int _vertices;
+
+            internal VertexPositionColor[] GetOrCreate(PaintKey key)
+            {
+                if (_meshes.TryGetValue(key, out var cached)) return cached;
+
+                var mesh = CreateMesh(key);
+                var vertexCount = mesh?.Length ?? 0;
+                if (vertexCount > MaximumVertices) return mesh;
+
+                while (_meshes.Count >= MaximumEntries || _vertices + vertexCount > MaximumVertices)
+                {
+                    var oldest = _insertionOrder.Dequeue();
+                    _vertices -= _meshes[oldest]?.Length ?? 0;
+                    _meshes.Remove(oldest);
+                }
+                _meshes.Add(key, mesh);
+                _insertionOrder.Enqueue(key);
+                _vertices += vertexCount;
+                return mesh;
+            }
+        }
 
         private PaintKey _key;
         private VertexPositionColor[] _mesh;
@@ -28,7 +57,7 @@ namespace Forma
             if (key != _key)
             {
                 _key = key;
-                _mesh = CreateMesh(key);
+                _mesh = context.FractionalBorderMeshes.GetOrCreate(key);
             }
             if (_mesh == null) return false;
             if (_mesh.Length > 0) context.DrawTriangles(_mesh, _mesh.Length, offset + anchor / scale);

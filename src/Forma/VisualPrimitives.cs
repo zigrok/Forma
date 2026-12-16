@@ -188,7 +188,6 @@ namespace Forma
                 MathF.Max(0, CornerRadius.TopRight - MathF.Max(right, top)),
                 MathF.Max(0, CornerRadius.BottomRight - MathF.Max(right, bottom)),
                 MathF.Max(0, CornerRadius.BottomLeft - MathF.Max(left, bottom)));
-            var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
             var outerGeometry = (Size, CornerRadius);
             if (_outerPath == null || _outerPathGeometry != outerGeometry)
             {
@@ -213,20 +212,27 @@ namespace Forma
                 (BorderBrush != null || Background != null) && context.Drawing.HasDefaultPaintState &&
                 (_fractionalPaint ??= new FractionalBorderPaint()).TryDraw(context, GlobalPosition, Size,
                     stroke, CornerRadius, innerRadius, PaintColor(BorderBrush), PaintColor(Background));
-            if (!hasCoveragePaint && (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
+            if (!hasCoveragePaint)
             {
-                var contours = new List<IReadOnlyList<Vector2>>();
-                contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
-                contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
-                var ring = GeometryPaths.FromContours(contours);
-                if (hasSideBrushes)
-                    DrawBorderSides(context.Drawing, ring, transform, stroke);
-                else
-                    context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
-            }
-            if (!hasCoveragePaint && Background != null && width > 0 && height > 0)
-            {
-                context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
+                var paintBorder = (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0);
+                var paintBackground = Background != null && width > 0 && height > 0;
+                if (paintBorder || paintBackground)
+                {
+                    var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
+                    if (paintBorder)
+                    {
+                        var contours = new List<IReadOnlyList<Vector2>>();
+                        contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
+                        contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
+                        var ring = GeometryPaths.FromContours(contours);
+                        if (hasSideBrushes)
+                            DrawBorderSides(context.Drawing, ring, transform, stroke);
+                        else
+                            context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
+                    }
+                    if (paintBackground)
+                        context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
+                }
             }
             for (var i = 0; i < _shadows.Count; i++)
             {
