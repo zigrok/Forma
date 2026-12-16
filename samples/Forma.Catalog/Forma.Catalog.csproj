@@ -7,6 +7,7 @@
     <Nullable>disable</Nullable>
     <CatalogBackend Condition="'$(CatalogBackend)' == ''">$(FormaRuntime)</CatalogBackend>
     <FormaHtmlBuildAssembly>$(MSBuildThisFileDirectory)../../src/Forma.Html.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
+    <FormaXamlBuildAssembly>$(FormaHtmlBuildAssembly)</FormaXamlBuildAssembly>
     <FormaXamlHotReload Condition="'$(FormaXamlHotReload)' == '' And '$(Configuration)' == 'Debug'">true</FormaXamlHotReload>
     <FormaXamlHotReload Condition="'$(FormaXamlHotReload)' == ''">false</FormaXamlHotReload>
     <DefineConstants Condition="'$(FormaXamlHotReload)' == 'true'">$(DefineConstants);FORMA_XAML_HOT_RELOAD</DefineConstants>
@@ -67,5 +68,6 @@
   </ItemGroup>
 
   <Import Project="../../src/Forma.Html.Build/buildTransitive/Forma.Html.Build.targets" />
+  <Import Project="../../src/Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" />
 
 </Project>
