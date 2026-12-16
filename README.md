@@ -62,7 +62,7 @@ deployment, and rollback.
 Pair `Forma.Html.Build.MonoGame` or `Forma.Html.Build.FNA` with the matching core package.
 Declare each HTML view as a `FormaWebView` item and link its stylesheets in the HTML.
 The `forma-html` tool validates views and runs project previews. See the
-[HTML and CSS quick start](https://zigrok.github.io/Forma/latest/getting-started/html-first-ui.html).
+[HTML and CSS quick start](docs/getting-started/html-first-ui.md).
 
 ## Forma XAML
 
