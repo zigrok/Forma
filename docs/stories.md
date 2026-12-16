@@ -35,8 +35,17 @@ preview. Register your application’s real component views and pass sample
 values through their public APIs.
 
 Forma Catalog is the built-in host. In a source checkout, use
-`make catalog-monogame` or `make catalog-fna`. Trace Arena uses the same library
-behind its separate `make run-components-presentation` command.
+`make catalog-monogame` or `make catalog-fna`. Both commands open the searchable
+browser with the same demos, editable Properties panel and reference links.
+Debug builds keep the active demo's source hot reload and show compile
+diagnostics above the browser.
+
+Existing capture commands still select a demo by its name, such as
+`make catalog-fna CATALOG_ARGS='-- --story "Responsive Instrument Panel" --story-profile controller --screenshot instrument.png --frames 3'`.
+Use `--story-inventory` for the stable IDs, names and source paths. The former
+`--story "Forma Stories"` shortcut now selects the Canvas demo in the main
+browser. Trace Arena uses the same library behind its separate
+`make run-components-presentation` command.
 
 Forma’s release workflow builds both runtime peers from
 `scripts/release-packages.json` and runs the standalone packaged Stories

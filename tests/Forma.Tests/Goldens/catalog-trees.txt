@@ -1020,50 +1020,6 @@ Group "Transform" [Expanded]
       Generic "Position   120, 64"
     Generic
       Generic "Rotation   0 degrees"
-=== Forma Stories
-Generic
-  Generic "BrowserLayout"
-    Generic
-      Generic "Forma Stories"
-      Generic
-        ComboBox "Preview width"
-          Generic
-            Generic
-              Generic "PART_ContentPresenter"
-        Button "Reset story" #stories.reset
-          Generic
-            Generic "PART_ContentPresenter"
-      Generic "StoryWorkspace"
-        Generic
-          TextBox "Search stories"
-            Generic "PART_EditorPresenter"
-          ScrollView "StoryNavigationScroll"
-            Generic
-              Generic "PART_ScrollPresenter"
-                List "StoryList" #stories.list
-                  Generic
-              Generic
-              Generic
-        Generic
-          Generic "Interactive instrument"
-          ScrollView "StoryCanvas"
-            Generic
-              Generic "PART_ScrollPresenter"
-                Generic "PreviewHost"
-                  Generic
-                    Generic
-                      Generic
-                        Generic "Output level"
-                        Generic "Output level dial"
-                        Generic "25%"
-                        Button "Change sample level"
-                          Generic
-                            Generic "PART_ContentPresenter"
-                      Generic
-                        Generic "Signal path"
-                        Generic "Three branches connect an input to an output"
-              Generic
-              Generic
 === GraphEdit
 Canvas "GraphEdit"
   Generic "PART_GraphCanvas"

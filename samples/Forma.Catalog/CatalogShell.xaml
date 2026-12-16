@@ -2,6 +2,7 @@
     xmlns="https://forma.dev/xaml"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:Forma.Catalog"
+    xmlns:stories="clr-namespace:Forma.Stories;assembly=Forma.Stories"
     x:Class="Forma.Catalog.CatalogShell"
     x:DataType="local:CatalogShellViewModel"
     x:Name="CatalogRoot"
@@ -20,12 +21,7 @@
             Text="FORMA"
             CustomMinimumSize="178,36"
             VerticalAlignment="Center" />
-        <Label
-            x:Name="CatalogSubtitle"
-            Text="Component Catalog"
-            FontColor="#FF8F99AA"
-            HorizontalSizeFlags="Fill, Expand"
-            VerticalAlignment="Center" />
+        <Control HorizontalSizeFlags="Fill, Expand" MouseFilter="Ignore" />
         <CheckBox
             x:Name="dynamicTextMode"
             Classes="catalog-action"
@@ -74,116 +70,15 @@
                 HorizontalSizeFlags="Fill, Expand" />
         </VBoxContainer>
     </PanelContainer>
-    <HBoxContainer
-        x:Name="Workspace"
-        Separation="0"
+    <stories:StoryBrowserView
+        x:Name="Stories"
         HorizontalSizeFlags="Fill, Expand"
-        VerticalSizeFlags="Fill, Expand">
-        <PanelContainer x:Name="NavigationPanel" CustomMinimumSize="340,0">
-            <VBoxContainer Separation="8" Margins="14">
-                <LineEdit
-                    x:Name="Search"
-                    PlaceholderText="Search components"
-                    ClearButtonEnabled="True"
-                    CustomMinimumSize="0,36"
-                    Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <Tree
-                    x:Name="Navigation"
-                    HideRoot="True"
-                    AllowSearch="True"
-                    ItemHeight="26"
-                    Indent="18"
-                    HorizontalSizeFlags="Fill, Expand"
-                    VerticalSizeFlags="Fill, Expand" />
-                <Label
-                    x:Name="Count"
-                    Text="{Binding CountText}"
-                    FontColor="#FF8F99AA"
-                    CustomMinimumSize="0,22" />
-            </VBoxContainer>
-        </PanelContainer>
-        <VSeparator />
-        <VBoxContainer Separation="0" HorizontalSizeFlags="Fill, Expand">
-            <VBoxContainer
-                Separation="4"
-                Margins="24,18,24,12"
-                CustomMinimumSize="0,132">
-                <Label
-                    x:Name="StoryCategory"
-                    Text="{Binding StoryCategory}"
-                    Uppercase="True"
-                    FontColor="#FF30B9A4"
-                    CustomMinimumSize="0,20" />
-                <Label
-                    x:Name="StoryTitle"
-                    Text="{Binding StoryTitle}"
-                    CustomMinimumSize="0,30" />
-                <HBoxContainer Separation="10" CustomMinimumSize="0,24">
-                    <Label
-                        Text="{Binding DocumentationId}"
-                        FontColor="#FF8F99AA" />
-                    <LinkButton
-                        x:Name="ReferenceLink"
-                        Text="Open reference"
-                        Uri="{Binding ReferenceUrl}" />
-                </HBoxContainer>
-                <RichTextLabel
-                    x:Name="Description"
-                    Text="{Binding Description}"
-                    FitContent="False"
-                    AutowrapMode="Word"
-                    ScrollActive="False"
-                    LetterSpacing="0.25"
-                    FontColor="#FFAEB8C8"
-                    CustomMinimumSize="0,42" />
-            </VBoxContainer>
-            <HSeparator />
-            <MarginContainer ThemeOverrides="24" VerticalSizeFlags="Fill, Expand">
-                <PanelContainer x:Name="PreviewPanel">
-                    <ScrollContainer
-                        x:Name="PreviewScroll"
-                        HorizontalScrollMode="Never"
-                        FollowFocus="True"
-                        HorizontalSizeFlags="Fill, Expand"
-                        VerticalSizeFlags="Fill, Expand">
-                        <local:CatalogPreviewContainer
-                            x:Name="Preview"
-                            HorizontalSizeFlags="Fill, Expand"
-                            VerticalSizeFlags="Fill, Expand" />
-                    </ScrollContainer>
-                </PanelContainer>
-            </MarginContainer>
-        </VBoxContainer>
-        <VSeparator />
-        <PanelContainer x:Name="InspectorPanel" CustomMinimumSize="320,0">
-            <VBoxContainer Separation="8" Margins="16">
-                <Label
-                    Text="PROPERTIES"
-                    FontColor="#FFF6B949"
-                    CustomMinimumSize="0,24" />
-                <Button
-                    x:Name="Reset"
-                    Classes="catalog-action"
-                    Text="Reset story"
-                    CustomMinimumSize="0,34" />
-                <HSeparator />
-                <ScrollContainer VerticalSizeFlags="Fill, Expand" HorizontalScrollMode="Never">
-                    <VBoxContainer
-                        x:Name="Inspector"
-                        Separation="10"
-                        CustomMinimumSize="278,0" />
-                </ScrollContainer>
-            </VBoxContainer>
-        </PanelContainer>
-    </HBoxContainer>
+        VerticalSizeFlags="Fill, Expand" />
     <local:CatalogVisualResources
         x:Name="VisualResources"
         Visible="False"
         PanelBackground="#FF181D26"
-        PreviewBackground="#FF191E27"
-        PreviewBorder="#FF384252"
         AccentColor="#FF30B9A4"
-        MutedTextColor="#FF8F99AA"
         WarningColor="#FFF6B949"
         ActionSelector="Button.catalog-action"
         ActionHoverSelector="Button.catalog-action:hover"
