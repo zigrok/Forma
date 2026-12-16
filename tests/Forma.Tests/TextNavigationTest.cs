@@ -34,6 +34,58 @@ internal sealed class TextNavigationTest
         context.Update(new GameTime(), default, default);
     }
 
+    [TestCase(Keys.Back, false)]
+    [TestCase(Keys.Back, true)]
+    [TestCase(Keys.Delete, false)]
+    [TestCase(Keys.Delete, true)]
+    public void HeldDeletionEditsOnceThenRepeatsUntilRelease(Keys key, bool injected)
+    {
+        var backwards = key == Keys.Back;
+        var edit = new LineEdit { Text = backwards ? "a😀e\u0301bc" : "cbe\u0301😀a" };
+        using var context = Context(edit);
+        context.SuppressPolledInput = injected;
+        if (!backwards) edit.Select(0, 0);
+
+        if (injected) context.InjectKeyPress(key);
+        Tick(0, held: true);
+        var afterPress = backwards ? "a😀e\u0301b" : "be\u0301😀a";
+        Assert.That(edit.Text, Is.EqualTo(afterPress));
+        Tick(399, held: true);
+        Assert.That(edit.Text, Is.EqualTo(afterPress));
+        Tick(400, held: true);
+        Assert.That(edit.Text, Is.EqualTo(backwards ? "a😀e\u0301" : "e\u0301😀a"));
+        Tick(420, held: true);
+        Assert.That(edit.Text, Is.EqualTo(backwards ? "a😀e\u0301" : "e\u0301😀a"));
+        Tick(440, held: true);
+        var afterRepeat = backwards ? "a😀" : "😀a";
+        Assert.That(edit.Text, Is.EqualTo(afterRepeat));
+
+        if (injected) context.InjectKeyRelease(key);
+        Tick(480, held: false);
+        Tick(1000, held: false);
+        Assert.That(edit.Text, Is.EqualTo(afterRepeat));
+
+        void Tick(int elapsed, bool held) => context.Update(new GameTime(TimeSpan.FromMilliseconds(elapsed), TimeSpan.Zero),
+            default, held && !injected ? new KeyboardState(key) : default);
+    }
+
+    [Test]
+    public void HeldDeletionStopsWhenFocusChanges()
+    {
+        var first = new LineEdit { Text = "first" };
+        using var context = Context(first);
+        var second = new LineEdit { Text = "second" };
+        context.Add(second);
+        var held = new KeyboardState(Keys.Back);
+        context.Update(new GameTime(), default, held);
+        second.GrabFocus();
+        context.Update(new GameTime(TimeSpan.FromMilliseconds(410), TimeSpan.Zero), default, held);
+        Assert.That(second.Text, Is.EqualTo("second"));
+        first.GrabFocus();
+        context.Update(new GameTime(TimeSpan.FromMilliseconds(460), TimeSpan.Zero), default, held);
+        Assert.That(first.Text, Is.EqualTo("firs"));
+    }
+
     [TestCase(true, Keys.LeftAlt, Keys.Left, TextNavigationAction.PreviousWord)]
     [TestCase(true, Keys.RightAlt, Keys.Right, TextNavigationAction.NextWord)]
     [TestCase(true, Keys.LeftWindows, Keys.Left, TextNavigationAction.LineStart)]

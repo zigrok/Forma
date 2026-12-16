@@ -120,6 +120,32 @@ public sealed class QuiescenceTest
         Assert.That(context.WaitForSettled(), Is.True, Quiescence.Describe(context));
     }
 
+    [Test]
+    public void IdleScrollContainerDoesNotRemeasureContent()
+    {
+        using var context = CreateContext();
+        var body = new MeasuredContent();
+        context.Add(new ScrollContainer { Content = body, CustomMinimumSize = new Vector2(200, 120) });
+        Assert.That(context.WaitForSettled(), Is.True);
+
+        var before = body.Measures;
+        context.Update(new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1d / 60d)), default, default);
+
+        Assert.That(body.Measures, Is.EqualTo(before));
+        Assert.That(context.IsSettled, Is.True);
+    }
+
+    private sealed class MeasuredContent : Control
+    {
+        public int Measures { get; private set; }
+
+        public override Vector2 GetMinimumSize()
+        {
+            Measures++;
+            return new Vector2(200, 1200);
+        }
+    }
+
     /// <summary>
     /// Scrolling has to unsettle it again, or the fix above would have bought quiescence by making
     /// it meaningless.
@@ -128,16 +154,18 @@ public sealed class QuiescenceTest
     public void ScrollingUnsettlesAScrollContainerAgain()
     {
         using var context = CreateContext();
-        var body = new StackPanel { Orientation = Orientation.Vertical };
-        for (var index = 0; index < 20; index++) body.AddChild(new Label { Text = $"row {index}" });
+        var body = new MeasuredContent();
         var scroll = new ScrollContainer { Content = body, CustomMinimumSize = new Vector2(200, 120) };
         context.Add(scroll);
         context.WaitForSettled();
 
         scroll.ScrollOffset = new Vector2(0, 40);
 
+        Assert.That(scroll.ScrollOffset.Y, Is.EqualTo(40));
         Assert.That(context.IsSettled, Is.False);
         Assert.That(context.WaitForSettled(), Is.True);
+        scroll.ScrollOffset = new Vector2(0, 40);
+        Assert.That(context.IsSettled, Is.True);
     }
 
     /// <summary>

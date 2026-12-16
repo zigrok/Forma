@@ -1171,6 +1171,35 @@ namespace Forma.Tests
             Assert.That(() => lineEdit.TextVerticalAlignment = (VerticalAlignment)99, Throws.TypeOf<ArgumentOutOfRangeException>());
         }
 
+        [TestCase(VerticalAlignment.Center)]
+        [TestCase(VerticalAlignment.Bottom)]
+        public void LineEditKeepsCaretOnTheSameLineAfterClearing(VerticalAlignment alignment)
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var lineEdit = new LineEdit
+            {
+                UIFont = new DynamicUIFont(face, 17),
+                Text = "Typed text",
+                TextVerticalAlignment = alignment,
+                Padding = new Thickness(6, 4, 6, 4),
+                Size = new Vector2(160, 36),
+            };
+            var filledOffset = lineEdit.GetTextVerticalOffset(lineEdit.GetEditingLayout());
+            var filledCaret = lineEdit.GetTextInputRectangle();
+            lineEdit.SelectAll();
+            lineEdit.KeyPressed(Keys.Back);
+            var emptyLayout = lineEdit.GetEditingLayout();
+            var emptyCaret = lineEdit.GetTextInputRectangle();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(lineEdit.Text, Is.Empty);
+                Assert.That(lineEdit.GetTextVerticalOffset(emptyLayout), Is.EqualTo(filledOffset).Within(.01f));
+                Assert.That(emptyCaret.Top, Is.EqualTo(filledCaret.Top));
+                Assert.That(emptyCaret.Bottom, Is.EqualTo(filledCaret.Bottom));
+            });
+        }
+
         [Test]
         public void LineEditKeepsImePreeditSeparateAndCommitsItsReplacementRange()
         {

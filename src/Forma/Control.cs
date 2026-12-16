@@ -336,6 +336,7 @@ namespace Forma
         public Brush OutlineBrush { get; set; }
         public float OutlineWidth { get; set; }
         public float OutlineOffset { get; set; }
+        private FractionalBorderPaint _outlinePaint;
         internal virtual CornerRadius OutlineRadius => default;
         public bool ClipToBounds { get => _clipToBounds; set => SetValue(ref _clipToBounds, value, nameof(ClipToBounds)); }
         public Geometry Clip { get => _clip; set => SetValue(ref _clip, value, nameof(Clip)); }
@@ -659,8 +660,8 @@ namespace Forma
         public GrowDirection HGrowDirection { get => _hGrowDirection; set => SetValue(ref _hGrowDirection, value, nameof(HGrowDirection), true); }
         /// <summary>Matches Godot's Control.GrowVertical (default GROW_DIRECTION_END): how the vertical position compensates when the anchor-resolved height is clamped up to the minimum size.</summary>
         public GrowDirection VGrowDirection { get => _vGrowDirection; set => SetValue(ref _vGrowDirection, value, nameof(VGrowDirection), true); }
-        public Rectangle Bounds => new Rectangle((int)MathF.Round(GlobalPosition.X), (int)MathF.Round(GlobalPosition.Y), (int)MathF.Round(Size.X), (int)MathF.Round(Size.Y));
-        public Rectangle VisualBounds => TransformBounds(Bounds, GetWorldRenderTransformMatrix());
+        public Rectangle Bounds => GetBounds(GlobalPosition);
+        public Rectangle VisualBounds => GetVisualBounds(Bounds);
         public Rectangle FocusBounds => VisualBounds;
         public Rectangle AccessibilityBounds => VisualBounds;
         public AccessibilityPeer AccessibilityPeer => _accessibilityPeer ??= CreateAccessibilityPeer();
@@ -1269,8 +1270,19 @@ namespace Forma
         {
             var transform = Matrix.Identity;
             for (var control = this; control != null; control = control.VisualParent)
-                transform *= control.GetRenderTransformMatrix();
+                if (control.RenderTransform != null)
+                    transform *= control.GetRenderTransformMatrix();
             return transform;
+        }
+
+        private Rectangle GetBounds(Vector2 globalPosition) => new Rectangle(
+            (int)MathF.Round(globalPosition.X), (int)MathF.Round(globalPosition.Y),
+            (int)MathF.Round(Size.X), (int)MathF.Round(Size.Y));
+
+        private Rectangle GetVisualBounds(Rectangle bounds)
+        {
+            var transform = GetWorldRenderTransformMatrix();
+            return transform == Matrix.Identity ? bounds : TransformBounds(bounds, transform);
         }
         internal virtual bool HitTestBeforeChildren(Point point) => false;
         /// <summary>Returns the tooltip at a global pointer position. Override to provide dynamic help text.</summary>
@@ -1341,30 +1353,32 @@ namespace Forma
             return true;
         }
 
-        private Dictionary<Control, GeometryState> CaptureGeometryStates()
+        private List<(Control Control, GeometryState State)> CaptureGeometryStates()
         {
-            var states = new Dictionary<Control, GeometryState>();
+            var states = new List<(Control, GeometryState)>();
             CaptureGeometryStates(this, states);
             return states;
         }
 
-        private static void CaptureGeometryStates(Control control, Dictionary<Control, GeometryState> states)
+        private static void CaptureGeometryStates(Control control, List<(Control, GeometryState)> states)
         {
-            states.Add(control, new GeometryState(control));
+            states.Add((control, new GeometryState(control)));
             foreach (var child in control._visualChildren) CaptureGeometryStates(child, states);
         }
 
-        private static void NotifyGeometryChanges(Dictionary<Control, GeometryState> previous)
+        private static void NotifyGeometryChanges(List<(Control Control, GeometryState State)> previous)
         {
-            foreach (var pair in previous)
+            foreach (var (control, state) in previous)
             {
-                var control = pair.Key;
-                var state = pair.Value;
                 if (state.Bounds != control.Bounds) control.OnPropertyChanged(nameof(Bounds));
                 if (state.GlobalPosition != control.GlobalPosition) control.OnPropertyChanged(nameof(GlobalPosition));
-                if (state.VisualBounds != control.VisualBounds) control.OnPropertyChanged(nameof(VisualBounds));
-                if (state.FocusBounds != control.FocusBounds) control.OnPropertyChanged(nameof(FocusBounds));
-                if (state.AccessibilityBounds != control.AccessibilityBounds) control.OnPropertyChanged(nameof(AccessibilityBounds));
+                // All three properties expose the same transformed rectangle. Compare it once.
+                if (state.VisualBounds != control.VisualBounds)
+                {
+                    control.OnPropertyChanged(nameof(VisualBounds));
+                    control.OnPropertyChanged(nameof(FocusBounds));
+                    control.OnPropertyChanged(nameof(AccessibilityBounds));
+                }
             }
         }
 
@@ -1462,18 +1476,14 @@ namespace Forma
         {
             public GeometryState(Control control)
             {
-                Bounds = control.Bounds;
                 GlobalPosition = control.GlobalPosition;
-                VisualBounds = control.VisualBounds;
-                FocusBounds = control.FocusBounds;
-                AccessibilityBounds = control.AccessibilityBounds;
+                Bounds = control.GetBounds(GlobalPosition);
+                VisualBounds = control.GetVisualBounds(Bounds);
             }
 
             public Rectangle Bounds { get; }
             public Vector2 GlobalPosition { get; }
             public Rectangle VisualBounds { get; }
-            public Rectangle FocusBounds { get; }
-            public Rectangle AccessibilityBounds { get; }
         }
 
         private void ClassesChanged(object sender, EventArgs args) => OnPropertyChanged(nameof(Classes));
@@ -1561,11 +1571,12 @@ namespace Forma
         /// The font for a highlighted state of toolkit-drawn text, or <paramref name="normal"/> when the theme asks for no change
         /// or the control carries its own font.
         /// </summary>
-        internal UIFont ResolveHighlightedFont(UIFontSelection local, UIFontSelection highlighted, UIFont normal)
+        internal UIFont ResolveHighlightedFont(UIFontSelection local, UIFontSelection highlighted, UIFont normal,
+            UIFontFamily fontFamily = null, float fontSize = 0)
         {
             var weight = Context?.Theme.HighlightedFontWeight;
             if (!weight.HasValue || normal == null || local.UIFont != null || local.SpriteFont != null) return normal;
-            return ResolveFont(highlighted, null, 0, weight.Value) ?? normal;
+            return ResolveFont(highlighted, fontFamily, fontSize, weight.Value) ?? normal;
         }
 
         internal UIFont ResolveFont(UIFontSelection selection, UIFontFamily fontFamily = null, float fontSize = 0,
@@ -1701,7 +1712,7 @@ namespace Forma
                 if (sizeChanged) OnPropertyChanged(nameof(Size));
                 if (previousGeometry != null) NotifyGeometryChanges(previousGeometry);
             }
-            if (_layoutDirty)
+            if (ShouldArrangeChildren())
             {
                 if (Context?.FrameRecorder is { } metrics) metrics.ArrangedControls++;
                 ArrangeChildren();
@@ -1710,6 +1721,8 @@ namespace Forma
             }
             foreach (var child in _visualChildren) child.LayoutTree();
         }
+
+        internal virtual bool ShouldArrangeChildren() => _layoutDirty;
 
         protected virtual void ArrangeChildren() { }
         internal virtual void Process(GameTime gameTime) { foreach (var child in _visualChildren) if (child.IsRendered) child.Process(gameTime); }
@@ -1783,16 +1796,24 @@ namespace Forma
             var outerSize = Size + new Vector2(2 * outerExtent);
             if (outerSize.X <= 0 || outerSize.Y <= 0) return;
             var radius = OutlineRadius;
-            var outerPath = GeometryPaths.Rectangle(outerSize, ExpandCornerRadii(outerExtent));
             var innerSize = Size + new Vector2(2 * OutlineOffset);
+            var outerRadius = ExpandCornerRadii(outerExtent);
+            var innerRadius = ExpandCornerRadii(OutlineOffset);
+            var origin = GlobalPosition - new Vector2(outerExtent);
+            if (radius != default && context.Theme.AntialiasRoundedBorders &&
+                innerSize.X > 0 && innerSize.Y > 0 && OutlineBrush is SolidColorBrush solid &&
+                (_outlinePaint ??= new FractionalBorderPaint()).TryDraw(context, origin, outerSize,
+                    new Thickness(OutlineWidth), outerRadius, innerRadius, solid.Color * solid.Opacity, Color.Transparent))
+                return;
+
+            var outerPath = GeometryPaths.Rectangle(outerSize, outerRadius);
             if (innerSize.X > 0 && innerSize.Y > 0)
             {
-                var innerPath = GeometryPaths.Rectangle(innerSize, ExpandCornerRadii(OutlineOffset));
+                var innerPath = GeometryPaths.Rectangle(innerSize, innerRadius);
                 var contours = new List<IReadOnlyList<Vector2>>(DrawingPathFlattener.Flatten(outerPath, Matrix.Identity, .25f));
                 contours.AddRange(DrawingPathFlattener.Flatten(innerPath, Matrix.CreateTranslation(OutlineWidth, OutlineWidth, 0), .25f));
                 outerPath = GeometryPaths.FromContours(contours);
             }
-            var origin = GlobalPosition - new Vector2(outerExtent);
             context.Drawing.FillPath(outerPath, OutlineBrush, Bounds, Matrix.CreateTranslation(origin.X, origin.Y, 0), FillRule.EvenOdd);
 
             CornerRadius ExpandCornerRadii(float extent) => radius == default ? radius : new CornerRadius(

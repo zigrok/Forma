@@ -358,6 +358,21 @@ namespace Forma.Tests
             Assert.That(parentChanges, Does.Contain(nameof(Control.VisualBounds)));
             Assert.That(childChanges, Does.Contain(nameof(Control.GlobalPosition)));
             Assert.That(childChanges, Does.Contain(nameof(Control.VisualBounds)));
+
+            childChanges.Clear();
+            parent.RenderTransform = new TranslateTransform { X = 3, Y = 8 };
+            Assert.Multiple(() =>
+            {
+                Assert.That(childChanges, Is.EqualTo(new[]
+                {
+                    nameof(Control.VisualBounds),
+                    nameof(Control.FocusBounds),
+                    nameof(Control.AccessibilityBounds),
+                }));
+                Assert.That(child.VisualBounds, Is.EqualTo(new Rectangle(18, 8, 10, 10)));
+                Assert.That(child.FocusBounds, Is.EqualTo(child.VisualBounds));
+                Assert.That(child.AccessibilityBounds, Is.EqualTo(child.VisualBounds));
+            });
         }
 
         [Test]

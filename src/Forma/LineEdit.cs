@@ -17,6 +17,7 @@ namespace Forma
     public class LineEdit : TemplatedControl
     {
         public const string EditorPresenterPartName = "PART_EditorPresenter";
+        internal override CornerRadius OutlineRadius => (TemplateRoot as Border)?.CornerRadius ?? default;
         public override AccessibilityRole AccessibilityRole => AccessibilityRole.TextBox;
         public override string AccessibilityName => string.IsNullOrEmpty(base.AccessibilityName) ? Text ?? string.Empty : base.AccessibilityName;
         public override string AccessibilityValue => Text ?? string.Empty;
@@ -810,7 +811,11 @@ namespace Forma
         internal float GetTextVerticalOffset(TextLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            var spareHeight = MathF.Max(0, Size.Y - Padding.Vertical - layout.Size.Y);
+            // An empty layout has zero measured height but still has an insertion line.
+            var textHeight = layout.Size.Y;
+            if (layout.Text.Length == 0 && layout.Lines.Count > 0)
+                textHeight = layout.Lines[0].Size.Y;
+            var spareHeight = MathF.Max(0, Size.Y - Padding.Vertical - textHeight);
             return TextVerticalAlignment == VerticalAlignment.Center ? spareHeight * .5f
                 : TextVerticalAlignment == VerticalAlignment.Bottom ? spareHeight : 0;
         }
