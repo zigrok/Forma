@@ -7,10 +7,9 @@
       <meta name="title" content="Class ListBox | Forma Documentation ">
       
       <meta name="description" content="Presents a scrollable item collection with single or multiple selection, keyboard navigation, and incremental search.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.ListBox">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_ListBox" data-uid="Forma.ListBox" class="text-break">
-Class ListBox  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+Class ListBox  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -772,7 +791,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox__ctor" data-uid="Forma.ListBox.#ctor">
   ListBox()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -801,7 +820,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ItemsPresenterPartName" data-uid="Forma.ListBox.ItemsPresenterPartName">
   ItemsPresenterPartName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -831,7 +850,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ScrollPresenterPartName" data-uid="Forma.ListBox.ScrollPresenterPartName">
   ScrollPresenterPartName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -866,7 +885,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ActivateOnSingleClick" data-uid="Forma.ListBox.ActivateOnSingleClick">
   ActivateOnSingleClick
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets whether one pointer click selects and activates an item.</p>
@@ -898,7 +917,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_AllowReselect" data-uid="Forma.ListBox.AllowReselect">
   AllowReselect
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -929,7 +948,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_AllowRightMouseSelect" data-uid="Forma.ListBox.AllowRightMouseSelect">
   AllowRightMouseSelect
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -960,7 +979,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_CurrentIndex" data-uid="Forma.ListBox.CurrentIndex">
   CurrentIndex
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -991,7 +1010,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_CurrentItem" data-uid="Forma.ListBox.CurrentItem">
   CurrentItem
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1022,7 +1041,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_Extent" data-uid="Forma.ListBox.Extent">
   Extent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1053,7 +1072,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_HasSelection" data-uid="Forma.ListBox.HasSelection">
   HasSelection
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1084,7 +1103,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_IncrementalSearchTimeout" data-uid="Forma.ListBox.IncrementalSearchTimeout">
   IncrementalSearchTimeout
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1115,7 +1134,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_IsTextSearchEnabled" data-uid="Forma.ListBox.IsTextSearchEnabled">
   IsTextSearchEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1146,7 +1165,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ScrollOffset" data-uid="Forma.ListBox.ScrollOffset">
   ScrollOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1177,7 +1196,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_SelectedIndex" data-uid="Forma.ListBox.SelectedIndex">
   SelectedIndex
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1208,7 +1227,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_SelectedIndices" data-uid="Forma.ListBox.SelectedIndices">
   SelectedIndices
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1239,7 +1258,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_SelectedItem" data-uid="Forma.ListBox.SelectedItem">
   SelectedItem
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1270,7 +1289,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_SelectedItems" data-uid="Forma.ListBox.SelectedItems">
   SelectedItems
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1301,7 +1320,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_SelectionMode" data-uid="Forma.ListBox.SelectionMode">
   SelectionMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1332,7 +1351,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_StretchItemsHorizontally" data-uid="Forma.ListBox.StretchItemsHorizontally">
   StretchItemsHorizontally
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gives item containers at least the list viewport width.</p>
@@ -1364,7 +1383,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_Viewport" data-uid="Forma.ListBox.Viewport">
   Viewport
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1395,7 +1414,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_WrapNavigation" data-uid="Forma.ListBox.WrapNavigation">
   WrapNavigation
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1430,7 +1449,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_Activate_System_Int32_" data-uid="Forma.ListBox.Activate(System.Int32)">
   Activate(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1461,7 +1480,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_BringIndexIntoView_System_Int32_" data-uid="Forma.ListBox.BringIndexIntoView(System.Int32)">
   BringIndexIntoView(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1497,7 +1516,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ClearContainerForItem_Forma_Control_System_Object_" data-uid="Forma.ListBox.ClearContainerForItem(Forma.Control,System.Object)">
   ClearContainerForItem(Control, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1530,7 +1549,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_ClearSelection" data-uid="Forma.ListBox.ClearSelection">
   ClearSelection()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1556,7 +1575,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_FindNextItem_System_String_System_Int32_System_Boolean_" data-uid="Forma.ListBox.FindNextItem(System.String,System.Int32,System.Boolean)">
   FindNextItem(string, int, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1596,7 +1615,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_GetContainerForItem_System_Object_" data-uid="Forma.ListBox.GetContainerForItem(System.Object)">
   GetContainerForItem(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1632,7 +1651,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_GetPageStep" data-uid="Forma.ListBox.GetPageStep">
   GetPageStep()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1663,7 +1682,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_IsContainerCompatibleForItem_Forma_Control_System_Object_" data-uid="Forma.ListBox.IsContainerCompatibleForItem(Forma.Control,System.Object)">
   IsContainerCompatibleForItem(Control, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1701,7 +1720,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_OnItemsChanged" data-uid="Forma.ListBox.OnItemsChanged">
   OnItemsChanged()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1727,7 +1746,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_OnScrollMetricsChanged_Forma_ScrollMetrics_" data-uid="Forma.ListBox.OnScrollMetricsChanged(Forma.ScrollMetrics)">
   OnScrollMetricsChanged(ScrollMetrics)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1758,7 +1777,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_OnTemplateApplied" data-uid="Forma.ListBox.OnTemplateApplied">
   OnTemplateApplied()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1784,7 +1803,7 @@ public class ListBox : ItemsControl, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_ListBox_PointerPressed_Microsoft_Xna_Framework_Point_" data-uid="Forma.ListBox.PointerPressed(Microsoft.Xna.Framework.Point)">
   PointerPressed(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A pointer press landed on this control, in global coordinates.</p>
@@ -1822,7 +1841,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_PointerReleased_Microsoft_Xna_Framework_Point_System_Boolean_" data-uid="Forma.ListBox.PointerReleased(Microsoft.Xna.Framework.Point,System.Boolean)">
   PointerReleased(Point, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer was released, with whether it was still inside this control.</p>
@@ -1856,7 +1875,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_PrepareContainerForItem_Forma_Control_System_Object_System_Int32_" data-uid="Forma.ListBox.PrepareContainerForItem(Forma.Control,System.Object,System.Int32)">
   PrepareContainerForItem(Control, object, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1891,7 +1910,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_Select_System_Int32_System_Boolean_" data-uid="Forma.ListBox.Select(System.Int32,System.Boolean)">
   Select(int, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1924,7 +1943,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_SelectItemFromPointer_System_Int32_Microsoft_Xna_Framework_Point_" data-uid="Forma.ListBox.SelectItemFromPointer(System.Int32,Microsoft.Xna.Framework.Point)">
   SelectItemFromPointer(int, Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1957,7 +1976,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_SelectRange_System_Int32_System_Int32_" data-uid="Forma.ListBox.SelectRange(System.Int32,System.Int32)">
   SelectRange(int, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1990,7 +2009,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_ToggleSelection_System_Int32_" data-uid="Forma.ListBox.ToggleSelection(System.Int32)">
   ToggleSelection(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2024,7 +2043,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_ItemActivated" data-uid="Forma.ListBox.ItemActivated">
   ItemActivated
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2054,7 +2073,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_ListBox_SelectionChanged" data-uid="Forma.ListBox.SelectionChanged">
   SelectionChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2085,14 +2104,14 @@ so such a surface cannot be driven by a test at all.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ListBox.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ListBox.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -2101,7 +2120,7 @@ so such a surface cannot be driven by a test at all.
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

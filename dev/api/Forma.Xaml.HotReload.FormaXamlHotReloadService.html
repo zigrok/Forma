@@ -7,10 +7,9 @@
       <meta name="title" content="Class FormaXamlHotReloadService | Forma Documentation ">
       
       
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_Xaml_HotReload_FormaXamlHotReloadService" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService" class="text-break">
-Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -145,7 +164,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService__ctor_Forma_UIContext_System_String_System_Boolean_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.#ctor(Forma.UIContext,System.String,System.Boolean)">
   FormaXamlHotReloadService(UIContext, string, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -184,7 +203,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_Dispose" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.Dispose">
   Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -210,7 +229,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterArtifact__1_Forma_Xaml_HotReload_FormaXamlArtifactId_System_Func___0__System_Func_Forma_Xaml_HotReload_FormaXamlArtifactPreparationContext_System_String___0___0__System_Action___0___0__System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterArtifact``1(Forma.Xaml.HotReload.FormaXamlArtifactId,System.Func{``0},System.Func{Forma.Xaml.HotReload.FormaXamlArtifactPreparationContext,System.String,``0,``0},System.Action{``0,``0},System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterArtifact&lt;T&gt;(FormaXamlArtifactId, Func&lt;T&gt;, Func&lt;FormaXamlArtifactPreparationContext, string, T, T&gt;, Action&lt;T, T&gt;, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -259,7 +278,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterArtifact__1_Forma_Xaml_HotReload_FormaXamlArtifactId_System_Func___0__System_Func_System_String___0___0__System_Action___0___0__System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterArtifact``1(Forma.Xaml.HotReload.FormaXamlArtifactId,System.Func{``0},System.Func{System.String,``0,``0},System.Action{``0,``0},System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterArtifact&lt;T&gt;(FormaXamlArtifactId, Func&lt;T&gt;, Func&lt;string, T, T&gt;, Action&lt;T, T&gt;, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -308,7 +327,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterControlTemplate_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_TemplatedControl_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterControlTemplate(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.TemplatedControl,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterControlTemplate(FormaXamlArtifactId, TemplatedControl, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -348,7 +367,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterDataGridColumnTemplate_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_DataGridColumn_System_Boolean_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterDataGridColumnTemplate(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.DataGridColumn,System.Boolean,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterDataGridColumnTemplate(FormaXamlArtifactId, DataGridColumn, bool, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -390,7 +409,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterDataTemplate_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_ItemsControl_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterDataTemplate(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.ItemsControl,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterDataTemplate(FormaXamlArtifactId, ItemsControl, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -428,9 +447,9 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <a id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterResource_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterResource*"></a>
 
-  <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterResource__1_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_Xaml_ResourceDictionary_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterResource``1(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.Xaml.ResourceDictionary,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
+  <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterResource__1_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_ResourceDictionary_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterResource``1(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.ResourceDictionary,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterResource&lt;T&gt;(FormaXamlArtifactId, ResourceDictionary, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -444,7 +463,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
   <dl class="parameters">
     <dt><code>artifactId</code> <a class="xref" href="Forma.Xaml.HotReload.FormaXamlArtifactId.html">FormaXamlArtifactId</a></dt>
     <dd></dd>
-    <dt><code>resources</code> <a class="xref" href="Forma.Xaml.ResourceDictionary.html">ResourceDictionary</a></dt>
+    <dt><code>resources</code> <a class="xref" href="Forma.ResourceDictionary.html">ResourceDictionary</a></dt>
     <dd></dd>
     <dt><code>dependencies</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="Forma.Xaml.HotReload.FormaXamlArtifactId.html">FormaXamlArtifactId</a>&gt;</dt>
     <dd></dd>
@@ -475,7 +494,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RegisterThemeControlTemplate__1_Forma_Xaml_HotReload_FormaXamlArtifactId_Forma_Theme_System_Collections_Generic_IEnumerable_Forma_Xaml_HotReload_FormaXamlArtifactId__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RegisterThemeControlTemplate``1(Forma.Xaml.HotReload.FormaXamlArtifactId,Forma.Theme,System.Collections.Generic.IEnumerable{Forma.Xaml.HotReload.FormaXamlArtifactId})">
   RegisterThemeControlTemplate&lt;TControl&gt;(FormaXamlArtifactId, Theme, IEnumerable&lt;FormaXamlArtifactId&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -520,7 +539,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_Register__1_System_String_System_Func___0__System_Action___0___0__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.Register``1(System.String,System.Func{``0},System.Action{``0,``0})">
   Register&lt;T&gt;(string, Func&lt;T&gt;, Action&lt;T, T&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -565,7 +584,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_Register__1_System_String___0_System_Action___0___0__" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.Register``1(System.String,``0,System.Action{``0,``0})">
   Register&lt;T&gt;(string, T, Action&lt;T, T&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -610,7 +629,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestAssetReloadAsync_System_String_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestAssetReloadAsync(System.String)">
   RequestAssetReloadAsync(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -642,47 +661,11 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
 
 
-  <a id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestHtmlReloadAsync_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestHtmlReloadAsync*"></a>
-
-  <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestHtmlReloadAsync_System_String_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestHtmlReloadAsync(System.String)">
-  RequestHtmlReloadAsync(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task RequestHtmlReloadAsync(string source)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>source</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
   <a id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestReloadAsync_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestReloadAsync*"></a>
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestReloadAsync_Forma_Xaml_HotReload_FormaXamlArtifactId_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestReloadAsync(Forma.Xaml.HotReload.FormaXamlArtifactId)">
   RequestReloadAsync(FormaXamlArtifactId)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -718,7 +701,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestReloadAsync_System_String_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestReloadAsync(System.String)">
   RequestReloadAsync(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -750,42 +733,6 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
 
 
-  <a id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestStylesheetReloadAsync_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestStylesheetReloadAsync*"></a>
-
-  <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_RequestStylesheetReloadAsync_System_String_" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.RequestStylesheetReloadAsync(System.String)">
-  RequestStylesheetReloadAsync(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task RequestStylesheetReloadAsync(string source)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>source</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
   <h2 class="section" id="events">Events
 </h2>
 
@@ -793,7 +740,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h3 id="Forma_Xaml_HotReload_FormaXamlHotReloadService_DiagnosticsChanged" data-uid="Forma.Xaml.HotReload.FormaXamlHotReloadService.DiagnosticsChanged">
   DiagnosticsChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -810,7 +757,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 
   <h4 class="section">Event Type</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<span class="xref">FormaDiagnostic</span>&gt;&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Forma.FormaDiagnostic.html">FormaDiagnostic</a>&gt;&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -824,14 +771,14 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Xaml.HotReload/FormaXamlHotReloadService.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -840,7 +787,7 @@ Class FormaXamlHotReloadService  <a class="header-action link-secondary" title="
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

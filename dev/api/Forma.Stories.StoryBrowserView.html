@@ -7,10 +7,9 @@
       <meta name="title" content="Class StoryBrowserView | Forma Documentation ">
       
       <meta name="description" content="Hosts Forma controls supplied by an application&#39;s story registry.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.Stories.StoryBrowserView">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_Stories_StoryBrowserView" data-uid="Forma.Stories.StoryBrowserView" class="text-break">
-Class StoryBrowserView  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+Class StoryBrowserView  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -88,7 +107,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class StoryBrowserView : Container, IAddChild&lt;Control&gt;, IAddChild, INotifyPropertyChanged, IXamlUpdateParticipant</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class StoryBrowserView : Container, IAddChild&lt;Control&gt;, IAddChild, INotifyPropertyChanged, IViewUpdateParticipant</code></pre>
   </div>
 
 
@@ -110,7 +129,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
       <div><a class="xref" href="Forma.Xaml.IAddChild-1.html">IAddChild</a>&lt;<a class="xref" href="Forma.Control.html">Control</a>&gt;</div>
       <div><a class="xref" href="Forma.Xaml.IAddChild.html">IAddChild</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
-      <div><a class="xref" href="Forma.Xaml.IXamlUpdateParticipant.html">IXamlUpdateParticipant</a></div>
+      <div><a class="xref" href="Forma.IViewUpdateParticipant.html">IViewUpdateParticipant</a></div>
     </dd>
   </dl>
 
@@ -646,7 +665,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView__ctor" data-uid="Forma.Stories.StoryBrowserView.#ctor">
   StoryBrowserView()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Loads the browser's compiled layout with default English labels.</p>
@@ -677,7 +696,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_SelectedStoryId" data-uid="Forma.Stories.StoryBrowserView.SelectedStoryId">
   SelectedStoryId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The selected story ID, or null when the browser has no stories.</p>
@@ -713,7 +732,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_ArrangeChildren" data-uid="Forma.Stories.StoryBrowserView.ArrangeChildren">
   ArrangeChildren()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fits the browser layout to the available area.</p>
@@ -740,7 +759,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_ConfigureLocale_System_Collections_Generic_IReadOnlyList_System_String__System_Int32_System_Action_System_Int32__" data-uid="Forma.Stories.StoryBrowserView.ConfigureLocale(System.Collections.Generic.IReadOnlyList{System.String},System.Int32,System.Action{System.Int32})">
   ConfigureLocale(IReadOnlyList&lt;string&gt;, int, Action&lt;int&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Shows the supplied language choices and passes changes to the host by index.</p>
@@ -776,7 +795,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_ConfigureScale_System_Collections_Generic_IReadOnlyList_System_String__System_Int32_System_Action_System_Int32__" data-uid="Forma.Stories.StoryBrowserView.ConfigureScale(System.Collections.Generic.IReadOnlyList{System.String},System.Int32,System.Action{System.Int32})">
   ConfigureScale(IReadOnlyList&lt;string&gt;, int, Action&lt;int&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Shows the supplied UI scale choices and passes changes to the host by index.</p>
@@ -812,7 +831,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_Reset" data-uid="Forma.Stories.StoryBrowserView.Reset">
   Reset()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Recreates the selected preview and its fixture state.</p>
@@ -839,7 +858,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_Select_System_String_" data-uid="Forma.Stories.StoryBrowserView.Select(System.String)">
   Select(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Selects a story by ID. Returns false and keeps the current selection if the ID is unknown.</p>
@@ -876,7 +895,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_SetLabels_System_String_System_String_System_String_System_String_System_String_System_String_System_String_" data-uid="Forma.Stories.StoryBrowserView.SetLabels(System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
   SetLabels(string, string, string, string, string, string, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Updates the visible and accessible labels without changing the selected story.</p>
@@ -920,7 +939,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 
   <h3 id="Forma_Stories_StoryBrowserView_SetStories_System_Collections_Generic_IEnumerable_Forma_Stories_Story__System_String_" data-uid="Forma.Stories.StoryBrowserView.SetStories(System.Collections.Generic.IEnumerable{Forma.Stories.Story},System.String)">
   SetStories(IEnumerable&lt;Story&gt;, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Replaces the story list and mounts the preferred, previously selected, or first available story.</p>
@@ -960,14 +979,14 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.Stories/StoryBrowserView.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.Stories/StoryBrowserView.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -976,7 +995,7 @@ Class StoryBrowserView  <a class="header-action link-secondary" title="View sour
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

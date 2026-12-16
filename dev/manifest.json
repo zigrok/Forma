@@ -96,26 +96,6 @@
       "version": ""
     },
     {
-      "type": "Conceptual",
-      "source_relative_path": "agent-design-guide.md",
-      "output": {
-        ".html": {
-          "relative_path": "agent-design-guide.html"
-        }
-      },
-      "version": ""
-    },
-    {
-      "type": "Conceptual",
-      "source_relative_path": "agents.md",
-      "output": {
-        ".html": {
-          "relative_path": "agents.html"
-        }
-      },
-      "version": ""
-    },
-    {
       "type": "ManagedReference",
       "source_relative_path": "api/Forma.AcceptDialog.yml",
       "output": {
@@ -355,6 +335,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.AdaptiveCondition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.AdaptiveCondition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.AdaptiveCondition",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.AspectRatioAlignment.yml",
       "output": {
         ".html": {
@@ -422,6 +416,90 @@
       "IsMRef": true,
       "Title": "Forma.BaseButton",
       "Summary": "<p sourcefile=\"api/Forma.BaseButton.yml\" sourcestartlinenumber=\"1\">Provides pointer, keyboard, shortcut, toggle, and button-group activation behavior for button controls.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingMode.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingMode.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingMode",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingOptions-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingOptions-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingOptions<TTarget>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingSubscriptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingSubscriptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingSubscriptions",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingTargetAdapter-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingTargetAdapter-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingTargetAdapter<T>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingTargetAdapters.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingTargetAdapters.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingTargetAdapters",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.BindingValue-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.BindingValue-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.BindingValue<T>",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -1055,6 +1133,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ColorTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ColorTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ColorTimeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ColorTransition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ColorTransition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ColorTransition",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.ColumnDefinition.yml",
       "output": {
         ".html": {
@@ -1079,6 +1185,90 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.CombinedGeometry",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledBinding.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledBinding.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledBinding",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledBindingPath-2.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledBindingPath-2.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledBindingPath<TSource, TValue>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledBindingSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledBindingSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledBindingSource",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledEvent",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledStoryboardTrigger.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledStoryboardTrigger.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledStoryboardTrigger",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CompiledTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CompiledTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CompiledTimeline",
       "Summary": null
     },
     {
@@ -1164,6 +1354,20 @@
       "IsMRef": true,
       "Title": "Forma.Control",
       "Summary": "<p sourcefile=\"api/Forma.Control.yml\" sourcestartlinenumber=\"1\">Retained-mode UI element modelled after Godot's Control. Coordinates are relative to the parent;\nanchors and offsets are resolved during layout.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ControlClassList.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ControlClassList.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ControlClassList",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -1289,6 +1493,20 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Cursor",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DataContextChangedEventArgs.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DataContextChangedEventArgs.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DataContextChangedEventArgs",
       "Summary": null
     },
     {
@@ -1979,6 +2197,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DynamicResource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DynamicResource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DynamicResource",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DynamicStyleSetter-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DynamicStyleSetter-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DynamicStyleSetter<T>",
+      "Summary": "<p sourcefile=\"api/Forma.DynamicStyleSetter-1.yml\" sourcestartlinenumber=\"1\">A style setter whose value follows a resource: when the resource changes, controls the style already applied to update.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.DynamicTextCoverage.yml",
       "output": {
         ".html": {
@@ -2031,6 +2277,20 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.DynamicUIFont",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Easing.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Easing.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Easing",
       "Summary": null
     },
     {
@@ -2175,6 +2435,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FillBehavior.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FillBehavior.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FillBehavior",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.FillRule.yml",
       "output": {
         ".html": {
@@ -2269,6 +2543,34 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.FlexWrap",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FloatTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FloatTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FloatTimeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FloatTransition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FloatTransition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FloatTransition",
       "Summary": null
     },
     {
@@ -2396,6 +2698,48 @@
       "IsMRef": true,
       "Title": "Forma.FontLoadException",
       "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FormaDiagnostic.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FormaDiagnostic.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FormaDiagnostic",
+      "Summary": "<p sourcefile=\"api/Forma.FormaDiagnostic.yml\" sourcestartlinenumber=\"1\">A diagnostic produced while processing a view or its resources.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FormaDiagnosticSeverity.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FormaDiagnosticSeverity.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FormaDiagnosticSeverity",
+      "Summary": "<p sourcefile=\"api/Forma.FormaDiagnosticSeverity.yml\" sourcestartlinenumber=\"1\">Indicates whether a diagnostic is informational, advisory, or an error.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FormaSourceLocation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FormaSourceLocation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FormaSourceLocation",
+      "Summary": "<p sourcefile=\"api/Forma.FormaSourceLocation.yml\" sourcestartlinenumber=\"1\">A position or range in an authored view or stylesheet.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2889,6 +3233,76 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Html.HotReload.HtmlHotReloadService.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Html.HotReload.HtmlHotReloadService.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Html.HotReload.HtmlHotReloadService",
+      "Summary": "<p sourcefile=\"api/Forma.Html.HotReload.HtmlHotReloadService.yml\" sourcestartlinenumber=\"1\">Rebuilds HTML views from source and applies valid replacements on the UI thread.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Html.HotReload.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Html.HotReload.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Html.HotReload",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Html.HtmlSelectors.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Html.HtmlSelectors.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Html.HtmlSelectors",
+      "Summary": "<p sourcefile=\"api/Forma.Html.HtmlSelectors.yml\" sourcestartlinenumber=\"1\">Translates authoring selectors for use with runtime style inspection.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Html.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Html.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Html",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.IActiveTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.IActiveTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.IActiveTimeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.IClipboard.yml",
       "output": {
         ".html": {
@@ -3015,6 +3429,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.IStoryboardTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.IStoryboardTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.IStoryboardTimeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.IStyleSetter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.IStyleSetter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.IStyleSetter",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.IStyleTransition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.IStyleTransition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.IStyleTransition",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.IVideoPlaybackBackend.yml",
       "output": {
         ".html": {
@@ -3026,6 +3482,20 @@
       "IsMRef": true,
       "Title": "Forma.IVideoPlaybackBackend",
       "Summary": "<p sourcefile=\"api/Forma.IVideoPlaybackBackend.yml\" sourcestartlinenumber=\"1\">Playback operations consumed by <xref href=\"Forma.VideoStreamPlayer\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.IViewUpdateParticipant.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.IViewUpdateParticipant.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.IViewUpdateParticipant",
+      "Summary": "<p sourcefile=\"api/Forma.IViewUpdateParticipant.yml\" sourcestartlinenumber=\"1\">Receives update ticks while the owning view is attached.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3376,6 +3846,20 @@
       "IsMRef": true,
       "Title": "Forma.ItemsPresenter",
       "Summary": "<p sourcefile=\"api/Forma.ItemsPresenter.yml\" sourcestartlinenumber=\"1\">Instantiates an owner's items panel template and attaches the generated panel for item realization.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.KeyFrame-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.KeyFrame-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.KeyFrame<T>",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -3743,6 +4227,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Localization.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Localization.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Localization",
+      "Summary": "<p sourcefile=\"api/Forma.Localization.yml\" sourcestartlinenumber=\"1\">The data-i18n convention (as i18next's DOM bindings use): controls authored with <code>data-i18n=&quot;menu.play&quot;</code> carry the key as the\ndata attribute <code>i18n</code>; <xref href=\"Forma.Localization.Apply(Forma.Control%2cSystem.Func%7bSystem.String%2cSystem.String%7d)\" data-throw-if-not-resolved=\"false\"></xref> sets their text from a translation function, and is called again when the\nlanguage changes. <code>data-i18n-placeholder</code>, <code>data-i18n-label</code> and <code>data-i18n-title</code> localize the placeholder, the\naccessibility label and the title the same way.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.MarginContainer.yml",
       "output": {
         ".html": {
@@ -3908,6 +4406,20 @@
       "IsMRef": true,
       "Title": "Forma.MouseFilter",
       "Summary": "<p sourcefile=\"api/Forma.MouseFilter.yml\" sourcestartlinenumber=\"1\">Specifies how a control participates in pointer hit testing.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.NameScope.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.NameScope.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.NameScope",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -4289,6 +4801,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.PseudoLocaleOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.PseudoLocaleOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.PseudoLocaleOptions",
+      "Summary": "<p sourcefile=\"api/Forma.PseudoLocaleOptions.yml\" sourcestartlinenumber=\"1\">Options for <xref href=\"Forma.PseudoLocalizer\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.PseudoLocalizer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.PseudoLocalizer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.PseudoLocalizer",
+      "Summary": "<p sourcefile=\"api/Forma.PseudoLocalizer.yml\" sourcestartlinenumber=\"1\">A pseudo-locale for layout stress tests: every string is accented, wrapped in markers and made longer, so a layout that only\nfits the source language fails in a test before a real translation exists. Output is deterministic, and placeholders such as\n<code>{0}</code> or <code>{name}</code> are copied verbatim. It is a testing and tooling feature; it is never a shipped language.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.PseudoStateAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.PseudoStateAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.PseudoStateAttribute",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.RadialGradientBrush.yml",
       "output": {
         ".html": {
@@ -4384,6 +4938,34 @@
       "IsMRef": true,
       "Title": "Forma.ReferenceRect",
       "Summary": "<p sourcefile=\"api/Forma.ReferenceRect.yml\" sourcestartlinenumber=\"1\">Draws a configurable outline around its bounds without filling the interior.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.RepeatBehavior.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.RepeatBehavior.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.RepeatBehavior",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ResourceDictionary.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ResourceDictionary.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ResourceDictionary",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -4989,6 +5571,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StaticResource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StaticResource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StaticResource",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Stories.Story.yml",
       "output": {
         ".html": {
@@ -5041,6 +5637,62 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Stories",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Storyboard.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Storyboard.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Storyboard",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StoryboardClock.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StoryboardClock.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StoryboardClock",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StoryboardTriggers.PseudoState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StoryboardTriggers.PseudoState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StoryboardTriggers.PseudoState",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StoryboardTriggers.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StoryboardTriggers.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StoryboardTriggers",
       "Summary": null
     },
     {
@@ -5115,6 +5767,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Style.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Style.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Style",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.StyleBox.yml",
       "output": {
         ".html": {
@@ -5168,6 +5834,188 @@
       "IsMRef": true,
       "Title": "Forma.StyleBoxTexture",
       "Summary": "<p sourcefile=\"api/Forma.StyleBoxTexture.yml\" sourcestartlinenumber=\"1\">Texture-backed style surface, optionally rendered as a nine-patch.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleEngine.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleEngine.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleEngine",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleInspection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleInspection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleInspection",
+      "Summary": "<p sourcefile=\"api/Forma.StyleInspection.yml\" sourcestartlinenumber=\"1\">The styling of one control: its classes and pseudo-states, every rule considered, and the winning value per property.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleInspector.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleInspector.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleInspector",
+      "Summary": "<p sourcefile=\"api/Forma.StyleInspector.yml\" sourcestartlinenumber=\"1\">Explains why a control looks the way it does, like a browser's computed-style panel.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StylePropertyInspection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StylePropertyInspection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StylePropertyInspection",
+      "Summary": "<p sourcefile=\"api/Forma.StylePropertyInspection.yml\" sourcestartlinenumber=\"1\">The winning style value for one property and the rule it came from.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleQuery.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleQuery.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleQuery",
+      "Summary": "<p sourcefile=\"api/Forma.StyleQuery.yml\" sourcestartlinenumber=\"1\">The equivalent of <code>document.querySelectorAll</code>: finds the controls under a root that match a style selector, using the same\nmatching rules (type, name, classes, pseudo-states, data attributes, structural conditions, descendant and child combinators)\nas the style engine.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleRuleInspection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleRuleInspection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleRuleInspection",
+      "Summary": "<p sourcefile=\"api/Forma.StyleRuleInspection.yml\" sourcestartlinenumber=\"1\">One style rule considered for a control: whether it matched, and if not, why.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSelector.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSelector.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSelector",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSelectorArm.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSelectorArm.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSelectorArm",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSelectorCombinator.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSelectorCombinator.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSelectorCombinator",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSelectorCompound.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSelectorCompound.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSelectorCompound",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSelectorPredicate.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSelectorPredicate.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSelectorPredicate",
+      "Summary": "<p sourcefile=\"api/Forma.StyleSelectorPredicate.yml\" sourcestartlinenumber=\"1\">An attribute (<code>[data-state=&quot;open&quot;]</code>) or structural (<code>:first-child</code>, <code>:nth-child(2n+1)</code>) condition of a compound selector.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleSetter-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleSetter-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleSetter<T>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.StyleTransition-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.StyleTransition-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.StyleTransition<T>",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -6207,6 +7055,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ThemeResources.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ThemeResources.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ThemeResources",
+      "Summary": "<p sourcefile=\"api/Forma.ThemeResources.yml\" sourcestartlinenumber=\"1\">Applies a named theme to a view's resources. The HTML and CSS dialect emits a token's overrides as <code>name<xref href=\"theme\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@theme\" sourcefile=\"api/Forma.ThemeResources.yml\" sourcestartlinenumber=\"1\"></xref></code> resources\n(from <code>:root[data-theme=&quot;dark&quot;]</code> or <code><xref href=\"media\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@media\" sourcefile=\"api/Forma.ThemeResources.yml\" sourcestartlinenumber=\"2\"></xref> (prefers-color-scheme: dark)</code>) and its original value as <code>name<xref href=\"default\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@default\" sourcefile=\"api/Forma.ThemeResources.yml\" sourcestartlinenumber=\"2\"></xref></code>;\n<xref href=\"Forma.ThemeResources.Apply(Forma.Control%2cSystem.String)\" data-throw-if-not-resolved=\"false\"></xref> copies the chosen set over the base keys, so every live <code>var(--name)</code> follows, and records the theme as the\nroot's <code>data-theme</code> attribute so <code>[data-theme=&quot;dark&quot;]</code> selectors match.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.ThemeVariant.yml",
       "output": {
         ".html": {
@@ -6232,6 +7094,48 @@
       "IsMRef": true,
       "Title": "Forma.Thickness",
       "Summary": "<p sourcefile=\"api/Forma.Thickness.yml\" sourcestartlinenumber=\"1\">Margins, padding and separation values used by UI controls.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ThicknessTimeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ThicknessTimeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ThicknessTimeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ThicknessTransition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ThicknessTransition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ThicknessTransition",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Timeline-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Timeline-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Timeline<T>",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -6739,6 +7643,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.UpdateSourceTrigger.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.UpdateSourceTrigger.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.UpdateSourceTrigger",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.VBoxContainer.yml",
       "output": {
         ".html": {
@@ -6823,6 +7741,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Vector2Timeline.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Vector2Timeline.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Vector2Timeline",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Vector2Transition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Vector2Transition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Vector2Transition",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.VerticalAlignment.yml",
       "output": {
         ".html": {
@@ -6865,6 +7811,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewAttachment.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewAttachment.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewAttachment",
+      "Summary": "<p sourcefile=\"api/Forma.ViewAttachment.yml\" sourcestartlinenumber=\"1\">Registers resources and subscriptions owned by a view.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewLoader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewLoader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewLoader",
+      "Summary": "<p sourcefile=\"api/Forma.ViewLoader.yml\" sourcestartlinenumber=\"1\">Creates or populates views compiled by a Forma authoring toolchain.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.ViewPanner.yml",
       "output": {
         ".html": {
@@ -6876,6 +7850,76 @@
       "IsMRef": true,
       "Title": "Forma.ViewPanner",
       "Summary": "<p sourcefile=\"api/Forma.ViewPanner.yml\" sourcestartlinenumber=\"1\">Godot-inspired navigation helper for zoomable editor canvases.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewProperty-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewProperty-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewProperty<T>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewValueContribution-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewValueContribution-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewValueContribution<T>",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewValueConverter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewValueConverter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewValueConverter",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewValueLayer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewValueLayer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewValueLayer",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ViewValues.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ViewValues.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ViewValues",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -6991,216 +8035,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.AdaptiveCondition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.AdaptiveCondition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.AdaptiveCondition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingMode.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingMode.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingMode",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingOptions-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingOptions-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingOptions<TTarget>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingSubscriptions.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingSubscriptions.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingSubscriptions",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingTargetAdapter-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingTargetAdapter-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingTargetAdapter<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingTargetAdapters.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingTargetAdapters.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingTargetAdapters",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.BindingValue-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.BindingValue-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.BindingValue<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ColorTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ColorTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ColorTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ColorTransition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ColorTransition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ColorTransition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledBinding.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledBinding.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledBinding",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledBindingPath-2.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledBindingPath-2.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledBindingPath<TSource, TValue>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledBindingSource.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledBindingSource.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledBindingSource",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledEvent.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledEvent.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledEvent",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledStoryboardTrigger.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledStoryboardTrigger.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledStoryboardTrigger",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.CompiledTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.CompiledTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.CompiledTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.ContentAttribute.yml",
       "output": {
         ".html": {
@@ -7215,118 +8049,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ControlClassList.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ControlClassList.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ControlClassList",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.DataContextChangedEventArgs.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.DataContextChangedEventArgs.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.DataContextChangedEventArgs",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.DynamicResource.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.DynamicResource.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.DynamicResource",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.DynamicStyleSetter-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.DynamicStyleSetter-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.DynamicStyleSetter<T>",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.DynamicStyleSetter-1.yml\" sourcestartlinenumber=\"1\">A style setter whose value follows a resource: when the resource changes, controls the style already applied to update.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Easing.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Easing.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Easing",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.FillBehavior.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.FillBehavior.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.FillBehavior",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.FloatTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.FloatTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.FloatTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.FloatTransition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.FloatTransition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.FloatTransition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.FormaXamlLoader.yml",
       "output": {
         ".html": {
@@ -7337,7 +8059,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Xaml.FormaXamlLoader",
-      "Summary": null
+      "Summary": "<p sourcefile=\"api/Forma.Xaml.FormaXamlLoader.yml\" sourcestartlinenumber=\"1\">Loads views through the shared registry using the original XAML entry points.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7411,20 +8133,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.IActiveTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.IActiveTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.IActiveTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.IAddChild-1.yml",
       "output": {
         ".html": {
@@ -7453,48 +8161,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.IStoryboardTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.IStoryboardTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.IStoryboardTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.IStyleSetter.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.IStyleSetter.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.IStyleSetter",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.IStyleTransition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.IStyleTransition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.IStyleTransition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.IValueConverter.yml",
       "output": {
         ".html": {
@@ -7505,510 +8171,6 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Xaml.IValueConverter",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.IXamlUpdateParticipant.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.IXamlUpdateParticipant.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.IXamlUpdateParticipant",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.KeyFrame-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.KeyFrame-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.KeyFrame<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Localization.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Localization.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Localization",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.Localization.yml\" sourcestartlinenumber=\"1\">The data-i18n convention (as i18next's DOM bindings use): controls authored with <code>data-i18n=&quot;menu.play&quot;</code> carry the key as the\ndata attribute <code>i18n</code>; <xref href=\"Forma.Xaml.Localization.Apply(Forma.Control%2cSystem.Func%7bSystem.String%2cSystem.String%7d)\" data-throw-if-not-resolved=\"false\"></xref> sets their text from a translation function, and is called again when the\nlanguage changes. <code>data-i18n-placeholder</code>, <code>data-i18n-label</code> and <code>data-i18n-title</code> localize the placeholder, the\naccessibility label and the title the same way.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.NameScope.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.NameScope.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.NameScope",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.PseudoLocaleOptions.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.PseudoLocaleOptions.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.PseudoLocaleOptions",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.PseudoLocaleOptions.yml\" sourcestartlinenumber=\"1\">Options for <xref href=\"Forma.Xaml.PseudoLocalizer\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.PseudoLocalizer.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.PseudoLocalizer.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.PseudoLocalizer",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.PseudoLocalizer.yml\" sourcestartlinenumber=\"1\">A pseudo-locale for layout stress tests: every string is accented, wrapped in markers and made longer, so a layout that only\nfits the source language fails in a test before a real translation exists. Output is deterministic, and placeholders such as\n<code>{0}</code> or <code>{name}</code> are copied verbatim. It is a testing and tooling feature; it is never a shipped language.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.PseudoStateAttribute.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.PseudoStateAttribute.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.PseudoStateAttribute",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.RepeatBehavior.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.RepeatBehavior.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.RepeatBehavior",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ResourceDictionary.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ResourceDictionary.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ResourceDictionary",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StaticResource.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StaticResource.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StaticResource",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Storyboard.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Storyboard.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Storyboard",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StoryboardClock.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StoryboardClock.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StoryboardClock",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StoryboardTriggers.PseudoState.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StoryboardTriggers.PseudoState.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StoryboardTriggers.PseudoState",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StoryboardTriggers.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StoryboardTriggers.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StoryboardTriggers",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Style.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Style.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Style",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleEngine.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleEngine.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleEngine",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleInspection.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleInspection.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleInspection",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StyleInspection.yml\" sourcestartlinenumber=\"1\">The styling of one control: its classes and pseudo-states, every rule considered, and the winning value per property.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleInspector.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleInspector.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleInspector",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StyleInspector.yml\" sourcestartlinenumber=\"1\">Explains why a control looks the way it does, like a browser's computed-style panel.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StylePropertyInspection.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StylePropertyInspection.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StylePropertyInspection",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StylePropertyInspection.yml\" sourcestartlinenumber=\"1\">The winning style value for one property and the rule it came from.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleQuery.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleQuery.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleQuery",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StyleQuery.yml\" sourcestartlinenumber=\"1\">The equivalent of <code>document.querySelectorAll</code>: finds the controls under a root that match a style selector, using the same\nmatching rules (type, name, classes, pseudo-states, data attributes, structural conditions, descendant and child combinators)\nas the style engine.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleRuleInspection.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleRuleInspection.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleRuleInspection",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StyleRuleInspection.yml\" sourcestartlinenumber=\"1\">One style rule considered for a control: whether it matched, and if not, why.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSelector.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSelector.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSelector",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSelectorArm.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSelectorArm.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSelectorArm",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSelectorCombinator.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSelectorCombinator.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSelectorCombinator",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSelectorCompound.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSelectorCompound.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSelectorCompound",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSelectorPredicate.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSelectorPredicate.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSelectorPredicate",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.StyleSelectorPredicate.yml\" sourcestartlinenumber=\"1\">An attribute (<code>[data-state=&quot;open&quot;]</code>) or structural (<code>:first-child</code>, <code>:nth-child(2n+1)</code>) condition of a compound selector.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleSetter-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleSetter-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleSetter<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.StyleTransition-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.StyleTransition-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.StyleTransition<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ThemeResources.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ThemeResources.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ThemeResources",
-      "Summary": "<p sourcefile=\"api/Forma.Xaml.ThemeResources.yml\" sourcestartlinenumber=\"1\">Applies a named theme to a view's resources. The HTML and CSS dialect emits a token's overrides as <code>name<xref href=\"theme\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@theme\" sourcefile=\"api/Forma.Xaml.ThemeResources.yml\" sourcestartlinenumber=\"1\"></xref></code> resources\n(from <code>:root[data-theme=&quot;dark&quot;]</code> or <code><xref href=\"media\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@media\" sourcefile=\"api/Forma.Xaml.ThemeResources.yml\" sourcestartlinenumber=\"2\"></xref> (prefers-color-scheme: dark)</code>) and its original value as <code>name<xref href=\"default\" data-throw-if-not-resolved=\"False\" data-raw-source=\"@default\" sourcefile=\"api/Forma.Xaml.ThemeResources.yml\" sourcestartlinenumber=\"2\"></xref></code>;\n<xref href=\"Forma.Xaml.ThemeResources.Apply(Forma.Control%2cSystem.String)\" data-throw-if-not-resolved=\"false\"></xref> copies the chosen set over the base keys, so every live <code>var(--name)</code> follows, and records the theme as the\nroot's <code>data-theme</code> attribute so <code>[data-theme=&quot;dark&quot;]</code> selectors match.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ThicknessTimeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ThicknessTimeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ThicknessTimeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.ThicknessTransition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.ThicknessTransition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.ThicknessTransition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Timeline-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Timeline-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Timeline<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.UpdateSourceTrigger.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.UpdateSourceTrigger.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.UpdateSourceTrigger",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Vector2Timeline.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Vector2Timeline.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Vector2Timeline",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.Vector2Transition.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.Vector2Transition.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.Vector2Transition",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlAttachment.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlAttachment.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlAttachment",
       "Summary": null
     },
     {
@@ -8069,20 +8231,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlProperty-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlProperty-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlProperty<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.XamlSource.yml",
       "output": {
         ".html": {
@@ -8111,34 +8259,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlValueContribution-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlValueContribution-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlValueContribution<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlValueConverter.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlValueConverter.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlValueConverter",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Xaml.XamlValueEdit-1.yml",
       "output": {
         ".html": {
@@ -8149,48 +8269,6 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Xaml.XamlValueEdit<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlValueHandle-1.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlValueHandle-1.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlValueHandle<T>",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlValueLayer.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlValueLayer.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlValueLayer",
-      "Summary": null
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Forma.Xaml.XamlValues.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Forma.Xaml.XamlValues.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Forma.Xaml.XamlValues",
       "Summary": null
     },
     {
@@ -8233,6 +8311,20 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Forma.Xaml",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.XamlValueHandle-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.XamlValueHandle-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.XamlValueHandle<T>",
       "Summary": null
     },
     {
@@ -8504,6 +8596,16 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "getting-started/authoring-migration.md",
+      "output": {
+        ".html": {
+          "relative_path": "getting-started/authoring-migration.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "getting-started/csharp-first-ui.md",
       "output": {
         ".html": {
@@ -8628,6 +8730,26 @@
       "output": {
         "resource": {
           "relative_path": "images/catalog-monogame.png"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Resource",
+      "source_relative_path": "images/forma-mark.png",
+      "output": {
+        "resource": {
+          "relative_path": "images/forma-mark.png"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Resource",
+      "source_relative_path": "images/instrument-panel.png",
+      "output": {
+        "resource": {
+          "relative_path": "images/instrument-panel.png"
         }
       },
       "version": ""
@@ -9201,6 +9323,16 @@
       "output": {
         ".html": {
           "relative_path": "troubleshooting/xaml-build-and-hot-reload.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "ui-design-guide.md",
+      "output": {
+        ".html": {
+          "relative_path": "ui-design-guide.html"
         }
       },
       "version": ""

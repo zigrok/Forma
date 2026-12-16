@@ -7,10 +7,9 @@
       <meta name="title" content="Class OptionButton | Forma Documentation ">
       
       <meta name="description" content="Opens a popup menu of choices and reflects the selected item&#39;s text and icon.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.OptionButton">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_OptionButton" data-uid="Forma.OptionButton" class="text-break">
-Class OptionButton  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+Class OptionButton  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -828,7 +847,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton__ctor" data-uid="Forma.OptionButton.#ctor">
   OptionButton()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -858,7 +877,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AccessibilityName" data-uid="Forma.OptionButton.AccessibilityName">
   AccessibilityName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Accessible name: the accessibility label when set, otherwise the control name.</p>
@@ -890,7 +909,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AccessibilityRole" data-uid="Forma.OptionButton.AccessibilityRole">
   AccessibilityRole
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -921,7 +940,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AllowReselect" data-uid="Forma.OptionButton.AllowReselect">
   AllowReselect
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -952,7 +971,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_DisableShortcuts" data-uid="Forma.OptionButton.DisableShortcuts">
   DisableShortcuts
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gates OptionButton's own accelerator/shortcut item activation, matching Godot's disable_shortcuts property.</p>
@@ -984,7 +1003,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_FitToLongestItem" data-uid="Forma.OptionButton.FitToLongestItem">
   FitToLongestItem
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1015,7 +1034,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_ItemItems" data-uid="Forma.OptionButton.ItemItems">
   ItemItems
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1046,7 +1065,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Items" data-uid="Forma.OptionButton.Items">
   Items
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1077,7 +1096,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_MatchPopupFontSize" data-uid="Forma.OptionButton.MatchPopupFontSize">
   MatchPopupFontSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Uses the selector's text size for its detached options menu.</p>
@@ -1109,7 +1128,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Popup" data-uid="Forma.OptionButton.Popup">
   Popup
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1140,7 +1159,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Selected" data-uid="Forma.OptionButton.Selected">
   Selected
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1171,7 +1190,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SelectedId" data-uid="Forma.OptionButton.SelectedId">
   SelectedId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1202,7 +1221,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SelectedMetadata" data-uid="Forma.OptionButton.SelectedMetadata">
   SelectedMetadata
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1237,7 +1256,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AddIconItem_Microsoft_Xna_Framework_Graphics_Texture2D_System_String_System_Int32_" data-uid="Forma.OptionButton.AddIconItem(Microsoft.Xna.Framework.Graphics.Texture2D,System.String,System.Int32)">
   AddIconItem(Texture2D, string, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1277,7 +1296,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AddItem_System_String_System_Int32_" data-uid="Forma.OptionButton.AddItem(System.String,System.Int32)">
   AddItem(string, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1315,7 +1334,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_AddSeparator_System_String_" data-uid="Forma.OptionButton.AddSeparator(System.String)">
   AddSeparator(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1351,7 +1370,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Clear" data-uid="Forma.OptionButton.Clear">
   Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1377,7 +1396,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetAllowReselect" data-uid="Forma.OptionButton.GetAllowReselect">
   GetAllowReselect()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1408,7 +1427,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemAutoTranslateMode_System_Int32_" data-uid="Forma.OptionButton.GetItemAutoTranslateMode(System.Int32)">
   GetItemAutoTranslateMode(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1444,7 +1463,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemCount" data-uid="Forma.OptionButton.GetItemCount">
   GetItemCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1475,7 +1494,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemIcon_System_Int32_" data-uid="Forma.OptionButton.GetItemIcon(System.Int32)">
   GetItemIcon(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1511,7 +1530,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemId_System_Int32_" data-uid="Forma.OptionButton.GetItemId(System.Int32)">
   GetItemId(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1547,7 +1566,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemIndex_System_Int32_" data-uid="Forma.OptionButton.GetItemIndex(System.Int32)">
   GetItemIndex(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1583,7 +1602,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemMetadata_System_Int32_" data-uid="Forma.OptionButton.GetItemMetadata(System.Int32)">
   GetItemMetadata(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1619,7 +1638,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemText_System_Int32_" data-uid="Forma.OptionButton.GetItemText(System.Int32)">
   GetItemText(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1655,7 +1674,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetItemTooltip_System_Int32_" data-uid="Forma.OptionButton.GetItemTooltip(System.Int32)">
   GetItemTooltip(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1691,7 +1710,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetMinimumSize" data-uid="Forma.OptionButton.GetMinimumSize">
   GetMinimumSize()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1722,7 +1741,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetSearchBarFuzzySearchMaxMisses" data-uid="Forma.OptionButton.GetSearchBarFuzzySearchMaxMisses">
   GetSearchBarFuzzySearchMaxMisses()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1753,7 +1772,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetSearchBarMinItemCount" data-uid="Forma.OptionButton.GetSearchBarMinItemCount">
   GetSearchBarMinItemCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1784,7 +1803,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_GetSelectableItem_System_Boolean_" data-uid="Forma.OptionButton.GetSelectableItem(System.Boolean)">
   GetSelectableItem(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1820,7 +1839,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_HasSelectableItems" data-uid="Forma.OptionButton.HasSelectableItems">
   HasSelectableItems()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1851,7 +1870,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_IsFitToLongestItem" data-uid="Forma.OptionButton.IsFitToLongestItem">
   IsFitToLongestItem()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1882,7 +1901,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_IsItemDisabled_System_Int32_" data-uid="Forma.OptionButton.IsItemDisabled(System.Int32)">
   IsItemDisabled(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1918,7 +1937,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_IsItemSeparator_System_Int32_" data-uid="Forma.OptionButton.IsItemSeparator(System.Int32)">
   IsItemSeparator(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1954,7 +1973,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_IsSearchBarEnabled" data-uid="Forma.OptionButton.IsSearchBarEnabled">
   IsSearchBarEnabled()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1985,7 +2004,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_IsSearchBarFuzzySearchEnabled" data-uid="Forma.OptionButton.IsSearchBarFuzzySearchEnabled">
   IsSearchBarFuzzySearchEnabled()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2016,7 +2035,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_RemoveItem_System_Int32_" data-uid="Forma.OptionButton.RemoveItem(System.Int32)">
   RemoveItem(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2047,7 +2066,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Select_System_Int32_" data-uid="Forma.OptionButton.Select(System.Int32)">
   Select(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2078,7 +2097,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_Select_System_Int32_System_Boolean_" data-uid="Forma.OptionButton.Select(System.Int32,System.Boolean)">
   Select(int, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2111,7 +2130,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetAllowReselect_System_Boolean_" data-uid="Forma.OptionButton.SetAllowReselect(System.Boolean)">
   SetAllowReselect(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2142,7 +2161,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetFitToLongestItem_System_Boolean_" data-uid="Forma.OptionButton.SetFitToLongestItem(System.Boolean)">
   SetFitToLongestItem(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2173,7 +2192,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemAutoTranslateMode_System_Int32_Forma_AutoTranslateMode_" data-uid="Forma.OptionButton.SetItemAutoTranslateMode(System.Int32,Forma.AutoTranslateMode)">
   SetItemAutoTranslateMode(int, AutoTranslateMode)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2206,7 +2225,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemCount_System_Int32_" data-uid="Forma.OptionButton.SetItemCount(System.Int32)">
   SetItemCount(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2237,7 +2256,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemDisabled_System_Int32_System_Boolean_" data-uid="Forma.OptionButton.SetItemDisabled(System.Int32,System.Boolean)">
   SetItemDisabled(int, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2270,7 +2289,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemIcon_System_Int32_Microsoft_Xna_Framework_Graphics_Texture2D_" data-uid="Forma.OptionButton.SetItemIcon(System.Int32,Microsoft.Xna.Framework.Graphics.Texture2D)">
   SetItemIcon(int, Texture2D)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2303,7 +2322,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemId_System_Int32_System_Int32_" data-uid="Forma.OptionButton.SetItemId(System.Int32,System.Int32)">
   SetItemId(int, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2336,7 +2355,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemMetadata_System_Int32_System_Object_" data-uid="Forma.OptionButton.SetItemMetadata(System.Int32,System.Object)">
   SetItemMetadata(int, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2369,7 +2388,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemText_System_Int32_System_String_" data-uid="Forma.OptionButton.SetItemText(System.Int32,System.String)">
   SetItemText(int, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2402,7 +2421,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetItemTooltip_System_Int32_System_String_" data-uid="Forma.OptionButton.SetItemTooltip(System.Int32,System.String)">
   SetItemTooltip(int, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2435,7 +2454,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetSearchBarEnabled_System_Boolean_" data-uid="Forma.OptionButton.SetSearchBarEnabled(System.Boolean)">
   SetSearchBarEnabled(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2466,7 +2485,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetSearchBarFuzzySearchEnabled_System_Boolean_" data-uid="Forma.OptionButton.SetSearchBarFuzzySearchEnabled(System.Boolean)">
   SetSearchBarFuzzySearchEnabled(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2497,7 +2516,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetSearchBarFuzzySearchMaxMisses_System_Int32_" data-uid="Forma.OptionButton.SetSearchBarFuzzySearchMaxMisses(System.Int32)">
   SetSearchBarFuzzySearchMaxMisses(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2528,7 +2547,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_SetSearchBarMinItemCount_System_Int32_" data-uid="Forma.OptionButton.SetSearchBarMinItemCount(System.Int32)">
   SetSearchBarMinItemCount(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2559,7 +2578,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_ShowPopup" data-uid="Forma.OptionButton.ShowPopup">
   ShowPopup()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2588,7 +2607,7 @@ Class OptionButton  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_OptionButton_ItemFocused" data-uid="Forma.OptionButton.ItemFocused">
   ItemFocused
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Raised whenever the popup's focused item changes (keyboard navigation, incremental
@@ -2620,7 +2639,7 @@ search, hover), matching Godot's item_focused signal wired from the popup's id_f
 
   <h3 id="Forma_OptionButton_ItemSelected" data-uid="Forma.OptionButton.ItemSelected">
   ItemSelected
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2651,14 +2670,14 @@ search, hover), matching Godot's item_focused signal wired from the popup's id_f
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/OptionButton.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/OptionButton.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -2667,7 +2686,7 @@ search, hover), matching Godot's item_focused signal wired from the popup's id_f
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -6,17 +6,16 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Forma documentation | Forma Documentation ">
       
-      <meta name="description" content="Learn to build game user interfaces with Forma on MonoGame and FNA.">
-      <link rel="icon" href="favicon.ico">
+      <meta name="description" content="Build native game interfaces in C#, HTML and CSS, or XAML on MonoGame and FNA.">
+      <link rel="icon" href="images/forma-mark.png">
       <link rel="stylesheet" href="public/docfx.min.css">
       <link rel="stylesheet" href="public/main.css">
-      <meta name="docfx:navrel" content="toc.html">
       <meta name="docfx:tocrel" content="toc.html">
       
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/index.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/index.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -33,138 +32,113 @@
       <script type="module" src="./public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
-  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+  <body class="tex2jax_ignore" data-layout="forma-home" data-yaml-mime="">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="index.html">
-            <img id="logo" class="svg" src="logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="stories.html" data-section="stories">Stories</a>
+              <a href="api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
 
       <div class="content">
-        <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
-        </div>
 
         <article data-uid="">
-<h1 id="forma-documentation">Forma documentation</h1>
 
-<p>Forma is a retained-mode .NET user-interface toolkit for games built on MonoGame or FNA. The
-project is currently preparing its first public preview; package commands will become the canonical
-installation path after the approved packages are published to NuGet.org.</p>
-<h2 id="start-here">Start here</h2>
-<ul>
-<li><strong>Evaluate Forma:</strong> run the <a href="getting-started/csharp-first-ui.html">C# first UI</a>, then browse the
-<a href="runtime-support.html">runtime support matrix</a> and Catalog.</li>
-<li><strong>Review components:</strong> register interactive previews in <a href="stories.html">Forma Stories</a>.</li>
-<li><strong>Build with HTML and CSS:</strong> run the <a href="getting-started/html-first-ui.html">first compiled HTML view</a>
-and use the <a href="html-css-reference.html">HTML and CSS reference</a>.</li>
-<li><strong>Build with XAML:</strong> read the <a href="xaml-language.html">Forma XAML language contract</a> and the hot-reload
-guidance in the Catalog and sample projects.</li>
-<li><strong>Add text or SVG:</strong> choose <a href="dynamic-text.html">dynamic text</a> or a
-<a href="runtime-svg.html">runtime SVG backend</a> after the core UI is working.</li>
-<li><strong>Find an API:</strong> use the <a class="xref" href="api/Forma.html">Forma</a> reference for public types and members.</li>
-<li><strong>Investigate a hitch:</strong> use the <a href="troubleshooting/ui-performance.html">UI frame-spike guide</a>
-to reproduce and measure slow screen transitions or navigation.</li>
-<li><strong>Contribute:</strong> start with the
-<a href="https://github.com/zigrok/Forma/blob/main/CONTRIBUTING.md">contribution guide</a>, then use the
-<a href="contributor-architecture.html">architecture map</a> to choose focused validation.</li>
-<li><strong>Prepare a release:</strong> follow <a href="release-operations.html">release operations</a> for tagged publication,
-correction, symbols, ownership, and credential recovery.</li>
-</ul>
-<h2 id="choose-a-runtime">Choose a runtime</h2>
-<p>Forma publishes binary-incompatible peer packages for MonoGame and FNA. Keep every Forma package in
-one application on the same runtime family and version. The public API is intentionally equivalent;
-use the runtime already selected by the host game.</p>
-<table>
-<thead>
-<tr>
-<th>Host</th>
-<th>Core package</th>
-<th>Compiled XAML package</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MonoGame</td>
-<td><code>Forma.MonoGame</code></td>
-<td><code>Forma.Xaml.Build.MonoGame</code></td>
-</tr>
-<tr>
-<td>FNA</td>
-<td><code>Forma.FNA</code></td>
-<td><code>Forma.Xaml.Build.FNA</code></td>
-</tr>
-</tbody>
-</table>
-<p>See <a href="runtime-support.html">runtime support and migration</a> for the validated backend and platform matrix.</p>
-<h2 id="choose-an-authoring-route">Choose an authoring route</h2>
-<table>
-<thead>
-<tr>
-<th>Route</th>
-<th>Start here</th>
-<th>Use it when</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>C#</td>
-<td><a href="getting-started/csharp-first-ui.html">Build your first UI in C#</a></td>
-<td>The host creates and wires controls directly</td>
-</tr>
-<tr>
-<td>HTML and CSS</td>
-<td><a href="getting-started/html-first-ui.html">Run a compiled HTML view</a></td>
-<td>The project uses game-native controls with CSS layout, themes, and typed bindings</td>
-</tr>
-<tr>
-<td>XAML</td>
-<td><a href="getting-started/xaml-first-ui.html">Build your first UI in XAML</a></td>
-<td>The project wants compiled declarative views, typed bindings, or Debug hot reload</td>
-</tr>
-</tbody>
-</table>
-<p>All three routes use the same controls, layout, themes, input, and runtime peer selection. A game
-can mix C#, HTML, and XAML views.</p>
+<div class="home-hero">
+  <div class="hero-intro">
+    <p class="home-label">.NET UI toolkit for games</p>
+    <h1 id="forma-documentation">Build UI that<br class="hero-break"> feels in-game<span>.</span></h1>
+    <p class="hero-description">Design menus, HUDs, and tools with native controls, gamepad navigation, and a shared theme. Run the same UI on MonoGame or FNA.</p>
+    <div class="hero-actions">
+      <a class="home-primary" href="getting-started/csharp-first-ui.html">Get started <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="home-secondary" href="stories.html">Explore the catalog</a>
+    </div>
+    <p class="hero-note">Development preview · Run from source</p>
+  </div>
+  <figure class="hero-preview">
+    <div class="preview-toolbar">
+      <span>Forma Catalog</span>
+      <span class="preview-runtime">FNA</span>
+    </div>
+    <div class="preview-canvas">
+      <img src="images/instrument-panel.png" alt="Forma Catalog showing a live radial meter, sample sliders, and gamepad prompts.">
+    </div>
+    <figcaption><span>Responsive Instrument Panel</span><a href="getting-started/html-first-ui.html">View example <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></figcaption>
+  </figure>
+</div>
+<section class="home-section" aria-labelledby="authoring">
+  <div class="home-heading">
+    <h2 id="authoring" class="no-anchor">Choose how you build</h2>
+    <p>Start with the authoring style that fits your game. You can mix all three in one project.</p>
+  </div>
+  <div class="home-grid">
+    <a class="home-card" href="getting-started/csharp-first-ui.html">
+      <span class="home-card-icon"><i class="bi bi-terminal" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">C#</h3>
+      <p>Compose your first control tree and wire it into the game loop.</p>
+      <span class="card-link">Build your first UI <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a class="home-card" href="getting-started/html-first-ui.html">
+      <span class="home-card-icon"><i class="bi bi-code-slash" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">HTML + CSS</h3>
+      <p>Use familiar markup, shared styles, and typed bindings to build game views.</p>
+      <span class="card-link">Run a compiled view <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+    <a class="home-card" href="getting-started/xaml-first-ui.html">
+      <span class="home-card-icon"><i class="bi bi-braces" aria-hidden="true"></i></span>
+      <h3 class="no-anchor">XAML</h3>
+      <p>Write typed, compiled views with templates and Debug hot reload.</p>
+      <span class="card-link">Build a XAML view <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+    </a>
+  </div>
+</section>
+<section class="home-section home-resources" aria-labelledby="reference">
+  <div class="home-heading">
+    <h2 id="reference" class="no-anchor">Guides and reference</h2>
+  </div>
+  <div class="resource-grid">
+    <a href="reference/controls/index.html"><strong>Control reference</strong><span>Find a control and see how it behaves.</span></a>
+    <a href="html-css-reference.html"><strong>HTML and CSS reference</strong><span>Look up elements, properties, and selectors.</span></a>
+    <a href="runtime-support.html"><strong>Runtime support</strong><span>Check MonoGame and FNA platform coverage.</span></a>
+    <a href="troubleshooting/index.html"><strong>Troubleshooting</strong><span>Fix build, rendering, and performance issues.</span></a>
+  </div>
+</section>
 
 </article>
 
-        <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/index.md/#L1" class="edit-link">Edit this page</a>
-        </div>
-
-        <div class="next-article d-print-none border-top" id="nextArticle"></div>
 
       </div>
 
-      <div class="affix">
-        <nav id="affix"></nav>
-      </div>
     </main>
 
     <div class="container-xxl search-results" id="search-results"></div>
@@ -172,7 +146,7 @@ can mix C#, HTML, and XAML views.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

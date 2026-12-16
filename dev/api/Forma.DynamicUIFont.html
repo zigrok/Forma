@@ -7,10 +7,9 @@
       <meta name="title" content="Class DynamicUIFont | Forma Documentation ">
       
       
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.DynamicUIFont">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_DynamicUIFont" data-uid="Forma.DynamicUIFont" class="text-break">
-Class DynamicUIFont  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+Class DynamicUIFont  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -170,7 +189,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont__ctor_Forma_UIFontFace_System_Single_Forma_UIFontHinting_Forma_UIFontFace___" data-uid="Forma.DynamicUIFont.#ctor(Forma.UIFontFace,System.Single,Forma.UIFontHinting,Forma.UIFontFace[])">
   DynamicUIFont(UIFontFace, float, UIFontHinting, params UIFontFace[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -207,7 +226,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont__ctor_Forma_UIFontFace_System_Single_Forma_UIFontHinting_System_Collections_Generic_IReadOnlyList_Forma_UIFontVariationCoordinate__Forma_UIFontFace___" data-uid="Forma.DynamicUIFont.#ctor(Forma.UIFontFace,System.Single,Forma.UIFontHinting,System.Collections.Generic.IReadOnlyList{Forma.UIFontVariationCoordinate},Forma.UIFontFace[])">
   DynamicUIFont(UIFontFace, float, UIFontHinting, IReadOnlyList&lt;UIFontVariationCoordinate&gt;, params UIFontFace[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -246,7 +265,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont__ctor_Forma_UIFontFace_System_Single_Forma_UIFontWeight_Forma_UIFontHinting_Forma_UIFontFace___" data-uid="Forma.DynamicUIFont.#ctor(Forma.UIFontFace,System.Single,Forma.UIFontWeight,Forma.UIFontHinting,Forma.UIFontFace[])">
   DynamicUIFont(UIFontFace, float, UIFontWeight, UIFontHinting, params UIFontFace[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a dynamic font at <code class="paramref">size</code> with a semantic <code class="paramref">weight</code>, optional hinting and fallback faces.</p>
@@ -286,7 +305,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont__ctor_Forma_UIFontFace_System_Single_Forma_UIFontWeight_Forma_UIFontHinting_System_Collections_Generic_IReadOnlyList_Forma_UIFontVariationCoordinate__Forma_UIFontFace___" data-uid="Forma.DynamicUIFont.#ctor(Forma.UIFontFace,System.Single,Forma.UIFontWeight,Forma.UIFontHinting,System.Collections.Generic.IReadOnlyList{Forma.UIFontVariationCoordinate},Forma.UIFontFace[])">
   DynamicUIFont(UIFontFace, float, UIFontWeight, UIFontHinting, IReadOnlyList&lt;UIFontVariationCoordinate&gt;, params UIFontFace[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a dynamic font with a semantic weight, hinting, explicit variation coordinates and fallback faces.</p>
@@ -332,7 +351,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_Face" data-uid="Forma.DynamicUIFont.Face">
   Face
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -363,7 +382,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_FallbackFaces" data-uid="Forma.DynamicUIFont.FallbackFaces">
   FallbackFaces
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -394,7 +413,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_Hinting" data-uid="Forma.DynamicUIFont.Hinting">
   Hinting
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -425,7 +444,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_Synthesis" data-uid="Forma.DynamicUIFont.Synthesis">
   Synthesis
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Glyph outline synthesis (fake bold or oblique) applied when the face has no matching real variant.</p>
@@ -457,7 +476,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_VariationCoordinates" data-uid="Forma.DynamicUIFont.VariationCoordinates">
   VariationCoordinates
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -492,7 +511,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 
   <h3 id="Forma_DynamicUIFont_WithSynthesis_Forma_UIFontSynthesis_" data-uid="Forma.DynamicUIFont.WithSynthesis(Forma.UIFontSynthesis)">
   WithSynthesis(UIFontSynthesis)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns this font with synthesized bold and/or oblique glyph outlines, including fallback faces.</p>
@@ -529,14 +548,14 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma.DynamicText/DynamicUIFont.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma.DynamicText/DynamicUIFont.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -545,7 +564,7 @@ Class DynamicUIFont  <a class="header-action link-secondary" title="View source"
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

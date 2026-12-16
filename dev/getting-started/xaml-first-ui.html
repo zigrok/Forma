@@ -7,16 +7,15 @@
       <meta name="title" content="Build your first UI in XAML | Forma Documentation ">
       
       <meta name="description" content="Compile a typed Forma XAML view and run it on MonoGame or FNA.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/getting-started/xaml-first-ui.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/getting-started/xaml-first-ui.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="">
@@ -85,9 +104,14 @@ dotnet run --project samples/Forma.QuickStart.MonoGame/Forma.QuickStart.MonoGame
 dotnet run --project samples/Forma.QuickStart.FNA/Forma.QuickStart.FNA.csproj \
   --configuration Release -p:FormaRuntime=FNA -- --xaml
 </code></pre>
-<p>The source checkout references <code>Forma.Xaml.Build</code> as a private build project. After the first NuGet
-preview is indexed, package consumers will pair <code>Forma.Xaml.Build.MonoGame</code> or
-<code>Forma.Xaml.Build.FNA</code> with the matching core package and version.</p>
+<p>Package consumers pair the private XAML build package and the core runtime at the same version.</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;Forma.MonoGame&quot; Version=&quot;$(FormaVersion)&quot; /&gt;
+  &lt;PackageReference Include=&quot;Forma.Xaml.Build.MonoGame&quot; Version=&quot;$(FormaVersion)&quot; PrivateAssets=&quot;All&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>Use <code>Forma.FNA</code> and <code>Forma.Xaml.Build.FNA</code> for FNA. Standard project items discover <code>.xaml</code>
+files automatically. Use <code>FormaXaml</code> for explicit entries when SDK default items are disabled.</p>
 <h2 id="define-the-view">Define the view</h2>
 <p>Docfx stages this block from <code>samples/Forma.QuickStart/FirstView.xaml</code>, the file compiled by both
 runtime hosts:</p>
@@ -121,7 +145,6 @@ text change through a two-way binding. <code>Greeting</code> is one-way and refr
 
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Forma.Xaml;
 
 namespace Forma.QuickStart;
 
@@ -132,7 +155,7 @@ public sealed class FirstView : BoxContainer
     public FirstView(FirstViewModel viewModel) : base(Orientation.Vertical)
     {
         DataContext = viewModel;
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this)
             ?? throw new InvalidOperationException(&quot;FirstView did not create a namescope.&quot;);
         scope.Find&lt;Button&gt;(&quot;GreetButton&quot;).Pressed += (_, _) =&gt; viewModel.Greet();
@@ -169,9 +192,14 @@ public sealed class FirstViewModel : INotifyPropertyChanged
 }
 </code></pre>
 <p><code>FirstView</code> derives from non-sealed <code>BoxContainer</code>; its constructor chooses vertical orientation
-before <code>FormaXamlLoader.Load(this)</code> populates it. XAML cannot set <code>Orientation</code> because that property
+before <code>ViewLoader.Load(this)</code> populates it. XAML cannot set <code>Orientation</code> because that property
 is constructor-owned. The generated namescope resolves <code>GreetButton</code>, and the event calls the typed
 view model.</p>
+<h2 id="validate-the-source">Validate the source</h2>
+<p>Install the XAML tool in your .NET tool manifest:</p>
+<pre><code class="lang-sh">dotnet tool install Forma.Xaml.Tool --version 0.1.0-alpha.2
+dotnet tool run forma-xaml validate UI/
+</code></pre>
 <h2 id="debug-hot-reload">Debug hot reload</h2>
 <p>Debug builds reference <code>Forma.Xaml.HotReload</code> and copy development XAML beside the executable. Run:</p>
 <pre><code class="lang-sh">dotnet run --project samples/Forma.QuickStart.MonoGame/Forma.QuickStart.MonoGame.csproj \
@@ -183,7 +211,7 @@ a frame boundary. Diagnostics are written by the service/compiler instead of bei
 Release.</p>
 <p>Hot reload is a development aid, not the production loading model. The clean-cache gate separately
 builds and starts Debug, then verifies Release output excludes <code>Forma.Xaml.HotReload.dll</code>,
-<code>Forma.Xaml.Compiler.dll</code>, <code>XamlX.dll</code>, and <code>XamlX.IL.Cecil.dll</code>:</p>
+<code>Forma.Xaml.Compiler.dll</code>, and the shared view emitter assemblies:</p>
 <pre><code class="lang-sh">FORMA_RUNTIME=MonoGame bash scripts/check-quick-start.sh
 FORMA_RUNTIME=FNA bash scripts/check-quick-start.sh
 </code></pre>
@@ -193,7 +221,7 @@ and compatibility rules, continue with the <a href="../xaml-language.html">Forma
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/getting-started/xaml-first-ui.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/getting-started/xaml-first-ui.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -201,7 +229,7 @@ and compatibility rules, continue with the <a href="../xaml-language.html">Forma
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -210,7 +238,7 @@ and compatibility rules, continue with the <a href="../xaml-language.html">Forma
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -7,10 +7,9 @@
       <meta name="title" content="Class TextBlock | Forma Documentation ">
       
       <meta name="description" content="Template-free read-only text foundation backed by the retained text layout path.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.TextBlock">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_TextBlock" data-uid="Forma.TextBlock" class="text-break">
-Class TextBlock  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+Class TextBlock  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -942,7 +961,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock__ctor" data-uid="Forma.TextBlock.#ctor">
   TextBlock()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -972,7 +991,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_AlignInlineBaselines" data-uid="Forma.TextBlock.AlignInlineBaselines">
   AlignInlineBaselines
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When true, inline children of different sizes share one baseline per line.</p>
@@ -1004,7 +1023,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_Decoration" data-uid="Forma.TextBlock.Decoration">
   Decoration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1035,7 +1054,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_FocusedMeta" data-uid="Forma.TextBlock.FocusedMeta">
   FocusedMeta
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The meta of the focused stop, or null when this block is not focused.</p>
@@ -1067,7 +1086,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_Inlines" data-uid="Forma.TextBlock.Inlines">
   Inlines
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1098,7 +1117,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_LetterSpacing" data-uid="Forma.TextBlock.LetterSpacing">
   LetterSpacing
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1129,7 +1148,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_LineHeight" data-uid="Forma.TextBlock.LineHeight">
   LineHeight
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1160,7 +1179,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_MetaFocusable" data-uid="Forma.TextBlock.MetaFocusable">
   MetaFocusable
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Makes each revealed meta range a Tab stop that Enter or Space activates through <a class="xref" href="Forma.TextBlock.html#Forma_TextBlock_MetaClicked">MetaClicked</a>.</p>
@@ -1192,7 +1211,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_Text" data-uid="Forma.TextBlock.Text">
   Text
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1223,7 +1242,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_UsesInlineContent" data-uid="Forma.TextBlock.UsesInlineContent">
   UsesInlineContent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1258,7 +1277,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_AdjustTextLayout_Forma_TextLayout_" data-uid="Forma.TextBlock.AdjustTextLayout(Forma.TextLayout)">
   AdjustTextLayout(TextLayout)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1294,7 +1313,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_DrawLabelText_Forma_UIRenderContext_" data-uid="Forma.TextBlock.DrawLabelText(Forma.UIRenderContext)">
   DrawLabelText(UIRenderContext)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Draws this label's text. Rich-text derived controls can replace this while retaining child rendering.</p>
@@ -1326,7 +1345,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_GetCharacterBounds_System_Int32_" data-uid="Forma.TextBlock.GetCharacterBounds(System.Int32)">
   GetCharacterBounds(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1362,7 +1381,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_GetMetaStops" data-uid="Forma.TextBlock.GetMetaStops">
   GetMetaStops()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Local bounds of every revealed meta range in reading order; one entry per contiguous range.</p>
@@ -1394,7 +1413,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_GetMetaUnderPosition_Microsoft_Xna_Framework_Point_" data-uid="Forma.TextBlock.GetMetaUnderPosition(Microsoft.Xna.Framework.Point)">
   GetMetaUnderPosition(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1430,7 +1449,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_GetMinimumSize" data-uid="Forma.TextBlock.GetMinimumSize">
   GetMinimumSize()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1461,7 +1480,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_GetTextLineSpacing_Forma_UIFont_" data-uid="Forma.TextBlock.GetTextLineSpacing(Forma.UIFont)">
   GetTextLineSpacing(UIFont)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1497,7 +1516,7 @@ Class TextBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h3 id="Forma_TextBlock_PointerPressed_Microsoft_Xna_Framework_Point_" data-uid="Forma.TextBlock.PointerPressed(Microsoft.Xna.Framework.Point)">
   PointerPressed(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A pointer press landed on this control, in global coordinates.</p>
@@ -1538,7 +1557,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_TextBlock_MetaClicked" data-uid="Forma.TextBlock.MetaClicked">
   MetaClicked
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1569,14 +1588,14 @@ so such a surface cannot be driven by a test at all.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualPrimitives.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualPrimitives.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -1585,7 +1604,7 @@ so such a surface cannot be driven by a test at all.
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -7,10 +7,9 @@
       <meta name="title" content="Class ItemsControl | Forma Documentation ">
       
       <meta name="description" content="Generates templated item containers into an items panel and recycles eligible containers as items change.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.ItemsControl">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_ItemsControl" data-uid="Forma.ItemsControl" class="text-break">
-Class ItemsControl  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+Class ItemsControl  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -702,7 +721,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl__ctor" data-uid="Forma.ItemsControl.#ctor">
   ItemsControl()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -732,7 +751,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_AccessibilityRole" data-uid="Forma.ItemsControl.AccessibilityRole">
   AccessibilityRole
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -763,7 +782,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_AlternationCount" data-uid="Forma.ItemsControl.AlternationCount">
   AlternationCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -794,7 +813,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_CanRealizeItems" data-uid="Forma.ItemsControl.CanRealizeItems">
   CanRealizeItems
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -825,7 +844,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemContainerStyle" data-uid="Forma.ItemsControl.ItemContainerStyle">
   ItemContainerStyle
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -841,7 +860,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="Forma.Xaml.Style.html">Style</a></dt>
+    <dt><a class="xref" href="Forma.Style.html">Style</a></dt>
     <dd></dd>
   </dl>
 
@@ -856,7 +875,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemCount" data-uid="Forma.ItemsControl.ItemCount">
   ItemCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -887,7 +906,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemKeySelector" data-uid="Forma.ItemsControl.ItemKeySelector">
   ItemKeySelector
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -918,7 +937,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemTemplate" data-uid="Forma.ItemsControl.ItemTemplate">
   ItemTemplate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -949,7 +968,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemsPanel" data-uid="Forma.ItemsControl.ItemsPanel">
   ItemsPanel
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -980,7 +999,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ItemsSource" data-uid="Forma.ItemsControl.ItemsSource">
   ItemsSource
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1011,7 +1030,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_PinnedCount" data-uid="Forma.ItemsControl.PinnedCount">
   PinnedCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1042,7 +1061,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_RealizationDiagnostics" data-uid="Forma.ItemsControl.RealizationDiagnostics">
   RealizationDiagnostics
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1073,7 +1092,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_RealizedCount" data-uid="Forma.ItemsControl.RealizedCount">
   RealizedCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1104,7 +1123,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_RecyclePoolCapacity" data-uid="Forma.ItemsControl.RecyclePoolCapacity">
   RecyclePoolCapacity
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1135,7 +1154,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_RecycledCount" data-uid="Forma.ItemsControl.RecycledCount">
   RecycledCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1170,7 +1189,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_ClearContainerForItem_Forma_Control_System_Object_" data-uid="Forma.ItemsControl.ClearContainerForItem(Forma.Control,System.Object)">
   ClearContainerForItem(Control, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1203,7 +1222,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_Dispose" data-uid="Forma.ItemsControl.Dispose">
   Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1229,7 +1248,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetAccessibilityChildren" data-uid="Forma.ItemsControl.GetAccessibilityChildren">
   GetAccessibilityChildren()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1260,7 +1279,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetAlternationIndex_System_Int32_" data-uid="Forma.ItemsControl.GetAlternationIndex(System.Int32)">
   GetAlternationIndex(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1296,7 +1315,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetContainerForItem_System_Object_" data-uid="Forma.ItemsControl.GetContainerForItem(System.Object)">
   GetContainerForItem(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1332,7 +1351,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetItemAt_System_Int32_" data-uid="Forma.ItemsControl.GetItemAt(System.Int32)">
   GetItemAt(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1368,7 +1387,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetItemToken_System_Int32_" data-uid="Forma.ItemsControl.GetItemToken(System.Int32)">
   GetItemToken(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1404,7 +1423,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_GetRealizedContainer_System_Int32_" data-uid="Forma.ItemsControl.GetRealizedContainer(System.Int32)">
   GetRealizedContainer(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1440,7 +1459,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_IndexOfItemToken_System_Object_" data-uid="Forma.ItemsControl.IndexOfItemToken(System.Object)">
   IndexOfItemToken(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1476,7 +1495,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_IsContainerCompatibleForItem_Forma_Control_System_Object_" data-uid="Forma.ItemsControl.IsContainerCompatibleForItem(Forma.Control,System.Object)">
   IsContainerCompatibleForItem(Control, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1514,7 +1533,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_OnContextChanged_Forma_UIContext_Forma_UIContext_" data-uid="Forma.ItemsControl.OnContextChanged(Forma.UIContext,Forma.UIContext)">
   OnContextChanged(UIContext, UIContext)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when this control enters, exits, or moves between retained UI contexts.</p>
@@ -1548,7 +1567,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_OnItemsChanged" data-uid="Forma.ItemsControl.OnItemsChanged">
   OnItemsChanged()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1574,7 +1593,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_PrepareContainerForItem_Forma_Control_System_Object_" data-uid="Forma.ItemsControl.PrepareContainerForItem(Forma.Control,System.Object)">
   PrepareContainerForItem(Control, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1607,7 +1626,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_PrepareContainerForItem_Forma_Control_System_Object_System_Int32_" data-uid="Forma.ItemsControl.PrepareContainerForItem(Forma.Control,System.Object,System.Int32)">
   PrepareContainerForItem(Control, object, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1642,7 +1661,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_TryGetRealizedContainer_System_Int32_Forma_Control__" data-uid="Forma.ItemsControl.TryGetRealizedContainer(System.Int32,Forma.Control@)">
   TryGetRealizedContainer(int, out Control)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1680,7 +1699,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Forma_ItemsControl_UpdateContainerPosition_Forma_Control_System_Object_System_Int32_System_Int32_" data-uid="Forma.ItemsControl.UpdateContainerPosition(Forma.Control,System.Object,System.Int32,System.Int32)">
   UpdateContainerPosition(Control, object, int, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1717,14 +1736,14 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/ItemsControls.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/ItemsControls.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -1733,7 +1752,7 @@ Class ItemsControl  <a class="header-action link-secondary" title="View source" 
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

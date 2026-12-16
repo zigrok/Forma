@@ -7,10 +7,9 @@
       <meta name="title" content="Namespace Forma | Forma Documentation ">
       
       
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma">
@@ -127,6 +146,10 @@ missing a real change.
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.AdaptiveCondition.html">AdaptiveCondition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.AspectRatioContainer.html">AspectRatioContainer</a></dt>
       <dd><p>Constrains visible children to a target aspect ratio using fit, cover, or axis-driven sizing and alignment.</p>
 </dd>
@@ -135,6 +158,22 @@ missing a real change.
       <dt><a class="xref" href="Forma.BaseButton.html">BaseButton</a></dt>
       <dd><p>Provides pointer, keyboard, shortcut, toggle, and button-group activation behavior for button controls.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingOptions-1.html">BindingOptions&lt;TTarget&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingSubscriptions.html">BindingSubscriptions</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingTargetAdapter-1.html">BindingTargetAdapter&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingTargetAdapters.html">BindingTargetAdapters</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.BlurEffect.html">BlurEffect</a></dt>
@@ -303,11 +342,43 @@ It supports word/member colors and one-line or paired multiline color regions.</
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ColorTimeline.html">ColorTimeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ColorTransition.html">ColorTransition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.ColumnDefinition.html">ColumnDefinition</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.CombinedGeometry.html">CombinedGeometry</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledBinding.html">CompiledBinding</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledBindingPath-2.html">CompiledBindingPath&lt;TSource, TValue&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledBindingSource.html">CompiledBindingSource</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledEvent.html">CompiledEvent</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledStoryboardTrigger.html">CompiledStoryboardTrigger</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CompiledTimeline.html">CompiledTimeline</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -341,6 +412,10 @@ anchors and offsets are resolved during layout.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ControlClassList.html">ControlClassList</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.ControlParentChangedEventArgs.html">ControlParentChangedEventArgs</a></dt>
       <dd></dd>
     </dl>
@@ -352,6 +427,10 @@ anchors and offsets are resolved during layout.</p>
       <dt><a class="xref" href="Forma.ControlTemplate.html">ControlTemplate</a></dt>
       <dd><p>A typed factory for one semantic control's visual root.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DataContextChangedEventArgs.html">DataContextChangedEventArgs</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.DataGrid.html">DataGrid</a></dt>
@@ -527,6 +606,15 @@ control tree from it whenever the layout changes.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DynamicResource.html">DynamicResource</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DynamicStyleSetter-1.html">DynamicStyleSetter&lt;T&gt;</a></dt>
+      <dd><p>A style setter whose value follows a resource: when the resource changes, controls the style already applied to update.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.DynamicTextCoverage.html">DynamicTextCoverage</a></dt>
       <dd><p>Finds the characters of a set of strings that a font stack cannot draw, so a missing glyph is caught before a release.</p>
 </dd>
@@ -572,6 +660,14 @@ control tree from it whenever the layout changes.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FloatTimeline.html">FloatTimeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FloatTransition.html">FloatTransition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.FlowContainer.html">FlowContainer</a></dt>
       <dd><p>Flows children into wrapping lines, distributing expansion and applying configurable alignment to incomplete lines.</p>
 </dd>
@@ -594,6 +690,16 @@ control tree from it whenever the layout changes.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.FontLoadException.html">FontLoadException</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FormaDiagnostic.html">FormaDiagnostic</a></dt>
+      <dd><p>A diagnostic produced while processing a view or its resources.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FormaSourceLocation.html">FormaSourceLocation</a></dt>
+      <dd><p>A position or range in an authored view or stylesheet.</p>
+</dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.FrameworkTemplate.html">FrameworkTemplate</a></dt>
@@ -763,6 +869,10 @@ scale. Layout is unaffected: only the glyph bitmaps change. Both values are zero
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.KeyFrame-1.html">KeyFrame&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.Label.html">Label</a></dt>
       <dd><p>Displays shaped text with alignment, wrapping, trimming, casing, and visible-character controls.</p>
 </dd>
@@ -828,6 +938,14 @@ scale. Layout is unaffected: only the glyph bitmaps change. Both values are zero
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Localization.html">Localization</a></dt>
+      <dd><p>The data-i18n convention (as i18next's DOM bindings use): controls authored with <code>data-i18n=&quot;menu.play&quot;</code> carry the key as the
+data attribute <code>i18n</code>; <a class="xref" href="Forma.Localization.html#Forma_Localization_Apply_Forma_Control_System_Func_System_String_System_String__">Apply(Control, Func&lt;string, string&gt;)</a> sets their text from a translation function, and is called again when the
+language changes. <code>data-i18n-placeholder</code>, <code>data-i18n-label</code> and <code>data-i18n-title</code> localize the placeholder, the
+accessibility label and the title the same way.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.MarginContainer.html">MarginContainer</a></dt>
       <dd><p>Insets each visible child by configurable theme margins.</p>
 </dd>
@@ -877,6 +995,10 @@ A cancellation already signalled at that point wins. Cleanup precedes completion
 Context disposal terminates even an unopened session and prevents further session reservations.
 The caller supplies result validation and is responsible for immutable result ownership.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.NameScope.html">NameScope</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.NinePatchRect.html">NinePatchRect</a></dt>
@@ -971,6 +1093,22 @@ collection of transient button controls.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.PseudoLocaleOptions.html">PseudoLocaleOptions</a></dt>
+      <dd><p>Options for <a class="xref" href="Forma.PseudoLocalizer.html">PseudoLocalizer</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.PseudoLocalizer.html">PseudoLocalizer</a></dt>
+      <dd><p>A pseudo-locale for layout stress tests: every string is accented, wrapped in markers and made longer, so a layout that only
+fits the source language fails in a test before a real translation exists. Output is deterministic, and placeholders such as
+<code>{0}</code> or <code>{name}</code> are copied verbatim. It is a testing and tooling feature; it is never a shipped language.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.PseudoStateAttribute.html">PseudoStateAttribute</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.RadialGradientBrush.html">RadialGradientBrush</a></dt>
       <dd></dd>
     </dl>
@@ -996,6 +1134,10 @@ collection of transient button controls.</p>
       <dt><a class="xref" href="Forma.ReferenceRect.html">ReferenceRect</a></dt>
       <dd><p>Draws a configurable outline around its bounds without filling the interior.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ResourceDictionary.html">ResourceDictionary</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.RichTextDocument.html">RichTextDocument</a></dt>
@@ -1128,7 +1270,27 @@ Control model and plain-text <a class="xref" href="Forma.Label.html#Forma_Label_
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StaticResource.html">StaticResource</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Storyboard.html">Storyboard</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StoryboardClock.html">StoryboardClock</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StoryboardTriggers.html">StoryboardTriggers</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.StrokeStyle.html">StrokeStyle</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Style.html">Style</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -1150,6 +1312,62 @@ Control model and plain-text <a class="xref" href="Forma.Label.html#Forma_Label_
       <dt><a class="xref" href="Forma.StyleBoxTexture.html">StyleBoxTexture</a></dt>
       <dd><p>Texture-backed style surface, optionally rendered as a nine-patch.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleEngine.html">StyleEngine</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleInspection.html">StyleInspection</a></dt>
+      <dd><p>The styling of one control: its classes and pseudo-states, every rule considered, and the winning value per property.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleInspector.html">StyleInspector</a></dt>
+      <dd><p>Explains why a control looks the way it does, like a browser's computed-style panel.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StylePropertyInspection.html">StylePropertyInspection</a></dt>
+      <dd><p>The winning style value for one property and the rule it came from.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleQuery.html">StyleQuery</a></dt>
+      <dd><p>The equivalent of <code>document.querySelectorAll</code>: finds the controls under a root that match a style selector, using the same
+matching rules (type, name, classes, pseudo-states, data attributes, structural conditions, descendant and child combinators)
+as the style engine.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleRuleInspection.html">StyleRuleInspection</a></dt>
+      <dd><p>One style rule considered for a control: whether it matched, and if not, why.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSelector.html">StyleSelector</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSelectorArm.html">StyleSelectorArm</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSelectorCompound.html">StyleSelectorCompound</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSelectorPredicate.html">StyleSelectorPredicate</a></dt>
+      <dd><p>An attribute (<code>[data-state=&quot;open&quot;]</code>) or structural (<code>:first-child</code>, <code>:nth-child(2n+1)</code>) condition of a compound selector.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSetter-1.html">StyleSetter&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleTransition-1.html">StyleTransition&lt;T&gt;</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.SubViewportContainer.html">SubViewportContainer</a></dt>
@@ -1324,6 +1542,26 @@ Override <a class="xref" href="Forma.SyntaxHighlighter.html#Forma_SyntaxHighligh
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ThemeResources.html">ThemeResources</a></dt>
+      <dd><p>Applies a named theme to a view's resources. The HTML and CSS dialect emits a token's overrides as <code>name@theme</code> resources
+(from <code>:root[data-theme=&quot;dark&quot;]</code> or <code>@media (prefers-color-scheme: dark)</code>) and its original value as <code>name@default</code>;
+<a class="xref" href="Forma.ThemeResources.html#Forma_ThemeResources_Apply_Forma_Control_System_String_">Apply(Control, string)</a> copies the chosen set over the base keys, so every live <code>var(--name)</code> follows, and records the theme as the
+root's <code>data-theme</code> attribute so <code>[data-theme=&quot;dark&quot;]</code> selectors match.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ThicknessTimeline.html">ThicknessTimeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ThicknessTransition.html">ThicknessTransition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Timeline-1.html">Timeline&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.Transform.html">Transform</a></dt>
       <dd></dd>
     </dl>
@@ -1433,14 +1671,48 @@ stopped the bubble. Off by default; set <code>FORMA_UI_EVENTS=1</code> in the pr
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Vector2Timeline.html">Vector2Timeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Vector2Transition.html">Vector2Transition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.VideoStreamPlayer.html">VideoStreamPlayer</a></dt>
       <dd><p>XNA-compatible VideoPlayer-backed UI control for video streams.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewAttachment.html">ViewAttachment</a></dt>
+      <dd><p>Registers resources and subscriptions owned by a view.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewLoader.html">ViewLoader</a></dt>
+      <dd><p>Creates or populates views compiled by a Forma authoring toolchain.</p>
 </dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.ViewPanner.html">ViewPanner</a></dt>
       <dd><p>Godot-inspired navigation helper for zoomable editor canvases.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewProperty-1.html">ViewProperty&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewValueContribution-1.html">ViewValueContribution&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewValueConverter.html">ViewValueConverter</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewValues.html">ViewValues</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.Viewbox.html">Viewbox</a></dt>
@@ -1475,6 +1747,10 @@ stopped the bubble. Off by default; set <code>FORMA_UI_EVENTS=1</code> in the pr
       <dd><p>Arranges children sequentially and wraps overflowing items onto additional rows or columns.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.XamlValueHandle-1.html">XamlValueHandle&lt;T&gt;</a></dt>
+      <dd></dd>
+    </dl>
     <h3 id="structs">
 Structs
 </h3>
@@ -1491,6 +1767,10 @@ walking live controls.</p>
 client wants: pushing 500 unchanged nodes because one label moved is the difference between a
 usable bridge and an unusable one.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingValue-1.html">BindingValue&lt;T&gt;</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.BoxShadow.html">BoxShadow</a></dt>
@@ -1577,6 +1857,10 @@ usable bridge and an unusable one.</p>
       <dt><a class="xref" href="Forma.RectangleF.html">RectangleF</a></dt>
       <dd><p>Lightweight floating-point rectangle used by retained UI geometry queries.</p>
 </dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.RepeatBehavior.html">RepeatBehavior</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.RichTextMetaRegion.html">RichTextMetaRegion</a></dt>
@@ -1711,6 +1995,10 @@ The resource cache owns any texture; copying or discarding this value never disp
 Interfaces
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.IActiveTimeline.html">IActiveTimeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.IClipboard.html">IClipboard</a></dt>
       <dd><p>Platform clipboard access used by retained text controls.</p>
 </dd>
@@ -1752,8 +2040,25 @@ state in <a class="xref" href="Forma.IRecyclableItemContainer.html#Forma_IRecycl
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.IStoryboardTimeline.html">IStoryboardTimeline</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.IStyleSetter.html">IStyleSetter</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.IStyleTransition.html">IStyleTransition</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.IVideoPlaybackBackend.html">IVideoPlaybackBackend</a></dt>
       <dd><p>Playback operations consumed by <a class="xref" href="Forma.VideoStreamPlayer.html">VideoStreamPlayer</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.IViewUpdateParticipant.html">IViewUpdateParticipant</a></dt>
+      <dd><p>Receives update ticks while the owning view is attached.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -1786,6 +2091,10 @@ Enums
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.AutoTranslateMode.html">AutoTranslateMode</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.BindingMode.html">BindingMode</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -1856,6 +2165,10 @@ Enums
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.Easing.html">Easing</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.FileDialogAccess.html">FileDialogAccess</a></dt>
       <dd></dd>
     </dl>
@@ -1873,6 +2186,10 @@ Enums
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.FileDialogSortOption.html">FileDialogSortOption</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FillBehavior.html">FillBehavior</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -1915,6 +2232,11 @@ Enums
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.FontLoadErrorCode.html">FontLoadErrorCode</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FormaDiagnosticSeverity.html">FormaDiagnosticSeverity</a></dt>
+      <dd><p>Indicates whether a diagnostic is informational, advisory, or an error.</p>
+</dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.GeometryCombineMode.html">GeometryCombineMode</a></dt>
@@ -2121,6 +2443,10 @@ Enums
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StoryboardTriggers.PseudoState.html">StoryboardTriggers.PseudoState</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.StrokeAlignment.html">StrokeAlignment</a></dt>
       <dd></dd>
     </dl>
@@ -2134,6 +2460,10 @@ Enums
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.StructuredTextParser.html">StructuredTextParser</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.StyleSelectorCombinator.html">StyleSelectorCombinator</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -2287,11 +2617,19 @@ Enums
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.UpdateSourceTrigger.html">UpdateSourceTrigger</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.VerticalAlignment.html">VerticalAlignment</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.VideoPlaybackCapabilities.html">VideoPlaybackCapabilities</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ViewValueLayer.html">ViewValueLayer</a></dt>
       <dd></dd>
     </dl>
     <dl class="jumplist">
@@ -2333,7 +2671,7 @@ Delegates
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -2342,7 +2680,7 @@ Delegates
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

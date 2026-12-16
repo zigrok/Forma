@@ -7,10 +7,9 @@
       <meta name="title" content="Class SpinBox | Forma Documentation ">
       
       <meta name="description" content="Edits a numeric range through text entry, arrow stepping, keyboard input, or vertical dragging.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.SpinBox">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_SpinBox" data-uid="Forma.SpinBox" class="text-break">
-Class SpinBox  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+Class SpinBox  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -705,7 +724,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox__ctor" data-uid="Forma.SpinBox.#ctor">
   SpinBox()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -734,7 +753,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_EditorPartName" data-uid="Forma.SpinBox.EditorPartName">
   EditorPartName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -769,7 +788,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_AccessibilityRole" data-uid="Forma.SpinBox.AccessibilityRole">
   AccessibilityRole
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -800,7 +819,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_ArrowLayout" data-uid="Forma.SpinBox.ArrowLayout">
   ArrowLayout
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the arrow arrangement. The default is <a class="xref" href="Forma.SpinBoxArrowLayout.html#Forma_SpinBoxArrowLayout_Vertical">Vertical</a>.</p>
@@ -832,7 +851,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_CustomArrowRound" data-uid="Forma.SpinBox.CustomArrowRound">
   CustomArrowRound
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -863,7 +882,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_CustomArrowStep" data-uid="Forma.SpinBox.CustomArrowStep">
   CustomArrowStep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -894,7 +913,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_Font" data-uid="Forma.SpinBox.Font">
   Font
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -925,7 +944,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_IsDraggingValue" data-uid="Forma.SpinBox.IsDraggingValue">
   IsDraggingValue
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -956,7 +975,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_LineEdit" data-uid="Forma.SpinBox.LineEdit">
   LineEdit
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -987,7 +1006,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_Prefix" data-uid="Forma.SpinBox.Prefix">
   Prefix
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1018,7 +1037,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_Suffix" data-uid="Forma.SpinBox.Suffix">
   Suffix
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1049,7 +1068,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_UIFont" data-uid="Forma.SpinBox.UIFont">
   UIFont
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1080,7 +1099,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_UpdateOnTextChanged" data-uid="Forma.SpinBox.UpdateOnTextChanged">
   UpdateOnTextChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1115,7 +1134,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_Apply" data-uid="Forma.SpinBox.Apply">
   Apply()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1141,7 +1160,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetArrowLayout" data-uid="Forma.SpinBox.GetArrowLayout">
   GetArrowLayout()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the arrow arrangement.</p>
@@ -1173,7 +1192,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetCustomArrowStep" data-uid="Forma.SpinBox.GetCustomArrowStep">
   GetCustomArrowStep()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1204,7 +1223,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetHorizontalAlignment" data-uid="Forma.SpinBox.GetHorizontalAlignment">
   GetHorizontalAlignment()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1235,7 +1254,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetLineEdit" data-uid="Forma.SpinBox.GetLineEdit">
   GetLineEdit()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1266,7 +1285,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetMinimumSize" data-uid="Forma.SpinBox.GetMinimumSize">
   GetMinimumSize()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1297,7 +1316,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetPrefix" data-uid="Forma.SpinBox.GetPrefix">
   GetPrefix()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1328,7 +1347,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetSuffix" data-uid="Forma.SpinBox.GetSuffix">
   GetSuffix()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1359,7 +1378,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_GetUpdateOnTextChanged" data-uid="Forma.SpinBox.GetUpdateOnTextChanged">
   GetUpdateOnTextChanged()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1390,7 +1409,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_IsCustomArrowRounding" data-uid="Forma.SpinBox.IsCustomArrowRounding">
   IsCustomArrowRounding()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1421,7 +1440,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_IsEditable" data-uid="Forma.SpinBox.IsEditable">
   IsEditable()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1452,7 +1471,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_IsSelectAllOnFocus" data-uid="Forma.SpinBox.IsSelectAllOnFocus">
   IsSelectAllOnFocus()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1483,7 +1502,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_PointerMoved_Microsoft_Xna_Framework_Point_" data-uid="Forma.SpinBox.PointerMoved(Microsoft.Xna.Framework.Point)">
   PointerMoved(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer moved over this control, in global coordinates.</p>
@@ -1515,7 +1534,7 @@ public sealed class SpinBox : Range, IAddChild&lt;Control&gt;, IAddChild, INotif
 
   <h3 id="Forma_SpinBox_PointerPressed_Microsoft_Xna_Framework_Point_" data-uid="Forma.SpinBox.PointerPressed(Microsoft.Xna.Framework.Point)">
   PointerPressed(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A pointer press landed on this control, in global coordinates.</p>
@@ -1553,7 +1572,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_PointerReleased_Microsoft_Xna_Framework_Point_System_Boolean_" data-uid="Forma.SpinBox.PointerReleased(Microsoft.Xna.Framework.Point,System.Boolean)">
   PointerReleased(Point, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer was released, with whether it was still inside this control.</p>
@@ -1587,7 +1606,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetArrowLayout_Forma_SpinBoxArrowLayout_" data-uid="Forma.SpinBox.SetArrowLayout(Forma.SpinBoxArrowLayout)">
   SetArrowLayout(SpinBoxArrowLayout)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the arrow arrangement.</p>
@@ -1619,7 +1638,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetCustomArrowRound_System_Boolean_" data-uid="Forma.SpinBox.SetCustomArrowRound(System.Boolean)">
   SetCustomArrowRound(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1650,7 +1669,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetCustomArrowStep_System_Single_" data-uid="Forma.SpinBox.SetCustomArrowStep(System.Single)">
   SetCustomArrowStep(float)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1681,7 +1700,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetEditable_System_Boolean_" data-uid="Forma.SpinBox.SetEditable(System.Boolean)">
   SetEditable(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1712,7 +1731,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetHorizontalAlignment_Forma_HorizontalAlignment_" data-uid="Forma.SpinBox.SetHorizontalAlignment(Forma.HorizontalAlignment)">
   SetHorizontalAlignment(HorizontalAlignment)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1743,7 +1762,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetPrefix_System_String_" data-uid="Forma.SpinBox.SetPrefix(System.String)">
   SetPrefix(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1774,7 +1793,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetSelectAllOnFocus_System_Boolean_" data-uid="Forma.SpinBox.SetSelectAllOnFocus(System.Boolean)">
   SetSelectAllOnFocus(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1805,7 +1824,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetSuffix_System_String_" data-uid="Forma.SpinBox.SetSuffix(System.String)">
   SetSuffix(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1836,7 +1855,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SpinBox_SetUpdateOnTextChanged_System_Boolean_" data-uid="Forma.SpinBox.SetUpdateOnTextChanged(System.Boolean)">
   SetUpdateOnTextChanged(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1867,14 +1886,14 @@ so such a surface cannot be driven by a test at all.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SpinBox.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SpinBox.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -1883,7 +1902,7 @@ so such a surface cannot be driven by a test at all.
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -7,16 +7,15 @@
       <meta name="title" content="Run a compiled HTML and CSS view | Forma Documentation ">
       
       <meta name="description" content="Run a native Forma view with linked CSS, typed bindings, and controller-aware layout.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/getting-started/html-first-ui.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/getting-started/html-first-ui.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="">
@@ -81,16 +100,18 @@ make catalog-fna CATALOG_ARGS='-- --story &quot;Responsive Instrument Panel&quot
 </code></pre>
 <h2 id="use-the-same-setup-in-a-game">Use the same setup in a game</h2>
 <ol>
-<li>Use the build package for the game's runtime, <code>Forma.Xaml.Build.MonoGame</code> or
-<code>Forma.Xaml.Build.FNA</code>. Keep its version aligned with the core package. The Catalog source
+<li>Use the build package for the game's runtime, <code>Forma.Html.Build.MonoGame</code> or
+<code>Forma.Html.Build.FNA</code>. Keep its version aligned with the core package. The Catalog source
 uses the same build targets through a project reference.</li>
 <li>Declare each HTML view as a <code>FormaWebView</code>. Put linked stylesheets inside the project.</li>
 <li>Give the root a <code>data-class</code> for its C# view and a <code>data-type</code> for typed binding expressions.
-Set the view's <code>DataContext</code> and call <code>FormaXamlLoader.Load(this)</code> in its constructor.</li>
+Set the view's <code>DataContext</code> and call <code>ViewLoader.Load(this)</code> in its constructor.</li>
 <li>Attach that view to the game's <code>UIContext</code>. Forward viewport, input, update, and draw through
 the same host used for a <a href="csharp-first-ui.html">C# view</a>.</li>
 </ol>
 <pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;Forma.MonoGame&quot; Version=&quot;$(FormaVersion)&quot; /&gt;
+  &lt;PackageReference Include=&quot;Forma.Html.Build.MonoGame&quot; Version=&quot;$(FormaVersion)&quot; PrivateAssets=&quot;All&quot; /&gt;
   &lt;FormaWebView Include=&quot;UI/Views/*.html&quot; /&gt;
 &lt;/ItemGroup&gt;
 </code></pre>
@@ -101,18 +122,23 @@ sets the data context, raises change notifications, and handles named button eve
 <a href="https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/instrument-panel.css">stylesheet</a>
 defines the pointer and gamepad styles.</p>
 <h2 id="validate-the-source">Validate the source</h2>
+<p>Install the HTML and CSS tool in your .NET tool manifest:</p>
+<pre><code class="lang-sh">dotnet tool install Forma.Html.Tool --version 0.1.0-alpha.2
+dotnet tool run forma-html validate --project-web-views MyGame.csproj
+</code></pre>
 <p>From a Forma source checkout, validate the Catalog's evaluated <code>FormaWebView</code> items and local
 stylesheet links. Then build the project to check typed bindings and event handlers.</p>
-<pre><code class="lang-sh">dotnet run --project tools/Forma.Xaml.Tool -- validate --project-web-views samples/Forma.Catalog/Forma.Catalog.csproj
+<pre><code class="lang-sh">dotnet run --project tools/Forma.Html.Tool -- validate --project-web-views samples/Forma.Catalog/Forma.Catalog.csproj
 </code></pre>
-<p>The compiler converts HTML and CSS at build time. Forma lays out and renders the controls in the
+<p>For FNA, use the matching <code>Forma.FNA</code> and <code>Forma.Html.Build.FNA</code> packages.
+The compiler processes HTML and linked CSS at build time. Forma lays out and renders the controls in the
 game. Check the <a href="../html-css-support-matrix.html">supported subset</a> before using a browser feature,
 and see <a href="../html-css-dialect.html">HTML and CSS authoring</a> for templates, styles, and Debug hot reload.</p>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/getting-started/html-first-ui.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/getting-started/html-first-ui.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -120,7 +146,7 @@ and see <a href="../html-css-dialect.html">HTML and CSS authoring</a> for templa
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -129,7 +155,7 @@ and see <a href="../html-css-dialect.html">HTML and CSS authoring</a> for templa
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

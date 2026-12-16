@@ -7,16 +7,15 @@
       <meta name="title" content="HTML and CSS authoring | Forma Documentation ">
       
       
-      <link rel="icon" href="favicon.ico">
+      <link rel="icon" href="images/forma-mark.png">
       <link rel="stylesheet" href="public/docfx.min.css">
       <link rel="stylesheet" href="public/main.css">
-      <meta name="docfx:navrel" content="toc.html">
       <meta name="docfx:tocrel" content="toc.html">
       
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/html-css-dialect.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/html-css-dialect.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -33,41 +32,61 @@
       <script type="module" src="./public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="index.html">
-            <img id="logo" class="svg" src="logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="stories.html" data-section="stories">Stories</a>
+              <a href="api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="">
@@ -77,12 +96,12 @@
 can mix XAML and HTML. Forma layout, input and rendering run in the game. The authoring subset includes native controls,
 typed bindings and events, and generates build-time diagnostics for unsupported constructs.</p>
 <h2 id="using-it">Using it</h2>
-<p>Reference <code>Forma.Xaml.Build</code> and declare the project's HTML views in its project file.</p>
+<p>Reference <code>Forma.Html.Build.MonoGame</code> or <code>Forma.Html.Build.FNA</code> for the game’s runtime and declare the project's HTML views in its project file.</p>
 <pre><code class="lang-xml">&lt;ItemGroup&gt;
   &lt;FormaWebView Include=&quot;UI/Views/*.html&quot; /&gt;
 &lt;/ItemGroup&gt;
 </code></pre>
-<p>The build generates intermediate XAML and source maps. Declare the code-behind class and view-model type on the root
+<p>The build preserves source locations while compiling the view and its linked stylesheets. Declare the code-behind class and view-model type on the root
 element. A full HTML document can put styles and namespace declarations in the head.</p>
 <pre><code class="lang-html">&lt;meta name=&quot;f-namespace&quot; content=&quot;local=clr-namespace:MyApp.ViewModels&quot;&gt;
 &lt;style&gt;
@@ -160,9 +179,9 @@ for other Forma properties, such as <code>data-bind-visible</code>, <code>data-b
 <code>data-activate=&quot;click&quot;</code>, a table <code>data-selection-unit</code>, <code>data-sortable</code> and <code>data-resizable</code>, a button or text field <code>data-flat</code>, and any control
 <code>data-expand=&quot;horizontal|vertical|both&quot;</code> (take the surplus space across a flex parent's main axis), and <code>data-mouse=&quot;stop|pass|ignore&quot;</code>
 (<code>pointer-events: auto</code> and <code>none</code> are the CSS spellings of stop and ignore; <code>pass</code> also hands the event to the parent).</p>
-<p><code>f:Property=&quot;value&quot;</code> sets any Forma property verbatim; the XAML compiler validates it. It is the last resort: most properties have an HTML or
+<p><code>f:Property=&quot;value&quot;</code> sets any Forma property verbatim; the compiler validates it. It is the last resort: most properties have an HTML or
 CSS spelling (<code>aria-label</code>, <code>pointer-events</code>, <code>z-index</code>, <code>margin</code>, <code>min-width</code>, <code>text-align</code>, <code>align-self</code>, <code>flex-grow</code> and the <code>data-*</code>
-attributes above). The support matrix lists them in &quot;Replacing f: properties&quot;, and <code>forma-xaml validate</code> prints an <code>FHTML3001</code> hint naming the
+attributes above). The support matrix lists them in &quot;Replacing f: properties&quot;, and <code>forma-html validate</code> prints an <code>FHTML3001</code> hint naming the
 spelling when an <code>f:</code> attribute has one. Keep <code>f:</code> for properties of an application control and for values with no HTML or CSS counterpart.</p>
 <h2 id="css">CSS</h2>
 <ul>
@@ -200,7 +219,7 @@ Use <code>resource(Key)</code> for an external runtime resource and <code>-f-Pro
 size and spacing rules at each application scale since CSS lengths can follow different layout rules in the standard path.</li>
 <li>Prefer <code>data-bind-*</code> and <code>data-on-*</code> with typed view models and named handlers. Move native resource dictionaries
 to XAML and use HTML templates for control chrome.</li>
-<li>Run <code>forma-xaml validate --project-web-views &lt;project&gt;</code>, rebuild to check compiled bindings, and preview
+<li>Run <code>forma-html validate --project-web-views &lt;project&gt;</code>, rebuild to check compiled bindings, and preview
 representative interaction states. Use the project's HTML/CSS formatter. Build and validation report <code>FHTML1007</code> for
 legacy inputs and links.</li>
 </ol>
@@ -209,11 +228,11 @@ legacy inputs and links.</li>
 by later stages (names, bindings, resources) are remapped through the source map to the original HTML or CSS line.</p>
 <h2 id="tooling">Tooling</h2>
 <ul>
-<li>Hot reload (Debug): <code>FormaXamlHotReloadService.RequestHtmlReloadAsync</code> converts the changed <code>.html</code>, rewrites the generated XAML
-and reloads the view, preserving presenter and data context. Invalid input reports diagnostics at the HTML location and leaves
-the live tree intact. The Debug development output carries HTML/CSS sources and maps; release and NativeAOT artifacts never do.</li>
-<li>Release and NativeAOT: the converter lives in <code>Forma.Xaml.Compiler</code>, a build-host assembly. Published artifacts contain no
-parser, converter, markup sources or source maps; the artifact verifier fails if they appear.</li>
+<li>Debug hot reload uses <code>Forma.Html.HotReload.HtmlHotReloadService</code> with the source directory. Register the
+HTML path, a callback that returns the current view, and the replacement callback. For typed views, supply the
+constructor factory that calls <code>ViewLoader.Load(this)</code>. Changes to linked CSS rebuild the registered views.
+Invalid edits report diagnostics and keep the current view active.</li>
+<li>Release and NativeAOT ship the compiled views. Reference hot reload only in Debug builds.</li>
 <li>Accessibility and testing: a converted view has the same tree, names and <code>AutomationId</code> values as its XAML original.</li>
 </ul>
 <h2 id="reference">Reference</h2>
@@ -227,13 +246,13 @@ lists and grids (<code>&lt;ul data-bind-items&gt;</code>, <code>&lt;table data-b
 and <code>prefers-color-scheme</code>, CSS custom properties as the resource keys, theme overrides (<code>:root[data-theme]</code>), <code>data-*</code> state
 selectors, structural pseudo-classes, <code>data-i18n</code>, <code>dir</code>, margin/padding with web box semantics, and visual effects the renderer can
 draw (shadows, gradients, transforms).</li>
-<li>Tools: <code>forma-xaml validate|preview|docs|agent|mcp|new</code>; see <a href="agents.html">Forma for AI agents</a> and <code>llms.txt</code>.</li>
+<li>Tools: <code>forma-html validate|preview|docs|inspect|new</code>. See the <a href="ui-design-guide.html">UI design guide</a> for verification.</li>
 </ul>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/html-css-dialect.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/docs/html-css-dialect.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -241,7 +260,7 @@ draw (shadows, gradients, transforms).</li>
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -250,7 +269,7 @@ draw (shadows, gradients, transforms).</li>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

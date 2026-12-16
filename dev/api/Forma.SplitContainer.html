@@ -7,10 +7,9 @@
       <meta name="title" content="Class SplitContainer | Forma Documentation ">
       
       <meta name="description" content="Partitions children along one axis with pointer- and keyboard-adjustable dividers that preserve child minimum sizes.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.SplitContainer">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_SplitContainer" data-uid="Forma.SplitContainer" class="text-break">
-Class SplitContainer  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+Class SplitContainer  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -692,7 +711,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer__ctor_Forma_Orientation_" data-uid="Forma.SplitContainer.#ctor(Forma.Orientation)">
   SplitContainer(Orientation)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -727,7 +746,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_AccessibilityRole" data-uid="Forma.SplitContainer.AccessibilityRole">
   AccessibilityRole
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -758,7 +777,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_Collapsed" data-uid="Forma.SplitContainer.Collapsed">
   Collapsed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -789,7 +808,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_DragAreaSize" data-uid="Forma.SplitContainer.DragAreaSize">
   DragAreaSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -820,7 +839,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_DraggerVisibility" data-uid="Forma.SplitContainer.DraggerVisibility">
   DraggerVisibility
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -851,7 +870,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_DraggingEnabled" data-uid="Forma.SplitContainer.DraggingEnabled">
   DraggingEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -882,7 +901,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_DraggingNestedIntersections" data-uid="Forma.SplitContainer.DraggingNestedIntersections">
   DraggingNestedIntersections
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -913,7 +932,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_Orientation" data-uid="Forma.SplitContainer.Orientation">
   Orientation
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -944,7 +963,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_ResolvedSplitOffset" data-uid="Forma.SplitContainer.ResolvedSplitOffset">
   ResolvedSplitOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -975,7 +994,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_SplitOffset" data-uid="Forma.SplitContainer.SplitOffset">
   SplitOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Offset from the default half-way split, matching Godot's persisted split_offset.</p>
@@ -1007,7 +1026,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_SplitOffsets" data-uid="Forma.SplitContainer.SplitOffsets">
   SplitOffsets
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1038,7 +1057,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_TouchDraggerEnabled" data-uid="Forma.SplitContainer.TouchDraggerEnabled">
   TouchDraggerEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1069,7 +1088,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_TouchDraggerSize" data-uid="Forma.SplitContainer.TouchDraggerSize">
   TouchDraggerSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1104,7 +1123,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_ArrangeChildren" data-uid="Forma.SplitContainer.ArrangeChildren">
   ArrangeChildren()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1130,7 +1149,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_ClampSplitOffset_System_Int32_" data-uid="Forma.SplitContainer.ClampSplitOffset(System.Int32)">
   ClampSplitOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clamps the saved offset so both visible children retain their minimum main-axis size.</p>
@@ -1162,7 +1181,7 @@ Class SplitContainer  <a class="header-action link-secondary" title="View source
 
   <h3 id="Forma_SplitContainer_GetCursorAt_Microsoft_Xna_Framework_Point_" data-uid="Forma.SplitContainer.GetCursorAt(Microsoft.Xna.Framework.Point)">
   GetCursorAt(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Shows the axis resize cursor over a dragger, which is the only affordance a thin divider has
@@ -1202,7 +1221,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_GetMinimumSize" data-uid="Forma.SplitContainer.GetMinimumSize">
   GetMinimumSize()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1233,7 +1252,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_GetResolvedSplitOffset_System_Int32_" data-uid="Forma.SplitContainer.GetResolvedSplitOffset(System.Int32)">
   GetResolvedSplitOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1269,7 +1288,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_GetSplitOffset_System_Int32_" data-uid="Forma.SplitContainer.GetSplitOffset(System.Int32)">
   GetSplitOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1305,7 +1324,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_GetSplitOffsets" data-uid="Forma.SplitContainer.GetSplitOffsets">
   GetSplitOffsets()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1336,7 +1355,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_IsDraggingNestedIntersections" data-uid="Forma.SplitContainer.IsDraggingNestedIntersections">
   IsDraggingNestedIntersections()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1367,7 +1386,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_IsTouchDraggerEnabled" data-uid="Forma.SplitContainer.IsTouchDraggerEnabled">
   IsTouchDraggerEnabled()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1398,7 +1417,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_PointerMoved_Microsoft_Xna_Framework_Point_" data-uid="Forma.SplitContainer.PointerMoved(Microsoft.Xna.Framework.Point)">
   PointerMoved(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer moved over this control, in global coordinates.</p>
@@ -1430,7 +1449,7 @@ on this container wins, so a host that wants its own cursor still gets it.</p>
 
   <h3 id="Forma_SplitContainer_PointerPressed_Microsoft_Xna_Framework_Point_" data-uid="Forma.SplitContainer.PointerPressed(Microsoft.Xna.Framework.Point)">
   PointerPressed(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A pointer press landed on this control, in global coordinates.</p>
@@ -1468,7 +1487,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SplitContainer_PointerReleased_Microsoft_Xna_Framework_Point_System_Boolean_" data-uid="Forma.SplitContainer.PointerReleased(Microsoft.Xna.Framework.Point,System.Boolean)">
   PointerReleased(Point, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer was released, with whether it was still inside this control.</p>
@@ -1502,7 +1521,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SplitContainer_SetDraggingNestedIntersections_System_Boolean_" data-uid="Forma.SplitContainer.SetDraggingNestedIntersections(System.Boolean)">
   SetDraggingNestedIntersections(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1533,7 +1552,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SplitContainer_SetSplitOffset_System_Single_System_Int32_" data-uid="Forma.SplitContainer.SetSplitOffset(System.Single,System.Int32)">
   SetSplitOffset(float, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1566,7 +1585,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SplitContainer_SetSplitOffsets_System_Single___" data-uid="Forma.SplitContainer.SetSplitOffsets(System.Single[])">
   SetSplitOffsets(params float[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1597,7 +1616,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_SplitContainer_SetTouchDraggerEnabled_System_Boolean_" data-uid="Forma.SplitContainer.SetTouchDraggerEnabled(System.Boolean)">
   SetTouchDraggerEnabled(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1628,14 +1647,14 @@ so such a surface cannot be driven by a test at all.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/VisualControls.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/VisualControls.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -1644,7 +1663,7 @@ so such a surface cannot be driven by a test at all.
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

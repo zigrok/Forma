@@ -7,10 +7,9 @@
       <meta name="title" content="Class RichTextLabel | Forma Documentation ">
       
       <meta name="description" content="Lightweight BBCode label with styled text runs. It intentionally concentrates on the common authoring tags (b, i, u, s/strike, color, and br) while preserving the retained Control model and plain-text  projection.">
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.RichTextLabel">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_RichTextLabel" data-uid="Forma.RichTextLabel" class="text-break">
-Class RichTextLabel  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+Class RichTextLabel  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -685,7 +704,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel__ctor" data-uid="Forma.RichTextLabel.#ctor">
   RichTextLabel()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -714,7 +733,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_RichTextPresenterPartName" data-uid="Forma.RichTextLabel.RichTextPresenterPartName">
   RichTextPresenterPartName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -749,7 +768,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AccessibilityName" data-uid="Forma.RichTextLabel.AccessibilityName">
   AccessibilityName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -780,7 +799,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AccessibilityRole" data-uid="Forma.RichTextLabel.AccessibilityRole">
   AccessibilityRole
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -811,7 +830,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Autowrap" data-uid="Forma.RichTextLabel.Autowrap">
   Autowrap
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -842,7 +861,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AutowrapMode" data-uid="Forma.RichTextLabel.AutowrapMode">
   AutowrapMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -873,7 +892,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_BbcodeEnabled" data-uid="Forma.RichTextLabel.BbcodeEnabled">
   BbcodeEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -904,7 +923,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ContextMenuEnabled" data-uid="Forma.RichTextLabel.ContextMenuEnabled">
   ContextMenuEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables the retained Copy/Select All context menu, matching Godot's <code>context_menu_enabled</code>.</p>
@@ -936,7 +955,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_DeselectOnFocusLossEnabled" data-uid="Forma.RichTextLabel.DeselectOnFocusLossEnabled">
   DeselectOnFocusLossEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether selection is cleared when keyboard focus moves to another control, matching Godot's <code>deselect_on_focus_loss_enabled</code>.</p>
@@ -968,7 +987,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_DragAndDropSelectionEnabled" data-uid="Forma.RichTextLabel.DragAndDropSelectionEnabled">
   DragAndDropSelectionEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether pressing inside an existing selection can provide its text through the Control drag/drop lifecycle.</p>
@@ -1000,7 +1019,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_FitContent" data-uid="Forma.RichTextLabel.FitContent">
   FitContent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1031,7 +1050,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Font" data-uid="Forma.RichTextLabel.Font">
   Font
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1062,7 +1081,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_FontColor" data-uid="Forma.RichTextLabel.FontColor">
   FontColor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1093,7 +1112,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_HasSelection" data-uid="Forma.RichTextLabel.HasSelection">
   HasSelection
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether this label currently owns a non-empty selection.</p>
@@ -1125,7 +1144,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_HorizontalAlignment" data-uid="Forma.RichTextLabel.HorizontalAlignment">
   HorizontalAlignment
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1156,7 +1175,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_IsVerticalScrollBarVisible" data-uid="Forma.RichTextLabel.IsVerticalScrollBarVisible">
   IsVerticalScrollBarVisible
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the retained vertical scrollbar is currently presented for overflowing, active document content.</p>
@@ -1188,7 +1207,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_LetterSpacing" data-uid="Forma.RichTextLabel.LetterSpacing">
   LetterSpacing
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1219,7 +1238,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_MetaColor" data-uid="Forma.RichTextLabel.MetaColor">
   MetaColor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Color used for metadata links when the span has no explicit foreground color.</p>
@@ -1251,7 +1270,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_MetaRegions" data-uid="Forma.RichTextLabel.MetaRegions">
   MetaRegions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current deterministic hit regions for spans carrying metadata.</p>
@@ -1283,7 +1302,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_MetaUnderline" data-uid="Forma.RichTextLabel.MetaUnderline">
   MetaUnderline
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether metadata spans use the conventional Godot link underline.</p>
@@ -1315,7 +1334,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_MultiClickTimeout" data-uid="Forma.RichTextLabel.MultiClickTimeout">
   MultiClickTimeout
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum interval between text clicks that belong to the same double/triple-click gesture.</p>
@@ -1347,7 +1366,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_MultiClickTolerance" data-uid="Forma.RichTextLabel.MultiClickTolerance">
   MultiClickTolerance
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum pointer displacement between text clicks that belong to the same double/triple-click gesture.</p>
@@ -1379,7 +1398,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Padding" data-uid="Forma.RichTextLabel.Padding">
   Padding
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1410,7 +1429,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ScrollActive" data-uid="Forma.RichTextLabel.ScrollActive">
   ScrollActive
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables wheel scrolling and the retained scroll viewport, matching Godot's <code>scroll_active</code>.</p>
@@ -1442,7 +1461,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ScrollFollowing" data-uid="Forma.RichTextLabel.ScrollFollowing">
   ScrollFollowing
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Automatically follows newly appended content to its end, matching Godot's <code>scroll_following</code>.</p>
@@ -1474,7 +1493,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ScrollOffset" data-uid="Forma.RichTextLabel.ScrollOffset">
   ScrollOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current vertical document offset in pixels, clamped to the retained content range.</p>
@@ -1506,7 +1525,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ScrollStep" data-uid="Forma.RichTextLabel.ScrollStep">
   ScrollStep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pixels moved for one wheel notch. The default uses the document line height.</p>
@@ -1538,7 +1557,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_SelectionAutoScrollEnabled" data-uid="Forma.RichTextLabel.SelectionAutoScrollEnabled">
   SelectionAutoScrollEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables scrolling a document while a captured text-selection gesture is held beyond its vertical viewport.</p>
@@ -1570,7 +1589,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_SelectionAutoScrollSpeed" data-uid="Forma.RichTextLabel.SelectionAutoScrollSpeed">
   SelectionAutoScrollSpeed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Base selection auto-scroll velocity in pixels per second. Godot's 2-pixel 50 ms timer step corresponds to 40.</p>
@@ -1602,7 +1621,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_SelectionColor" data-uid="Forma.RichTextLabel.SelectionColor">
   SelectionColor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Theme-like background color drawn behind selected document characters.</p>
@@ -1634,7 +1653,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_SelectionEnabled" data-uid="Forma.RichTextLabel.SelectionEnabled">
   SelectionEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables Godot-style text selection for this read-only document.</p>
@@ -1666,7 +1685,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ShortcutKeysEnabled" data-uid="Forma.RichTextLabel.ShortcutKeysEnabled">
   ShortcutKeysEnabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables focused select-all and copy shortcuts, matching Godot's <code>shortcut_keys_enabled</code>.</p>
@@ -1698,7 +1717,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Spans" data-uid="Forma.RichTextLabel.Spans">
   Spans
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1729,7 +1748,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_TableCellWidth" data-uid="Forma.RichTextLabel.TableCellWidth">
   TableCellWidth
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fallback width for one rendered RichText table cell when no full shaping/layout engine is installed.</p>
@@ -1761,7 +1780,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Text" data-uid="Forma.RichTextLabel.Text">
   Text
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1792,7 +1811,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_TextDirection" data-uid="Forma.RichTextLabel.TextDirection">
   TextDirection
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1823,7 +1842,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_UIFont" data-uid="Forma.RichTextLabel.UIFont">
   UIFont
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1854,7 +1873,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_VerticalAlignment" data-uid="Forma.RichTextLabel.VerticalAlignment">
   VerticalAlignment
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1889,7 +1908,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AddHorizontalRule_System_Int32_System_Int32_System_Nullable_Microsoft_Xna_Framework_Color__Forma_HorizontalAlignment_System_Boolean_System_Boolean_" data-uid="Forma.RichTextLabel.AddHorizontalRule(System.Int32,System.Int32,System.Nullable{Microsoft.Xna.Framework.Color},Forma.HorizontalAlignment,System.Boolean,System.Boolean)">
   AddHorizontalRule(int, int, Color?, HorizontalAlignment, bool, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a Godot-style horizontal rule paragraph. Percentage dimensions use the content width.</p>
@@ -1931,7 +1950,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AddImage_Microsoft_Xna_Framework_Graphics_Texture2D_System_Single_System_Single_System_Nullable_Microsoft_Xna_Framework_Color__System_Object_System_String_" data-uid="Forma.RichTextLabel.AddImage(Microsoft.Xna.Framework.Graphics.Texture2D,System.Single,System.Single,System.Nullable{Microsoft.Xna.Framework.Color},System.Object,System.String)">
   AddImage(Texture2D, float, float, Color?, object, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds an inline image, corresponding to Godot's <code>add_image()</code> API.</p>
@@ -1973,7 +1992,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AppendBbcode_System_String_" data-uid="Forma.RichTextLabel.AppendBbcode(System.String)">
   AppendBbcode(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2004,7 +2023,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_AppendText_System_String_" data-uid="Forma.RichTextLabel.AppendText(System.String)">
   AppendText(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2035,7 +2054,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ArrangeChildren" data-uid="Forma.RichTextLabel.ArrangeChildren">
   ArrangeChildren()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2061,7 +2080,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Clear" data-uid="Forma.RichTextLabel.Clear">
   Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2087,7 +2106,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_Deselect" data-uid="Forma.RichTextLabel.Deselect">
   Deselect()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears the current selection, matching Godot's <code>deselect()</code>.</p>
@@ -2114,7 +2133,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetAutowrapMode" data-uid="Forma.RichTextLabel.GetAutowrapMode">
   GetAutowrapMode()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2145,7 +2164,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetContentHeight" data-uid="Forma.RichTextLabel.GetContentHeight">
   GetContentHeight()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the document's retained content height in pixels.</p>
@@ -2177,7 +2196,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetContentWidth" data-uid="Forma.RichTextLabel.GetContentWidth">
   GetContentWidth()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the widest retained visual-line width in pixels.</p>
@@ -2209,7 +2228,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetCurrentTableColumn" data-uid="Forma.RichTextLabel.GetCurrentTableColumn">
   GetCurrentTableColumn()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2240,7 +2259,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetDragData_Microsoft_Xna_Framework_Point_" data-uid="Forma.RichTextLabel.GetDragData(Microsoft.Xna.Framework.Point)">
   GetDragData(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the selected text when a retained drag begins from an existing selection.</p>
@@ -2277,7 +2296,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetLineCount" data-uid="Forma.RichTextLabel.GetLineCount">
   GetLineCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the document's retained visual line count. Explicit and automatic wrapped lines are included.</p>
@@ -2309,7 +2328,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetLineHeight_System_Int32_" data-uid="Forma.RichTextLabel.GetLineHeight(System.Int32)">
   GetLineHeight(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained height of a visual line, or zero for an invalid line.</p>
@@ -2346,7 +2365,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetLineOffset_System_Int32_" data-uid="Forma.RichTextLabel.GetLineOffset(System.Int32)">
   GetLineOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the content-space offset of a visual line, or zero for an invalid line.</p>
@@ -2383,7 +2402,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetLineRange_System_Int32_" data-uid="Forma.RichTextLabel.GetLineRange(System.Int32)">
   GetLineRange(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained plain-text range covered by a visual line, using <span class="xref">Microsoft.Xna.Framework.Point.X</span> for the inclusive start and <span class="xref">Microsoft.Xna.Framework.Point.Y</span> for the exclusive end.</p>
@@ -2420,7 +2439,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetLineWidth_System_Int32_" data-uid="Forma.RichTextLabel.GetLineWidth(System.Int32)">
   GetLineWidth(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained width of a visual line, or zero for an invalid line.</p>
@@ -2457,7 +2476,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetMenu" data-uid="Forma.RichTextLabel.GetMenu">
   GetMenu()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained context popup, equivalent to Godot's <code>get_menu()</code>.</p>
@@ -2489,7 +2508,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetMetaUnderPosition_Microsoft_Xna_Framework_Point_" data-uid="Forma.RichTextLabel.GetMetaUnderPosition(Microsoft.Xna.Framework.Point)">
   GetMetaUnderPosition(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns metadata at the given screen-space position, equivalent to Godot's <code>get_meta_under_mouse()</code>.</p>
@@ -2526,7 +2545,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetMinimumSize" data-uid="Forma.RichTextLabel.GetMinimumSize">
   GetMinimumSize()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2557,7 +2576,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetParagraphCount" data-uid="Forma.RichTextLabel.GetParagraphCount">
   GetParagraphCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the number of explicit newline-delimited document paragraphs.</p>
@@ -2589,7 +2608,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetParagraphOffset_System_Int32_" data-uid="Forma.RichTextLabel.GetParagraphOffset(System.Int32)">
   GetParagraphOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the content-space offset of an explicit paragraph, or zero for an invalid paragraph.</p>
@@ -2626,7 +2645,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetScrollMaximum" data-uid="Forma.RichTextLabel.GetScrollMaximum">
   GetScrollMaximum()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the maximum available vertical offset for the current bounds.</p>
@@ -2658,7 +2677,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetScrollOffset" data-uid="Forma.RichTextLabel.GetScrollOffset">
   GetScrollOffset()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2689,7 +2708,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetSelectedText" data-uid="Forma.RichTextLabel.GetSelectedText">
   GetSelectedText()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the selected plain-text projection, matching Godot's <code>get_selected_text()</code>.</p>
@@ -2721,7 +2740,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetSelectionFrom" data-uid="Forma.RichTextLabel.GetSelectionFrom">
   GetSelectionFrom()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Zero-based inclusive selection start, or <code>-1</code> when no selection is active.</p>
@@ -2753,7 +2772,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetSelectionLineOffset" data-uid="Forma.RichTextLabel.GetSelectionLineOffset">
   GetSelectionLineOffset()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained visual-line offset of the selection start, or <code>-1</code> when there is no selection.</p>
@@ -2785,7 +2804,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetSelectionTo" data-uid="Forma.RichTextLabel.GetSelectionTo">
   GetSelectionTo()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Zero-based exclusive selection end, or <code>-1</code> when no selection is active.</p>
@@ -2817,7 +2836,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetText" data-uid="Forma.RichTextLabel.GetText">
   GetText()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2848,7 +2867,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetVScrollBar" data-uid="Forma.RichTextLabel.GetVScrollBar">
   GetVScrollBar()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the retained vertical scrollbar, corresponding to Godot's <code>get_v_scroll_bar()</code>.</p>
@@ -2880,7 +2899,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetVisibleContentRect" data-uid="Forma.RichTextLabel.GetVisibleContentRect">
   GetVisibleContentRect()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the screen-space clipped content viewport, corresponding to Godot's <code>get_visible_content_rect()</code>.</p>
@@ -2912,7 +2931,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetVisibleLineCount" data-uid="Forma.RichTextLabel.GetVisibleLineCount">
   GetVisibleLineCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the number of visual lines intersecting the clipped document viewport.</p>
@@ -2944,7 +2963,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_GetVisibleParagraphCount" data-uid="Forma.RichTextLabel.GetVisibleParagraphCount">
   GetVisibleParagraphCount()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the number of explicit paragraphs intersecting the clipped document viewport.</p>
@@ -2976,7 +2995,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_IsDeselectOnFocusLossEnabled" data-uid="Forma.RichTextLabel.IsDeselectOnFocusLossEnabled">
   IsDeselectOnFocusLossEnabled()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3007,7 +3026,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_IsDragAndDropSelectionEnabled" data-uid="Forma.RichTextLabel.IsDragAndDropSelectionEnabled">
   IsDragAndDropSelectionEnabled()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3038,7 +3057,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_IsScrollActive" data-uid="Forma.RichTextLabel.IsScrollActive">
   IsScrollActive()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3069,7 +3088,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_IsScrollFollowing" data-uid="Forma.RichTextLabel.IsScrollFollowing">
   IsScrollFollowing()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3100,7 +3119,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_ParseBbcode_System_String_" data-uid="Forma.RichTextLabel.ParseBbcode(System.String)">
   ParseBbcode(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3131,7 +3150,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_PointerMoved_Microsoft_Xna_Framework_Point_" data-uid="Forma.RichTextLabel.PointerMoved(Microsoft.Xna.Framework.Point)">
   PointerMoved(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer moved over this control, in global coordinates.</p>
@@ -3163,7 +3182,7 @@ public class RichTextLabel : TemplatedControl, IAddChild&lt;Control&gt;, IAddChi
 
   <h3 id="Forma_RichTextLabel_PointerPressed_Microsoft_Xna_Framework_Point_" data-uid="Forma.RichTextLabel.PointerPressed(Microsoft.Xna.Framework.Point)">
   PointerPressed(Point)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A pointer press landed on this control, in global coordinates.</p>
@@ -3201,7 +3220,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PointerReleased_Microsoft_Xna_Framework_Point_System_Boolean_" data-uid="Forma.RichTextLabel.PointerReleased(Microsoft.Xna.Framework.Point,System.Boolean)">
   PointerReleased(Point, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The pointer was released, with whether it was still inside this control.</p>
@@ -3235,7 +3254,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_Pop" data-uid="Forma.RichTextLabel.Pop">
   Pop()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3261,7 +3280,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushBgColor_Microsoft_Xna_Framework_Color_" data-uid="Forma.RichTextLabel.PushBgColor(Microsoft.Xna.Framework.Color)">
   PushBgColor(Color)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3292,7 +3311,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushBold" data-uid="Forma.RichTextLabel.PushBold">
   PushBold()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3318,7 +3337,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushCell" data-uid="Forma.RichTextLabel.PushCell">
   PushCell()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts the next cell in the active table, matching Godot's <code>push_cell()</code>.</p>
@@ -3345,7 +3364,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushColor_Microsoft_Xna_Framework_Color_" data-uid="Forma.RichTextLabel.PushColor(Microsoft.Xna.Framework.Color)">
   PushColor(Color)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3376,7 +3395,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushIndent_System_Int32_" data-uid="Forma.RichTextLabel.PushIndent(System.Int32)">
   PushIndent(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts an indented rich-text block. Call <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_Pop">Pop()</a> after appending its content.</p>
@@ -3408,7 +3427,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushItalics" data-uid="Forma.RichTextLabel.PushItalics">
   PushItalics()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3434,7 +3453,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushList_System_Int32_Forma_RichTextListType_System_Boolean_System_String_" data-uid="Forma.RichTextLabel.PushList(System.Int32,Forma.RichTextListType,System.Boolean,System.String)">
   PushList(int, RichTextListType, bool, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts a list item with a Godot-style marker. Call <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_Pop">Pop()</a> after appending its content.</p>
@@ -3472,7 +3491,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushMeta_System_Object_" data-uid="Forma.RichTextLabel.PushMeta(System.Object)">
   PushMeta(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts a Godot-style clickable metadata span. Call <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_Pop">Pop()</a> after appending its text.</p>
@@ -3504,7 +3523,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushStrikethrough" data-uid="Forma.RichTextLabel.PushStrikethrough">
   PushStrikethrough()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3530,7 +3549,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushTable_System_Int32_System_String_" data-uid="Forma.RichTextLabel.PushTable(System.Int32,System.String)">
   PushTable(int, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts a Godot-style table. Call <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_PushCell">PushCell()</a> for each cell and <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_Pop">Pop()</a> to close the table.</p>
@@ -3564,7 +3583,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_PushUnderline" data-uid="Forma.RichTextLabel.PushUnderline">
   PushUnderline()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3590,7 +3609,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_ScrollToLine_System_Int32_" data-uid="Forma.RichTextLabel.ScrollToLine(System.Int32)">
   ScrollToLine(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Scrolls the requested zero-based visual line to the top of the retained viewport.</p>
@@ -3622,7 +3641,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_ScrollToParagraph_System_Int32_" data-uid="Forma.RichTextLabel.ScrollToParagraph(System.Int32)">
   ScrollToParagraph(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Scrolls the requested zero-based explicit paragraph to the top of the retained viewport.</p>
@@ -3654,7 +3673,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_ScrollToSelection" data-uid="Forma.RichTextLabel.ScrollToSelection">
   ScrollToSelection()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Scrolls the visual line containing the selection start to the top of the document viewport.</p>
@@ -3681,7 +3700,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_Search_System_String_System_Boolean_System_Boolean_" data-uid="Forma.RichTextLabel.Search(System.String,System.Boolean,System.Boolean)">
   Search(string, bool, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Finds case-insensitive plain-text content, selects the match, and reveals its visual line; optionally continues from the active selection or searches backward.</p>
@@ -3722,7 +3741,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_Select_System_Int32_System_Int32_" data-uid="Forma.RichTextLabel.Select(System.Int32,System.Int32)">
   Select(int, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets a normalized plain-text selection. This retained-layer convenience is intended for selection gestures.</p>
@@ -3756,7 +3775,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SelectAll" data-uid="Forma.RichTextLabel.SelectAll">
   SelectAll()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Selects the complete plain-text document when <a class="xref" href="Forma.RichTextLabel.html#Forma_RichTextLabel_SelectionEnabled">SelectionEnabled</a> is enabled.</p>
@@ -3783,7 +3802,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetAutowrapMode_Forma_LabelAutowrapMode_" data-uid="Forma.RichTextLabel.SetAutowrapMode(Forma.LabelAutowrapMode)">
   SetAutowrapMode(LabelAutowrapMode)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3814,7 +3833,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetDeselectOnFocusLossEnabled_System_Boolean_" data-uid="Forma.RichTextLabel.SetDeselectOnFocusLossEnabled(System.Boolean)">
   SetDeselectOnFocusLossEnabled(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3845,7 +3864,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetDragAndDropSelectionEnabled_System_Boolean_" data-uid="Forma.RichTextLabel.SetDragAndDropSelectionEnabled(System.Boolean)">
   SetDragAndDropSelectionEnabled(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3876,7 +3895,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetScrollActive_System_Boolean_" data-uid="Forma.RichTextLabel.SetScrollActive(System.Boolean)">
   SetScrollActive(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3907,7 +3926,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetScrollFollow_System_Boolean_" data-uid="Forma.RichTextLabel.SetScrollFollow(System.Boolean)">
   SetScrollFollow(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3938,7 +3957,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetScrollOffset_System_Int32_" data-uid="Forma.RichTextLabel.SetScrollOffset(System.Int32)">
   SetScrollOffset(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -3969,7 +3988,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_SetText_System_String_" data-uid="Forma.RichTextLabel.SetText(System.String)">
   SetText(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -4003,7 +4022,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_CopyRequested" data-uid="Forma.RichTextLabel.CopyRequested">
   CopyRequested
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Raised after a copy command submits text to <a class="xref" href="Forma.UIContext.html#Forma_UIContext_Clipboard">Clipboard</a>.</p>
@@ -4034,7 +4053,7 @@ so such a surface cannot be driven by a test at all.
 
   <h3 id="Forma_RichTextLabel_MetaClicked" data-uid="Forma.RichTextLabel.MetaClicked">
   MetaClicked
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -4065,14 +4084,14 @@ so such a surface cannot be driven by a test at all.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/SelectionControls.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/SelectionControls.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -4081,7 +4100,7 @@ so such a surface cannot be driven by a test at all.
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

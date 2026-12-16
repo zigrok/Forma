@@ -7,10 +7,9 @@
       <meta name="title" content="Class DataGridSource&lt;T&gt; | Forma Documentation ">
       
       
-      <link rel="icon" href="../favicon.ico">
+      <link rel="icon" href="../images/forma-mark.png">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
-      <meta name="docfx:navrel" content="../toc.html">
       <meta name="docfx:tocrel" content="../toc.html">
       
       <meta name="docfx:rel" content="../">
@@ -33,41 +32,61 @@
       <script type="module" src="./../public/docfx.min.js"></script>
 
       <script>
-        const theme = localStorage.getItem('theme') || 'auto'
+        const theme = localStorage.getItem('theme') || 'light'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
   </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
-    <header class="bg-body border-bottom">
-      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
-        <div class="container-xxl flex-nowrap">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
           <a class="navbar-brand" href="../index.html">
-            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            <span class="docs-mark" aria-hidden="true"></span>
             Forma
           </a>
-          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
-            <i class="bi bi-three-dots"></i>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="collapse navbar-collapse" id="navpanel">
-            <div id="navbar">
-              <form class="search" role="search" id="search">
-                <i class="bi bi-search"></i>
-                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
-              </form>
+            <div class="docs-top-links">
+              <a href="../getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="../stories.html" data-section="stories">Stories</a>
+              <a href="../api/Forma.html" data-section="api">API</a>
             </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
           </div>
         </div>
       </nav>
     </header>
 
-    <main class="container-xxl">
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
 
       <div class="content">
         <div class="actionbar">
-
-          <nav id="breadcrumb"></nav>
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
         </div>
 
         <article data-uid="Forma.DataGridSource`1">
@@ -75,7 +94,7 @@
 
 
   <h1 id="Forma_DataGridSource_1" data-uid="Forma.DataGridSource`1" class="text-break">
-Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -158,7 +177,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1__ctor_System_Collections_Generic_IEnumerable__0__System_Func__0_System_Collections_Generic_IEnumerable__0___System_Func__0_System_Boolean__System_Func__0_System_Boolean__System_Action__0_System_Boolean__" data-uid="Forma.DataGridSource`1.#ctor(System.Collections.Generic.IEnumerable{`0},System.Func{`0,System.Collections.Generic.IEnumerable{`0}},System.Func{`0,System.Boolean},System.Func{`0,System.Boolean},System.Action{`0,System.Boolean})">
   DataGridSource(IEnumerable&lt;T&gt;, Func&lt;T, IEnumerable&lt;T&gt;&gt;, Func&lt;T, bool&gt;, Func&lt;T, bool&gt;, Action&lt;T, bool&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -201,7 +220,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Count" data-uid="Forma.DataGridSource`1.Count">
   Count
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -232,7 +251,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Filter" data-uid="Forma.DataGridSource`1.Filter">
   Filter
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -263,7 +282,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_FilterMode" data-uid="Forma.DataGridSource`1.FilterMode">
   FilterMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -294,7 +313,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IsFixedSize" data-uid="Forma.DataGridSource`1.IsFixedSize">
   IsFixedSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -325,7 +344,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IsReadOnly" data-uid="Forma.DataGridSource`1.IsReadOnly">
   IsReadOnly
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -356,7 +375,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IsSynchronized" data-uid="Forma.DataGridSource`1.IsSynchronized">
   IsSynchronized
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -387,7 +406,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Item_System_Int32_" data-uid="Forma.DataGridSource`1.Item(System.Int32)">
   this[int]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -423,7 +442,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_ProjectionVisitCount" data-uid="Forma.DataGridSource`1.ProjectionVisitCount">
   ProjectionVisitCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -454,7 +473,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_SortDescriptions" data-uid="Forma.DataGridSource`1.SortDescriptions">
   SortDescriptions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -485,7 +504,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_SyncRoot" data-uid="Forma.DataGridSource`1.SyncRoot">
   SyncRoot
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -520,7 +539,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Add_System_Object_" data-uid="Forma.DataGridSource`1.Add(System.Object)">
   Add(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -556,7 +575,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Clear" data-uid="Forma.DataGridSource`1.Clear">
   Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -582,7 +601,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Collapse_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.Collapse(Forma.IndexPath)">
   Collapse(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -618,7 +637,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_CollapseAll_System_Func__0_System_Boolean__" data-uid="Forma.DataGridSource`1.CollapseAll(System.Func{`0,System.Boolean})">
   CollapseAll(Func&lt;T, bool&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -654,7 +673,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Contains_System_Object_" data-uid="Forma.DataGridSource`1.Contains(System.Object)">
   Contains(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -690,7 +709,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_CopyTo_System_Array_System_Int32_" data-uid="Forma.DataGridSource`1.CopyTo(System.Array,System.Int32)">
   CopyTo(Array, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -723,7 +742,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Dispose" data-uid="Forma.DataGridSource`1.Dispose">
   Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -749,7 +768,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Expand_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.Expand(Forma.IndexPath)">
   Expand(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -785,7 +804,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_ExpandAll_System_Func__0_System_Boolean__" data-uid="Forma.DataGridSource`1.ExpandAll(System.Func{`0,System.Boolean})">
   ExpandAll(Func&lt;T, bool&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -821,7 +840,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_GetEnumerator" data-uid="Forma.DataGridSource`1.GetEnumerator">
   GetEnumerator()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -852,7 +871,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_GetPath_System_Int32_" data-uid="Forma.DataGridSource`1.GetPath(System.Int32)">
   GetPath(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -888,7 +907,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_HasChildren_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.HasChildren(Forma.IndexPath)">
   HasChildren(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -924,7 +943,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IndexOf_System_Object_" data-uid="Forma.DataGridSource`1.IndexOf(System.Object)">
   IndexOf(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -960,7 +979,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IndexOfPath_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.IndexOfPath(Forma.IndexPath)">
   IndexOfPath(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -996,7 +1015,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Insert_System_Int32_System_Object_" data-uid="Forma.DataGridSource`1.Insert(System.Int32,System.Object)">
   Insert(int, object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1029,7 +1048,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_IsExpanded_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.IsExpanded(Forma.IndexPath)">
   IsExpanded(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1065,7 +1084,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_RefreshFilter" data-uid="Forma.DataGridSource`1.RefreshFilter">
   RefreshFilter()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1091,7 +1110,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_RefreshSort" data-uid="Forma.DataGridSource`1.RefreshSort">
   RefreshSort()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1117,7 +1136,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Remove_System_Object_" data-uid="Forma.DataGridSource`1.Remove(System.Object)">
   Remove(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1148,7 +1167,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_RemoveAt_System_Int32_" data-uid="Forma.DataGridSource`1.RemoveAt(System.Int32)">
   RemoveAt(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1179,7 +1198,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Toggle_Forma_IndexPath_" data-uid="Forma.DataGridSource`1.Toggle(Forma.IndexPath)">
   Toggle(IndexPath)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1218,7 +1237,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Collapsed" data-uid="Forma.DataGridSource`1.Collapsed">
   Collapsed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1248,7 +1267,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Collapsing" data-uid="Forma.DataGridSource`1.Collapsing">
   Collapsing
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1278,7 +1297,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_CollectionChanged" data-uid="Forma.DataGridSource`1.CollectionChanged">
   CollectionChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1308,7 +1327,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Expanded" data-uid="Forma.DataGridSource`1.Expanded">
   Expanded
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1338,7 +1357,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 
   <h3 id="Forma_DataGridSource_1_Expanding" data-uid="Forma.DataGridSource`1.Expanding">
   Expanding
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1369,14 +1388,14 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DataGridSource.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/deb5f276101aed7accdde5a0eb368ad3846e3a37/src/Forma/DataGridSource.cs" class="edit-link">Edit this page</a>
         </div>
 
 
       </div>
 
       <div class="affix">
-        <nav id="affix"></nav>
+        <nav id="affix" aria-label="On this page"></nav>
       </div>
     </main>
 
@@ -1385,7 +1404,7 @@ Class DataGridSource&lt;T&gt;  <a class="header-action link-secondary" title="Vi
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · deb5f276101a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>
