@@ -60,6 +60,14 @@ internal static class AgentKit
            also `ui_inspect` it. A change with no query result is unverified.
         5. Run the project's gallery or snapshot check; a visual difference is a defect to fix, not a baseline to update.
 
+        ## Frame pacing
+
+        Reproduce first open, repeated open, navigation, and close in a normal game window. Label the input events and capture
+        rendered frame intervals together with the host's update and draw timings. Set `UIContext.FrameDiagnosticsEnabled`
+        during that recording and call `TakeFrameDiagnostics()` after each drawn frame. Compare control attachment, layout
+        work, style evaluation, and path clips at the same events. CPU timings overlap. Compare GPU time separately.
+        See Forma's `docs/troubleshooting/ui-performance.md` for the runnable sample and interpretation.
+
         ## Rules
 
         - Layout is web layout: `display: flex|grid`, `gap`, `margin`, `padding`, `min-*`/`max-*`. Padding on a flex container wraps it

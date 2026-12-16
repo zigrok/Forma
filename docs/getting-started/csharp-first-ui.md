@@ -15,6 +15,9 @@ projects rather than presenting unavailable package commands.
 Use the runtime already selected by the game. Forma's MonoGame and FNA APIs are equivalent, but the
 assemblies are not interchangeable.
 
+Use the [frame diagnostics example](../troubleshooting/ui-performance.md#record-forma-work-alongside-the-host-frame)
+to inspect work when the first open or a later transition hitches.
+
 ```sh
 # MonoGame
 dotnet run --project samples/Forma.QuickStart.MonoGame/Forma.QuickStart.MonoGame.csproj \

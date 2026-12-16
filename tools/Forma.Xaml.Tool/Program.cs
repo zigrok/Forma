@@ -429,7 +429,7 @@ internal static class Program
         Console.Error.WriteLine("       forma-xaml preview <View.fhtml> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n]");
         Console.Error.WriteLine(InspectCommand.Usage);
         Console.Error.WriteLine("       forma-xaml docs --out <dir> [--check]");
-        Console.Error.WriteLine("       forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user]");
+        Console.Error.WriteLine("       forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user]");
         Console.Error.WriteLine("       forma-xaml mcp");
         Console.Error.WriteLine("       forma-xaml new screen <Name> [--dir <directory>] [--namespace <Namespace>]");
         return exitCode;

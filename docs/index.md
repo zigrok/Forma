@@ -19,6 +19,8 @@ installation path after the approved packages are published to NuGet.org.
 - **Add text or SVG:** choose [dynamic text](dynamic-text.md) or a
   [runtime SVG backend](runtime-svg.md) after the core UI is working.
 - **Find an API:** use the <xref:Forma> reference for public types and members.
+- **Investigate a hitch:** use the [UI frame-spike guide](troubleshooting/ui-performance.md)
+  to reproduce and measure slow screen transitions or navigation.
 - **Contribute:** start with the
   [contribution guide](https://github.com/zigrok/Forma/blob/main/CONTRIBUTING.md), then use the
   [architecture map](contributor-architecture.md) to choose focused validation.

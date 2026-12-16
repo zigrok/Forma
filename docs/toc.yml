@@ -38,6 +38,8 @@
       href: troubleshooting/xaml-build-and-hot-reload.md
     - name: Rendering and assets
       href: troubleshooting/rendering-and-assets.md
+    - name: UI frame spikes
+      href: troubleshooting/ui-performance.md
 - name: Control reference
   items:
     - name: Family overview
