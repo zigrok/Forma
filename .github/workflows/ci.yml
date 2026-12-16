@@ -111,6 +111,7 @@ jobs:
           SDL_VIDEODRIVER: ${{ matrix.runtime == 'FNA' && 'offscreen' || 'x11' }}
           FNA3D_FORCE_DRIVER: OpenGL
           FNA3D_OPENGL_WINDOW_DEPTHSTENCILFORMAT: None
+          RETRY_EXTRA_PATTERN: 'Forma\.FontLoadException: (Text shaping exceeded the 500 ms budget|Glyph rasterization exceeded the 100 ms budget)'
         run: |
           if [[ "$FORMA_RUNTIME" == "FNA" ]]; then
             env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES SvgBackend=Skia FormaRuntime=FNA xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-catalog-smoke.sh

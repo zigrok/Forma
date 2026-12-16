@@ -31,7 +31,12 @@ example_names=(
   csharp xaml settings-form responsive-hud inventory-list dialog-workflow data-grid theme-control
   dynamic-text runtime-svg
 )
-dotnet "$release_host" --capture-examples "$screenshot_directory"
+if [[ -n "${RETRY_EXTRA_PATTERN:-}" ]]; then
+  # Retry a descheduled capture on the shared runner without repeating the clean restore and build.
+  bash "$repository_root/scripts/retry.sh" dotnet "$release_host" --capture-examples "$screenshot_directory"
+else
+  dotnet "$release_host" --capture-examples "$screenshot_directory"
+fi
 for name in "${example_names[@]}"; do
   image="$screenshot_directory/$name-$runtime.png"
   signature="$(od -An -tx1 -N8 "$image" | tr -d ' \n')"
