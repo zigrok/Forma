@@ -535,6 +535,7 @@ namespace Forma
         /// <summary>Updates the tree from supplied states; this overload makes UI input deterministic in tests.</summary>
         public void Update(GameTime gameTime, MouseState mouse, KeyboardState keyboard)
         {
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Update) ?? default;
             UpdateFrameBoundaryCallbacks(gameTime);
             UpdateXamlScopes(gameTime);
             ValidateInteractionState();
@@ -776,6 +777,7 @@ namespace Forma
 
         public void Layout()
         {
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Layout) ?? default;
             foreach (var root in _roots)
             {
                 if (root.Size == Vector2.Zero && ViewportSize != Vector2.Zero) root.Size = ViewportSize;
@@ -786,6 +788,7 @@ namespace Forma
         public void Draw(GraphicsDevice graphicsDevice)
         {
             if (graphicsDevice == null) throw new ArgumentNullException(nameof(graphicsDevice));
+            using var timing = FrameRecorder?.Measure(UIWorkKind.Draw) ?? default;
             if (_iconResources == null || !ReferenceEquals(_iconResources.GraphicsDevice, graphicsDevice))
             {
                 _iconResources?.Dispose();
@@ -800,6 +803,7 @@ namespace Forma
                 _renderer = new UIRenderContext(graphicsDevice, Theme);
             }
             _renderer.Theme = Theme;
+            _renderer.FrameRecorder = FrameRecorder;
             _renderer.DisplayScale = DisplayScale;
             _renderer.DisplayFontResolver = DisplayFontResolver;
             _renderer.TextLayoutEngine = TextLayoutEngine;

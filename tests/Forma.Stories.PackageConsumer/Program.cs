@@ -5,7 +5,7 @@ using Forma;
 using Forma.Stories;
 using Microsoft.Xna.Framework;
 
-using var ui = new UIContext { ViewportSize = new Vector2(1000, 640) };
+using var ui = new UIContext { ViewportSize = new Vector2(1000, 640), FrameDiagnosticsEnabled = true };
 var browser = new StoryBrowserView { Size = ui.ViewportSize };
 var mounted = 0;
 var unmounted = 0;
@@ -28,4 +28,8 @@ ui.Remove(browser);
 if (unmounted != 2)
     throw new InvalidOperationException("Removing the packaged browser did not unmount the preview.");
 
-Console.WriteLine("Packaged Forma Stories lifecycle passed.");
+var work = ui.TakeFrameDiagnostics();
+if (work.Update.Count != 1 || work.Layout.Count == 0 || work.Attachment.Count == 0 || work.Detachment.Count == 0)
+    throw new InvalidOperationException($"The packaged Forma diagnostics did not record the hosted preview. {work}");
+
+Console.WriteLine("Packaged Forma Stories lifecycle and UI diagnostics passed.");

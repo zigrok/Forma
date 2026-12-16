@@ -27,6 +27,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateScrollViewportBackground(graphicsDevice);
     ValidateDataGridChrome(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
+    ValidateFrameDiagnostics(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
 }
@@ -39,6 +40,7 @@ ValidateDataGridChrome(graphicsDevice);
 ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
+ValidateFrameDiagnostics(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
 ValidateGeometryComposition(graphicsDevice);
@@ -912,6 +914,30 @@ static void ValidateControlComposition(GraphicsDevice graphicsDevice)
     var center = pixels[38 + 14 * target.Width];
     Require(center.R == center.A && center.A > 110 && center.A < 145, "Control opacity must apply exactly once to the transformed subtree using premultiplied alpha.");
     Require(pixels[29 + 5 * target.Width] == Color.Transparent, "Control geometry clips must compose before the transformed subtree is replayed.");
+}
+
+static void ValidateFrameDiagnostics(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 32, 32, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(32, 32) };
+    var root = new Control { Size = ui.ViewportSize, Clip = new EllipseGeometry() };
+    root.AddChild(new ColorRect { Size = root.Size, Color = Color.Red });
+    ui.Add(root);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var unmeasured = ReadPixels(target);
+    Require(ui.TakeFrameDiagnostics() == default, "Diagnostics are opt-in.");
+
+    ui.FrameDiagnosticsEnabled = true;
+    DrawContextFrame(graphicsDevice, ui, target);
+    var measured = ui.TakeFrameDiagnostics();
+    Require(unmeasured.SequenceEqual(ReadPixels(target)), "Diagnostics must preserve the composed pixels.");
+    Require(measured.Draw.Count == 1 && measured.Layout.Count == 1 && measured.PathClip.Count == 1,
+        "One drawn rounded clip should report one draw, one layout call, and one path clip.");
+    Require(measured.Attachment.Count == 0 && measured.ArrangedControls == 0,
+        "A settled redraw must reuse its controls and layout.");
+    Require(ui.TakeFrameDiagnostics() == default, "Reading diagnostics must reset the frame counters.");
 }
 
 static UIRenderContext ValidateTypedInlines(GraphicsDevice graphicsDevice, UIFontFace face)

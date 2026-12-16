@@ -1185,6 +1185,7 @@ namespace Forma.Xaml
 
         private void EvaluateCore(Control control, ControlRegistration registration, bool ancestorOnly, Control changedAncestor)
         {
+            using var timing = control.Context?.FrameRecorder?.Measure(UIWorkKind.StyleEvaluation) ?? default;
             for (var styleIndex = 0; registration.IsAttached && styleIndex < _styles.Length; styleIndex++)
             {
                 if (ancestorOnly && !_styles[styleIndex].Selector.HasAncestorDependencies) continue;
