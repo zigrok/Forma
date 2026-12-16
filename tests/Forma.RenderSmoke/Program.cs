@@ -28,6 +28,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateDataGridChrome(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
     ValidateFrameDiagnostics(graphicsDevice);
+    ValidateClippedTraversal(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
 }
@@ -41,6 +42,7 @@ ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
 ValidateFrameDiagnostics(graphicsDevice);
+ValidateClippedTraversal(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
 ValidateGeometryComposition(graphicsDevice);
@@ -935,9 +937,54 @@ static void ValidateFrameDiagnostics(GraphicsDevice graphicsDevice)
     Require(unmeasured.SequenceEqual(ReadPixels(target)), "Diagnostics must preserve the composed pixels.");
     Require(measured.Draw.Count == 1 && measured.Layout.Count == 1 && measured.PathClip.Count == 1,
         "One drawn rounded clip should report one draw, one layout call, and one path clip.");
+    Require(measured.OffscreenTargetsAllocated == 1 && measured.OffscreenTargetsReused == 0,
+        "The capture from the previous frame is still retired and cannot be reused yet.");
     Require(measured.Attachment.Count == 0 && measured.ArrangedControls == 0,
         "A settled redraw must reuse its controls and layout.");
     Require(ui.TakeFrameDiagnostics() == default, "Reading diagnostics must reset the frame counters.");
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var reused = ui.TakeFrameDiagnostics();
+    Require(reused.PathClip.Count == 1 && reused.OffscreenTargetsReused == 1 && reused.OffscreenTargetsAllocated == 0,
+        "Steady-size clips must reuse a capture target once it has retired.");
+    Require(unmeasured.SequenceEqual(ReadPixels(target)), "Reused targets must preserve the clipped output.");
+
+    root.Size = new Vector2(24, 24);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().OffscreenTargetsAllocated == 1, "A differently sized clip requires a compatible target.");
+    Require(ReadPixels(target)[26 + 26 * target.Width] == Color.Transparent, "A resized clip cannot leak previous pixels.");
+}
+
+static void ValidateClippedTraversal(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
+    var parent = new Control { Size = new Vector2(32, 32), ClipToBounds = true };
+    var bounded = new Control { Position = new Vector2(40, 0), Size = new Vector2(14, 14), Clip = new EllipseGeometry() };
+    bounded.AddChild(new ColorRect { Size = bounded.Size, Color = Color.Red });
+    parent.AddChild(bounded);
+    var overflow = new Control { Position = new Vector2(40, 18), Size = new Vector2(8, 8) };
+    overflow.AddChild(new ColorRect { Position = new Vector2(-30, 0), Size = new Vector2(8, 8), Color = Color.Lime });
+    parent.AddChild(overflow);
+    ui.Add(parent);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 0, "An off-clip bounded subtree must not start a path capture.");
+    var pixels = ReadPixels(target);
+    Require(pixels[14 + 22 * target.Width] == Color.Lime,
+        "A parent outside the clip cannot hide an overflowing descendant when its paint extent is unknown.");
+
+    bounded.Position = new Vector2(8, 0);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 1, "A scrolled-in clip must compose in the same frame.");
+    Require(ReadPixels(target)[15 + 7 * target.Width] == Color.Red, "The revealed frame must show the clipped child.");
+
+    bounded.Position = new Vector2(40, 0);
+    bounded.OutlineBrush = new SolidColorBrush(Color.Blue);
+    bounded.OutlineWidth = 12;
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ReadPixels(target)[30 + 7 * target.Width] == Color.Blue, "An outline can remain visible outside its owner's clip.");
 }
 
 static UIRenderContext ValidateTypedInlines(GraphicsDevice graphicsDevice, UIFontFace face)
