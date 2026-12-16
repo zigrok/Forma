@@ -925,7 +925,7 @@ namespace Forma.Xaml
         private sealed class ControlRegistration
         {
             public readonly Dictionary<int, AppliedStyle> Applied = new Dictionary<int, AppliedStyle>();
-            public readonly List<Action> Unsubscribe = new List<Action>();
+            public EventHandler ClassesChanged;
             public bool IsAttached = true;
             public bool EvaluationQueued;
         }
@@ -947,6 +947,12 @@ namespace Forma.Xaml
         private readonly Dictionary<string, int[]> _stylesByPseudoState;
         private readonly long _firstRuleOrder;
         private readonly Control _root;
+        private readonly EventHandler _propertiesChanged;
+        private readonly EventHandler<ControlPseudoStateChangedEventArgs> _pseudoStateChanged;
+        private readonly Action<Control, Control> _visualChildAdded;
+        private readonly Action<Control, Control> _visualChildRemoved;
+        private readonly EventHandler<ControlParentChangedEventArgs> _parentChanged;
+        private readonly EventHandler _rootContextChanged;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
         private UIContext _context;
         private List<Control> _childSnapshots;
@@ -966,6 +972,12 @@ namespace Forma.Xaml
                 .GroupBy(entry => entry.state, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.Select(entry => entry.index).ToArray(), StringComparer.Ordinal);
             _firstRuleOrder = firstRuleOrder;
+            _propertiesChanged = PropertiesChanged;
+            _pseudoStateChanged = PseudoStateChanged;
+            _visualChildAdded = VisualChildAdded;
+            _visualChildRemoved = VisualChildRemoved;
+            _parentChanged = ParentChanged;
+            _rootContextChanged = (_, _) => RefreshContext();
             _hasStructural = styles.Any(style => style.Selector.Arms.Any(arm => arm.Compounds.Any(compound => compound.HasStructuralPredicates)));
             Registry.GetOrCreateValue(root).Add(this);
             try
@@ -1006,11 +1018,7 @@ namespace Forma.Xaml
             }
             if (!_controls.Remove(control, out var registration)) return;
             registration.IsAttached = false;
-            foreach (var unsubscribe in registration.Unsubscribe)
-            {
-                try { unsubscribe(); }
-                catch (Exception exception) { failure ??= ExceptionDispatchInfo.Capture(exception); }
-            }
+            Unsubscribe(control, registration);
             foreach (var applied in registration.Applied.Values) DisposeStyleImmediately(applied.Values, ref failure);
             failure?.Throw();
         }
@@ -1030,40 +1038,74 @@ namespace Forma.Xaml
 
         private void Subscribe(Control control, ControlRegistration registration)
         {
-            EventHandler changed = (_, _) => EvaluateChangedControl(control, registration);
-            EventHandler<ControlPseudoStateChangedEventArgs> pseudoStateChanged = (_, args) =>
+            // The classes event is raised by the collection. All other events pass their
+            // owning control, so those handlers can be shared across the whole attachment.
+            registration.ClassesChanged = (_, _) => EvaluateChangedControl(control, registration);
+            control.Classes.Changed += registration.ClassesChanged;
+            control.DataChanged += _propertiesChanged;
+            control.NameChanged += _propertiesChanged;
+            control.PseudoStateChanged += _pseudoStateChanged;
+            control.VisualChildAdded += _visualChildAdded;
+            control.VisualChildRemoved += _visualChildRemoved;
+            control.ParentChanged += _parentChanged;
+            if (ReferenceEquals(control, _root))
             {
-                if (args.AllStatesChanged || args.State == null)
-                    EvaluateChangedControl(control, registration);
-                else if (_stylesByPseudoState.TryGetValue(args.State, out var candidateStyles))
-                    EvaluateChangedControl(control, registration, candidateStyles);
-            };
-            Action<Control, Control> added = (_, child) => { AttachTree(child); if (_hasStructural) EvaluateChildren(control); };
-            Action<Control, Control> removed = (_, child) => { DetachTree(child); if (_hasStructural) EvaluateChildren(control); };
-            // Control already notifies every descendant when ancestry changes,
-            // including projected children. Walking the subtree again here
-            // would recheck a leaf once for every level of the old screen.
-            EventHandler<ControlParentChangedEventArgs> parentChanged = (_, _) => Evaluate(control, registration);
-            EventHandler attached = (_, _) => { if (ReferenceEquals(control, _root)) RefreshContext(); };
-            EventHandler detached = (_, _) => { if (ReferenceEquals(control, _root)) RefreshContext(); };
-            control.Classes.Changed += changed;
-            control.DataChanged += changed;
-            control.NameChanged += changed;
-            control.PseudoStateChanged += pseudoStateChanged;
-            control.VisualChildAdded += added;
-            control.VisualChildRemoved += removed;
-            control.ParentChanged += parentChanged;
-            control.Attached += attached;
-            control.Detached += detached;
-            registration.Unsubscribe.Add(() => control.Classes.Changed -= changed);
-            registration.Unsubscribe.Add(() => control.DataChanged -= changed);
-            registration.Unsubscribe.Add(() => control.NameChanged -= changed);
-            registration.Unsubscribe.Add(() => control.PseudoStateChanged -= pseudoStateChanged);
-            registration.Unsubscribe.Add(() => control.VisualChildAdded -= added);
-            registration.Unsubscribe.Add(() => control.VisualChildRemoved -= removed);
-            registration.Unsubscribe.Add(() => control.ParentChanged -= parentChanged);
-            registration.Unsubscribe.Add(() => control.Attached -= attached);
-            registration.Unsubscribe.Add(() => control.Detached -= detached);
+                control.Attached += _rootContextChanged;
+                control.Detached += _rootContextChanged;
+            }
+        }
+
+        private void Unsubscribe(Control control, ControlRegistration registration)
+        {
+            control.Classes.Changed -= registration.ClassesChanged;
+            control.DataChanged -= _propertiesChanged;
+            control.NameChanged -= _propertiesChanged;
+            control.PseudoStateChanged -= _pseudoStateChanged;
+            control.VisualChildAdded -= _visualChildAdded;
+            control.VisualChildRemoved -= _visualChildRemoved;
+            control.ParentChanged -= _parentChanged;
+            if (ReferenceEquals(control, _root))
+            {
+                control.Attached -= _rootContextChanged;
+                control.Detached -= _rootContextChanged;
+            }
+        }
+
+        private void PropertiesChanged(object sender, EventArgs args)
+        {
+            var control = (Control)sender;
+            if (_controls.TryGetValue(control, out var registration))
+                EvaluateChangedControl(control, registration);
+        }
+
+        private void PseudoStateChanged(object sender, ControlPseudoStateChangedEventArgs args)
+        {
+            var control = (Control)sender;
+            if (!_controls.TryGetValue(control, out var registration)) return;
+            if (args.AllStatesChanged || args.State == null)
+                EvaluateChangedControl(control, registration);
+            else if (_stylesByPseudoState.TryGetValue(args.State, out var candidateStyles))
+                EvaluateChangedControl(control, registration, candidateStyles);
+        }
+
+        private void VisualChildAdded(Control parent, Control child)
+        {
+            AttachTree(child);
+            if (_hasStructural) EvaluateChildren(parent);
+        }
+
+        private void VisualChildRemoved(Control parent, Control child)
+        {
+            DetachTree(child);
+            if (_hasStructural) EvaluateChildren(parent);
+        }
+
+        private void ParentChanged(object sender, ControlParentChangedEventArgs args)
+        {
+            // Control already raises this event for every descendant, including projected children.
+            var control = (Control)sender;
+            if (_controls.TryGetValue(control, out var registration))
+                Evaluate(control, registration);
         }
 
         private bool _hasStructural;

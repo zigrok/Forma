@@ -454,6 +454,27 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void LargeStyleTree_SharesSubscriptionHandlersAcrossControls()
+        {
+            const int childCount = 256;
+            var root = new Control();
+            for (var index = 0; index < childCount; index++)
+                root.AddChild(new Control());
+
+            var styles = new[] { new Style("Button.unused") };
+            using (StyleEngine.Attach(root, styles)) { }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            using var attachment = StyleEngine.Attach(root, styles);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        TestContext.Out.WriteLine($"Style attachment across {childCount} children allocated {allocated} bytes.");
+
+            // Include registrations, event subscriptions and the attachment dictionary.
+            // Per-control cleanup delegates and their backing lists blow through this budget.
+            Assert.That(allocated, Is.LessThan(126 * 1024));
+        }
+
+        [Test]
         public void SelectorCandidateAndMatchingTraversalsAvoidPerMatchAllocations()
         {
             const int iterations = 10_000;
