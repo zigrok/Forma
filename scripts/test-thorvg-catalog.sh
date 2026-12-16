@@ -9,8 +9,10 @@ mkdir -p "$artifact_root"
 for runtime in MonoGame FNA; do
     slug="$(printf '%s' "$runtime" | tr '[:upper:]' '[:lower:]')"
     project="$repo_root/samples/Forma.Catalog.$runtime/Forma.Catalog.$runtime.csproj"
-    dotnet run --project "$project" --configuration Release \
-        -p:FormaRuntime="$runtime" -p:SvgBackend=ThorVG -- \
+    properties=(-p:FormaRuntime="$runtime" -p:SvgBackend=ThorVG)
+    # The catalog host and its dependencies share compiled Forma Stories outputs.
+    dotnet build "$project" --configuration Release -m:1 "${properties[@]}" --nologo
+    dotnet run --project "$project" --configuration Release --no-build "${properties[@]}" -- \
         --story 'Runtime SVG' --frames 20 --display-scale 1.25 \
         --viewport-width 1024 --viewport-height 720 --theme-icon-policy RuntimeSvg \
         --metrics "$artifact_root/$slug.metrics.json" \
