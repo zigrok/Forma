@@ -83,19 +83,17 @@ namespace Forma.Xaml
 
     public static class XamlValues
     {
-        private sealed class EntryMap
-        {
-            public readonly Dictionary<object, IXamlValueEntry> Entries = new Dictionary<object, IXamlValueEntry>();
-        }
-
-        private static readonly ConditionalWeakTable<object, EntryMap> Values = new ConditionalWeakTable<object, EntryMap>();
+        private static readonly ConditionalWeakTable<object, Dictionary<object, IXamlValueEntry>> Values = new();
 
         public static XamlValueHandle<T> Inspect<T>(object target, string propertyName)
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
-            if (!Values.TryGetValue(target, out var map)) return null;
+            var entries = target is Control control
+                ? control.XamlValueEntries
+                : Values.TryGetValue(target, out var stored) ? stored : null;
+            if (entries == null) return null;
             XamlValueHandle<T> result = null;
-            foreach (var entry in map.Entries.Values)
+            foreach (var entry in entries.Values)
             {
                 if (entry.Name != propertyName) continue;
                 if (result != null || entry is not XamlValueEntry<T> typed)
@@ -114,7 +112,7 @@ namespace Forma.Xaml
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
             if (property == null) throw new ArgumentNullException(nameof(property));
-            if (!Enum.IsDefined(typeof(XamlValueLayer), layer)) throw new ArgumentOutOfRangeException(nameof(layer));
+            if (!Enum.IsDefined(layer)) throw new ArgumentOutOfRangeException(nameof(layer));
             return GetEntry(target, property).Add(layer, priority, value);
         }
 
@@ -134,7 +132,9 @@ namespace Forma.Xaml
 
         private static XamlValueEntry<T> GetEntry<T>(object target, XamlProperty<T> property)
         {
-            var entries = Values.GetOrCreateValue(target).Entries;
+            var entries = target is Control control
+                ? control.XamlValueEntries ??= new Dictionary<object, IXamlValueEntry>()
+                : Values.GetOrCreateValue(target);
             if (entries.TryGetValue(property.Identity, out var existing)) return (XamlValueEntry<T>)existing;
             var created = new XamlValueEntry<T>(target, property);
             entries.Add(property.Identity, created);
@@ -153,7 +153,8 @@ namespace Forma.Xaml
     {
         private readonly object _target;
         private readonly XamlProperty<T> _property;
-        private readonly List<XamlValueContribution<T>> _contributions = new List<XamlValueContribution<T>>();
+        private XamlValueContribution<T> _singleContribution;
+        private List<XamlValueContribution<T>> _contributions;
         private T _baseValue;
         private long _nextSequence;
 
@@ -168,17 +169,20 @@ namespace Forma.Xaml
         public T EffectiveValue { get; private set; }
         public string Name => _property.Name;
         public XamlProperty<T> Property => _property;
-        public IReadOnlyList<XamlValueContribution<T>> Contributions => _contributions.AsReadOnly();
+        public IReadOnlyList<XamlValueContribution<T>> Contributions => EnsureContributions().AsReadOnly();
 
         public XamlValueContribution<T> Add(XamlValueLayer layer, long priority, T value)
         {
             var contribution = new XamlValueContribution<T>(this, ++_nextSequence, layer, priority, value);
-            _contributions.Add(contribution);
+            if (_contributions == null && _singleContribution == null)
+                _singleContribution = contribution;
+            else
+                EnsureContributions().Add(contribution);
             try { Apply(); }
             catch (Exception failure)
             {
                 // A failed notifying setter must not leave an unowned contribution behind.
-                _contributions.Remove(contribution);
+                RemoveContribution(contribution);
                 try { Apply(); }
                 catch (Exception rollback) { throw new AggregateException("Value contribution rollback failed.", failure, rollback); }
                 throw;
@@ -188,8 +192,30 @@ namespace Forma.Xaml
 
         public void Remove(XamlValueContribution<T> contribution)
         {
-            _contributions.Remove(contribution);
+            RemoveContribution(contribution);
             Apply();
+        }
+
+        private void RemoveContribution(XamlValueContribution<T> contribution)
+        {
+            if (_contributions != null)
+                _contributions.Remove(contribution);
+            else if (ReferenceEquals(_singleContribution, contribution))
+                _singleContribution = null;
+        }
+
+        private List<XamlValueContribution<T>> EnsureContributions()
+        {
+            if (_contributions != null) return _contributions;
+
+            // Retain the list once promoted so an inspection handle continues to see edits.
+            _contributions = new List<XamlValueContribution<T>>();
+            if (_singleContribution != null)
+            {
+                _contributions.Add(_singleContribution);
+                _singleContribution = null;
+            }
+            return _contributions;
         }
 
         public void RefreshBaseValue()
@@ -200,13 +226,16 @@ namespace Forma.Xaml
 
         public void Apply()
         {
-            XamlValueContribution<T> winner = null;
-            foreach (var contribution in _contributions)
+            var winner = _singleContribution;
+            if (_contributions != null)
             {
-                if (winner == null || contribution.Layer > winner.Layer ||
-                    contribution.Layer == winner.Layer && contribution.Priority > winner.Priority ||
-                    contribution.Layer == winner.Layer && contribution.Priority == winner.Priority && contribution.Sequence > winner.Sequence)
-                    winner = contribution;
+                foreach (var contribution in _contributions)
+                {
+                    if (winner == null || contribution.Layer > winner.Layer ||
+                        contribution.Layer == winner.Layer && contribution.Priority > winner.Priority ||
+                        contribution.Layer == winner.Layer && contribution.Priority == winner.Priority && contribution.Sequence > winner.Sequence)
+                        winner = contribution;
+                }
             }
 
             EffectiveValue = winner == null ? _baseValue : winner.CurrentValue;

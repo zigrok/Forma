@@ -159,6 +159,7 @@ namespace Forma
         public ReadOnlyCollection<Control> Children => _readOnlyChildren;
         public UIContext Context { get; private set; }
         public ResourceDictionary Resources { get; } = new ResourceDictionary();
+        internal Dictionary<object, IXamlValueEntry> XamlValueEntries { get; set; }
         public ControlClassList Classes { get; } = new ControlClassList();
         public IDictionary<string, StyleBox> ThemeStyleOverrides => _styleOverrides;
         public bool HasLocalDataContext => _hasLocalDataContext;
