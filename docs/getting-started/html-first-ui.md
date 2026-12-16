@@ -42,6 +42,13 @@ defines the pointer and gamepad styles.
 
 ## Validate the source
 
+Install the HTML and CSS tool in your .NET tool manifest:
+
+```sh
+dotnet tool install Forma.Html.Tool --version 0.1.0-alpha.2
+dotnet tool run forma-html validate --project-web-views MyGame.csproj
+```
+
 From a Forma source checkout, validate the Catalog's evaluated `FormaWebView` items and local
 stylesheet links. Then build the project to check typed bindings and event handlers.
 
