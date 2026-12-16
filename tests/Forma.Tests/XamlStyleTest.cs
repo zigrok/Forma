@@ -57,6 +57,129 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void Resources_KeepRemainingBindingsLiveAfterOneIsDisposedAndTheTargetMoves()
+        {
+            var secondValue = new XamlProperty<string>(nameof(Control.Name), target => ((Control)target).Name,
+                (target, value) => ((Control)target).Name = value);
+            using var context = new UIContext();
+            var root = new Control();
+            var firstParent = new Control();
+            var secondParent = new Control();
+            var target = new Control { TooltipText = "base" };
+            root.AddChild(firstParent);
+            root.AddChild(secondParent);
+            firstParent.AddChild(target);
+            firstParent.Resources["text"] = "first";
+            firstParent.Resources["name"] = "first-name";
+            secondParent.Resources["name"] = "second-name";
+
+            using var text = DynamicResource.Attach(root, target, TooltipProperty, "text");
+            using var name = DynamicResource.Attach(root, target, secondValue, "name");
+            context.Add(root);
+            Assert.That(target.TooltipText, Is.EqualTo("first"));
+            Assert.That(target.Name, Is.EqualTo("first-name"));
+
+            text.Dispose();
+            firstParent.RemoveChild(target);
+            secondParent.AddChild(target);
+            Assert.That(target.TooltipText, Is.EqualTo("base"));
+            Assert.That(target.Name, Is.EqualTo("second-name"));
+            firstParent.Resources["name"] = "old-owner";
+            secondParent.Resources["name"] = "new-owner";
+            Assert.That(target.Name, Is.EqualTo("new-owner"));
+        }
+
+        [Test]
+        public void Resources_RespectSeparateStyleScopesOnTheSameTarget()
+        {
+            var target = new Control();
+            var firstScope = new Control();
+            var secondScope = new Control();
+            firstScope.Resources["value"] = "first";
+            secondScope.Resources["value"] = "second";
+            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+                (control, value) => ((Control)control).Name = value);
+            using var first = new DynamicResourceExpression<string>(target, TooltipProperty, "value", null,
+                XamlValueLayer.Style, 0, firstScope);
+            using var second = new DynamicResourceExpression<string>(target, nameProperty, "value", null,
+                XamlValueLayer.Style, 0, secondScope);
+
+            firstScope.Resources["value"] = "updated";
+            Assert.That(target.TooltipText, Is.EqualTo("updated"));
+            Assert.That(target.Name, Is.EqualTo("second"));
+            target.Resources["value"] = "local";
+            Assert.That(target.TooltipText, Is.EqualTo("local"));
+            Assert.That(target.Name, Is.EqualTo("local"));
+        }
+
+        [Test]
+        public void Resources_DoNotReviveABindingDisposedDuringAnotherResourceUpdate()
+        {
+            var target = new Control { Name = "initial" };
+            target.Resources["text"] = "first";
+            target.Resources["name"] = "linked";
+            IDisposable second = null;
+            var cancellingProperty = new XamlProperty<string>(nameof(Control.TooltipText), control => ((Control)control).TooltipText,
+                (control, value) =>
+                {
+                    ((Control)control).TooltipText = value;
+                    if (value == "cancel") second?.Dispose();
+                });
+            var nameProperty = new XamlProperty<string>(nameof(Control.Name), control => ((Control)control).Name,
+                (control, value) => ((Control)control).Name = value);
+            using var first = new DynamicResourceExpression<string>(target, cancellingProperty, "text", null, XamlValueLayer.Local, 0);
+            using var secondBinding = new DynamicResourceExpression<string>(target, nameProperty, "name", null, XamlValueLayer.Local, 0);
+            second = secondBinding;
+            Assert.That(target.Name, Is.EqualTo("linked"));
+
+            target.Resources["text"] = "cancel";
+            Assert.That(target.Name, Is.EqualTo("initial"));
+        }
+
+        [Test]
+        public void Resources_AttachManySettersAcrossDeepControlSubtrees()
+        {
+            static long Attach(int targetCount)
+            {
+                using var context = new UIContext();
+                var root = new Control();
+                root.Resources["text"] = "value";
+                var parent = root;
+                for (var level = 0; level < 12; level++)
+                {
+                    var child = new Control();
+                    parent.AddChild(child);
+                    parent = child;
+                }
+
+                var targets = new Control[targetCount];
+                for (var index = 0; index < targetCount; index++)
+                {
+                    targets[index] = new Control();
+                    parent.AddChild(targets[index]);
+                }
+                var setter = new DynamicStyleSetter<string>(TooltipProperty, "text");
+                var handles = new IDisposable[targetCount * 8];
+
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (var index = 0; index < handles.Length; index++)
+                    handles[index] = setter.Apply(targets[index / 8], index);
+                context.Add(root);
+                var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+                Assert.That(targets[0].TooltipText, Is.EqualTo("value"));
+                foreach (var handle in handles) handle.Dispose();
+                return allocated;
+            }
+
+            Attach(2);
+            var allocated = Attach(128);
+            TestContext.Out.WriteLine($"1,024 dynamic setters allocated {allocated} bytes during attachment.");
+            // Rebuilding and removing thousands of separate resource handlers used to allocate over 110 MiB.
+            Assert.That(allocated, Is.LessThan(4 * 1024 * 1024));
+        }
+
+        [Test]
         public void StyleEngine_CodeBuiltControl_ReceivesClassStyleAndStatePseudoRules()
         {
             var root = new Control();

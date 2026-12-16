@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Forma.Xaml
 {
@@ -93,7 +94,7 @@ namespace Forma.Xaml
         private readonly Func<object, T> _convert;
         private readonly XamlValueLayer _layer;
         private readonly long _priority;
-        private readonly List<ResourceDictionary> _dictionaries = new List<ResourceDictionary>();
+        private readonly DynamicResourceSubscription _subscription;
         private XamlValueContribution<T> _value;
         private bool _disposed;
 
@@ -110,10 +111,7 @@ namespace Forma.Xaml
             _priority = priority;
             try
             {
-                target.Attached += TargetContextChanged;
-                target.Detached += TargetContextChanged;
-                target.ParentChanged += TargetParentChanged;
-                Subscribe();
+                _subscription = DynamicResourceSubscription.Subscribe(target, fallbackScope, Update);
                 Update();
             }
             catch
@@ -123,40 +121,9 @@ namespace Forma.Xaml
             }
         }
 
-        private void TargetContextChanged(object sender, EventArgs args)
-        {
-            Subscribe();
-            Update();
-        }
-
-        private void TargetParentChanged(object sender, ControlParentChangedEventArgs args) => TargetContextChanged(sender, args);
-
-        private void Subscribe()
-        {
-            foreach (var dictionary in _dictionaries) dictionary.Changed -= ResourceChanged;
-            _dictionaries.Clear();
-            for (var control = _target; control != null; control = control.InheritanceParent)
-            {
-                _dictionaries.Add(control.Resources);
-                control.Resources.Changed += ResourceChanged;
-            }
-            if (_target.Context != null)
-            {
-                _dictionaries.Add(_target.Context.Resources);
-                _target.Context.Resources.Changed += ResourceChanged;
-            }
-            for (var control = _fallbackScope; control != null; control = control.InheritanceParent)
-            {
-                if (_dictionaries.Contains(control.Resources)) break;
-                _dictionaries.Add(control.Resources);
-                control.Resources.Changed += ResourceChanged;
-            }
-        }
-
-        private void ResourceChanged(object sender, EventArgs args) => Update();
-
         private void Update()
         {
+            if (_disposed) return;
             object found = null;
             if (_target.TryFindResource(_key, out found) || (_fallbackScope?.TryFindResource(_key, out found) ?? false))
             {
@@ -175,13 +142,96 @@ namespace Forma.Xaml
         {
             if (_disposed) return;
             _disposed = true;
-            _target.Attached -= TargetContextChanged;
-            _target.Detached -= TargetContextChanged;
-            _target.ParentChanged -= TargetParentChanged;
-            foreach (var dictionary in _dictionaries) dictionary.Changed -= ResourceChanged;
-            _dictionaries.Clear();
+            _subscription?.Unsubscribe(Update);
             _value?.Dispose();
             _value = null;
+        }
+    }
+
+    // Setters on the same control and style scope share the resource lookup chain.
+    internal sealed class DynamicResourceSubscription
+    {
+        private static readonly ConditionalWeakTable<Control, List<DynamicResourceSubscription>> Subscriptions = new();
+        private readonly Control _target;
+        private readonly Control _fallbackScope;
+        private readonly List<ResourceDictionary> _dictionaries = new();
+        private readonly EventHandler _resourceChanged;
+        private Action _changed;
+
+        private DynamicResourceSubscription(Control target, Control fallbackScope, Action changed)
+        {
+            _target = target;
+            _fallbackScope = fallbackScope;
+            _changed = changed;
+            _resourceChanged = (_, _) => _changed?.Invoke();
+            _target.Attached += ContextChanged;
+            _target.Detached += ContextChanged;
+            _target.ParentChanged += ParentChanged;
+            SubscribeDictionaries();
+        }
+
+        internal static DynamicResourceSubscription Subscribe(Control target, Control fallbackScope, Action changed)
+        {
+            var subscriptions = Subscriptions.GetOrCreateValue(target);
+            foreach (var subscription in subscriptions)
+            {
+                if (!ReferenceEquals(subscription._fallbackScope, fallbackScope)) continue;
+                subscription._changed += changed;
+                return subscription;
+            }
+
+            var created = new DynamicResourceSubscription(target, fallbackScope, changed);
+            subscriptions.Add(created);
+            return created;
+        }
+
+        internal void Unsubscribe(Action changed)
+        {
+            _changed -= changed;
+            if (_changed != null) return;
+            _target.Attached -= ContextChanged;
+            _target.Detached -= ContextChanged;
+            _target.ParentChanged -= ParentChanged;
+            UnsubscribeDictionaries();
+            if (Subscriptions.TryGetValue(_target, out var subscriptions))
+            {
+                subscriptions.Remove(this);
+                if (subscriptions.Count == 0) Subscriptions.Remove(_target);
+            }
+        }
+
+        private void ContextChanged(object sender, EventArgs args)
+        {
+            if (_changed == null) return;
+            UnsubscribeDictionaries();
+            SubscribeDictionaries();
+            _changed?.Invoke();
+        }
+
+        private void ParentChanged(object sender, ControlParentChangedEventArgs args) => ContextChanged(sender, args);
+
+        private void SubscribeDictionaries()
+        {
+            for (var control = _target; control != null; control = control.InheritanceParent)
+                Watch(control.Resources);
+            if (_target.Context != null) Watch(_target.Context.Resources);
+            for (var control = _fallbackScope; control != null; control = control.InheritanceParent)
+            {
+                if (_dictionaries.Contains(control.Resources)) break;
+                Watch(control.Resources);
+            }
+        }
+
+        private void Watch(ResourceDictionary dictionary)
+        {
+            dictionary.Changed += _resourceChanged;
+            _dictionaries.Add(dictionary);
+        }
+
+        private void UnsubscribeDictionaries()
+        {
+            foreach (var dictionary in _dictionaries) dictionary.Changed -= _resourceChanged;
+            _dictionaries.Clear();
         }
     }
 }
