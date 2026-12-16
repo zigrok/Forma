@@ -70,23 +70,10 @@ public sealed class CssFlexGapTest
         });
     }
 
-    [Test]
-    public void LegacyFlexKeepsItsThemeDefault()
-    {
-        var result = FormaHtmlConverter.Convert("""
-            <main>
-              <div id="Legacy" style="display: flex; flex-direction: column"></div>
-            </main>
-            """, "flex.fhtml");
-        var root = Build(result);
-        Assert.That(float.IsNaN(root.FindName<VBoxContainer>("Legacy")!.Separation), Is.True);
-    }
-
     [TestCase("flex.html", "", "0")]
     [TestCase("flex.html", "; gap: normal", "0")]
     [TestCase("flex.html", "; gap: 5px", "5")]
-    [TestCase("flex.fhtml", "", null)]
-    public void BoundFlexListKeepsTheSameGapDefaultAsOtherFlexLayouts(string path, string gap, string? expected)
+    public void BoundFlexListKeepsTheSameGapDefaultAsOtherFlexLayouts(string path, string gap, string expected)
     {
         var result = FormaHtmlConverter.Convert($$"""
             <meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests">

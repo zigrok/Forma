@@ -68,25 +68,6 @@ public sealed class CssColorRectPaintTest
         }
     }
 
-    [Test]
-    public void LegacyColorRectLiteralsAndVarRetainTheirExistingColorValues()
-    {
-        var root = Build("""
-            <style>
-              :root { --ink: #28608980; }
-            </style>
-            <div>
-              <f-color-rect id="Literal" style="background-color: #28608980"></f-color-rect>
-              <div id="ImplicitRect" style="min-width: 80px; min-height: 58px; background-color: var(--ink)"></div>
-            </div>
-            """, "paint.fhtml");
-        Assert.Multiple(() =>
-        {
-            Assert.That(root.FindName<ColorRect>("Literal")!.Color, Is.EqualTo(new Color(40, 96, 137, 128)));
-            Assert.That(root.FindName<ColorRect>("ImplicitRect")!.Color, Is.EqualTo(new Color(40, 96, 137, 128)));
-        });
-    }
-
     private static Control Build(string source, string path)
     {
         var result = FormaHtmlConverter.Convert(source, path);

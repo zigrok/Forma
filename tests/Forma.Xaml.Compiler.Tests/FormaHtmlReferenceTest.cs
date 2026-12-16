@@ -24,7 +24,7 @@ public sealed class FormaHtmlReferenceTest
             "fill" or "stroke" or "stroke-width" => $"<f-ellipse style=\"{property.Example}\"></f-ellipse>",
             _ => $"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>",
         };
-        var path = property.Name == "text-rendering" ? "t.html" : "t.fhtml";
+        var path = "t.html";
         var result = FormaHtmlConverter.Convert(sample, path);
 
         Assert.That(result.Succeeded, Is.True, property.Name + ": " + string.Join("\n", result.Diagnostics));
@@ -33,7 +33,7 @@ public sealed class FormaHtmlReferenceTest
     [TestCaseSource(nameof(Rejected))]
     public void EveryRejectedProperty_FailsWithHelp(FormaHtmlPropertyInfo property)
     {
-        var result = FormaHtmlConverter.Convert($"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>", "t.fhtml");
+        var result = FormaHtmlConverter.Convert($"<div style=\"display: flex; flex-direction: column\"><div style=\"{property.Example}\"><span>x</span></div></div>", "t.html");
 
         var error = result.Diagnostics.FirstOrDefault(d => d.Severity == FormaDiagnosticSeverity.Error);
         Assert.That(error, Is.Not.Null, property.Name + " should be rejected");
@@ -43,10 +43,10 @@ public sealed class FormaHtmlReferenceTest
     [TestCaseSource(nameof(Recipes))]
     public void EveryRecipe_ConvertsAndCompiles(FormaHtmlRecipe recipe)
     {
-        var result = FormaHtmlConverter.Convert(recipe.Html, "recipe.fhtml");
+        var result = FormaHtmlConverter.Convert(recipe.Html, "recipe.html");
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
-        Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "recipe.fhtml.xaml"));
+        Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "recipe.html.xaml"));
     }
 
     private static IEnumerable<TestCaseData> Replacements() => FormaHtmlReference.Replacements.Select(r => new TestCaseData(r).SetName("Replacement_" + r.FProperty.Split(' ')[0] + "_" + r.Spelling.Split(' ')[0].Replace('=', '_').Replace('"', '_').Replace(':', '_')));
@@ -54,7 +54,7 @@ public sealed class FormaHtmlReferenceTest
     [TestCaseSource(nameof(Replacements))]
     public void EveryReplacement_ConvertsAndProducesTheFormaProperty(FormaHtmlReplacement replacement)
     {
-        var result = FormaHtmlConverter.Convert(replacement.Html, "replacement.fhtml");
+        var result = FormaHtmlConverter.Convert(replacement.Html, "replacement.html");
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(System.Text.RegularExpressions.Regex.Replace(result.Xaml, @"\s+", " "), Does.Contain(replacement.ExpectedXaml));
@@ -66,8 +66,8 @@ public sealed class FormaHtmlReferenceTest
         const string html = "<span f:FontColor=\"{Binding NameColor}\" f:Unrelated=\"x\"></span>";
         var project = new FormaHtmlProject(Path.GetTempPath()) { SuggestHtmlSpellings = true };
 
-        var quiet = FormaHtmlConverter.Convert(html, "quiet.fhtml", new FormaHtmlProject(Path.GetTempPath()));
-        var hinted = FormaHtmlConverter.Convert(html, "hinted.fhtml", project);
+        var quiet = FormaHtmlConverter.Convert(html, "quiet.html", new FormaHtmlProject(Path.GetTempPath()));
+        var hinted = FormaHtmlConverter.Convert(html, "hinted.html", project);
 
         Assert.Multiple(() =>
         {
@@ -86,7 +86,7 @@ public sealed class FormaHtmlReferenceTest
     [TestCase("<button data-flat=\"maybe\"></button>", "data-flat")]
     public void NewSpellings_RejectBadValues_WithHelp(string html, string name)
     {
-        var result = FormaHtmlConverter.Convert(html, "bad.fhtml");
+        var result = FormaHtmlConverter.Convert(html, "bad.html");
 
         var error = result.Diagnostics.FirstOrDefault(d => d.Severity == FormaDiagnosticSeverity.Error);
         Assert.That(error, Is.Not.Null);
@@ -98,7 +98,7 @@ public sealed class FormaHtmlReferenceTest
     [TestCase("ignore", "Ignore")]
     public void DataMouse_MapsToTheMouseFilter(string value, string filter)
     {
-        var result = FormaHtmlConverter.Convert($"<div data-mouse=\"{value}\"></div>", "mouse.fhtml");
+        var result = FormaHtmlConverter.Convert($"<div data-mouse=\"{value}\"></div>", "mouse.html");
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(result.Xaml, Does.Contain($"MouseFilter=\"{filter}\""));
@@ -107,7 +107,7 @@ public sealed class FormaHtmlReferenceTest
     [Test]
     public void DataMouse_RejectsOtherValues_WithHelp()
     {
-        var error = FormaHtmlConverter.Convert("<div data-mouse=\"through\"></div>", "mouse.fhtml").Diagnostics.First(d => d.Severity == FormaDiagnosticSeverity.Error);
+        var error = FormaHtmlConverter.Convert("<div data-mouse=\"through\"></div>", "mouse.html").Diagnostics.First(d => d.Severity == FormaDiagnosticSeverity.Error);
 
         Assert.That(error.Message, Does.Contain("data-mouse").And.Contain("Help:"));
     }
@@ -118,7 +118,7 @@ public sealed class FormaHtmlReferenceTest
     {
         var project = new FormaHtmlProject(Path.GetTempPath()) { SuggestHtmlSpellings = true };
 
-        var hint = FormaHtmlConverter.Convert($"<div f:MouseFilter=\"{value}\"></div>", "hint.fhtml", project).Diagnostics.Single();
+        var hint = FormaHtmlConverter.Convert($"<div f:MouseFilter=\"{value}\"></div>", "hint.html", project).Diagnostics.Single();
 
         Assert.That(hint.Message, Does.Contain(spelling));
     }

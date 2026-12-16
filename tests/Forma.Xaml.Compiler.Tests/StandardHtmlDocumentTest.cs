@@ -32,7 +32,6 @@ public sealed class StandardHtmlDocumentTest
         });
     }
 
-    [TestCase("View.fhtml", "author", "https://example.test/author", FormaHtmlDiagnosticCodes.RejectedConstruct)]
     [TestCase("View.html", "preload", "https://example.test/font.ttf", FormaHtmlDiagnosticCodes.RejectedConstruct)]
     [TestCase("View.html", "STYLESHEET", "https://example.test/theme.css", FormaHtmlDiagnosticCodes.LinkTarget)]
     public void MetadataLinkSupportRetainsLegacyAndAssetDiagnostics(string path, string relation, string href, string code)
@@ -310,30 +309,20 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
-    public void LegacyFhtmlAndNativeSlidersKeepFullBoundsPointerTravel()
+    public void NativeSliderKeepsFullBoundsPointerTravel()
     {
-        var legacy = FormaHtmlConverter.Convert("""
-            <input type="range" style="min-width: 218px; min-height: 36px" f:AccentColor="#52e6f3">
-            """, "LegacyRange.fhtml");
-        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
-        var compiled = (HSlider)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
-            .CompileSre(legacy.Xaml, "LegacyRange.g.xaml").Build(null);
-        var native = new HSlider { AccentColor = new Color(82, 230, 243) };
-        foreach (var slider in new[] { compiled, native })
-        {
-            slider.Size = new Vector2(218, 36);
-            slider.Value = 50;
-            using var context = new UIContext { ViewportSize = slider.Size };
-            context.Add(slider);
-            context.Layout();
-            var start = new Point(54, 18);
-            context.InjectPointerMove(start);
-            context.InjectPointerPress(start);
-            Assert.That(slider.Value, Is.EqualTo(25));
-            context.InjectPointerMove(new Point(164, 18));
-            Assert.That(slider.Value, Is.EqualTo(75));
-            context.InjectPointerRelease(new Point(164, 18));
-        }
+        var slider = new HSlider { AccentColor = new Color(82, 230, 243) };
+        slider.Size = new Vector2(218, 36);
+        slider.Value = 50;
+        using var context = new UIContext { ViewportSize = slider.Size };
+        context.Add(slider);
+        context.Layout();
+        var start = new Point(54, 18);
+        context.InjectPointerMove(start);
+        context.InjectPointerPress(start);
+        Assert.That(slider.Value, Is.EqualTo(25));
+        context.InjectPointerMove(new Point(164, 18));
+        Assert.That(slider.Value, Is.EqualTo(75));
     }
 
     [TestCase("auto", false, "auto", ScrollBarVisibility.Auto)]
@@ -411,9 +400,8 @@ public sealed class StandardHtmlDocumentTest
         Assert.That(result.Diagnostics.Select(diagnostic => diagnostic.Message), Has.Some.Contains(help));
     }
 
-    [TestCase("Baseline.html", true)]
-    [TestCase("Baseline.fhtml", false)]
-    public void PixelBaselineRequiresStandardHtmlOptIn(string path, bool expected)
+    [Test]
+    public void PixelBaselineRequiresOptIn()
     {
         const string html = """
             <main>
@@ -421,28 +409,27 @@ public sealed class StandardHtmlDocumentTest
                 <span id="Default">Caption</span>
             </main>
             """;
-        var result = FormaHtmlConverter.Convert(html, path);
+        var result = FormaHtmlConverter.Convert(html, "Baseline.html");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
             .CompileSre(result.Xaml, "Baseline.xaml").Build(null);
 
         Assert.Multiple(() =>
         {
-            Assert.That(root.FindName<Label>("OptedIn")!.UsePixelAlignedCssBaseline, Is.EqualTo(expected));
+            Assert.That(root.FindName<Label>("OptedIn")!.UsePixelAlignedCssBaseline, Is.True);
             Assert.That(root.FindName<Label>("Default")!.UsePixelAlignedCssBaseline, Is.False);
         });
     }
 
-    [TestCase("Caption.html", true)]
-    [TestCase("Caption.fhtml", false)]
-    public void LetterSpacingUsesTerminalAdvanceOnlyForStandardCss(string path, bool expected)
+    [Test]
+    public void LetterSpacingUsesTerminalAdvance()
     {
         var result = FormaHtmlConverter.Convert("""
             <div>
               <span id="Tracked" style="letter-spacing: 2.2px">SPEED</span>
               <span id="Normal" style="letter-spacing: normal">SPEED</span>
             </div>
-            """, path);
+            """, "Caption.html");
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         var root = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
             .CompileSre(result.Xaml, "Caption.xaml").Build(null);
@@ -452,7 +439,7 @@ public sealed class StandardHtmlDocumentTest
         Assert.Multiple(() =>
         {
             Assert.That(tracked.LetterSpacing, Is.EqualTo(2.2f));
-            Assert.That(tracked.UseCssLetterSpacing, Is.EqualTo(expected));
+            Assert.That(tracked.UseCssLetterSpacing, Is.True);
             Assert.That(normal.LetterSpacing, Is.Zero);
         });
     }
@@ -513,7 +500,6 @@ public sealed class StandardHtmlDocumentTest
     [TestCase("TextRendering.html", "label { text-rendering: optimizeLegibility; }", FormaHtmlDiagnosticCodes.InvalidValue)]
     [TestCase("TextRendering.html", "button, label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
     [TestCase("TextRendering.html", "div { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
-    [TestCase("TextRendering.fhtml", "label { text-rendering: geometricPrecision; }", FormaHtmlDiagnosticCodes.UnknownProperty)]
     public void TextRenderingMaintainsExplicitDiagnostics(string path, string styles, string expectedCode)
     {
         var result = FormaHtmlConverter.Convert($"<style>{styles}</style><label>Caption</label>", path);
@@ -809,11 +795,6 @@ public sealed class StandardHtmlDocumentTest
                     "Property=\"TextShadowOffset\"\\s+Value=\"0,2\"").Count, Is.EqualTo(3));
             });
 
-            var legacy = FormaHtmlConverter.Convert("""
-                <span style="text-shadow: 0px 2px 18px #57edff6b">Glow</span>
-                """, "notice.fhtml");
-            Assert.That(legacy.Diagnostics, Is.Empty);
-            Assert.That(legacy.Xaml, Does.Contain("TextShadowOffset=\"0,2\""));
         }
         finally { directory.Delete(recursive: true); }
     }
@@ -827,18 +808,12 @@ public sealed class StandardHtmlDocumentTest
             span.glow.clear { text-shadow: none; }</style>
             <main><span class="glow">38</span></main>
             """, "readout.html");
-        var legacy = FormaHtmlConverter.Convert("""
-            <span style="text-shadow: 0 0 18px #57edff6b">38</span>
-            """, "readout.fhtml");
-
         Assert.Multiple(() =>
         {
             Assert.That(result.Diagnostics, Is.Empty);
             Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"18\""));
             Assert.That(result.Xaml, Does.Match("Property=\"TextShadowBlurRadius\"\\s+Value=\"0\""));
             Assert.That(result.Xaml, Does.Match("Property=\"TextShadowColor\"\\s+Value=\"#6B25636B\""));
-            Assert.That(legacy.Diagnostics, Is.Empty);
-            Assert.That(legacy.Xaml, Does.Not.Contain("TextShadowBlurRadius"));
         });
     }
 
@@ -1012,7 +987,6 @@ public sealed class StandardHtmlDocumentTest
     [TestCase("dialog.html", "input[type=range]::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
     [TestCase("dialog.html", "input ::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
     [TestCase("dialog.html", "input::selection", "color", FormaHtmlDiagnosticCodes.RejectedProperty)]
-    [TestCase("dialog.fhtml", "input::selection", "background-color", FormaHtmlDiagnosticCodes.UnsupportedSelector)]
     public void InputSelectionRejectsUnsupportedSelectorsAndDeclarations(string path, string selector, string property, string code)
     {
         var result = FormaHtmlConverter.Convert($$"""
@@ -1267,7 +1241,6 @@ public sealed class StandardHtmlDocumentTest
     [TestCase("transform.html", "translateY(1px) junk", FormaHtmlDiagnosticCodes.InvalidValue)]
     [TestCase("transform.html", "translateY(1px, 2px)", FormaHtmlDiagnosticCodes.InvalidValue)]
     [TestCase("transform.html", "translateZ(1px)", FormaHtmlDiagnosticCodes.RejectedProperty)]
-    [TestCase("transform.fhtml", "translate(1px, 0)", FormaHtmlDiagnosticCodes.RejectedProperty)]
     public void RejectedStylesheetTransformHasItsDeclarationLocation(string file, string value, string code)
     {
         var result = FormaHtmlConverter.Convert($$"""
@@ -1320,7 +1293,6 @@ public sealed class StandardHtmlDocumentTest
 
     [TestCase("weight.html", "551")]
     [TestCase("weight.html", "950")]
-    [TestCase("weight.fhtml", "550")]
     public void UnsupportedNumericFontWeightReportsTheDeclaration(string file, string weight)
     {
         var result = FormaHtmlConverter.Convert($"<span style='font-weight: {weight}'>Inspector</span>", file);
@@ -1328,10 +1300,10 @@ public sealed class StandardHtmlDocumentTest
             diagnostic.Code == FormaHtmlDiagnosticCodes.InvalidValue && diagnostic.Location.Line == 1));
     }
 
-    [TestCase("theme.css", true)]
-    [TestCase("theme.fcss", false)]
-    public void StandardSheetRecognizesMixedCaseThemeQueryForRootTokens(string sheet, bool supported)
+    [Test]
+    public void StandardSheetRecognizesMixedCaseThemeQueryForRootTokens()
     {
+        const string sheet = "theme.css";
         var directory = Directory.CreateTempSubdirectory();
         try
         {
@@ -1344,8 +1316,7 @@ public sealed class StandardHtmlDocumentTest
                 $"<link rel='stylesheet' href='{sheet}'><div><f-border id='Card' class='card'></f-border></div>",
                 "theme.html", new FormaHtmlProject(directory.FullName));
 
-            Assert.That(result.Succeeded, Is.EqualTo(supported), string.Join("\n", result.Diagnostics));
-            if (!supported) return;
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
 
             var view = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
                 .CompileSre(result.Xaml, "theme.xaml").Build(null);
@@ -1359,8 +1330,6 @@ public sealed class StandardHtmlDocumentTest
         finally { directory.Delete(recursive: true); }
     }
 
-    [TestCase("t.fhtml", "@MEDIA (max-width: 400px)")]
-    [TestCase("t.fhtml", "@media (MAX-WIDTH: 400PX)")]
     [TestCase("t.html", "@media (definitely-unknown-property: sometoken)")]
     [TestCase("t.html", "@media (prefers-color-scheme: darK)")]
     public void UnsupportedMediaSyntaxStillReportsACompilerDiagnostic(string path, string query)
@@ -1411,7 +1380,6 @@ public sealed class StandardHtmlDocumentTest
     [TestCase("cases.html", "(min-width: 10px) and (max-height: 20em)")]
     [TestCase("cases.html", "(min-width: 10.px) and (max-height: 20px)")]
     [TestCase("cases.html", "(min-width: 10px) and (color)")]
-    [TestCase("cases.fhtml", "(min-width: 10px) and (max-height: 20px)")]
     public void UnsupportedConjunctionRemainsADiagnostic(string path, string condition)
     {
         var result = FormaHtmlConverter.Convert(
@@ -1421,10 +1389,10 @@ public sealed class StandardHtmlDocumentTest
             diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Message.Contains("@media")));
     }
 
-    [TestCase("rules.css", true)]
-    [TestCase("rules.fcss", false)]
-    public void LinkedViewportConjunctionRequiresStandardCss(string sheet, bool supported)
+    [Test]
+    public void LinkedStylesheetSupportsViewportConjunction()
     {
+        const string sheet = "rules.css";
         var directory = Directory.CreateTempSubdirectory();
         try
         {
@@ -1437,16 +1405,8 @@ public sealed class StandardHtmlDocumentTest
                 $"<link rel='stylesheet' href='{sheet}'><div class='sample'></div>",
                 "rules.html", new FormaHtmlProject(directory.FullName));
 
-            Assert.That(result.Succeeded, Is.EqualTo(supported), string.Join("\n", result.Diagnostics));
-            if (supported)
-            {
-                Assert.That(result.Xaml, Does.Contain("MinViewportWidth=\"300\"").And.Contain("MaxViewportHeight=\"800\""));
-            }
-            else
-            {
-                Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
-                    diagnostic.Severity == FormaDiagnosticSeverity.Error && diagnostic.Location.FilePath.EndsWith(sheet, StringComparison.Ordinal)));
-            }
+            Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+            Assert.That(result.Xaml, Does.Contain("MinViewportWidth=\"300\"").And.Contain("MaxViewportHeight=\"800\""));
         }
         finally { directory.Delete(recursive: true); }
     }
@@ -1488,13 +1448,6 @@ public sealed class StandardHtmlDocumentTest
             });
         }
 
-        var legacy = FormaHtmlConverter.Convert("""
-            <input type="text" style="width: 79px; min-height: 44px">
-            """, "legacy-field-width.fhtml");
-        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
-        var legacyField = (LineEdit)compiler.CompileSre(legacy.Xaml, "legacy-field-width.xaml").Build(null);
-        Assert.That(legacyField.CssWidth, Is.EqualTo(default(CssExtent)));
-        Assert.That(legacyField.GetMinimumSize(), Is.EqualTo(new Vector2(80, 44)));
         Assert.That(new LineEdit().GetMinimumSize().X, Is.EqualTo(80));
     }
 
@@ -1554,18 +1507,9 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
-    public void LegacyFhtmlAndXamlRetainNativeMaximumSizeVectors()
+    public void XamlRetainsNativeMaximumSizeVectors()
     {
-        var legacy = FormaHtmlConverter.Convert("""
-            <div style="width: 200px; height: 80px; max-width: 100px; max-height: 50px"></div>
-            """, "legacy-maximum.fhtml");
-        Assert.That(legacy.Succeeded, Is.True, string.Join("\n", legacy.Diagnostics));
-        Assert.That(legacy.Xaml, Does.Not.Contain("CssMax"));
         var compiler = FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests");
-        var legacyBox = (Control)compiler.CompileSre(legacy.Xaml, "legacy-maximum.xaml").Build(null);
-        Assert.That(legacyBox.CustomMaximumSize, Is.EqualTo(new Vector2(200, 80)));
-        Assert.That(legacyBox.GetBoundDesiredSize(), Is.EqualTo(new Vector2(200, 80)));
-
         var nativeBox = (Control)compiler.CompileSre("""
             <Control xmlns="https://forma.dev/xaml" CustomMaximumSize="40,-1" CustomMinimumSize="70,90" />
             """, "native-maximum.xaml").Build(null);
