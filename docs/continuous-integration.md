@@ -51,6 +51,22 @@ from job start to completion. `--steps` lists step timing and conclusions,
 including skipped steps. Runner names identify individual agents and can change
 between jobs on the same physical machine.
 
+To examine shared-runner contention, pass the runner label and its capacity
+during the sampled window. Include peer workflows that could use the same
+pool. This example compares the latest historical Forma baseline with the
+Trace Arena workflow that overlapped it.
+
+```sh
+python3 scripts/report-ci-timing.py 49450915563 \
+  --runner-capacity yiazmat-linux-x64-native=3 --runner-capacity Windows=1 \
+  --peer-run zigrok/TraceArena:49451055884
+```
+
+The occupancy table counts distinct observed runners during each wait. It
+shows full-pool time with and without another repository. Time with fewer
+observed runners than the configured capacity is unattributed. Supply all
+overlapping workflows you can verify before interpreting those intervals.
+
 Select representative runs on main and on a PR during normal fleet activity.
 Include a first-attempt cold-cache run and record the cache and fleet conditions
 alongside its timing. Review step inventory and skipped checks against the
