@@ -1,10 +1,10 @@
 {
-  "PublicTypes": 550,
-  "DocumentedTypes": 254,
-  "TypeCoveragePercent": 46.18181818181818,
-  "PublicMembers": 5871,
-  "DocumentedMembers": 1017,
-  "MemberCoveragePercent": 17.322432294328053,
+  "PublicTypes": 576,
+  "DocumentedTypes": 280,
+  "TypeCoveragePercent": 48.611111111111114,
+  "PublicMembers": 6030,
+  "DocumentedMembers": 1241,
+  "MemberCoveragePercent": 20.5804311774461,
   "MinimumTypeCoveragePercent": 27.65,
   "MinimumMemberCoveragePercent": 11.57,
   "Controls": [
@@ -50,7 +50,7 @@
     },
     {
       "Control": "Button",
-      "Story": "Forma.Catalog/Stories/Controls/Button.xaml",
+      "Story": "Forma.Catalog/Stories/Controls/Button.html",
       "ApiUid": "Forma.Button",
       "MetadataExists": true,
       "PageExists": true,
@@ -74,7 +74,7 @@
     },
     {
       "Control": "CheckBox",
-      "Story": "Forma.Catalog/Stories/Controls/CheckBox.xaml",
+      "Story": "Forma.Catalog/Stories/Controls/CheckBox.html",
       "ApiUid": "Forma.CheckBox",
       "MetadataExists": true,
       "PageExists": true,
@@ -273,6 +273,14 @@
       "Documented": true
     },
     {
+      "Control": "FocusGroup",
+      "Story": "Forma.Catalog/Stories/Controls/FocusGroup.xaml",
+      "ApiUid": "Forma.FocusGroup",
+      "MetadataExists": true,
+      "PageExists": true,
+      "Documented": true
+    },
+    {
       "Control": "FoldableContainer",
       "Story": "Forma.Catalog/Stories/Controls/FoldableContainer.xaml",
       "ApiUid": "Forma.FoldableContainer",
@@ -442,7 +450,7 @@
     },
     {
       "Control": "LineEdit",
-      "Story": "Forma.Catalog/Stories/Controls/LineEdit.xaml",
+      "Story": "Forma.Catalog/Stories/Controls/LineEdit.html",
       "ApiUid": "Forma.LineEdit",
       "MetadataExists": true,
       "PageExists": true,
@@ -612,6 +620,14 @@
       "Control": "ProgressBar",
       "Story": "Forma.Catalog/Stories/Controls/ProgressBar.xaml",
       "ApiUid": "Forma.ProgressBar",
+      "MetadataExists": true,
+      "PageExists": true,
+      "Documented": true
+    },
+    {
+      "Control": "RadialMeter",
+      "Story": "Forma.Catalog/Stories/Controls/RadialMeter.xaml",
+      "ApiUid": "Forma.RadialMeter",
       "MetadataExists": true,
       "PageExists": true,
       "Documented": true

@@ -173,13 +173,73 @@ missing a real change.
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.html">CanvasCommand</a></dt>
+      <dd><p>A typed operation in an opt-in Canvas replay.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.Clip.html">CanvasCommand.Clip</a></dt>
+      <dd><p>Intersects the current clip with a path in canvas-local coordinates.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.FillPath.html">CanvasCommand.FillPath</a></dt>
+      <dd><p>Paints the interior of a path with a solid brush.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.Restore.html">CanvasCommand.Restore</a></dt>
+      <dd><p>Restores the transform and clip captured by the nearest unmatched <a class="xref" href="Forma.CanvasCommand.Save.html">CanvasCommand.Save</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.Save.html">CanvasCommand.Save</a></dt>
+      <dd><p>Saves the current transform and clip for a matching <a class="xref" href="Forma.CanvasCommand.Restore.html">CanvasCommand.Restore</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.SetTransform.html">CanvasCommand.SetTransform</a></dt>
+      <dd><p>Sets an absolute 2D affine transform in canvas-local coordinates.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.StrokePath.html">CanvasCommand.StrokePath</a></dt>
+      <dd><p>Strokes a path in canvas-local coordinates before applying its drawing transform.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommand.TransformBy.html">CanvasCommand.TransformBy</a></dt>
+      <dd><p>Applies a 2D affine transform to points before applying the current canvas-local transform.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasCommandList.html">CanvasCommandList</a></dt>
+      <dd><p>Replays existing paths and solid brushes without parsing markup or drawing data at render time.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasDrawEventArgs.html">CanvasDrawEventArgs</a></dt>
+      <dd><p>Transient drawing access for a canvas frame, measured in logical pixels.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.CanvasPanel.html">CanvasPanel</a></dt>
       <dd><p>Positions children by attached edge offsets or normalized anchors without imposing sequential layout.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CanvasView.html">CanvasView</a></dt>
+      <dd><p>A clipped canvas that paints through a typed callback on Forma's vector renderer.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.CenterContainer.html">CenterContainer</a></dt>
       <dd><p>Sizes visible children to their minimum size and centers them within the available area.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CenteredBoxShadowMask.html">CenteredBoxShadowMask</a></dt>
+      <dd><p>Immutable precomputed fill and shadow coverage for one exact centered box shadow.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -462,6 +522,11 @@ control tree from it whenever the layout changes.</p>
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DynamicGlyphMaskSource.html">DynamicGlyphMaskSource</a></dt>
+      <dd><p>An optional, immutable, versioned source of precomputed single-channel glyph coverage.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.DynamicTextCoverage.html">DynamicTextCoverage</a></dt>
       <dd><p>Finds the characters of a set of strings that a font stack cannot draw, so a missing glyph is caught before a release.</p>
 </dd>
@@ -509,6 +574,11 @@ control tree from it whenever the layout changes.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.FlowContainer.html">FlowContainer</a></dt>
       <dd><p>Flows children into wrapping lines, distributing expansion and applying configurable alignment to incomplete lines.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.FocusGroup.html">FocusGroup</a></dt>
+      <dd><p>Represents a navigation region without changing its child's layout.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -903,6 +973,11 @@ collection of transient button controls.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.RadialGradientBrush.html">RadialGradientBrush</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.RadialMeter.html">RadialMeter</a></dt>
+      <dd><p>A read-only semicircular range indicator with a needle and optional progress arc.</p>
+</dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.Range.html">Range</a></dt>
@@ -1426,6 +1501,11 @@ usable bridge and an unusable one.</p>
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CenteredBoxShadowGeometry.html">CenteredBoxShadowGeometry</a></dt>
+      <dd><p>Exact geometry for an opaque centered box shadow tile, before tint and fill color.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.CodeHighlightColorRegion.html">CodeHighlightColorRegion</a></dt>
       <dd><p>One configurable <a class="xref" href="Forma.CodeHighlighter.html">CodeHighlighter</a> color region, analogous to Godot's color_regions dictionary entry.</p>
 </dd>
@@ -1435,6 +1515,16 @@ usable bridge and an unusable one.</p>
       <dd></dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CssExtent.html">CssExtent</a></dt>
+      <dd><p>A compiled CSS extent in logical pixels or viewport units, with optional pixel bounds or offset.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.CssLineHeight.html">CssLineHeight</a></dt>
+      <dd><p>A CSS line height measured in logical pixels or relative to the resolved font size.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Forma.DrawingPathCommand.html">DrawingPathCommand</a></dt>
       <dd><p>A normalized drawing-path operation.</p>
 </dd>
@@ -1442,6 +1532,16 @@ usable bridge and an unusable one.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.DynamicGlyphCacheDiagnostics.html">DynamicGlyphCacheDiagnostics</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DynamicGlyphMaskDiagnostics.html">DynamicGlyphMaskDiagnostics</a></dt>
+      <dd><p>Cold atlas requests that used the supplied mask or used the outline fallback.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+      <dd><p>Device-scale glyph placement and coverage options for the retained dynamic text renderer.</p>
+</dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.GradientStop.html">GradientStop</a></dt>
@@ -1491,6 +1591,11 @@ usable bridge and an unusable one.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.ScrollAnchor.html">ScrollAnchor</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.ScrollBarColors.html">ScrollBarColors</a></dt>
+      <dd><p>Colors for scroll chrome. A null component uses the active theme.</p>
+</dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.ScrollMetrics.html">ScrollMetrics</a></dt>
@@ -1591,6 +1696,16 @@ The resource cache owns any texture; copying or discarding this value never disp
     <dl class="jumplist">
       <dt><a class="xref" href="Forma.UIFontVariationCoordinate.html">UIFontVariationCoordinate</a></dt>
       <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.UIFrameDiagnostics.html">UIFrameDiagnostics</a></dt>
+      <dd><p>Work accumulated by one UI context between host-defined frame boundaries.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Forma.UIWorkMeasurement.html">UIWorkMeasurement</a></dt>
+      <dd><p>A count and total elapsed CPU wall time for one kind of UI work.</p>
+</dd>
     </dl>
     <h3 id="interfaces">
 Interfaces
@@ -2227,7 +2342,7 @@ Delegates
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

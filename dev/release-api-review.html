@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/release-api-review.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/release-api-review.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -73,7 +73,7 @@
         <article data-uid="">
 <h1 id="release-api-review">Release API review</h1>
 
-<p>Forma snapshots normalized public signatures for the seven logical packages in
+<p>Forma snapshots normalized public signatures for the packages in
 <code>scripts/release-packages.json</code>. The MonoGame assemblies are canonical because the runtime-parity
 gate first requires their FNA peers to expose the same API. Explicitly excluded compatibility
 packages are not part of the snapshot.</p>
@@ -84,6 +84,10 @@ packages are not part of the snapshot.</p>
 signature fails. A return type, visibility, base type, interface, generic constraint, field,
 property, event, or method-signature change appears as a removal plus an addition and therefore also
 fails.</p>
+<p>For a new package with a new assembly, use the assembly inspector's <code>create-api-baseline</code> command
+with a temporary output path and only that assembly. Add its generated entry to the baseline,
+preserve every existing assembly entry, and record the package in the release notes. This gives
+subsequent changes a signature inventory to compare against.</p>
 <h2 id="acknowledge-a-breaking-change">Acknowledge a breaking change</h2>
 <p>Do not edit <code>scripts/public-api-baseline.json</code> to make a pending change pass. Add one sorted entry to
 <code>scripts/api-migrations.json</code> for every removed normalized signature:</p>
@@ -110,7 +114,7 @@ The Release workflow runs the normal review before packaging and never creates a
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/release-api-review.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/release-api-review.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -127,7 +131,7 @@ The Release workflow runs the normal review before packaging and never creates a
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

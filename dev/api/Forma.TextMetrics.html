@@ -75,7 +75,7 @@
 
 
   <h1 id="Forma_TextMetrics" data-uid="Forma.TextMetrics" class="text-break">
-Class TextMetrics  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+Class TextMetrics  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -143,7 +143,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 
   <h3 id="Forma_TextMetrics_Layout_Forma_UIFont_System_String_Forma_TextLayoutOptions_" data-uid="Forma.TextMetrics.Layout(Forma.UIFont,System.String,Forma.TextLayoutOptions)">
   Layout(UIFont, string, TextLayoutOptions)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a text layout for the specified font, text, and shaping options.</p>
@@ -184,7 +184,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 
   <h3 id="Forma_TextMetrics_LineHeight_Forma_UIFont_" data-uid="Forma.TextMetrics.LineHeight(Forma.UIFont)">
   LineHeight(UIFont)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the rounded-up line height for the specified UI font.</p>
@@ -221,7 +221,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 
   <h3 id="Forma_TextMetrics_Measure_Forma_UIFont_System_String_" data-uid="Forma.TextMetrics.Measure(Forma.UIFont,System.String)">
   Measure(UIFont, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Measures text using the specified UI font.</p>
@@ -260,7 +260,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 
   <h3 id="Forma_TextMetrics_Measure_Microsoft_Xna_Framework_Graphics_SpriteFont_System_String_System_Single_" data-uid="Forma.TextMetrics.Measure(Microsoft.Xna.Framework.Graphics.SpriteFont,System.String,System.Single)">
   Measure(SpriteFont, string, float)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Measures text using a MonoGame sprite font at the specified positive scale.</p>
@@ -297,11 +297,51 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 
 
 
+  <a id="Forma_TextMetrics_MeasureIntrinsicWidth_" data-uid="Forma.TextMetrics.MeasureIntrinsicWidth*"></a>
+
+  <h3 id="Forma_TextMetrics_MeasureIntrinsicWidth_Forma_UIFont_System_String_" data-uid="Forma.TextMetrics.MeasureIntrinsicWidth(Forma.UIFont,System.String)">
+  MeasureIntrinsicWidth(UIFont, string)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Measures the widest unwrapped line and rounds its advance up to 1/64 of a logical pixel.
+Uses high-precision shaping where supported and leaves ordinary layout and drawing untouched.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static float MeasureIntrinsicWidth(UIFont font, string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>font</code> <a class="xref" href="Forma.UIFont.html">UIFont</a></dt>
+    <dd></dd>
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Forma_TextMetrics_Resize_" data-uid="Forma.TextMetrics.Resize*"></a>
 
   <h3 id="Forma_TextMetrics_Resize_Forma_UIFont_System_Single_" data-uid="Forma.TextMetrics.Resize(Forma.UIFont,System.Single)">
   Resize(UIFont, float)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the font resized to a positive size, or the original font when no resize is needed.</p>
@@ -340,7 +380,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/TextLayout.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/TextLayout.cs" class="edit-link">Edit this page</a>
         </div>
 
 
@@ -356,7 +396,7 @@ Class TextMetrics  <a class="header-action link-secondary" title="View source" h
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

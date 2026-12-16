@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-      <title>A design system in .fcss | Forma Documentation </title>
+      <title>A design system in CSS | Forma Documentation </title>
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta name="title" content="A design system in .fcss | Forma Documentation ">
+      <meta name="title" content="A design system in CSS | Forma Documentation ">
       
       
       <link rel="icon" href="favicon.ico">
@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/design-system-fcss.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/design-system-fcss.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -71,13 +71,12 @@
         </div>
 
         <article data-uid="">
-<h1 id="a-design-system-in-fcss">A design system in <code>.fcss</code></h1>
+<h1 id="a-design-system-in-css">A design system in CSS</h1>
 
 <p>A web design system such as Bootstrap is one stylesheet with tokens, components and utility classes that every page links.
-Forma's dialect has the same shape: a shared <code>.fcss</code> file linked from your views. It is not Bootstrap compatible (the dialect rejects
-<code>em</code>, <code>%</code>, <code>calc()</code>, <code>box-shadow</code>, gradients, <code>position</code>, floats and pseudo-elements), so a Forma design system is written in the
-dialect. This page is the starting point.</p>
-<p>The complete sheet is <a href="examples/design-system.fcss"><code>docs/examples/design-system.fcss</code></a>; a test converts it and styles a component
+Forma uses a shared CSS file linked from your views. The <a href="html-css-support-matrix.html">support matrix</a>
+lists the supported properties, units, and selectors. Use those spellings when writing reusable styles.</p>
+<p>The complete sheet is <a href="examples/design-system.css"><code>docs/examples/design-system.css</code></a>; a test converts it and styles a component
 view with it, so it stays valid.</p>
 <h2 id="tokens">Tokens</h2>
 <pre><code class="lang-css">:root {
@@ -87,9 +86,9 @@ view with it, so it stays valid.</p>
   --space-2: 8px;
 }
 </code></pre>
-<p>Colors become a brush and a <code>Color</code>, numbers become <code>Single</code> resources. Change the token and every control styled with
-<code>var(--accent)</code> updates live. Define them once in the sheet; views never repeat a color or spacing literal, and a lint rejects raw
-literals in <code>.fhtml</code> views.</p>
+<p>Colors become a brush and a <code>Color</code>, and numbers become <code>Single</code> resources.
+Define tokens once in the shared sheet and use the same names in your HTML
+views. Changing the accent updates every control that uses <code>var(--accent)</code>.</p>
 <h2 id="components">Components</h2>
 <table>
 <thead>
@@ -112,34 +111,56 @@ literals in <code>.fhtml</code> views.</p>
 <td>minimum size, rest/hover weight, disabled opacity</td>
 </tr>
 <tr>
-<td><code>f-hbox.gap-1</code> ... <code>f-vbox.gap-4</code></td>
-<td>spacing utilities: <code>gap</code> on a row or column container</td>
+<td><code>.row.gap-1</code> through <code>.stack.gap-4</code></td>
+<td>spacing utilities for rows and vertical stacks</td>
 </tr>
 </tbody>
 </table>
-<pre><code class="lang-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;design-system.fcss&quot;&gt;
-&lt;div style=&quot;display: flex; flex-direction: column&quot; class=&quot;gap-3&quot;&gt;
+<pre><code class="lang-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;design-system.css&quot;&gt;
+&lt;div class=&quot;stack gap-3&quot;&gt;
   &lt;f-border class=&quot;card&quot;&gt;&lt;span class=&quot;title&quot;&gt;Settings&lt;/span&gt;&lt;/f-border&gt;
-  &lt;button class=&quot;btn btn-primary&quot; onclick=&quot;OnSave&quot;&gt;Save&lt;/button&gt;
+  &lt;button class=&quot;btn btn-primary&quot; data-on-click=&quot;OnSave&quot;&gt;Save&lt;/button&gt;
 &lt;/div&gt;
 </code></pre>
-<p>Note the utility classes are written for the flex containers the converter produces (<code>f-hbox</code> and <code>f-vbox</code> select the generated
-<code>HBoxContainer</code> and <code>VBoxContainer</code>).</p>
+<p>Use <code>stack</code> for a vertical flex container or <code>row</code> for a horizontal one, then choose a gap from the shared spacing tokens.</p>
 <h2 id="extending-it">Extending it</h2>
 <ul>
 <li>Add a class rule per component state (<code>:hover</code>, <code>:active</code>, <code>:disabled</code>, <code>:focus</code>, <code>:checked</code>).</li>
 <li>Put input-dependent rules in <code>@media (input-modality: pointer|keyboard|gamepad|touch)</code>.</li>
-<li>Anything the dialect cannot express (control templates, <code>&gt;&gt;</code> template-child selectors) stays XAML next to the sheet, reached with
-<code>-f-Template: {StaticResource Key}</code> and <code>resource(Key)</code>; Trace Arena's theme (<code>theme.fcss</code> plus the XAML kept in
-<code>TraceRootView.fhtml</code>) is a worked example.</li>
+<li>Declare templates with <code>&lt;template for=&quot;button&quot; id=&quot;...&quot;&gt;</code> and style named parts with <code>::part(name)</code>. Refer to shared
+XAML resources with <code>resource(Key)</code> where a component needs a typed resource.</li>
 <li>Check the result with the gallery, the style inspector and the design lints described in the
 <a href="agent-design-guide.html">agent design guide</a>.</li>
 </ul>
+<h2 id="responsive-instruments-and-variants">Responsive instruments and variants</h2>
+<p>The Catalog's <strong>Responsive Instrument Panel</strong> has generic adjustable sample data.
+Resize its preview, change the level, or switch between pointer and controller
+prompts. To capture a profile, run:</p>
+<pre><code class="lang-sh">dotnet run --project samples/Forma.Catalog.MonoGame -- \
+  --story &quot;Responsive Instrument Panel&quot; --story-profile controller \
+  --frames 3 --screenshot instrument.png
+</code></pre>
+<p>The available profiles are <code>compact</code>, <code>wide</code>, and <code>controller</code>. Each sets the
+sample level, preview width, and input modality.</p>
+<p>An <code>f-overlay</code> resolves inline percentage sizes against its arranged content
+rectangle after safe insets and margins. Its direct children accept plain
+percentages, <code>min(90%, 640px)</code>, and <code>clamp(240px, 90%, 640px)</code>. Intrinsic minimums
+and declared bounds constrain the result, and the available rectangle caps it.
+Relative sizes do not add an intrinsic minimum on their own. Set <code>f:WideAt</code> to
+expose the compact or wide container state as <code>data-width-profile</code>.</p>
+<p>Use a shared button template with named parts and style its variants through
+classes or <code>data-variant</code> selectors. Keep the same focus and disabled states for
+each variant. Input-modality rules can replace a prompt inside a reserved slot
+without moving surrounding controls.</p>
+<p>Use <code>f-path</code>, <code>f-line</code>, or <code>f-ellipse</code> for retained vector shapes. Their Forma
+properties can be set or bound from markup. For semicircular readings,
+<code>f-radial-meter</code> binds its range and value. The needle rotates around a fixed
+pivot and the progress arc reuses cached geometry.</p>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/design-system-fcss.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/design-system-fcss.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -156,7 +177,7 @@ literals in <code>.fhtml</code> views.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

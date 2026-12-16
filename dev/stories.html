@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <title>Forma Stories | Forma Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Forma Stories | Forma Documentation ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/stories.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="Forma">
+            Forma
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="forma-stories">Forma Stories</h1>
+
+<p>Forma Stories hosts isolated previews of the controls used by your application.
+Put your story definitions and fixture data in a development executable that
+uses the same Forma controls, theme and fonts as the application.</p>
+<p>Reference <code>Forma.Stories.MonoGame</code> in a MonoGame host or <code>Forma.Stories.FNA</code> in an
+FNA host. Use the same version as your Forma runtime package. The development
+host supplies its graphics runtime, <code>UIContext</code>, theme, text renderer and input.
+The Stories package contains the compiled browser view. The host can use C#,
+compiled HTML/CSS, or compiled XAML for story content.</p>
+<pre><code class="lang-csharp">using Forma;
+using Forma.Stories;
+
+var browser = new StoryBrowserView();
+browser.SetStories([
+    new Story(&quot;button.ready&quot;, &quot;Buttons&quot;, &quot;Ready&quot;, () =&gt;
+    {
+        var button = new Button { Text = &quot;Ready&quot; };
+        button.Pressed += (_, _) =&gt; button.Text = &quot;Confirmed&quot;;
+        return new StoryPreview(button);
+    }),
+]);
+ui.Add(browser);
+</code></pre>
+<p>Give the browser the available viewport size and route updates and drawing
+through your usual UI host. Use stable, unique IDs for selection and automation.
+Each factory creates fresh controls and sample state. For previews subscribed
+to services outside the mounted tree, pair setup with teardown through
+<code>StoryPreview.OnMount</code> and <code>OnUnmount</code>. Press <strong>Reset story</strong> to recreate a
+preview. Register your application’s real component views and pass sample
+values through their public APIs.</p>
+<p>Forma Catalog is the built-in host. In a source checkout, use
+<code>make catalog-monogame</code> or <code>make catalog-fna</code>. Both commands open the searchable
+browser with the same demos, editable Properties panel and reference links.
+Debug builds keep the active demo's source hot reload and show compile
+diagnostics above the browser.</p>
+<p>Existing capture commands still select a demo by its name, such as
+<code>make catalog-fna CATALOG_ARGS='-- --story &quot;Responsive Instrument Panel&quot; --story-profile controller --screenshot instrument.png --frames 3'</code>.
+Use <code>--story-inventory</code> for the stable IDs, names and source paths. The former
+<code>--story &quot;Forma Stories&quot;</code> shortcut now selects the Canvas demo in the main
+browser. Trace Arena uses the same library behind its separate
+<code>make run-components-presentation</code> command.</p>
+<p>Forma’s release workflow builds both runtime peers from
+<code>scripts/release-packages.json</code> and runs the standalone packaged Stories
+consumer. Keep the package reference in your development host to exclude the
+browser and sample data from the shipping application.</p>
+<p>The API reference covers <a class="xref" href="api/Forma.Stories.Story.html">Story</a>, <a class="xref" href="api/Forma.Stories.StoryPreview.html">StoryPreview</a>,
+and <a class="xref" href="api/Forma.Stories.StoryBrowserView.html">StoryBrowserView</a>. The scale and language selectors call
+the host by index so it can apply the same settings as the game.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/stories.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

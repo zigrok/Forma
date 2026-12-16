@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/agent-design-guide.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/agent-design-guide.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -284,13 +284,13 @@ from the XAML name.</li>
 shows only intended change, and <code>tools/lint-mutation-proof.sh</code> still shows every lint failing on its
 seeded defect.</p>
 <h2 id="authoring-in-html-and-css">Authoring in HTML and CSS</h2>
-<p>A view can also be written in the strict HTML and CSS dialect (<code>.fhtml</code>); see <a href="html-css-dialect.html">the dialect guide</a>. It converts
+<p>A view can also be written in the supported HTML/CSS subset; see <a href="html-css-dialect.html">the dialect guide</a>. It converts
 to the same XAML, so everything above (tokens, classes, the gallery, the inspector and the lints) applies unchanged. Trace Arena's
 main menu and Settings &gt; Controls page are authored this way and render identically to their XAML originals.</p>
-<p>Shared design values can live in a <code>.fcss</code> stylesheet linked from the root view: tokens as <code>:root</code> custom properties (live through
+<p>Shared design values can live in a <code>.css</code> stylesheet linked from the root view: tokens as <code>:root</code> custom properties (live through
 <code>var()</code>), classes as rules, with templates and template-part styles kept as XAML in <code>&lt;f-resources&gt;</code>. See
-<a href="html-css-dialect.html#shared-stylesheets-fcss">the dialect guide</a> and <a href="design-system-fcss.html">a design system in <code>.fcss</code></a>. The inspector
-reports a winning value's source as <code>rule @ theme.fcss:line</code> in Debug builds, and the <code>.fhtml</code> lints reject raw color and spacing
+<a href="html-css-dialect.html#shared-stylesheets">the dialect guide</a> and <a href="design-system-fcss.html">a design system in CSS</a>. The inspector
+reports a winning value's source as <code>rule @ theme.css:line</code> in Debug builds, and the <code>.html</code> lints reject raw color and spacing
 literals and undefined classes.</p>
 <h2 id="tooling-for-agents">Tooling for agents</h2>
 <p>The change-verify loop, every command, the <code>forma-ui</code> skill (<code>forma-xaml agent install</code>), the MCP server (<code>forma-xaml mcp</code>) and the
@@ -300,7 +300,7 @@ machine-readable index is <code>llms.txt</code>.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/agent-design-guide.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/agent-design-guide.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -317,7 +317,7 @@ machine-readable index is <code>llms.txt</code>.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

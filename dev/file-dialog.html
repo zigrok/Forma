@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <title>File dialog in HTML and CSS | Forma Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="File dialog in HTML and CSS | Forma Documentation ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/file-dialog.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="Forma">
+            Forma
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="file-dialog-in-html-and-css">File dialog in HTML and CSS</h1>
+
+<p>Use <code>&lt;f-file-dialog&gt;</code> for file selection in a Forma HTML view. The control provides
+open and save modes, the directory list, file filtering, and a draggable scrollbar.
+On narrow surfaces, the path field moves to its own row and the shortcuts sidebar
+collapses to leave room for the file list.</p>
+<pre><code class="lang-html">&lt;f-file-dialog id=&quot;OpenProject&quot; class=&quot;project-file-picker&quot; hidden&gt;&lt;/f-file-dialog&gt;
+</code></pre>
+<pre><code class="lang-css">f-file-dialog.project-file-picker {
+  font-size: 16px;
+  -f-TitleFontSize: 22;
+  -f-DialogInset: 16;
+  -f-ControlGap: 8;
+  -f-ControlHeight: 36;
+  -f-ButtonHeight: 38;
+  -f-PanelCornerRadius: 12;
+  -f-ControlCornerRadius: 7;
+  -f-BackgroundColor: resource(picker-panel.color);
+  -f-BorderColor: resource(picker-line.color);
+  -f-ControlBackgroundColor: resource(picker-field.color);
+  -f-ControlBorderColor: resource(picker-line.color);
+  -f-ControlActiveColor: resource(picker-hover.color);
+  -f-EntriesBackgroundColor: resource(picker-field.color);
+  -f-EntriesBorderColor: resource(picker-line.color);
+  -f-EntrySelectionColor: resource(picker-selection.color);
+  -f-EntryFocusColor: resource(picker-focus.color);
+}
+</code></pre>
+<p>Define the referenced colors in the app theme. <code>SidebarWidth</code> controls the width
+of Favorites and Recent when there is space for both the sidebar and the file list.</p>
+<p>Set <code>FileMode</code>, filters, and an optional <code>FileSystem</code> in the host. Attach the
+control before calling <code>PopupAt</code> so Forma can own modal input and restore focus
+when the dialog closes. Handle <code>FileSelected</code> to read or write the chosen file.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/file-dialog.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

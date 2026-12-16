@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/input-and-focus.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/input-and-focus.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -231,11 +231,22 @@ discovery. Choose <code>Pass</code> intentionally for transparent wrappers.</li>
 </ul>
 <p>Signal Run's <a href="https://github.com/zigrok/Forma/blob/main/samples/Forma.Xaml.Game/GameSettingsView.xaml">settings view</a>
 shows keyboard-reachable fields, toggles, and sliders in a complete application flow.</p>
+<h2 id="focus-groups">Focus groups</h2>
+<p>Use an <code>f-focus-group</code> to declare a focus region. Set <code>f:InitialFocusName</code> to a child
+control's name. A group tries its remembered control, its initial control, and
+then its first eligible control. Hidden, disabled, or detached controls are
+ineligible. Set <code>f:RememberFocus=&quot;False&quot;</code> to enter at the initial control each time.</p>
+<p>A host maps its own actions to <code>UIContext.MoveFocusGroup(scope, backwards)</code> or calls
+<code>TryFocus()</code> on a specific group. Pass the root of the relevant player viewport as
+the scope. Directional navigation stays within the group by default.
+<code>f:ContainDirectionalFocus=&quot;False&quot;</code> allows directional escape. Style the active
+region with <code>[data-group-active=&quot;true&quot;]</code>. Input modality changes leave focus in
+place, and modal popups retain the existing focus restoration behavior.</p>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/input-and-focus.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/input-and-focus.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -252,7 +263,7 @@ shows keyboard-reachable fields, toggles, and sliders in a complete application 
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

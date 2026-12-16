@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/documentation-inventory.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/documentation-inventory.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -193,6 +193,30 @@ runtime/backend integrator (R), and contributor (C).</p>
 <td>Current site front door</td>
 </tr>
 <tr>
+<td><code>docs/getting-started/html-first-ui.md</code></td>
+<td>E, G, A</td>
+<td>Running a native HTML and CSS view with typed bindings</td>
+<td>Catalog example and validation entry point</td>
+</tr>
+<tr>
+<td><code>docs/stories.md</code></td>
+<td>G, A, C</td>
+<td>Reusable story browser and built-in Catalog</td>
+<td>Guide for using the optional Stories packages</td>
+</tr>
+<tr>
+<td><code>docs/file-dialog.md</code></td>
+<td>G, A</td>
+<td>File-dialog behavior and CSS customization</td>
+<td>Theme and file-selection guide</td>
+</tr>
+<tr>
+<td><code>docs/troubleshooting/ui-performance.md</code></td>
+<td>G, R, C</td>
+<td>Per-context diagnostics and reproducible frame-spike investigation</td>
+<td>Guide for measuring transitions and redraws</td>
+</tr>
+<tr>
 <td><code>docs/layout-and-sizing.md</code></td>
 <td>G, X, A</td>
 <td>Layout constraints, allocation, spacing, viewport scaling</td>
@@ -231,8 +255,8 @@ runtime/backend integrator (R), and contributor (C).</p>
 <tr>
 <td><code>docs/design-system-fcss.md</code></td>
 <td>G, X, A</td>
-<td>Starter design system in the shared stylesheet dialect</td>
-<td>Current conceptual guide; <code>docs/examples/design-system.fcss</code> is tested</td>
+<td>Starter design system in standard CSS</td>
+<td>Current conceptual guide; <code>docs/examples/design-system.css</code> is tested</td>
 </tr>
 <tr>
 <td><code>docs/data-binding.md</code></td>
@@ -532,6 +556,10 @@ It records legacy XML-documentation debt, not an allow-list to extend: any publi
 baseline must have a useful XML summary. The gate therefore rejects an undocumented API addition
 even when another documented addition would keep aggregate coverage above its floor. Remove baseline
 entries as existing APIs gain summaries.</p>
+<p>Compiler-generated record operations such as equality and copy constructors appear in the reference
+and are excluded from the coverage calculation using their assembly metadata. Authored versions of
+those operations, public record properties, and primary constructors still count. Document
+positional record properties with <code>&lt;param&gt;</code> entries on the record declaration.</p>
 <h2 id="audit-commands">Audit Commands</h2>
 <pre><code class="lang-sh"># Source-facing Markdown pages
 rg --files -g 'README.md' -g 'docs/**/*.md' -g '!Artifacts/**' -g '!docs/api/**'
@@ -554,7 +582,7 @@ rg -n 'FormaVersion|MonoGameVersion|FnaVersion|FnaNativeAssetsVersion' Directory
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/documentation-inventory.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/documentation-inventory.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -571,7 +599,7 @@ rg -n 'FormaVersion|MonoGameVersion|FnaVersion|FnaNativeAssetsVersion' Directory
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

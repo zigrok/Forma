@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/dynamic-text.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/dynamic-text.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -366,10 +366,28 @@ number of glyph identities. Fonts without a <code>wght</code> axis ignore the va
 dynamic text layout is drawn, its visible cold glyphs are rasterized and batch-uploaded once so
 first-use variable-weight frames render atomically rather than appearing one frame late.</p>
 <h2 id="cache-budget-and-recovery">Cache Budget and Recovery</h2>
+<p>For a typeface that explicitly uses <code>DynamicUIFont.WithSynthesis(UIFontSynthesis.Bold)</code>,
+<code>DynamicGlyphRasterOptions.UseFilteredSyntheticBold</code> opts into a centered outline stroke and a
+horizontally filtered grayscale mask on the FreeType backend. The setting applies to paint and
+retains shaped advances, line breaks, and logical bounds. It works with quarter-pixel horizontal
+placement, signed vertical offsets, and coverage gamma. The atlas tracks filtered masks
+independently and reuses them for redraws.</p>
 <p>Each <code>UIContext</code> owns a glyph cache per <code>GraphicsDevice</code>. The default hard limits are eight
 2048x2048 Alpha8 pages and 32 MB. <code>UIContext.DynamicGlyphDiagnostics</code> reports pages, glyphs,
 occupancy, hits, misses, uploads, evictions, failures, and bytes. Immutable page snapshots are
-available through <code>GetDynamicGlyphAtlasPages</code>; <code>ClearDynamicGlyphCache</code> clears pages between draws.
+available through <code>GetDynamicGlyphAtlasPages</code>; <code>ClearDynamicGlyphCache</code> clears pages between draws.</p>
+<p>Set <code>DynamicGlyphRasterOptions.MaskSource</code> to use optional precomputed
+single-channel glyph coverage. Load a version 1 pack with
+<code>DynamicGlyphMaskSource.TryLoad</code> and group compatible packs with <code>Combine</code>.
+The lookup uses the font hash, face, variation coordinates, physical size,
+hinting, glyph ID, and raster phase. A miss uses the normal outline options.
+Shaping and measurement still come from the active font, and the regular
+glyph atlas handles texture upload and graphics-device recovery.</p>
+<p><code>TextMetrics.MeasureIntrinsicWidth</code> measures a string without wrapping,
+using higher-precision shaping where the font backend supports it. It rounds
+the final width up to a 1/64-pixel CSS layout unit. Use it when composing
+positions from intrinsic widths alongside CSS. The ordinary layout and
+raster methods keep their existing precision.
 Device reset recreates textures from retained grayscale pages. Active-frame budget exhaustion skips
 the unavailable glyph, records a diagnostic, and retries normally on later frames instead of
 allocating beyond the budget or terminating the process.</p>
@@ -408,11 +426,19 @@ last-assignment-wins.</p>
 <strong>Fallback Chain</strong>, <strong>Shaping and Features</strong>, <strong>Bidirectional Text</strong>, <strong>Wrapping and Selection</strong>,
 <strong>SpriteFont Compatibility</strong>, <strong>Atlas Inspector</strong>, and <strong>Failure States</strong>. Their stable identifiers
 are the kebab-case names prefixed with <code>catalog-</code>, such as <code>catalog-fallback-chain</code>.</p>
+<h2 id="label-typography-in-fhtml">Label typography in FHTML</h2>
+<p><code>font-variant-numeric: tabular-nums</code> requests the OpenType <code>tnum</code> feature on labels.
+A font without that feature keeps its natural figures. Reserve a fixed-width,
+end-aligned slot for a readout whose digit count changes.</p>
+<p><code>line-height</code> accepts a positive multiplier or a length. <code>letter-spacing</code> changes
+the advance between visible grapheme clusters on left-to-right lines. Lines with
+right-to-left runs retain natural spacing to preserve joining and visual order.
+An opted-in label considers the added tracking when it wraps or trims text.</p>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/dynamic-text.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/dynamic-text.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -429,7 +455,7 @@ are the kebab-case names prefixed with <code>catalog-</code>, such as <code>cata
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

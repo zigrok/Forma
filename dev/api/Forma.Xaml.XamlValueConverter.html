@@ -75,7 +75,7 @@
 
 
   <h1 id="Forma_Xaml_XamlValueConverter" data-uid="Forma.Xaml.XamlValueConverter" class="text-break">
-Class XamlValueConverter  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+Class XamlValueConverter  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -142,7 +142,7 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
   <h3 id="Forma_Xaml_XamlValueConverter_Convert_System_String_System_Type_" data-uid="Forma.Xaml.XamlValueConverter.Convert(System.String,System.Type)">
   Convert(string, Type)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -180,7 +180,7 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseBrush_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseBrush(System.String)">
   ParseBrush(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -216,7 +216,7 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseColor_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseColor(System.String)">
   ParseColor(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -252,7 +252,7 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseCornerRadius_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseCornerRadius(System.String)">
   ParseCornerRadius(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -284,11 +284,85 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
 
 
+  <a id="Forma_Xaml_XamlValueConverter_ParseCssExtent_" data-uid="Forma.Xaml.XamlValueConverter.ParseCssExtent*"></a>
+
+  <h3 id="Forma_Xaml_XamlValueConverter_ParseCssExtent_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseCssExtent(System.String)">
+  ParseCssExtent(string)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Converts a supported CSS extent to the layout value used by a compiled view.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static CssExtent ParseCssExtent(string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Forma.CssExtent.html">CssExtent</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_Xaml_XamlValueConverter_ParseCssLineHeight_" data-uid="Forma.Xaml.XamlValueConverter.ParseCssLineHeight*"></a>
+
+  <h3 id="Forma_Xaml_XamlValueConverter_ParseCssLineHeight_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseCssLineHeight(System.String)">
+  ParseCssLineHeight(string)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Converts a supported CSS line height to the value used by a compiled view.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static CssLineHeight ParseCssLineHeight(string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Forma.CssLineHeight.html">CssLineHeight</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Forma_Xaml_XamlValueConverter_ParseGeometry_" data-uid="Forma.Xaml.XamlValueConverter.ParseGeometry*"></a>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseGeometry_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseGeometry(System.String)">
   ParseGeometry(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -324,7 +398,7 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseGridTrackSize_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseGridTrackSize(System.String)">
   ParseGridTrackSize(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -356,11 +430,48 @@ Class XamlValueConverter  <a class="header-action link-secondary" title="View so
 
 
 
+  <a id="Forma_Xaml_XamlValueConverter_ParseScrollBarColors_" data-uid="Forma.Xaml.XamlValueConverter.ParseScrollBarColors*"></a>
+
+  <h3 id="Forma_Xaml_XamlValueConverter_ParseScrollBarColors_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseScrollBarColors(System.String)">
+  ParseScrollBarColors(string)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Parses auto for theme colors or a thumb color followed by a track color.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static ScrollBarColors ParseScrollBarColors(string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Forma.ScrollBarColors.html">ScrollBarColors</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Forma_Xaml_XamlValueConverter_ParseSvgAsset_" data-uid="Forma.Xaml.XamlValueConverter.ParseSvgAsset*"></a>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseSvgAsset_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseSvgAsset(System.String)">
   ParseSvgAsset(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -397,7 +508,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseSvgAsset_System_String_System_Reflection_Assembly_" data-uid="Forma.Xaml.XamlValueConverter.ParseSvgAsset(System.String,System.Reflection.Assembly)">
   ParseSvgAsset(string, Assembly)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -435,7 +546,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseSvgFile_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseSvgFile(System.String)">
   ParseSvgFile(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -471,7 +582,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseThickness_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseThickness(System.String)">
   ParseThickness(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -507,7 +618,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 
   <h3 id="Forma_Xaml_XamlValueConverter_ParseVector2_System_String_" data-uid="Forma.Xaml.XamlValueConverter.ParseVector2(System.String)">
   ParseVector2(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -539,11 +650,85 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 
 
 
+  <a id="Forma_Xaml_XamlValueConverter_PremultiplyCssNullableResourceColor_" data-uid="Forma.Xaml.XamlValueConverter.PremultiplyCssNullableResourceColor*"></a>
+
+  <h3 id="Forma_Xaml_XamlValueConverter_PremultiplyCssNullableResourceColor_System_Object_" data-uid="Forma.Xaml.XamlValueConverter.PremultiplyCssNullableResourceColor(System.Object)">
+  PremultiplyCssNullableResourceColor(object)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Converts a straight CSS color resource for an optional premultiplied paint property.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Color? PremultiplyCssNullableResourceColor(object value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Color</span>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_Xaml_XamlValueConverter_PremultiplyCssResourceColor_" data-uid="Forma.Xaml.XamlValueConverter.PremultiplyCssResourceColor*"></a>
+
+  <h3 id="Forma_Xaml_XamlValueConverter_PremultiplyCssResourceColor_System_Object_" data-uid="Forma.Xaml.XamlValueConverter.PremultiplyCssResourceColor(System.Object)">
+  PremultiplyCssResourceColor(object)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Converts a straight CSS color resource for use as a premultiplied paint.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Color PremultiplyCssResourceColor(object value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Color</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Forma_Xaml_XamlValueConverter_TryConvert_" data-uid="Forma.Xaml.XamlValueConverter.TryConvert*"></a>
 
   <h3 id="Forma_Xaml_XamlValueConverter_TryConvert_System_String_System_Type_System_Object__" data-uid="Forma.Xaml.XamlValueConverter.TryConvert(System.String,System.Type,System.Object@)">
   TryConvert(string, Type, out object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -583,7 +768,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/src/Forma/Xaml/XamlRuntime.cs" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/Xaml/XamlRuntime.cs" class="edit-link">Edit this page</a>
         </div>
 
 
@@ -599,7 +784,7 @@ public static SvgImageSource ParseSvgAsset(string logicalName)</code></pre>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -593,6 +593,146 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.Clip.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.Clip.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.Clip",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.Clip.yml\" sourcestartlinenumber=\"1\">Intersects the current clip with a path in canvas-local coordinates.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.FillPath.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.FillPath.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.FillPath",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.FillPath.yml\" sourcestartlinenumber=\"1\">Paints the interior of a path with a solid brush.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.Restore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.Restore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.Restore",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.Restore.yml\" sourcestartlinenumber=\"1\">Restores the transform and clip captured by the nearest unmatched <xref href=\"Forma.CanvasCommand.Save\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.Save.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.Save.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.Save",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.Save.yml\" sourcestartlinenumber=\"1\">Saves the current transform and clip for a matching <xref href=\"Forma.CanvasCommand.Restore\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.SetTransform.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.SetTransform.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.SetTransform",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.SetTransform.yml\" sourcestartlinenumber=\"1\">Sets an absolute 2D affine transform in canvas-local coordinates.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.StrokePath.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.StrokePath.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.StrokePath",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.StrokePath.yml\" sourcestartlinenumber=\"1\">Strokes a path in canvas-local coordinates before applying its drawing transform.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.TransformBy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.TransformBy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand.TransformBy",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.TransformBy.yml\" sourcestartlinenumber=\"1\">Applies a 2D affine transform to points before applying the current canvas-local transform.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommand.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommand.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommand",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommand.yml\" sourcestartlinenumber=\"1\">A typed operation in an opt-in Canvas replay.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasCommandList.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasCommandList.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasCommandList",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasCommandList.yml\" sourcestartlinenumber=\"1\">Replays existing paths and solid brushes without parsing markup or drawing data at render time.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasDrawEventArgs.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasDrawEventArgs.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasDrawEventArgs",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasDrawEventArgs.yml\" sourcestartlinenumber=\"1\">Transient drawing access for a canvas frame, measured in logical pixels.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.CanvasPanel.yml",
       "output": {
         ".html": {
@@ -604,6 +744,20 @@
       "IsMRef": true,
       "Title": "Forma.CanvasPanel",
       "Summary": "<p sourcefile=\"api/Forma.CanvasPanel.yml\" sourcestartlinenumber=\"1\">Positions children by attached edge offsets or normalized anchors without imposing sequential layout.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CanvasView.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CanvasView.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CanvasView",
+      "Summary": "<p sourcefile=\"api/Forma.CanvasView.yml\" sourcestartlinenumber=\"1\">A clipped canvas that paints through a typed callback on Forma's vector renderer.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -632,6 +786,34 @@
       "IsMRef": true,
       "Title": "Forma.CenterContainer",
       "Summary": "<p sourcefile=\"api/Forma.CenterContainer.yml\" sourcestartlinenumber=\"1\">Sizes visible children to their minimum size and centers them within the available area.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CenteredBoxShadowGeometry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CenteredBoxShadowGeometry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CenteredBoxShadowGeometry",
+      "Summary": "<p sourcefile=\"api/Forma.CenteredBoxShadowGeometry.yml\" sourcestartlinenumber=\"1\">Exact geometry for an opaque centered box shadow tile, before tint and fill color.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CenteredBoxShadowMask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CenteredBoxShadowMask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CenteredBoxShadowMask",
+      "Summary": "<p sourcefile=\"api/Forma.CenteredBoxShadowMask.yml\" sourcestartlinenumber=\"1\">Immutable precomputed fill and shadow coverage for one exact centered box shadow.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1066,6 +1248,34 @@
       "IsMRef": true,
       "Title": "Forma.CrossAxisAlignment",
       "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CssExtent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CssExtent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CssExtent",
+      "Summary": "<p sourcefile=\"api/Forma.CssExtent.yml\" sourcestartlinenumber=\"1\">A compiled CSS extent in logical pixels or viewport units, with optional pixel bounds or offset.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.CssLineHeight.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.CssLineHeight.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.CssLineHeight",
+      "Summary": "<p sourcefile=\"api/Forma.CssLineHeight.yml\" sourcestartlinenumber=\"1\">A CSS line height measured in logical pixels or relative to the resolved font size.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1727,6 +1937,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DynamicGlyphMaskDiagnostics.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DynamicGlyphMaskDiagnostics.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DynamicGlyphMaskDiagnostics",
+      "Summary": "<p sourcefile=\"api/Forma.DynamicGlyphMaskDiagnostics.yml\" sourcestartlinenumber=\"1\">Cold atlas requests that used the supplied mask or used the outline fallback.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DynamicGlyphMaskSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DynamicGlyphMaskSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DynamicGlyphMaskSource",
+      "Summary": "<p sourcefile=\"api/Forma.DynamicGlyphMaskSource.yml\" sourcestartlinenumber=\"1\">An optional, immutable, versioned source of precomputed single-channel glyph coverage.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.DynamicGlyphRasterOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.DynamicGlyphRasterOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.DynamicGlyphRasterOptions",
+      "Summary": "<p sourcefile=\"api/Forma.DynamicGlyphRasterOptions.yml\" sourcestartlinenumber=\"1\">Device-scale glyph placement and coverage options for the retained dynamic text renderer.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.DynamicTextCoverage.yml",
       "output": {
         ".html": {
@@ -2060,6 +2312,20 @@
       "IsMRef": true,
       "Title": "Forma.FlowLastWrapAlignment",
       "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FocusGroup.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FocusGroup.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FocusGroup",
+      "Summary": "<p sourcefile=\"api/Forma.FocusGroup.yml\" sourcestartlinenumber=\"1\">Represents a navigation region without changing its child's layout.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4037,6 +4303,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.RadialMeter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.RadialMeter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.RadialMeter",
+      "Summary": "<p sourcefile=\"api/Forma.RadialMeter.yml\" sourcestartlinenumber=\"1\">A read-only semicircular range indicator with a needle and optional progress arc.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Range.yml",
       "output": {
         ".html": {
@@ -4328,6 +4608,20 @@
       "IsMRef": true,
       "Title": "Forma.ScrollBar",
       "Summary": "<p sourcefile=\"api/Forma.ScrollBar.yml\" sourcestartlinenumber=\"1\">Scrolls a numeric range through step buttons, page regions, thumb dragging, or inertial drag-node input.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ScrollBarColors.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ScrollBarColors.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ScrollBarColors",
+      "Summary": "<p sourcefile=\"api/Forma.ScrollBarColors.yml\" sourcestartlinenumber=\"1\">Colors for scroll chrome. A null component uses the active theme.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4692,6 +4986,62 @@
       "IsMRef": true,
       "Title": "Forma.StackPanel",
       "Summary": "<p sourcefile=\"api/Forma.StackPanel.yml\" sourcestartlinenumber=\"1\">Arranges children in a single horizontal or vertical sequence with fixed gaps and cross-axis alignment.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Stories.Story.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Stories.Story.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Stories.Story",
+      "Summary": "<p sourcefile=\"api/Forma.Stories.Story.yml\" sourcestartlinenumber=\"1\">A named, repeatable example of a Forma component.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Stories.StoryBrowserView.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Stories.StoryBrowserView.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Stories.StoryBrowserView",
+      "Summary": "<p sourcefile=\"api/Forma.Stories.StoryBrowserView.yml\" sourcestartlinenumber=\"1\">Hosts Forma controls supplied by an application's story registry.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Stories.StoryPreview.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Stories.StoryPreview.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Stories.StoryPreview",
+      "Summary": "<p sourcefile=\"api/Forma.Stories.StoryPreview.yml\" sourcestartlinenumber=\"1\">The controls and callbacks owned by one mounted instance of a story.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.Stories.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.Stories.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.Stories",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -6347,6 +6697,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.UIFrameDiagnostics.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.UIFrameDiagnostics.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.UIFrameDiagnostics",
+      "Summary": "<p sourcefile=\"api/Forma.UIFrameDiagnostics.yml\" sourcestartlinenumber=\"1\">Work accumulated by one UI context between host-defined frame boundaries.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.UIRenderContext.yml",
       "output": {
         ".html": {
@@ -6358,6 +6722,20 @@
       "IsMRef": true,
       "Title": "Forma.UIRenderContext",
       "Summary": "<p sourcefile=\"api/Forma.UIRenderContext.yml\" sourcestartlinenumber=\"1\">SpriteBatch-backed drawing surface used by controls. Applications can subclass controls to draw custom content.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.UIWorkMeasurement.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.UIWorkMeasurement.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.UIWorkMeasurement",
+      "Summary": "<p sourcefile=\"api/Forma.UIWorkMeasurement.yml\" sourcestartlinenumber=\"1\">A count and total elapsed CPU wall time for one kind of UI work.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -8026,10 +8404,10 @@
     },
     {
       "type": "Resource",
-      "source_relative_path": "examples/design-system.fcss",
+      "source_relative_path": "examples/design-system.css",
       "output": {
         "resource": {
-          "relative_path": "examples/design-system.fcss"
+          "relative_path": "examples/design-system.css"
         }
       },
       "version": ""
@@ -8116,10 +8494,30 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "file-dialog.md",
+      "output": {
+        ".html": {
+          "relative_path": "file-dialog.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "getting-started/csharp-first-ui.md",
       "output": {
         ".html": {
           "relative_path": "getting-started/csharp-first-ui.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "getting-started/html-first-ui.md",
+      "output": {
+        ".html": {
+          "relative_path": "getting-started/html-first-ui.html"
         }
       },
       "version": ""
@@ -8676,6 +9074,26 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "standards-html-css-conformance-v0.1.md",
+      "output": {
+        ".html": {
+          "relative_path": "standards-html-css-conformance-v0.1.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "stories.md",
+      "output": {
+        ".html": {
+          "relative_path": "stories.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "styling-and-themes.md",
       "output": {
         ".html": {
@@ -8763,6 +9181,16 @@
       "output": {
         ".html": {
           "relative_path": "troubleshooting/runtime-and-packages.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "troubleshooting/ui-performance.md",
+      "output": {
+        ".html": {
+          "relative_path": "troubleshooting/ui-performance.html"
         }
       },
       "version": ""

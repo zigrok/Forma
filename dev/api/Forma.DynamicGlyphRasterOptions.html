@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <title>Struct DynamicGlyphRasterOptions | Forma Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Struct DynamicGlyphRasterOptions | Forma Documentation ">
+      
+      <meta name="description" content="Device-scale glyph placement and coverage options for the retained dynamic text renderer.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="Forma">
+            Forma
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Forma.DynamicGlyphRasterOptions">
+
+
+
+  <h1 id="Forma_DynamicGlyphRasterOptions" data-uid="Forma.DynamicGlyphRasterOptions" class="text-break">
+Struct DynamicGlyphRasterOptions  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><a class="xref" href="Forma.html">Forma</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Forma.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Device-scale glyph placement and coverage options for the retained dynamic text renderer.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly struct DynamicGlyphRasterOptions : IEquatable&lt;DynamicGlyphRasterOptions&gt;</code></pre>
+  </div>
+
+
+
+
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Forma_DynamicGlyphRasterOptions__ctor_" data-uid="Forma.DynamicGlyphRasterOptions.#ctor*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions__ctor_System_Boolean_System_Single_" data-uid="Forma.DynamicGlyphRasterOptions.#ctor(System.Boolean,System.Single)">
+  DynamicGlyphRasterOptions(bool, float)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a raster profile with optional subpixel glyph positioning and a positive, finite coverage gamma.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DynamicGlyphRasterOptions(bool subpixelPositioning = false, float coverageGamma = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>subpixelPositioning</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>coverageGamma</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_CoverageGamma_" data-uid="Forma.DynamicGlyphRasterOptions.CoverageGamma*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_CoverageGamma" data-uid="Forma.DynamicGlyphRasterOptions.CoverageGamma">
+  CoverageGamma
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The exponent applied to normalized glyph alpha before compositing. One preserves the rasterized coverage.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float CoverageGamma { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_MaskSource_" data-uid="Forma.DynamicGlyphRasterOptions.MaskSource*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_MaskSource" data-uid="Forma.DynamicGlyphRasterOptions.MaskSource">
+  MaskSource
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional precomputed coverage for an exact font and size bucket.
+Seeded masks use half-up quarter-pixel X placement. Atlas misses use the configured outline profile.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DynamicGlyphMaskSource MaskSource { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Forma.DynamicGlyphMaskSource.html">DynamicGlyphMaskSource</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_SubpixelPositioning_" data-uid="Forma.DynamicGlyphRasterOptions.SubpixelPositioning*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_SubpixelPositioning" data-uid="Forma.DynamicGlyphRasterOptions.SubpixelPositioning">
+  SubpixelPositioning
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Uses quarter-physical-pixel horizontal outline placement where the font backend supports it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool SubpixelPositioning { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_UseFilteredSyntheticBold_" data-uid="Forma.DynamicGlyphRasterOptions.UseFilteredSyntheticBold*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_UseFilteredSyntheticBold" data-uid="Forma.DynamicGlyphRasterOptions.UseFilteredSyntheticBold">
+  UseFilteredSyntheticBold
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Uses filtered, centered outline strokes for synthetic bold where the font backend supports them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool UseFilteredSyntheticBold { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Forma_DynamicGlyphRasterOptions_UseFilteredSyntheticBold_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Logical font metrics are unchanged. Other faces and the default renderer retain their existing masks.</p>
+</div>
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_UseFixedPointSubpixelOrigin_" data-uid="Forma.DynamicGlyphRasterOptions.UseFixedPointSubpixelOrigin*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_UseFixedPointSubpixelOrigin" data-uid="Forma.DynamicGlyphRasterOptions.UseFixedPointSubpixelOrigin">
+  UseFixedPointSubpixelOrigin
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Normalizes horizontal glyph origins to 1/64 physical pixel before quarter-pixel phase selection.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool UseFixedPointSubpixelOrigin { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_VerticalRasterOffset_" data-uid="Forma.DynamicGlyphRasterOptions.VerticalRasterOffset*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_VerticalRasterOffset" data-uid="Forma.DynamicGlyphRasterOptions.VerticalRasterOffset">
+  VerticalRasterOffset
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves dynamic glyph outline coverage by at most half a physical pixel, positive down.
+This setting is rounded to 1/64 pixel and preserves layout positions and advances.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float VerticalRasterOffset { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_Equals_" data-uid="Forma.DynamicGlyphRasterOptions.Equals*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_Equals_Forma_DynamicGlyphRasterOptions_" data-uid="Forma.DynamicGlyphRasterOptions.Equals(Forma.DynamicGlyphRasterOptions)">
+  Equals(DynamicGlyphRasterOptions)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(DynamicGlyphRasterOptions other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_Equals_" data-uid="Forma.DynamicGlyphRasterOptions.Equals*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_Equals_System_Object_" data-uid="Forma.DynamicGlyphRasterOptions.Equals(System.Object)">
+  Equals(object)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_GetHashCode_" data-uid="Forma.DynamicGlyphRasterOptions.GetHashCode*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_GetHashCode" data-uid="Forma.DynamicGlyphRasterOptions.GetHashCode">
+  GetHashCode()
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_ToString_" data-uid="Forma.DynamicGlyphRasterOptions.ToString*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_ToString" data-uid="Forma.DynamicGlyphRasterOptions.ToString">
+  ToString()
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_op_Equality_" data-uid="Forma.DynamicGlyphRasterOptions.op_Equality*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_op_Equality_Forma_DynamicGlyphRasterOptions_Forma_DynamicGlyphRasterOptions_" data-uid="Forma.DynamicGlyphRasterOptions.op_Equality(Forma.DynamicGlyphRasterOptions,Forma.DynamicGlyphRasterOptions)">
+  operator ==(DynamicGlyphRasterOptions, DynamicGlyphRasterOptions)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(DynamicGlyphRasterOptions left, DynamicGlyphRasterOptions right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Forma_DynamicGlyphRasterOptions_op_Inequality_" data-uid="Forma.DynamicGlyphRasterOptions.op_Inequality*"></a>
+
+  <h3 id="Forma_DynamicGlyphRasterOptions_op_Inequality_Forma_DynamicGlyphRasterOptions_Forma_DynamicGlyphRasterOptions_" data-uid="Forma.DynamicGlyphRasterOptions.op_Inequality(Forma.DynamicGlyphRasterOptions,Forma.DynamicGlyphRasterOptions)">
+  operator !=(DynamicGlyphRasterOptions, DynamicGlyphRasterOptions)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(DynamicGlyphRasterOptions left, DynamicGlyphRasterOptions right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="Forma.DynamicGlyphRasterOptions.html">DynamicGlyphRasterOptions</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/src/Forma/DynamicGlyphAtlas.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

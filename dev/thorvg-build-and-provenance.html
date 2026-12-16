@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/thorvg-build-and-provenance.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/thorvg-build-and-provenance.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -92,10 +92,13 @@ checks, reviewing output differences, and only then updating package/version evi
 <p><code>scripts/build-thorvg-spike.sh</code> configures a static ThorVG core with CPU engine and SVG loader only.
 C API bindings are compiled for upstream verification, while managed code calls the narrower Forma
 ABI. File I/O, threads, SIMD, partial rendering, logs, tools, tests, savers, image/font/Lottie loaders,
-OpenMP, exceptions, RTTI, and sized deallocation are disabled. Sized deallocation is disabled because
-ThorVG 1.1.0 pairs its <code>malloc</code>-backed global <code>new</code> with unsized <code>free</code>-backed <code>delete</code>; GCC otherwise
-selects an unmatched sized runtime delete. A build needs only the pinned source, C++ compiler,
-Meson, Ninja, and platform system libraries; ThorVG itself fetches no dependency.</p>
+OpenMP, exceptions, and RTTI are disabled. The build applies
+<a href="https://github.com/zigrok/Forma/blob/main/native/Forma.ThorVG/patches/host-allocator.patch"><code>host-allocator.patch</code></a> to a staged copy of
+the pinned source. This disables ThorVG's global C++ allocation overrides so <code>new</code> and <code>delete</code>
+use the host C++ runtime and the static archive can coexist with the Native AOT C++ shim.
+ThorVG's explicit internal <code>malloc</code> and <code>free</code> wrappers continue to use the C runtime. The
+submodule stays at its original revision. A build needs only the pinned source, C++ compiler,
+Meson, Ninja, and platform system libraries. ThorVG fetches no dependency.</p>
 <pre><code class="lang-sh">make thorvg-spike
 make thorvg-linux
 THORVG_SANITIZE=true THORVG_ARTIFACTS_DIR=&quot;$PWD/artifacts/native/thorvg/sanitized&quot; \
@@ -131,7 +134,7 @@ proprietary compilation and qualification evidence.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/a470f99b8e808cde3f9fe8becbcae76b4b04e78f/docs/thorvg-build-and-provenance.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9e44a4b4d79101c11c4b793f9d996ada6d6e4780/docs/thorvg-build-and-provenance.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -148,7 +151,7 @@ proprietary compilation and qualification evidence.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · a470f99b8e80 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9e44a4b4d791 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>
