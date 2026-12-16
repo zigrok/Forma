@@ -1594,15 +1594,15 @@ namespace Forma
         internal UIFont ResolveFont(UIFontSelection selection, UIFontFamily fontFamily = null, float fontSize = 0,
             UIFontWeight weight = UIFontWeight.Normal, UIFontStyle style = UIFontStyle.Normal, UIFontStretch stretch = UIFontStretch.Normal)
         {
-            var themes = new List<Theme>();
+            List<Theme> themes = null;
             for (var control = this; control != null; control = control.InheritanceParent)
-                if (control.ThemeOverride != null) themes.Add(control.ThemeOverride);
-            var inherited = new List<Theme>();
+                if (control.ThemeOverride != null) (themes ??= new List<Theme>()).Add(control.ThemeOverride);
+            List<Theme> inherited = null;
             var effective = Context?.Theme;
-            for (var index = themes.Count - 1; index >= 0; index--)
+            for (var index = (themes?.Count ?? 0) - 1; index >= 0; index--)
             {
                 var theme = themes[index];
-                if (theme.Parent == null && effective != null) { theme.SetInheritedParent(effective); inherited.Add(theme); }
+                if (theme.Parent == null && effective != null) { theme.SetInheritedParent(effective); (inherited ??= new List<Theme>()).Add(theme); }
                 effective = theme;
             }
             try
@@ -1615,7 +1615,7 @@ namespace Forma
             }
             finally
             {
-                for (var index = inherited.Count - 1; index >= 0; index--) inherited[index].SetInheritedParent(null);
+                for (var index = (inherited?.Count ?? 0) - 1; index >= 0; index--) inherited[index].SetInheritedParent(null);
             }
         }
 
