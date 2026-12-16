@@ -120,7 +120,7 @@ public sealed class CatalogInventoryTest
     [Test]
     public void EveryReflectedControlStoryCanAttachRuntimeData()
     {
-        foreach (var story in StoryCatalog.Create(null).Where(item => item.XamlPath.StartsWith("Stories/Controls/", StringComparison.Ordinal)))
+        foreach (var story in StoryCatalog.Create(null).Where(item => item.XamlPath?.StartsWith("Stories/Controls/", StringComparison.Ordinal) == true))
         {
             var root = story.Factory();
             Assert.DoesNotThrow(() => story.Attached?.Invoke(root), $"{story.Category} / {story.Name}");
@@ -166,7 +166,7 @@ public sealed class CatalogInventoryTest
     }
 
     [Test]
-    public void EveryCatalogStoryHasItsOwnXamlFile()
+    public void EveryCatalogStoryHasItsOwnMarkupFileExceptTheStoriesHostPilot()
     {
         var stories = StoryCatalog.Create(null);
         var catalogDirectory = CatalogDirectory();
@@ -188,9 +188,9 @@ public sealed class CatalogInventoryTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(missingPaths, Is.Empty, $"Stories without XAML:{Environment.NewLine}{string.Join(Environment.NewLine, missingPaths)}");
-            Assert.That(duplicatePaths, Is.Empty, $"XAML files shared by multiple stories:{Environment.NewLine}{string.Join(Environment.NewLine, duplicatePaths)}");
-            Assert.That(missingFiles, Is.Empty, $"Missing XAML files:{Environment.NewLine}{string.Join(Environment.NewLine, missingFiles)}");
+            Assert.That(missingPaths, Is.EqualTo(new[] { "Development tools / Forma Stories" }));
+            Assert.That(duplicatePaths, Is.Empty, $"Markup files shared by multiple stories:{Environment.NewLine}{string.Join(Environment.NewLine, duplicatePaths)}");
+            Assert.That(missingFiles, Is.Empty, $"Missing markup files:{Environment.NewLine}{string.Join(Environment.NewLine, missingFiles)}");
         });
     }
 
