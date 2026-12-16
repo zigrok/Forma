@@ -465,14 +465,12 @@ namespace Forma.Tests
 
             var selector = StyleSelector.Parse("Border.missing, Control.scope > Button.primary");
             var single = StyleSelector.Parse("Button.primary");
-            var state = new StyleControlState();
-            Func<Control, StyleControlState> stateFor = _ => state;
             _ = Evaluate(256);
             var before = GC.GetAllocatedBytesForCurrentThread();
             var matches = Evaluate(iterations);
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             TestContext.Out.WriteLine($"{iterations} selector rounds allocated {allocated} bytes.");
-            Assert.That(matches, Is.EqualTo(iterations * 4));
+            Assert.That(matches, Is.EqualTo(iterations * 3));
             // Allow runtime bookkeeping while catching per-match allocations over 10,000 rounds.
             Assert.That(allocated, Is.LessThan(64 * 1024));
 
@@ -482,9 +480,8 @@ namespace Forma.Tests
                 for (var index = 0; index < count; index++)
                 {
                     if (selector.HasAncestorDependencies && !single.HasAncestorDependencies) matched++;
-                    if (selector.CouldMatchSubject(button) && !selector.CouldMatchSubject(root)) matched++;
                     if (selector.CouldDependOnAncestor(root) && !selector.CouldDependOnAncestor(button)) matched++;
-                    if (selector.TryMatch(button, root, stateFor, out var specificity) && specificity > 0) matched++;
+                    if (selector.TryMatch(button, root, out var specificity) && specificity > 0) matched++;
                 }
                 return matched;
             }
@@ -642,6 +639,41 @@ namespace Forma.Tests
             Assert.That(control.TooltipText, Is.EqualTo("adaptive"));
             context.ViewportSize = new Vector2(721, 600);
             Assert.That(control.TooltipText, Is.EqualTo("base"));
+        }
+
+        [Test]
+        public void AdaptiveChangesSkipStaticStylesAndRespectNewConditions()
+        {
+            using var context = new UIContext { FrameDiagnosticsEnabled = true };
+            var button = new Button { TooltipText = "default" };
+            var style = CreateStyle("Button", "base rule");
+            using var attachment = StyleEngine.Attach(button, new[] { style });
+            context.Add(button);
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+            context.TakeFrameDiagnostics();
+
+            context.DisplayScale = 2;
+            Assert.That(context.TakeFrameDiagnostics().StyleEvaluation.Count, Is.Zero);
+
+            style.Condition = new AdaptiveCondition { DisplayScale = 2 };
+            context.DisplayScale = 1;
+            Assert.That(button.TooltipText, Is.EqualTo("default"));
+            context.DisplayScale = 2;
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+
+            context.DisplayScale = 1;
+            style.Condition = null;
+            context.DisplayScale = 1.5f;
+            Assert.That(button.TooltipText, Is.EqualTo("base rule"));
+        }
+
+        [Test]
+        public void StyleMatchChecksSubjectPseudoStateOnce()
+        {
+            var probe = new CountingSelectorProbe();
+            using var attachment = StyleEngine.Attach(probe, new[] { CreateStyle("CountingSelectorProbe:not(:disabled)", "enabled") });
+            Assert.That(probe.TooltipText, Is.EqualTo("enabled"));
+            Assert.That(probe.PseudoStateQueryCount, Is.EqualTo(1));
         }
 
         [Test]
