@@ -271,7 +271,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
     {
         var formaReference = module.AssemblyReferences.Single(reference => reference.Name == "Forma");
         var formaAssembly = typeSystem.Resolve(formaReference);
-        var loaderType = formaAssembly.MainModule.GetType("Forma.Xaml.FormaXamlLoader");
+        var loaderType = formaAssembly.MainModule.GetType("Forma.ViewLoader");
         var serviceProvider = module.ImportReference(typeof(IServiceProvider));
         var rootReference = module.ImportReference(rootType);
         var build = generatedType.Methods.Single(method => method.Name == "Build");
@@ -483,7 +483,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var formaReference = module.AssemblyReferences.Single(reference => reference.Name == "Forma");
         var formaAssembly = typeSystem.Resolve(formaReference);
         var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
-        var loaderType = formaAssembly.MainModule.GetType("Forma.Xaml.FormaXamlLoader");
+        var loaderType = formaAssembly.MainModule.GetType("Forma.ViewLoader");
         var generatedPopulate = generatedType.Methods.Single(method => method.Name == "Populate");
         var serviceProvider = module.ImportReference(typeof(IServiceProvider));
         var wrapper = new MethodDefinition("__Populate", MethodAttributes.Assembly | MethodAttributes.Static | MethodAttributes.HideBySig, module.TypeSystem.Void);

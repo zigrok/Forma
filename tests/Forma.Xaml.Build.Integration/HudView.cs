@@ -28,7 +28,7 @@ internal static class Program
     private static int Main()
     {
         MapWebView.Verify();
-        var classlessButton = FormaXamlLoader.Load<Button>();
+        var classlessButton = ViewLoader.Load<Button>();
         if (classlessButton.Name != "ClasslessButton" || classlessButton.Text != "Compiled factory" || classlessButton.CustomMinimumSize != new Vector2(180, 40))
             throw new InvalidOperationException("Classless compiled Forma XAML factory was not registered.");
         if (FormaXamlLoader.Load(typeof(Button)) is not Button runtimeTypeButton || runtimeTypeButton.Text != "Compiled factory")
