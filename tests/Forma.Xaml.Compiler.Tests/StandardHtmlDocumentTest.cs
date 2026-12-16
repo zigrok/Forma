@@ -44,6 +44,43 @@ public sealed class StandardHtmlDocumentTest
     }
 
     [Test]
+    public void DocumentedDesignSystemStylesAStandardHtmlView()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "docs", "examples", "design-system.css")))
+            root = root.Parent;
+        Assert.That(root, Is.Not.Null);
+        var directory = Path.Combine(root!.FullName, "docs", "examples");
+        var html = """
+            <!doctype html>
+            <link rel="stylesheet" href="design-system.css">
+            <div class="stack gap-3">
+              <f-border id="Card" class="card"><span id="Title" class="title">Settings</span></f-border>
+              <button id="Save" class="btn btn-primary">Save</button>
+            </div>
+            """;
+        var document = FormaHtmlConverter.Convert(html, "DesignSystem.html", new FormaHtmlProject(directory));
+        Assert.That(document.Succeeded, Is.True, string.Join("\n", document.Diagnostics));
+        var view = (Control)FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests")
+            .CompileSre(document.Xaml, "DesignSystem.xaml").Build(null);
+        using var context = new UIContext { ViewportSize = new Vector2(360, 240) };
+        view.Size = context.ViewportSize;
+        context.Add(view);
+        context.Layout();
+        var scope = Forma.Xaml.NameScope.GetNameScope(view)!;
+        var card = scope.Find<Border>("Card");
+        var save = scope.Find<Button>("Save");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scope.Find<Label>("Title").FontSize, Is.EqualTo(28f));
+            Assert.That(((SolidColorBrush)card.Background!).Color, Is.EqualTo(new Color(0x14, 0x21, 0x3D)));
+            Assert.That(save.Size.Y, Is.GreaterThanOrEqualTo(40));
+            Assert.That(save.Bounds.Top - card.Bounds.Bottom, Is.EqualTo(12));
+        });
+    }
+
+    [Test]
     public void FocusVisibleOutlineUsesInputModalityWithoutChangingLayout()
     {
         var result = FormaHtmlConverter.Convert("""
