@@ -4196,6 +4196,79 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void DrawOrderRefreshesForZIndexSiblingMovesAndRemovals()
+        {
+            var parent = new Control();
+            var first = new Control();
+            var second = new Control();
+            var third = new Control();
+            parent.AddChild(first);
+            parent.AddChild(second);
+            parent.AddChild(third);
+
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { first, second, third }));
+            first.ZIndex = 1;
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { second, third, first }));
+            first.ZIndex = 0;
+            parent.MoveChild(third, 0);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { third, first, second }));
+            parent.RemoveChild(first);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.EqualTo(new[] { third, second }));
+            parent.RemoveChild(third);
+            parent.RemoveChild(second);
+            Assert.That(parent.GetChildrenInDrawOrder(), Is.Empty);
+        }
+
+        [Test]
+        public void FirstDrawOrderForSmallTreesBoundsAllocations()
+        {
+            const int treeCount = 1024;
+            CreateAndTraverse();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 0; index < treeCount; index++)
+                CreateAndTraverse();
+
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.Out.WriteLine($"{treeCount} two-control traversals allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(4024 * treeCount));
+
+            static void CreateAndTraverse()
+            {
+                var parent = new Control();
+                var child = new Control();
+                parent.AddChild(child);
+                parent.GetChildrenInDrawOrder();
+                child.GetChildrenInDrawOrder();
+            }
+        }
+
+        [Test]
+        public void MovingLeafControlsDoesNotAllocateDescendantSnapshots()
+        {
+            const int moves = 1024;
+            var control = new Control { Size = new Vector2(100, 40) };
+            control.Position = Vector2.One;
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var index = 2; index < moves + 2; index++)
+                control.Position = new Vector2(index, index);
+
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.Out.WriteLine($"{moves} leaf moves allocated {allocated} bytes.");
+            Assert.That(allocated, Is.LessThan(16 * moves));
+            Assert.That(control.Bounds.Location, Is.EqualTo(new Point(moves + 1, moves + 1)));
+
+            var notifications = new List<string>();
+            control.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+            control.Position = Vector2.One;
+            Assert.That(notifications, Is.EqualTo(new[]
+            {
+                nameof(Control.Position), nameof(Control.Bounds), nameof(Control.GlobalPosition),
+                nameof(Control.VisualBounds), nameof(Control.FocusBounds), nameof(Control.AccessibilityBounds),
+            }));
+        }
+
+        [Test]
         public void DragAndDrop_DeliversDataToAnAcceptingControl()
         {
             var context = new UIContext();

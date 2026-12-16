@@ -75,7 +75,7 @@ namespace Forma
         private long _treeOrder;
         private long _nextChildOrder;
         private bool _childOrderDirty = true;
-        private readonly List<Control> _childrenInDrawOrder = new List<Control>();
+        private List<Control> _childrenInDrawOrder;
         private readonly ObservableStyleDictionary _styleOverrides;
         private readonly Dictionary<string, ThemeIcon?> _iconOverrides = new Dictionary<string, ThemeIcon?>(StringComparer.Ordinal);
         private Theme _themeOverride;
@@ -927,7 +927,7 @@ namespace Forma
             child.SetContext(Context);
             child.NotifyInheritedDataContextChanged(previousDataContext, child.DataContext);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(child.Parent, child.Parent, previousVisualParent, this, previousInheritanceParent, inheritanceParent));
             child.NotifyInheritanceAncestryChanged();
             VisualChildAdded?.Invoke(this, child);
@@ -965,7 +965,7 @@ namespace Forma
             _childOrderDirty = true;
             child.SetContext(Context);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(null, child.Parent, previousVisualParent, this, previousInheritanceParent, inheritanceParent));
             child.NotifyInheritanceAncestryChanged();
             VisualChildAdded?.Invoke(this, child);
@@ -984,7 +984,7 @@ namespace Forma
             _childOrderDirty = true;
             child.SetContext(null);
             child.NotifyInheritedStateChanges(previousInheritedStates);
-            NotifyGeometryChanges(previousGeometry);
+            child.NotifyGeometryChanges(previousGeometry);
             child.ParentChanged?.Invoke(child, new ControlParentChangedEventArgs(previousLogicalParent, child.Parent, previousVisualParent, null, previousInheritanceParent, null));
             child.NotifyInheritanceAncestryChanged();
             VisualChildRemoved?.Invoke(this, child);
@@ -1440,32 +1440,41 @@ namespace Forma
             return true;
         }
 
-        private List<(Control Control, GeometryState State)> CaptureGeometryStates()
+        private GeometrySnapshot CaptureGeometryStates()
         {
-            var states = new List<(Control, GeometryState)>();
-            CaptureGeometryStates(this, states);
-            return states;
+            var root = new GeometryState(this);
+            if (_visualChildren.Count == 0) return new GeometrySnapshot(root, null);
+
+            var descendants = new List<(Control Control, GeometryState State)>(_visualChildren.Count);
+            foreach (var child in _visualChildren)
+                CaptureDescendantGeometry(child, descendants);
+            return new GeometrySnapshot(root, descendants);
         }
 
-        private static void CaptureGeometryStates(Control control, List<(Control, GeometryState)> states)
+        private static void CaptureDescendantGeometry(Control control, List<(Control Control, GeometryState State)> states)
         {
             states.Add((control, new GeometryState(control)));
-            foreach (var child in control._visualChildren) CaptureGeometryStates(child, states);
+            foreach (var child in control._visualChildren) CaptureDescendantGeometry(child, states);
         }
 
-        private static void NotifyGeometryChanges(List<(Control Control, GeometryState State)> previous)
+        private void NotifyGeometryChanges(GeometrySnapshot previous)
         {
-            foreach (var (control, state) in previous)
+            NotifyGeometryChange(previous.Root);
+            if (previous.Descendants == null) return;
+            foreach (var (control, state) in previous.Descendants)
+                control.NotifyGeometryChange(state);
+        }
+
+        private void NotifyGeometryChange(GeometryState previous)
+        {
+            if (previous.Bounds != Bounds) OnPropertyChanged(nameof(Bounds));
+            if (previous.GlobalPosition != GlobalPosition) OnPropertyChanged(nameof(GlobalPosition));
+            // All three properties expose the same transformed rectangle. Compare it once.
+            if (previous.VisualBounds != VisualBounds)
             {
-                if (state.Bounds != control.Bounds) control.OnPropertyChanged(nameof(Bounds));
-                if (state.GlobalPosition != control.GlobalPosition) control.OnPropertyChanged(nameof(GlobalPosition));
-                // All three properties expose the same transformed rectangle. Compare it once.
-                if (state.VisualBounds != control.VisualBounds)
-                {
-                    control.OnPropertyChanged(nameof(VisualBounds));
-                    control.OnPropertyChanged(nameof(FocusBounds));
-                    control.OnPropertyChanged(nameof(AccessibilityBounds));
-                }
+                OnPropertyChanged(nameof(VisualBounds));
+                OnPropertyChanged(nameof(FocusBounds));
+                OnPropertyChanged(nameof(AccessibilityBounds));
             }
         }
 
@@ -1566,6 +1575,9 @@ namespace Forma
             public bool PixelSnapping { get; }
             public Cursor Cursor { get; }
         }
+
+        private readonly record struct GeometrySnapshot(GeometryState Root,
+            List<(Control Control, GeometryState State)> Descendants);
 
         private readonly struct GeometryState
         {
@@ -1755,16 +1767,27 @@ namespace Forma
 
         internal IReadOnlyList<Control> GetChildrenInDrawOrder()
         {
-            if (!_childOrderDirty) return _childrenInDrawOrder;
-            _childrenInDrawOrder.Clear();
-            _childrenInDrawOrder.AddRange(_visualChildren);
-            _childrenInDrawOrder.Sort((left, right) =>
-            {
-                var zOrder = left.ZIndex.CompareTo(right.ZIndex);
-                return zOrder != 0 ? zOrder : left._treeOrder.CompareTo(right._treeOrder);
-            });
+            if (!_childOrderDirty) return _childrenInDrawOrder ?? (IReadOnlyList<Control>)Array.Empty<Control>();
             _childOrderDirty = false;
-            return _childrenInDrawOrder;
+            _childrenInDrawOrder?.Clear();
+            if (_visualChildren.Count == 0) return Array.Empty<Control>();
+
+            var children = _childrenInDrawOrder ??= new List<Control>(_visualChildren.Count);
+            children.AddRange(_visualChildren);
+            for (var index = 1; index < children.Count; index++)
+            {
+                if (CompareDrawOrder(children[index - 1], children[index]) <= 0) continue;
+                children.Sort(CompareDrawOrder);
+                break;
+            }
+
+            return children;
+        }
+
+        private static int CompareDrawOrder(Control left, Control right)
+        {
+            var zOrder = left.ZIndex.CompareTo(right.ZIndex);
+            return zOrder != 0 ? zOrder : left._treeOrder.CompareTo(right._treeOrder);
         }
 
         internal IReadOnlyList<Control> VisualChildren => _visualChildren;
@@ -1799,14 +1822,14 @@ namespace Forma
                 // must re-arrange its own children this same pass, or nested containers go stale after any ancestor resize.
                 var positionChanged = newPosition != _position;
                 var sizeChanged = newSize != _size;
-                var previousGeometry = positionChanged || sizeChanged ? CaptureGeometryStates() : null;
+                GeometrySnapshot? previousGeometry = positionChanged || sizeChanged ? CaptureGeometryStates() : null;
                 if (sizeChanged) _layoutDirty = true;
                 _position = newPosition;
                 _size = newSize;
                 if (positionChanged) InvalidateGlobalPosition();
                 if (positionChanged) OnPropertyChanged(nameof(Position));
                 if (sizeChanged) OnPropertyChanged(nameof(Size));
-                if (previousGeometry != null) NotifyGeometryChanges(previousGeometry);
+                if (previousGeometry is { } previous) NotifyGeometryChanges(previous);
             }
             if (ShouldArrangeChildren())
             {
