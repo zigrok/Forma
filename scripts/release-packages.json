@@ -14,6 +14,8 @@
     { "project": "src/Forma.Html.Build/Forma.Html.Build.csproj", "runtime": "FNA", "id": "Forma.Html.Build.FNA", "symbols": false },
     { "project": "src/Forma.Xaml.Build/Forma.Xaml.Build.csproj", "runtime": "MonoGame", "id": "Forma.Xaml.Build.MonoGame", "symbols": false },
     { "project": "src/Forma.Xaml.Build/Forma.Xaml.Build.csproj", "runtime": "FNA", "id": "Forma.Xaml.Build.FNA", "symbols": false },
+    { "project": "src/Forma.Html.HotReload/Forma.Html.HotReload.csproj", "runtime": "MonoGame", "id": "Forma.Html.HotReload.MonoGame" },
+    { "project": "src/Forma.Html.HotReload/Forma.Html.HotReload.csproj", "runtime": "FNA", "id": "Forma.Html.HotReload.FNA" },
     { "project": "src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj", "runtime": "MonoGame", "id": "Forma.Xaml.HotReload.MonoGame" },
     { "project": "src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj", "runtime": "FNA", "id": "Forma.Xaml.HotReload.FNA" },
     { "project": "src/Forma.Stories/Forma.Stories.csproj", "runtime": "MonoGame", "id": "Forma.Stories.MonoGame" },

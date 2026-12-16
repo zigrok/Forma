@@ -272,8 +272,8 @@ public sealed class CommandLineTest
             Assert.That(Quiet(args), Is.EqualTo(1));
         }
 
-        var targets = Path.GetFullPath(Path.Combine(DocsDirectory(), "..", "src", "Forma.Xaml.Build",
-            "buildTransitive", "Forma.Xaml.Build.targets"));
+        var targets = Path.GetFullPath(Path.Combine(DocsDirectory(), "..", "src", "Forma.Html.Build",
+            "buildTransitive", "Forma.Html.Build.targets"));
         var project = Path.Combine(_directory, "App.csproj");
         var item = extension == ".fhtml" ? string.Empty : $"<ItemGroup><FormaWebView Include=\"{Path.GetFileName(source)}\" /></ItemGroup>";
         File.WriteAllText(project, $"""

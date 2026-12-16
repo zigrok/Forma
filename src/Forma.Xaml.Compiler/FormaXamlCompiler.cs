@@ -74,7 +74,7 @@ public sealed class FormaXamlCompiler
     public FormaCompiledCallbacks CompileSre(string source, string sourcePath, FormaXamlParseOptions? options = null)
         => CompileSre(Lower(source, sourcePath, options));
 
-    public FormaCompiledCallbacks CompileSre(FormaLoweredDocument lowered)
+    public FormaCompiledCallbacks CompileSre(FormaLoweredDocument lowered, Type? codeBehind = null)
     {
         if (_typeSystem is not SreTypeSystem typeSystem) throw new InvalidOperationException("SRE compilation requires SreTypeSystem.");
         var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName($"Forma.Xaml.Generated.{Guid.NewGuid():N}"), AssemblyBuilderAccess.Run);
@@ -86,7 +86,9 @@ public sealed class FormaXamlCompiler
         var compiler = CreateCompiler();
         var contextType = compiler.CreateContextType(typeSystem.CreateTypeBuilder(context));
         var generatedBuilder = typeSystem.CreateTypeBuilder(generated);
-        var source = ProjectForEmission(lowered, null);
+        var eventHandlers = codeBehind == null ? [] : ResolveSreEventHandlers(lowered, codeBehind);
+        var source = ProjectForEmission(lowered, null, eventMembers: eventHandlers
+            .Select(handler => (handler.Node.Id.Value, handler.Event.Name)).ToHashSet());
         var document = ParseAndTransform(compiler, source);
         compiler.Compile(document, generatedBuilder, contextType, "Populate", "Build", "XamlNamespaceInfo", XamlNamespaces.Forma, new StringFileSource(lowered.SourcePath, lowered.Source));
         CompileSreTemplatePrograms(lowered, typeSystem, generatedBuilder, compiler, contextType);
@@ -117,9 +119,50 @@ public sealed class FormaXamlCompiler
             {
                 NameScope.CreateForTree(control);
                 attach(control);
+                var controls = GetSreControls(lowered);
+                foreach (var handler in eventHandlers)
+                    handler.Attach(control, FindSreControl(control, handler.Node, controls));
             }
         }
         return new FormaCompiledCallbacks(Build, Populate);
+    }
+
+    private sealed record SreEventHandler(FormaLoweredNode Node, EventInfo Event, MethodInfo Method)
+    {
+        public void Attach(Control owner, Control target)
+        {
+            var handler = Method.CreateDelegate(Event.EventHandlerType!, owner);
+            ViewAttachment.RegisterReactivatable(owner, () => BindingSubscriptions.Event<Delegate>(
+                value => Event.AddEventHandler(target, value),
+                value => Event.RemoveEventHandler(target, value), handler));
+        }
+    }
+
+    private static SreEventHandler[] ResolveSreEventHandlers(FormaLoweredDocument document, Type codeBehind)
+    {
+        const BindingFlags handlerFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        var handlers = new List<SreEventHandler>();
+        foreach (var node in GetSreControls(document))
+        {
+            var targetType = ResolveSreType(document, node);
+            foreach (var member in node.Members.Where(member => !member.IsDirective))
+            {
+                var eventInfo = targetType.GetEvent(member.Name);
+                if (eventInfo == null) continue;
+                var invoke = eventInfo.EventHandlerType!.GetMethod("Invoke")!;
+                var parameters = invoke.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
+                var method = codeBehind.GetMethod(member.Value.RawText, handlerFlags, null, parameters, null);
+                if (method == null || method.ReturnType != invoke.ReturnType)
+                {
+                    var range = member.SourceRange;
+                    throw new FormaXamlCompilationException([new(FormaDiagnosticCodes.Binding, FormaDiagnosticSeverity.Error,
+                        $"Handler '{member.Value.RawText}' does not match event '{member.Name}'.",
+                        new FormaSourceLocation(range.FilePath, range.StartLine, range.StartColumn))]);
+                }
+                handlers.Add(new SreEventHandler(node, eventInfo, method));
+            }
+        }
+        return handlers.ToArray();
     }
 
     private static void CompileSreTemplatePrograms(
@@ -303,7 +346,8 @@ public sealed class FormaXamlCompiler
         return document;
     }
 
-    private static string ProjectForEmission(FormaLoweredDocument lowered, IReadOnlyCollection<string>? eventMemberNames, IReadOnlyDictionary<int, string>? sourceMetadata = null)
+    private static string ProjectForEmission(FormaLoweredDocument lowered, IReadOnlyCollection<string>? eventMemberNames,
+        IReadOnlyDictionary<int, string>? sourceMetadata = null, IReadOnlySet<(int Node, string Member)>? eventMembers = null)
     {
         var xml = XDocument.Parse(lowered.Source, LoadOptions.PreserveWhitespace);
         var elements = xml.Root!.DescendantsAndSelf().ToArray();
@@ -341,7 +385,8 @@ public sealed class FormaXamlCompiler
             element.Attribute(xamlNamespace + "DataType")?.Remove();
             foreach (var attribute in element.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).ToArray())
             {
-                if (deferredMembers.Contains((index, attribute.Name.LocalName)) || eventNames?.Contains(attribute.Name.LocalName) == true)
+                if (deferredMembers.Contains((index, attribute.Name.LocalName)) || eventNames?.Contains(attribute.Name.LocalName) == true ||
+                    eventMembers?.Contains((index, attribute.Name.LocalName)) == true)
                     attribute.Remove();
             }
             var name = element.Attribute(xamlNamespace + "Name");

@@ -14,6 +14,7 @@ public static class ViewLoader
     {
         public static Func<IServiceProvider, T> Build;
         public static Action<IServiceProvider, T> Populate;
+        [ThreadStatic] internal static Action<IServiceProvider, T> PreviewPopulate;
     }
 
     /// <summary>Registers the constructor and population delegates emitted for a compiled view.</summary>
@@ -49,11 +50,34 @@ public static class ViewLoader
         return build(serviceProvider);
     }
 
+    internal static T CreatePreview<T>(Func<T> create, Action<IServiceProvider, T> populate) where T : class
+    {
+        var previous = Registry<T>.PreviewPopulate;
+        T loaded = null;
+        Registry<T>.PreviewPopulate = (provider, instance) =>
+        {
+            loaded = instance;
+            Registry<T>.PreviewPopulate = null;
+            populate(provider, instance);
+        };
+        try
+        {
+            var view = create();
+            if (view == null || !ReferenceEquals(view, loaded))
+                throw new InvalidOperationException("The preview factory must return the view populated by ViewLoader.Load(this).");
+            return view;
+        }
+        finally
+        {
+            Registry<T>.PreviewPopulate = previous;
+        }
+    }
+
     /// <summary>Populates an existing instance with its compiled controls, bindings, and handlers.</summary>
     public static void Load<T>(T instance, IServiceProvider serviceProvider = null) where T : class
     {
         if (instance == null) throw new ArgumentNullException(nameof(instance));
-        var populate = Registry<T>.Populate;
+        var populate = Registry<T>.PreviewPopulate ?? Registry<T>.Populate;
         if (populate == null) throw new InvalidOperationException($"No compiled Forma view populate method is registered for {typeof(T).FullName}.");
         populate(serviceProvider, instance);
     }

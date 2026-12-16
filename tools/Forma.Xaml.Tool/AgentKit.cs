@@ -45,14 +45,14 @@ internal static class AgentKit
 
         ## The loop (mandatory for every visible change)
 
-        Run the tool as `forma-xaml` when it is on PATH; otherwise as `dotnet run --project <Forma>/tools/Forma.Xaml.Tool --` (the project's
+        Run the tool as `forma-html` when it is on PATH; otherwise as `dotnet run --project <Forma>/tools/Forma.Html.Tool --` (the project's
         AGENTS.md says where). Do not report a UI change as done until step 4 has been run and you have looked at the picture.
 
         1. Edit the existing view or stylesheet. Reuse shared theme classes and tokens (`var(--token)`).
-        2. Run `forma-xaml validate <view>` for a focused check. For a project with standard views, also run
-           `forma-xaml validate --project-web-views <project>`. Build the owning project to check typed bindings and handlers.
+        2. Run `forma-html validate <view>` for a focused check. For a project with standard views, also run
+           `forma-html validate --project-web-views <project>`. Build the owning project to check typed bindings and handlers.
         3. Follow the project's formatting conventions for `.html` and `.css`.
-        4. **Look at it.** Run `forma-xaml preview <file> -o <out>.png` (add `--state hover` for a state) and open the PNG with your
+        4. **Look at it.** Run `forma-html preview <file> -o <out>.png` (add `--state hover` for a state) and open the PNG with your
            image reader. In the running app use the game's MCP tools: `ui_query` with a CSS selector to confirm the control exists and
            where, `ui_inspect` to see why a rule did or did not apply (with `file:line`), `take_screenshot` with a `selector`.
            Always do both of these before reporting done: a preview (or element screenshot) you have looked at, and a query
@@ -131,7 +131,7 @@ internal static class AgentKit
         for bindings such as `data-bind-font-color`, `data-bind-accessibility-label` and `data-bind-selected-index="Path;mode=TwoWay"`. `aria-label`, `pointer-events`,
         `z-index`, `margin`, `min-width`, `text-align`, `align-self`, `flex-grow`, `data-expand`, `data-activate`, `data-flat` and the other `data-*` attributes
         in the support matrix ("Replacing f: properties") cover most cases. Use `f:Property` only for properties of an application control and values
-        with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spelling (`FHTML3001`).
+        with no HTML or CSS spelling; `forma-html validate` hints when one has a spelling (`FHTML3001`).
 
         ## Templates, lists, grids, tabs
 
@@ -152,17 +152,17 @@ internal static class AgentKit
 
         | Task | Command or MCP tool |
         | --- | --- |
-        | Check a view or stylesheet | `forma-xaml validate [--format human|json|sarif] <file|dir>` |
-        | Check evaluated standard project views and linked CSS | `forma-xaml validate --project-web-views <project-or-directory>` |
-        | Inspect standalone standard HTML | `forma-xaml inspect View.html [--selector <selector>] [--size WxH]` (JSON with computed styles, geometry and accessibility) |
-        | Render one view | `forma-xaml preview <View.html> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
-        | Find clipped or overflowing text | `forma-xaml validate --layout View.html [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
-        | Reference docs | `forma-xaml docs --out docs` (regenerates); `forma-xaml docs --out docs --check` (drift) |
+        | Check a view or stylesheet | `forma-html validate [--format human|json|sarif] <file|dir>` |
+        | Check evaluated standard project views and linked CSS | `forma-html validate --project-web-views <project-or-directory>` |
+        | Inspect standalone standard HTML | `forma-html inspect View.html [--selector <selector>] [--size WxH]` (JSON with computed styles, geometry and accessibility) |
+        | Render one view | `forma-html preview <View.html> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
+        | Find clipped or overflowing text | `forma-html validate --layout View.html [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
+        | Reference docs | `forma-html docs --out docs` (regenerates); `forma-html docs --out docs --check` (drift) |
         | Find controls in the live app | game MCP `game_ui` `ui-query button=<css selector>` |
         | Why is a rule (not) applied | game MCP `game_ui` `ui-inspect button=<id, name or selector>` |
         | Element or region screenshot | game MCP `take_screenshot selector=<css>` or `clip=x,y,w,h` |
         | Preferences and devices | game MCP `game_ui` `ui-emulate key=reduced-motion|dark|keyboard|gamepad|…` |
-        | Install or check this skill | `forma-xaml agent install|update|doctor` |
+        | Install or check this skill | `forma-html agent install|update|doctor` |
 
         Preview renders with the application, so give it a long timeout (3 minutes) and read the PNG afterwards. A view with no scene
         in the project's preview host cannot be previewed; preview the nearest screen and say so.
@@ -170,7 +170,7 @@ internal static class AgentKit
         After any layout change, run the layout check for every language and UI scale the game ships, plus the pseudo-locale
         (`PseudoLocalizer`), and fix the layout; do not shorten text to pass.
 
-        The `forma-xaml mcp` server exposes `validate`, `preview` and the generated docs to any MCP client.
+        The `forma-html mcp` server exposes `validate`, `preview` and the generated docs to any MCP client.
         """;
 
     private static string Troubleshooting() => """
@@ -188,12 +188,12 @@ internal static class AgentKit
 
     internal static string Block() => $"""
         {BlockBegin} v{Version} -->
-        ## Forma UI (generated; update with `forma-xaml agent update`)
+        ## Forma UI (generated; update with `forma-html agent update`)
 
         Forma compiles HTML/CSS and XAML at build time. Load the `forma-ui` skill
-        before changing a screen and edit its existing source format. Validate standard project views with `forma-xaml validate
+        before changing a screen and edit its existing source format. Validate standard project views with `forma-html validate
         --project-web-views <project>`. Inspect and render the result with
-        `forma-xaml preview` or the app's MCP tools, then run the gallery check.
+        `forma-html preview` or the app's MCP tools, then run the gallery check.
         {BlockEnd}
         """;
 }

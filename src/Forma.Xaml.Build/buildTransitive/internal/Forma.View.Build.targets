@@ -119,7 +119,7 @@
 
   <Target Name="FormaCopyDevelopmentSources"
           AfterTargets="FormaCompileViews"
-          Condition="'$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and '@(_FormaViewsToCompile)' != ''">
+          Condition="'$(_FormaSupportsXaml)' == 'true' and '$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and '@(FormaXaml)' != ''">
     <Copy SourceFiles="@(FormaXaml)"
           Condition="'$(_FormaSupportsXaml)' == 'true' and '@(FormaXaml)' != ''"
           DestinationFiles="@(FormaXaml->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"

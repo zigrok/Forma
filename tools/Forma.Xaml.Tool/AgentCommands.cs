@@ -8,7 +8,7 @@ using Forma.Xaml.Compiler.Html;
 
 namespace Forma.Xaml.Tool;
 
-// forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
+// forma-html agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
 internal static class AgentCommands
 {
     internal static int Run(string[] args)
@@ -46,7 +46,7 @@ internal static class AgentCommands
         if (command != "doctor") return 0;
         CheckTools(root, problems);
         foreach (var problem in problems) Console.Error.WriteLine("agent doctor: " + problem);
-        Console.WriteLine(problems.Count == 0 ? "agent doctor: the Forma UI skill and AGENTS.md block are installed, current, and the tools they name exist." : $"agent doctor: {problems.Count} problem(s). Help: run `forma-xaml agent update`.");
+        Console.WriteLine(problems.Count == 0 ? "agent doctor: the Forma UI skill and AGENTS.md block are installed, current, and the tools they name exist." : $"agent doctor: {problems.Count} problem(s). Help: run `forma-html agent update`.");
         return problems.Count == 0 ? 0 : 1;
     }
 
@@ -100,7 +100,7 @@ internal static class AgentCommands
     {
         if (!OnPath("dotnet")) problems.Add("dotnet is not on PATH.");
         var config = Path.Combine(root, "forma-preview.json");
-        if (!File.Exists(config)) { problems.Add($"{config} is missing; `forma-xaml preview` needs a preview host."); return; }
+        if (!File.Exists(config)) { problems.Add($"{config} is missing; `forma-html preview` needs a preview host."); return; }
         using var document = JsonDocument.Parse(File.ReadAllText(config));
         var host = document.RootElement.TryGetProperty("host", out var value) ? value.GetString() : null;
         if (string.IsNullOrWhiteSpace(host) || !File.Exists(Path.Combine(root, host))) problems.Add($"the preview host '{host}' named in forma-preview.json does not exist.");
@@ -117,12 +117,12 @@ internal static class AgentCommands
 
     private static int Usage()
     {
-        Console.Error.WriteLine("Usage: forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
+        Console.Error.WriteLine("Usage: forma-html agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
         return 2;
     }
 }
 
-// forma-xaml mcp: a stdio MCP server that exposes validate, format and preview as tools and the generated reference as resources.
+// forma-html mcp: a stdio MCP server that exposes validate, format and preview as tools and the generated reference as resources.
 internal static class McpServer
 {
     internal static int Run()
@@ -152,9 +152,9 @@ internal static class McpServer
         {
             ["protocolVersion"] = "2024-11-05",
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject(), ["resources"] = new JsonObject() },
-            ["serverInfo"] = new JsonObject { ["name"] = "forma-xaml", ["version"] = "1" },
+            ["serverInfo"] = new JsonObject { ["name"] = Program.Command, ["version"] = "1" },
         },
-        "tools/list" => new JsonObject { ["tools"] = new JsonArray(Tool("validate", "Validate XAML or Forma HTML and CSS files; returns diagnostics with code, location and help.", "paths"), Tool("preview", "Render one view to a PNG with the project's preview host.", "view", "output")) },
+        "tools/list" => new JsonObject { ["tools"] = new JsonArray(Tool("validate", "Validate Forma view and stylesheet files; returns diagnostics with code, location and help.", "paths"), Tool("preview", "Render one view to a PNG with the project's preview host.", "view", "output")) },
         "tools/call" => CallTool((string)parameters!["name"]!, parameters["arguments"]?.AsObject() ?? new JsonObject()),
         "resources/list" => new JsonObject { ["resources"] = new JsonArray(AgentKit.DocFiles().Where(f => f.Key.EndsWith(".md", StringComparison.Ordinal)).Select(f => (JsonNode)new JsonObject { ["uri"] = "forma-docs://" + f.Key, ["name"] = f.Key, ["mimeType"] = "text/markdown" }).ToArray()) },
         "resources/read" => ReadResource((string)parameters!["uri"]!),
@@ -217,12 +217,12 @@ internal static class McpServer
     }
 }
 
-// forma-xaml new screen <Name> [--dir <directory>] [--namespace <Ns>]: a view, its code-behind and view model, ready to build.
+// forma-html new screen <Name> [--dir <directory>] [--namespace <Ns>]: a view, its code-behind and view model, ready to build.
 internal static class NewCommand
 {
     internal static int Run(string[] args)
     {
-        if (args.Length < 2 || args[0] != "screen") { Console.Error.WriteLine("Usage: forma-xaml new screen <Name> [--dir <directory>] [--namespace <Namespace>]"); return 2; }
+        if (args.Length < 2 || args[0] != "screen") { Console.Error.WriteLine("Usage: forma-html new screen <Name> [--dir <directory>] [--namespace <Namespace>]"); return 2; }
         var name = args[1];
         if (name.Length == 0 || !char.IsUpper(name[0]) || !name.All(char.IsLetterOrDigit)) { Console.Error.WriteLine($"'{name}' is not a screen name. Help: use PascalCase letters and digits, for example Pause."); return 2; }
         var directory = Option(args, "--dir") ?? Directory.GetCurrentDirectory();
@@ -252,7 +252,6 @@ internal static class NewCommand
                 """ + "\n",
             [$"{name}View.cs"] = $$"""
                 using Forma;
-                using Forma.Xaml;
 
                 namespace {{space}}.Views;
 
@@ -261,7 +260,7 @@ internal static class NewCommand
                     internal {{name}}View({{space}}.ViewModels.{{name}}ViewModel viewModel)
                     {
                         DataContext = viewModel;
-                        FormaXamlLoader.Load(this);
+                        ViewLoader.Load(this);
                     }
 
                     private void OnClosePressed(object? sender, EventArgs e) => CloseRequested?.Invoke();
