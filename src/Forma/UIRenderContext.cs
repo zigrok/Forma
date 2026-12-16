@@ -404,26 +404,34 @@ namespace Forma
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before drawing dynamic glyphs.");
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            _spriteBatch.End();
             var options = Theme.DynamicGlyphRasterization;
             var coverageGamma = _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma;
+            var needsUpload = false;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
             {
                 var run = layout.Runs[runIndex];
+                var tuned = GlyphRasterTuning.Apply(run.Font);
+                var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, tuned.Size);
                 for (var glyphIndex = 0; glyphIndex < run.Glyphs.Count; glyphIndex++)
                 {
                     var glyph = run.Glyphs[glyphIndex];
                     if (layout.IsVisible(glyph))
                     {
-                        var tuned = GlyphRasterTuning.Apply(run.Font);
                         var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
+                        var entry = _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, rasterScale,
                             placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
                             options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
+                        needsUpload |= !entry.Uploaded;
                     }
                 }
             }
-            _dynamicGlyphCache.FlushUploads();
+
+            // The color atlas already uses the normal sprite shader. Flush queued paint only
+            // before a texture upload, or before switching to the Alpha8 coverage shader.
+            if (_dynamicGlyphsUseColorTexture && !needsUpload) return;
+            _spriteBatch.End();
+            if (FrameRecorder != null) FrameRecorder.DynamicTextBatchBreaks++;
+            if (needsUpload) _dynamicGlyphCache.FlushUploads();
             if (_dynamicGlyphsUseColorTexture)
             {
                 BeginBatch();
@@ -442,6 +450,7 @@ namespace Forma
         {
             if (_dynamicGlyphsUseColorTexture) return;
             _spriteBatch.End();
+            if (FrameRecorder != null) FrameRecorder.DynamicTextBatchBreaks++;
             BeginBatch();
         }
         internal DynamicGlyphCacheDiagnostics DynamicGlyphDiagnostics => _dynamicGlyphCache.Diagnostics;

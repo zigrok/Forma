@@ -22,6 +22,8 @@ public readonly record struct UIFrameDiagnostics(
 {
     public int OffscreenTargetsAllocated { get; init; }
     public int OffscreenTargetsReused { get; init; }
+    /// <summary>Batch boundaries introduced by dynamic text uploads or shader changes.</summary>
+    public int DynamicTextBatchBreaks { get; init; }
 }
 
 public sealed partial class UIContext
@@ -57,6 +59,7 @@ internal sealed class UIWorkRecorder
     internal int ArrangedControls { get; set; }
     internal int OffscreenTargetsAllocated { get; set; }
     internal int OffscreenTargetsReused { get; set; }
+    internal int DynamicTextBatchBreaks { get; set; }
 
     internal Scope Measure(UIWorkKind kind) => new(this, kind);
 
@@ -68,11 +71,13 @@ internal sealed class UIWorkRecorder
         {
             OffscreenTargetsAllocated = OffscreenTargetsAllocated,
             OffscreenTargetsReused = OffscreenTargetsReused,
+            DynamicTextBatchBreaks = DynamicTextBatchBreaks,
         };
         Array.Clear(_operations);
         ArrangedControls = 0;
         OffscreenTargetsAllocated = 0;
         OffscreenTargetsReused = 0;
+        DynamicTextBatchBreaks = 0;
         return snapshot;
     }
 
