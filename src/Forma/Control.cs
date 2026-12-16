@@ -1729,6 +1729,10 @@ namespace Forma
         internal void DrawTree(UIRenderContext context)
         {
             if ((Clip != null || ClipToBounds) && (Size.X <= 0 || Size.Y <= 0)) return;
+            // An explicit outer clip bounds the entire paint tree, including overflowing
+            // descendants. Effects, transforms and outlines can escape that clip.
+            if ((Clip != null || ClipToBounds) && OutlineBrush == null && Effect == null && RenderTransform == null
+                && context.IsOutsideActiveClip(Bounds)) return;
             context.PushTheme(ThemeOverride);
             try
             {

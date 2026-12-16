@@ -12,6 +12,8 @@ namespace Forma
     public sealed class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
+        private const int MaximumReusableCaptureTargets = 16;
+        private const long MaximumReusableCaptureBytes = 12L * 1024 * 1024;
         private const int MaximumCachedShadowKnockouts = 32;
         private const int MaximumCachedOuterShadowMasks = 8;
         private const int MaximumCachedOuterShadowTiles = 24;
@@ -32,6 +34,8 @@ namespace Forma
         private readonly Stack<ThemeScope> _themeStack = new Stack<ThemeScope>();
         private readonly List<Texture2D> _activeTransientTextures = new List<Texture2D>();
         private readonly List<Texture2D> _retiredTransientTextures = new List<Texture2D>();
+        private readonly List<RenderTarget2D> _reusableCaptureTargets = new List<RenderTarget2D>();
+        private long _reusableCaptureBytes;
         private readonly List<string> _compositorDiagnostics = new List<string>();
         private readonly HashSet<string> _reportedCompositorDiagnostics = new HashSet<string>(StringComparer.Ordinal);
         private TextLayoutEngine _textLayoutEngine = new TextLayoutEngine();
@@ -120,6 +124,15 @@ namespace Forma
             if (_clipStack.Count == 0) throw new InvalidOperationException("No clip is active.");
             _currentClip = _clipStack.Pop();
             RestartBatch();
+        }
+
+        internal bool IsOutsideActiveClip(Rectangle bounds)
+        {
+            if (_compositorDepth != 0 || _currentClip is not { } clip) return false;
+            if (clip.Width <= 0 || clip.Height <= 0) return true;
+            if (bounds.Intersects(clip)) return false;
+            // Logical edges can share a physical pixel at fractional scale.
+            return !ToPhysicalRectangle(bounds).Intersects(ToPhysicalRectangle(clip));
         }
         internal void PushTheme(Theme themeOverride)
         {
@@ -473,6 +486,7 @@ namespace Forma
             if (clipPath == null) throw new ArgumentNullException(nameof(clipPath));
             if (draw == null) throw new ArgumentNullException(nameof(draw));
             if (!_begun) throw new InvalidOperationException("Begin must be called before compositing a clip.");
+            if (IsOutsideActiveClip(bounds)) return;
             if (_compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth)
                 throw new InvalidOperationException($"Offscreen nesting cannot exceed {DrawingContextLimits.MaximumOffscreenNestingDepth}.");
             using var timing = FrameRecorder?.Measure(UIWorkKind.PathClip) ?? default;
@@ -498,7 +512,7 @@ namespace Forma
             if (_capturingCanvas || _compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth ||
                 physical.Width > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
                 physical.Height > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
-                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CachedCanvasTargetBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CachedCanvasTargetBytes - _reusableCaptureBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
             {
                 draw();
                 return;
@@ -1067,6 +1081,7 @@ namespace Forma
         }
         private bool TryMakeRoomForTransientTarget(long additionalBytes)
         {
+            TrimReusableCaptureTargets(additionalBytes);
             var bytes = GetTransientTextureBytes() + additionalBytes;
             if (bytes <= DrawingContextLimits.MaximumDeviceCacheBytes) return true;
             // The newest canvas target may be bound. The older slot can yield to other compositor work.
@@ -1077,7 +1092,7 @@ namespace Forma
         }
         private long GetTransientTextureBytes()
         {
-            var bytes = CachedCanvasTargetBytes;
+            var bytes = CachedCanvasTargetBytes + _reusableCaptureBytes;
             foreach (var texture in _activeTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             foreach (var texture in _retiredTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             return bytes;
@@ -1107,6 +1122,7 @@ namespace Forma
             }
 
             var requiredBytes = (long)width * height * 4;
+            TrimReusableCaptureTargets(requiredBytes);
             while (_canvasTargets.Count >= MaximumCachedCanvasTargets ||
                 (_canvasTargets.Count > 0 && GetTransientTextureBytes() + requiredBytes > DrawingContextLimits.MaximumDeviceCacheBytes))
                 EvictOldestCanvasTarget();
@@ -1150,12 +1166,73 @@ namespace Forma
         }
         private void RetireTransientTargets()
         {
-            DisposeTextures(_retiredTransientTextures);
+            // Captures stay unavailable for the intervening frame, the same lifetime used
+            // before disposing transient resources. A target can never be reused by a later
+            // clip or a nested capture in the same frame.
+            foreach (var texture in _retiredTransientTextures)
+            {
+                if (texture is RenderTarget2D target && !target.IsDisposed &&
+                    CaptureBytes(target.Width, target.Height) <= MaximumReusableCaptureBytes)
+                {
+                    var bytes = CaptureBytes(target.Width, target.Height);
+                    while (_reusableCaptureTargets.Count >= MaximumReusableCaptureTargets ||
+                        _reusableCaptureBytes + bytes > MaximumReusableCaptureBytes)
+                        EvictReusableCaptureTarget(0, dispose: true);
+                    _reusableCaptureTargets.Add(target);
+                    _reusableCaptureBytes += bytes;
+                }
+                else
+                {
+                    texture.Dispose();
+                }
+            }
+            _retiredTransientTextures.Clear();
             _retiredTransientTextures.AddRange(_activeTransientTextures);
             _activeTransientTextures.Clear();
         }
+
+        private static long CaptureBytes(int width, int height) => (long)width * height * 4;
+
+        private RenderTarget2D GetCaptureTarget(int width, int height)
+        {
+            for (var index = _reusableCaptureTargets.Count - 1; index >= 0; index--)
+            {
+                var target = _reusableCaptureTargets[index];
+                if (target.IsDisposed || target.Width != width || target.Height != height) continue;
+                EvictReusableCaptureTarget(index, dispose: false);
+                if (FrameRecorder is { } reused) reused.OffscreenTargetsReused++;
+                return target;
+            }
+
+            EnsureTransientTargetBudget(CaptureBytes(width, height));
+            var result = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0,
+                RenderTargetUsage.PreserveContents);
+            if (FrameRecorder is { } allocated) allocated.OffscreenTargetsAllocated++;
+            return result;
+        }
+
+        private void TrimReusableCaptureTargets(long additionalBytes)
+        {
+            while (_reusableCaptureTargets.Count > 0 && GetTransientTextureBytes() + additionalBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+                EvictReusableCaptureTarget(0, dispose: true);
+        }
+
+        private void EvictReusableCaptureTarget(int index, bool dispose)
+        {
+            var target = _reusableCaptureTargets[index];
+            _reusableCaptureTargets.RemoveAt(index);
+            _reusableCaptureBytes -= CaptureBytes(target.Width, target.Height);
+            if (dispose) target.Dispose();
+        }
+
+        private void ClearReusableCaptureTargets()
+        {
+            DisposeTextures(_reusableCaptureTargets);
+            _reusableCaptureBytes = 0;
+        }
         private void OnDeviceReset(object sender, EventArgs args)
         {
+            ClearReusableCaptureTargets();
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
             _textShadowMasks?.Dispose();
@@ -1197,10 +1274,7 @@ namespace Forma
             if (supersample)
                 target = GetCanvasTarget(width, height);
             else
-            {
-                EnsureTransientTargetBudget((long)width * height * 4);
-                target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
-            }
+                target = GetCaptureTarget(width, height);
             var previousBackBufferUsage = GraphicsDevice.PresentationParameters.RenderTargetUsage;
             var previousCaptureOrigin = _captureOrigin;
             var previousDisplayScale = DisplayScale;
@@ -1339,6 +1413,7 @@ namespace Forma
             _glyphHalos?.Dispose();
             GraphicsDevice.DeviceReset -= OnDeviceReset;
             DisposeTextures(_canvasTargets);
+            ClearReusableCaptureTargets();
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);

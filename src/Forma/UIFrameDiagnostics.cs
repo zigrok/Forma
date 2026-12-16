@@ -18,7 +18,11 @@ public readonly record struct UIFrameDiagnostics(
     UIWorkMeasurement Attachment,
     UIWorkMeasurement Detachment,
     UIWorkMeasurement StyleEvaluation,
-    UIWorkMeasurement PathClip);
+    UIWorkMeasurement PathClip)
+{
+    public int OffscreenTargetsAllocated { get; init; }
+    public int OffscreenTargetsReused { get; init; }
+}
 
 public sealed partial class UIContext
 {
@@ -51,6 +55,8 @@ internal sealed class UIWorkRecorder
 {
     private readonly (int Count, long TimestampTicks)[] _operations = new (int, long)[(int)UIWorkKind.PathClip + 1];
     internal int ArrangedControls { get; set; }
+    internal int OffscreenTargetsAllocated { get; set; }
+    internal int OffscreenTargetsReused { get; set; }
 
     internal Scope Measure(UIWorkKind kind) => new(this, kind);
 
@@ -58,9 +64,15 @@ internal sealed class UIWorkRecorder
     {
         var snapshot = new UIFrameDiagnostics(Get(UIWorkKind.Update), Get(UIWorkKind.Draw), Get(UIWorkKind.Layout),
             ArrangedControls, Get(UIWorkKind.Attachment), Get(UIWorkKind.Detachment),
-            Get(UIWorkKind.StyleEvaluation), Get(UIWorkKind.PathClip));
+            Get(UIWorkKind.StyleEvaluation), Get(UIWorkKind.PathClip))
+        {
+            OffscreenTargetsAllocated = OffscreenTargetsAllocated,
+            OffscreenTargetsReused = OffscreenTargetsReused,
+        };
         Array.Clear(_operations);
         ArrangedControls = 0;
+        OffscreenTargetsAllocated = 0;
+        OffscreenTargetsReused = 0;
         return snapshot;
     }
 
