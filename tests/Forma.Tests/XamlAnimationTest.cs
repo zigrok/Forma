@@ -130,7 +130,7 @@ namespace Forma.Tests
             {
                 var clock = storyboard.Begin(root);
                 clock.Stop();
-                Assert.That(XamlAttachment.GetActiveSessionCounts(root), Is.EqualTo((0, 0)));
+                Assert.That(ViewAttachment.GetActiveSessionCounts(root), Is.EqualTo((0, 0)));
             }
         }
 
@@ -145,7 +145,7 @@ namespace Forma.Tests
 
             context.Update(Time(TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
 
-            Assert.That(XamlAttachment.GetActiveSessionCounts(root).Participants, Is.Zero);
+            Assert.That(ViewAttachment.GetActiveSessionCounts(root).Participants, Is.Zero);
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace Forma.Tests
             {
                 storyboard.Begin(root);
                 context.Update(Time(TimeSpan.FromSeconds(1)), new MouseState(), new KeyboardState());
-                Assert.That(XamlAttachment.GetActiveSessionCounts(root), Is.EqualTo((1, 0)));
+                Assert.That(ViewAttachment.GetActiveSessionCounts(root), Is.EqualTo((1, 0)));
             }
         }
 

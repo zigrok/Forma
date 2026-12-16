@@ -276,15 +276,15 @@ public sealed class FormaCssTest
         var label = Find<Label>(view, "L");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
 
-        Forma.Xaml.ThemeResources.Apply(view, "dark");
+        Forma.ThemeResources.Apply(view, "dark");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.Black));
         Assert.That(label.Opacity, Is.EqualTo(0.5f));
         Assert.That(view.GetData("theme"), Is.EqualTo("dark"));
 
-        Forma.Xaml.ThemeResources.Apply(view, "light");
+        Forma.ThemeResources.Apply(view, "light");
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(Color.White));
 
-        Forma.Xaml.ThemeResources.Apply(view, null);
+        Forma.ThemeResources.Apply(view, null);
         Assert.That(((SolidColorBrush)border.Background!).Color, Is.EqualTo(new Color(0x11, 0x22, 0x33)));
         Assert.That(view.GetData("theme"), Is.Null);
     }
@@ -301,7 +301,7 @@ public sealed class FormaCssTest
         var view = Build(result);
         Assert.That(view.GetData("dir"), Is.EqualTo("rtl"));
         Assert.That(view.GetData("lang"), Is.EqualTo("ar"));
-        Forma.Xaml.Localization.Apply(view, key => key == "menu.play" ? "Jogar" : "Sair");
+        Forma.Localization.Apply(view, key => key == "menu.play" ? "Jogar" : "Sair");
         Assert.That(Find<Button>(view, "P").Text, Is.EqualTo("Jogar"));
         Assert.That(Find<Label>(view, "Q").Text, Is.EqualTo("Sair"));
 

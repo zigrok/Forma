@@ -409,7 +409,7 @@ namespace Forma
         {
             if (slot.Realization != null) return slot.Realization.Container;
             var container = TakePooledContainer(slot.Item);
-            if (container != null) XamlAttachment.RenewDisposedScope(container);
+            if (container != null) ViewAttachment.RenewDisposedScope(container);
             IDisposable style = null;
             try
             {

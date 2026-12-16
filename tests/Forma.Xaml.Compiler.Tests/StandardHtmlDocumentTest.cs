@@ -66,7 +66,7 @@ public sealed class StandardHtmlDocumentTest
         view.Size = context.ViewportSize;
         context.Add(view);
         context.Layout();
-        var scope = Forma.Xaml.NameScope.GetNameScope(view)!;
+        var scope = Forma.NameScope.GetNameScope(view)!;
         var card = scope.Find<Border>("Card");
         var save = scope.Find<Button>("Save");
 

@@ -482,7 +482,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
     {
         var formaReference = module.AssemblyReferences.Single(reference => reference.Name == "Forma");
         var formaAssembly = typeSystem.Resolve(formaReference);
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var loaderType = formaAssembly.MainModule.GetType("Forma.ViewLoader");
         var generatedPopulate = generatedType.Methods.Single(method => method.Name == "Populate");
         var serviceProvider = module.ImportReference(typeof(IServiceProvider));
@@ -530,13 +530,13 @@ public sealed class CompileFormaXaml : FormaXamlTask
         if (lowered.Templates.Count == 0) return;
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var compiledBindingType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBinding");
         var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBindingSource");
         var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
         var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.DynamicResource");
         var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
-        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.Xaml.ResourceDictionary");
+        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
         var styleType = formaAssembly.MainModule.GetType("Forma.Xaml.Style");
         var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSetter`1");
         var styleEngineType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleEngine");
@@ -804,7 +804,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         if (lowered.Templates.Count == 0) return;
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.Xaml.ResourceDictionary");
+        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
         var dataTemplateType = formaAssembly.MainModule.GetType("Forma.DataTemplate");
         var controlTemplateType = formaAssembly.MainModule.GetType("Forma.ControlTemplate");
         var itemsPanelTemplateType = formaAssembly.MainModule.GetType("Forma.ItemsPanelTemplate");
@@ -813,7 +813,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var itemsFactoryType = formaAssembly.MainModule.GetType("Forma.ItemsPanelTemplateFactory");
         var resourcesGetter = module.ImportReference(FindProperty(controlType, "Resources")!.GetMethod);
         var addResource = module.ImportReference(resourceDictionaryType.Methods.Single(method => method.Name == "Add" && method.Parameters.Count == 2 && method.Parameters[0].ParameterType.FullName == "System.String"));
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
         var controls = OwnerNodes(lowered).Where(node => IsControl(ResolveObjectType(typeSystem, module, node, lowered), controlType)).ToArray();
@@ -968,14 +968,14 @@ public sealed class CompileFormaXaml : FormaXamlTask
         if (storyboardNodes.Length == 0 && triggerNodes.Length == 0 && propertyTriggerNodes.Length == 0) return;
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.Xaml.ResourceDictionary");
+        var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
         var storyboardType = formaAssembly.MainModule.GetType("Forma.Xaml.Storyboard");
         var repeatBehaviorType = formaAssembly.MainModule.GetType("Forma.Xaml.RepeatBehavior");
         var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
         var keyFrameDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.KeyFrame`1");
         var timelineDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.Timeline`1");
         var compiledTriggerType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledStoryboardTrigger");
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
         var storyboardConstructor = module.ImportReference(storyboardType.Methods.Single(method => method.IsConstructor));
@@ -1166,8 +1166,8 @@ public sealed class CompileFormaXaml : FormaXamlTask
     {
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var compiledEventType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledEvent");
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var compiledEventType = formaAssembly.MainModule.GetType("Forma.CompiledEvent");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
         var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
         var attachDefinition = module.ImportReference(compiledEventType.Methods.Single(method => method.Name == "Attach"));
@@ -1222,7 +1222,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         if (references.Length == 0) return;
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
         var dynamicResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.DynamicResource");
         var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
@@ -1305,7 +1305,7 @@ public sealed class CompileFormaXaml : FormaXamlTask
         var dataContextType = ResolveDataType(typeSystem, module, lowered);
         var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
         var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-        var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+        var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
         var compiledBindingType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBinding");
         var compiledBindingSourceType = formaAssembly.MainModule.GetType("Forma.Xaml.CompiledBindingSource");
         var bindingAdaptersType = formaAssembly.MainModule.GetType("Forma.Xaml.BindingTargetAdapters");
@@ -1564,13 +1564,13 @@ public sealed class CompileFormaXaml : FormaXamlTask
             if (styleNodes.Length == 0) return;
             var formaAssembly = typeSystem.Resolve(module.AssemblyReferences.Single(reference => reference.Name == "Forma"));
             var controlType = formaAssembly.MainModule.GetType("Forma.Control");
-            var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.Xaml.ResourceDictionary");
+            var resourceDictionaryType = formaAssembly.MainModule.GetType("Forma.ResourceDictionary");
             var styleType = formaAssembly.MainModule.GetType("Forma.Xaml.Style");
             var styleSetterDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.StyleSetter`1");
             var xamlPropertyDefinition = formaAssembly.MainModule.GetType("Forma.Xaml.XamlProperty`1");
             var styleEngineType = formaAssembly.MainModule.GetType("Forma.Xaml.StyleEngine");
             var staticResourceType = formaAssembly.MainModule.GetType("Forma.Xaml.StaticResource");
-            var nameScopeType = formaAssembly.MainModule.GetType("Forma.Xaml.NameScope");
+            var nameScopeType = formaAssembly.MainModule.GetType("Forma.NameScope");
             var findOrdinal = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByOrdinal" && method.IsPublic && method.Parameters.Count == 2));
             var findName = module.ImportReference(nameScopeType.Methods.Single(method => method.Name == "FindControlByName" && method.IsPublic && method.Parameters.Count == 2));
             var styleConstructor = module.ImportReference(styleType.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 1 &&

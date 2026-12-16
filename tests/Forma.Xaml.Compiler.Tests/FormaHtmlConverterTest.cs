@@ -914,9 +914,9 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         var root = (Control)FormaXamlCompiler.CreateSre().CompileSre(result.Xaml, "t.html.xaml").Build(null);
 
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Rule").Count, Is.EqualTo(1));
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#Hr").Count, Is.EqualTo(1));
-        Assert.That(Forma.Xaml.StyleQuery.Select(root, "#P").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#Rule").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#Hr").Count, Is.EqualTo(1));
+        Assert.That(Forma.StyleQuery.Select(root, "#P").Count, Is.EqualTo(1));
     }
 
     [Test]

@@ -5,7 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     /// <summary>One style rule considered for a control: whether it matched, and if not, why.</summary>
     public sealed class StyleRuleInspection

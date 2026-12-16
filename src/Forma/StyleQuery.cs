@@ -4,7 +4,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     /// <summary>
     /// The equivalent of <c>document.querySelectorAll</c>: finds the controls under a root that match a style selector, using the same

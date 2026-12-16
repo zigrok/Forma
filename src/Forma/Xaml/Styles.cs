@@ -255,7 +255,7 @@ namespace Forma.Xaml
         }
     }
 
-    internal sealed class StyleTransitionClock<T> : IXamlUpdateParticipant, IDisposable
+    internal sealed class StyleTransitionClock<T> : IViewUpdateParticipant, IDisposable
     {
         private readonly Control _control;
         private readonly StyleTransition<T> _transition;
@@ -272,7 +272,7 @@ namespace Forma.Xaml
             _from = from;
             _to = to;
             _animationValue = XamlValues.Set(control, property, XamlValueLayer.Animation, from);
-            XamlAttachment.RegisterUpdateParticipant(control, this);
+            ViewAttachment.RegisterUpdateParticipant(control, this);
         }
 
         public static StyleTransitionClock<T> Start(
@@ -303,7 +303,7 @@ namespace Forma.Xaml
         {
             if (_disposed) return;
             _disposed = true;
-            XamlAttachment.UnregisterActivation(_control, null, this);
+            ViewAttachment.UnregisterActivation(_control, null, this);
             _animationValue?.Dispose();
             _animationValue = null;
         }
@@ -882,7 +882,7 @@ namespace Forma.Xaml
             if (endOrder > (long)uint.MaxValue + 1)
                 throw new InvalidOperationException("The process has exhausted its style rule positions.");
             var firstOrder = endOrder - snapshot.Length;
-            return XamlAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot, firstOrder));
+            return ViewAttachment.RegisterReactivatable(root, () => new StyleAttachment(root, snapshot, firstOrder));
         }
 
         /// <summary>

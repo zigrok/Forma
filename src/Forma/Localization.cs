@@ -3,7 +3,7 @@
 
 using System;
 
-namespace Forma.Xaml
+namespace Forma
 {
     /// <summary>
     /// The data-i18n convention (as i18next's DOM bindings use): controls authored with <c>data-i18n="menu.play"</c> carry the key as the

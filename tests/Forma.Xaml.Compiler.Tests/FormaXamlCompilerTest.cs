@@ -1409,11 +1409,11 @@ public class FormaXamlCompilerTest
             Assert.That(calls, Does.Contain("Forma.StackPanel..ctor"));
             Assert.That(calls, Does.Contain("Forma.ContentPresenter..ctor"));
             Assert.That(calls, Does.Contain("Forma.ItemsPresenter..ctor"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.ResourceDictionary.Add"));
+            Assert.That(calls, Does.Contain("Forma.ResourceDictionary.Add"));
             Assert.That(calls, Does.Contain("Forma.Xaml.Style.AddSetter"));
             Assert.That(calls, Does.Contain("Forma.Xaml.CompiledBinding.AttachOneWay"));
             Assert.That(calls, Does.Contain("Forma.Xaml.CompiledBinding.AttachTwoWay"));
-            Assert.That(calls, Does.Contain("Forma.Xaml.CompiledEvent.Attach"));
+            Assert.That(calls, Does.Contain("Forma.CompiledEvent.Attach"));
             Assert.That(calls, Does.Contain("Forma.Xaml.Storyboard.AddTimeline"));
             Assert.That(calls, Does.Contain("Forma.Xaml.CompiledStoryboardTrigger.AttachEvent"));
             Assert.That(calls, Does.Contain("Forma.Xaml.CompiledStoryboardTrigger.AttachProperty"));
