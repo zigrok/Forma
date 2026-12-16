@@ -84,6 +84,8 @@ namespace Forma
     {
         private readonly BoxShadowCollection _shadows = new BoxShadowCollection();
         private FractionalBorderPaint _fractionalPaint;
+        private (Vector2 Size, CornerRadius Radius) _outerPathGeometry;
+        private DrawingPath _outerPath;
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
         public Brush BorderTopBrush { get; set; }
@@ -187,7 +189,14 @@ namespace Forma
                 MathF.Max(0, CornerRadius.BottomRight - MathF.Max(right, bottom)),
                 MathF.Max(0, CornerRadius.BottomLeft - MathF.Max(left, bottom)));
             var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
-            var outer = GeometryPaths.Rectangle(Size, CornerRadius);
+            var outerGeometry = (Size, CornerRadius);
+            if (_outerPath == null || _outerPathGeometry != outerGeometry)
+            {
+                _outerPath = GeometryPaths.Rectangle(Size, CornerRadius);
+                _outerPath.Freeze();
+                _outerPathGeometry = outerGeometry;
+            }
+            var outer = _outerPath;
             for (var i = 0; PaintOuterShadows && i < _shadows.Count; i++)
             {
                 var shadow = _shadows[i];

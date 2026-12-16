@@ -30,6 +30,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateFrameDiagnostics(graphicsDevice);
     ValidateClippedTraversal(graphicsDevice);
     ValidateRetainedVectorFills(graphicsDevice);
+    ValidateRetainedRoundedClips(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
 }
@@ -45,6 +46,7 @@ ValidateControlComposition(graphicsDevice);
 ValidateFrameDiagnostics(graphicsDevice);
 ValidateClippedTraversal(graphicsDevice);
 ValidateRetainedVectorFills(graphicsDevice);
+ValidateRetainedRoundedClips(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
 ValidateGeometryComposition(graphicsDevice);
@@ -1015,6 +1017,35 @@ static void ValidateFrameDiagnostics(GraphicsDevice graphicsDevice)
     DrawContextFrame(graphicsDevice, ui, target);
     Require(ui.TakeFrameDiagnostics().OffscreenTargetsAllocated == 1, "A differently sized clip requires a compatible target.");
     Require(ReadPixels(target)[26 + 26 * target.Width] == Color.Transparent, "A resized clip cannot leak previous pixels.");
+}
+
+static void ValidateRetainedRoundedClips(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
+    var outer = new Border { Position = new Vector2(3, 3), Size = new Vector2(40, 34), CornerRadius = new CornerRadius(8) };
+    var inner = new Border { CornerRadius = new CornerRadius(4), Opacity = .6f };
+    inner.AddChild(new ColorRect { Color = Color.Gold });
+    outer.AddChild(inner);
+    ui.Add(outer);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var cold = ReadPixels(target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 2, "Both rounded masks must build on the first draw.");
+    Require(cold[3 + 3 * target.Width] == Color.Transparent &&
+        cold[18 + 18 * target.Width].A is > 140 and < 165, "The nested clips must preserve transparency and remove the rounded corner.");
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 0 && cold.SequenceEqual(ReadPixels(target)),
+        "Nested rounded clips must reuse the same mask meshes and preserve pixels.");
+
+    outer.Size = new Vector2(30, 29);
+    outer.CornerRadius = new CornerRadius(10);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 2 &&
+        ReadPixels(target)[38 + 20 * target.Width] == Color.Transparent,
+        "Changing the clip size and radius must prevent stale geometry and captured pixels.");
 }
 
 static void ValidateClippedTraversal(GraphicsDevice graphicsDevice)
