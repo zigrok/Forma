@@ -7,6 +7,7 @@
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Development-only Forma HTML and CSS hot reload host.</Description>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
