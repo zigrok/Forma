@@ -27,6 +27,7 @@ public static class FormaHtmlDialect
         new("ul, ol, li", "<ul><li><span>a</span></li></ul>", "VBoxContainer"),
         new("table", "<table><tr><td>a</td><td>b</td></tr></table>", "GridPanel"),
         new("f-border", "<f-border><span>a</span></f-border>", "Border"),
+        new("f-file-dialog", "<f-file-dialog></f-file-dialog>", "FileDialog"),
         new("f-scroll", "<f-scroll data-vertical=\"Auto\"><span>a</span></f-scroll>", "ScrollContainer"),
         new("f-group-box", "<f-group-box><span>a</span></f-group-box>", "GroupBox"),
         new("f-control", "<f-control type=\"Control\"></f-control>", "Control"),

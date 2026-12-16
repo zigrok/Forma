@@ -185,7 +185,7 @@ public sealed class FormaHtmlConverter
     private static readonly Dictionary<string, string> SelectorTypes = new(StringComparer.Ordinal)
     {
         ["button"] = "Button", ["span"] = "Label", ["p"] = "Label", ["label"] = "Label", ["h1"] = "Label", ["h2"] = "Label", ["h3"] = "Label", ["output"] = "Label",
-        ["input"] = "LineEdit", ["img"] = "Image", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
+        ["input"] = "LineEdit", ["img"] = "Image", ["div"] = "Control", ["f-border"] = "Border", ["f-group-box"] = "GroupBox", ["f-scroll"] = "ScrollContainer", ["f-file-dialog"] = "FileDialog", ["f-hbox"] = "HBoxContainer", ["f-vbox"] = "VBoxContainer",
         ["select"] = "OptionButton", ["li"] = "ListBoxItem", ["tr"] = "DataGridRow", ["textarea"] = "TextEdit", ["ul"] = "ItemsControl", ["ol"] = "ItemsControl", ["table"] = "DataGrid",
         ["f-path"] = "PathShape", ["f-ellipse"] = "EllipseShape", ["f-line"] = "LineShape",
         ["f-color-rect"] = "ColorRect", ["progress"] = "ProgressBar", ["f-radial-meter"] = "RadialMeter", ["f-overlay"] = "OverlayPanel", ["f-focus-group"] = "FocusGroup", ["details"] = "FoldableContainer", ["hr"] = "ColorRect", ["f-tab-container"] = "TabContainer", ["canvas"] = "CanvasView",
@@ -1160,6 +1160,7 @@ public sealed class FormaHtmlConverter
             case "button": return "Button";
             case "f-border": return "Border";
             case "f-scroll": return "ScrollContainer";
+            case "f-file-dialog": return "FileDialog";
             case "f-group-box": return "GroupBox";
             case "progress": return "ProgressBar";
             case "f-path": return "PathShape";

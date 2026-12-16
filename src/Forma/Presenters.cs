@@ -1509,6 +1509,7 @@ namespace Forma
         {
             var style = Owner.GetThemeStyleBox("panel");
             if (style != null) style.Draw(context, Bounds);
+            else if (Owner is FileDialog fileDialog) fileDialog.DrawDefaultPanel(context, Bounds);
             else
             {
                 context.Fill(Bounds, Owner.BackgroundColor ?? context.Theme.PanelColor);
@@ -1608,6 +1609,12 @@ namespace Forma
             _contentPresenter = new Label { Name = ContentControl.ContentPresenterPartName, MouseFilter = MouseFilter.Pass };
             _acceptButton = new Button { Name = AcceptDialog.AcceptButtonPartName };
             _cancelButton = new Button { Name = AcceptDialog.CancelButtonPartName };
+            if (owner is FileDialog)
+            {
+                _titlePresenter.Classes.Add("file-dialog-title");
+                _acceptButton.Classes.Add("file-dialog-accept");
+                _cancelButton.Classes.Add("file-dialog-cancel");
+            }
             AddChild(_titlePresenter);
             AddChild(_contentPresenter);
             AddChild(_acceptButton);
@@ -1616,12 +1623,20 @@ namespace Forma
 
         protected override void ArrangeChildren()
         {
-            var titleHeight = Math.Min(28, Size.Y);
+            var fileDialog = _owner as FileDialog;
+            var titleHeight = Math.Min(fileDialog?.DialogTitleHeight ?? 28, Size.Y);
             _titlePresenter.Text = _owner.Title;
             _titlePresenter.Font = _owner.Font;
             _titlePresenter.UIFont = _owner.UIFont;
-            _titlePresenter.Position = new Vector2(8, 0);
-            _titlePresenter.Size = new Vector2(Math.Max(0, Size.X - 16), titleHeight);
+            var titleInset = fileDialog?.DialogInset ?? 8;
+            _titlePresenter.Position = new Vector2(titleInset, 0);
+            _titlePresenter.Size = new Vector2(Math.Max(0, Size.X - 2 * titleInset), titleHeight);
+            if (fileDialog != null)
+            {
+                _titlePresenter.VerticalAlignment = VerticalAlignment.Center;
+                _titlePresenter.FontSize = Math.Max(0, fileDialog.TitleFontSize);
+                _titlePresenter.FontWeight = UIFontWeight.SemiBold;
+            }
             _contentPresenter.Text = _owner.DialogText;
             _contentPresenter.Font = _owner.Font;
             _contentPresenter.UIFont = _owner.UIFont;
@@ -1645,7 +1660,8 @@ namespace Forma
         internal override void Draw(UIRenderContext context)
         {
             DrawPanel(context);
-            context.Fill(new Rectangle(Bounds.X, Bounds.Y, Bounds.Width, Math.Min(28, Bounds.Height)), context.Theme.AccentColor);
+            if (_owner is not FileDialog)
+                context.Fill(new Rectangle(Bounds.X, Bounds.Y, Bounds.Width, Math.Min(28, Bounds.Height)), context.Theme.AccentColor);
             _owner.DrawDialogBody(context);
             DrawProjectedChildren(context);
         }

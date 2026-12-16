@@ -225,7 +225,7 @@ public static class FormaHtmlReference
     /// <summary>VS Code custom data for HTML: the dialect's elements and attributes with descriptions, for completion and hover.</summary>
     public static string HtmlCustomData()
     {
-        var elements = new[] { "div", "section", "nav", "main", "header", "footer", "span", "p", "label", "h1", "h2", "h3", "h4", "h5", "h6", "button", "input", "textarea", "select", "ul", "ol", "li", "table", "thead", "tbody", "tr", "td", "th", "progress", "details", "summary", "hr", "img", "dialog", "template", "slot", "f-border", "f-scroll", "f-group-box", "f-color-rect", "f-control" };
+        var elements = new[] { "div", "section", "nav", "main", "header", "footer", "span", "p", "label", "h1", "h2", "h3", "h4", "h5", "h6", "button", "input", "textarea", "select", "ul", "ol", "li", "table", "thead", "tbody", "tr", "td", "th", "progress", "details", "summary", "hr", "img", "dialog", "template", "slot", "f-border", "f-scroll", "f-file-dialog", "f-group-box", "f-color-rect", "f-control" };
         var attributes = new (string Name, string Description)[]
         {
             ("id", "Names the control (x:Name)."), ("class", "Style classes."), ("part", "Marks a template part for ::part()."),
