@@ -321,7 +321,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build and validate native ThorVG
         run: |
-          bash scripts/retry.sh make thorvg-spike
+          MACOSX_DEPLOYMENT_TARGET=12.0 bash scripts/retry.sh make thorvg-spike
           THORVG_SANITIZE=true THORVG_ARTIFACTS_DIR="$RUNNER_TEMP/forma-thorvg-sanitized" make thorvg-spike
       - name: Validate managed, package, conformance, and GPU matrices
         run: |
@@ -335,4 +335,4 @@ jobs:
       - name: Validate ThorVG dynamic and static NativeAOT
         run: |
           bash scripts/retry.sh make thorvg-nativeaot
-          bash scripts/retry.sh make thorvg-static-host
+          bash scripts/retry.sh bash scripts/test-thorvg-static-host.sh --use-built-archive
