@@ -154,6 +154,10 @@
       "description": "Forma dialect element. See html-css-support-matrix.md."
     },
     {
+      "name": "f-file-dialog",
+      "description": "Forma dialect element. See html-css-support-matrix.md."
+    },
+    {
       "name": "f-group-box",
       "description": "Forma dialect element. See html-css-support-matrix.md."
     },

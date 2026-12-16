@@ -130,6 +130,14 @@ Lowers to `Border`.
 <f-border><span>a</span></f-border>
 ```
 
+## f-file-dialog
+
+Lowers to `FileDialog`.
+
+```html
+<f-file-dialog></f-file-dialog>
+```
+
 ## f-scroll
 
 Lowers to `ScrollContainer`.

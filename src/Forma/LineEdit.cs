@@ -743,8 +743,15 @@ namespace Forma
         {
             if (!Flat)
             {
-                context.Fill(Bounds, context.Theme.BackgroundColor);
-                context.Border(Bounds, Context?.FocusedControl == this ? context.Theme.FocusColor : context.Theme.PanelBorderColor);
+                var focused = Context?.FocusedControl == this;
+                if ((focused && ThemeStyleOverrides.TryGetValue("focus", out var chrome)) ||
+                    ThemeStyleOverrides.TryGetValue("normal", out chrome))
+                    chrome.Draw(context, Bounds);
+                else
+                {
+                    context.Fill(Bounds, context.Theme.BackgroundColor);
+                    context.Border(Bounds, focused ? context.Theme.FocusColor : context.Theme.PanelBorderColor);
+                }
             }
             if (EffectiveUIFont != null)
             {

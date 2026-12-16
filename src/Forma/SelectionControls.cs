@@ -2027,7 +2027,12 @@ namespace Forma
         }
         internal void DrawItemList(UIRenderContext context)
         {
-            context.Fill(Bounds, context.Theme.BackgroundColor); context.Border(Bounds, context.Theme.PanelBorderColor);
+            if (ThemeStyleOverrides.TryGetValue("panel", out var chrome)) chrome.Draw(context, Bounds);
+            else
+            {
+                context.Fill(Bounds, context.Theme.BackgroundColor);
+                context.Border(Bounds, context.Theme.PanelBorderColor);
+            }
 
             // Nothing here was bounded by the control: an item wider or lower than the list drew
             // straight over whatever sat beside it. A folder favourited by its full path is enough
