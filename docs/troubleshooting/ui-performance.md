@@ -48,6 +48,12 @@ path. Forma can retain small meshes for repeated transforms and stroke
 styles. Brush and clip changes use the current paint state. Keep paths
 mutable when their commands need to change between draws.
 
+When a canvas paints many adjacent solid shapes, use
+`DrawingContext.BatchVectorDraws()` around that drawing code. It combines
+solid triangle submissions and preserves the drawing order through fills,
+text, and images. Compare `SolidTriangleSubmissions` and the rendered pixels
+before and after batching.
+
 Run an example and open and close its dialog a few times.
 
 ```sh

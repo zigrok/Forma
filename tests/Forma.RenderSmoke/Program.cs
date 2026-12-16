@@ -44,6 +44,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateRetainedRoundedClips(graphicsDevice);
     ValidateInteriorRoundedClip(graphicsDevice);
     ValidateCanvasVectorBatch(graphicsDevice);
+    ValidateMixedVectorBatch(graphicsDevice);
     ValidatePaintOnlyFocusAnimation(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
@@ -64,6 +65,7 @@ ValidateRetainedVectorStrokes(graphicsDevice);
 ValidateRetainedRoundedClips(graphicsDevice);
 ValidateInteriorRoundedClip(graphicsDevice);
 ValidateCanvasVectorBatch(graphicsDevice);
+ValidateMixedVectorBatch(graphicsDevice);
 ValidatePaintOnlyFocusAnimation(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
@@ -633,6 +635,58 @@ static void ValidateRetainedVectorFills(GraphicsDevice graphicsDevice)
     {
         DrawContextFrame(graphicsDevice, ui, target);
         return ReadPixels(target);
+    }
+}
+
+static void ValidateMixedVectorBatch(GraphicsDevice graphicsDevice)
+{
+    const int size = 40;
+    using var ui = new UIContext { ViewportSize = new Vector2(size), FrameDiagnosticsEnabled = true, DisplayScale = 2 };
+    using var target = new RenderTarget2D(graphicsDevice, size * 2, size * 2, false, SurfaceFormat.Color,
+        DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    using var image = new Texture2D(graphicsDevice, 1, 1);
+    image.SetData(new[] { Color.White });
+    var canvas = new CanvasView { Size = ui.ViewportSize, Antialias = true };
+    ui.Add(canvas);
+    var path = DrawingPath.Parse("M2 2 H33 V34 H2 Z");
+    var line = DrawingPath.Parse("M3 4 L35 34");
+    var brush = new SolidColorBrush(Color.Gold * .75f);
+    var vertices = new VertexPositionColor[]
+    {
+        new(new Vector3(5.25f, 6.5f, 0), Color.Red * .5f),
+        new(new Vector3(30.75f, 8.25f, 0), Color.Red * .5f),
+        new(new Vector3(16.5f, 31.25f, 0), Color.Red * .5f),
+    };
+    var batched = false;
+    canvas.Rendering += (_, frame) =>
+    {
+        var drawing = frame.Drawing;
+        if (batched) drawing.BatchVectorDraws(Paint);
+        else Paint();
+
+        void Paint()
+        {
+            drawing.FillPath(path, Color.Purple * .4f);
+            drawing.StrokePath(line, brush, Rectangle.Empty, 4, Matrix.Identity);
+            Require(drawing.TryDrawTriangles(vertices, vertices.Length), "Expected prepared triangles to be accepted.");
+            drawing.FillRectangle(new Rectangle(12, 9, 15, 20), Color.Olive);
+            drawing.FillPath(path, Color.Blue * .2f);
+            drawing.DrawImage(image, null, new Rectangle(0, 0, 12, 12), Matrix.CreateTranslation(8, 13, 0), Color.Orange);
+            drawing.StrokePath(line, brush, Rectangle.Empty, 1, Matrix.Identity);
+        }
+    };
+
+    var immediate = Render();
+    batched = true;
+    var retained = Render();
+    Require(immediate.Pixels.SequenceEqual(retained.Pixels), "Batching mixed draw calls must preserve overlap and antialiasing.");
+    Require(immediate.Submissions == 5 && retained.Submissions == 3,
+        $"Expected solid submissions to fall from 5 to 3, got {immediate.Submissions} to {retained.Submissions}.");
+
+    (Color[] Pixels, int Submissions) Render()
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        return (ReadPixels(target), ui.TakeFrameDiagnostics().SolidTriangleSubmissions);
     }
 }
 

@@ -912,9 +912,8 @@ namespace Forma
             }
             BeginBatch();
         }
-        // A typed canvas replay issues only solid meshes. Its clip and paint state is
-        // resolved into each mesh before submission, so adjacent triangles share one
-        // GPU state while retaining the caller's primitive order.
+        // Clip and paint state is resolved into each mesh before submission.
+        // Other drawing operations flush the batch to keep the caller's paint order.
         internal void DrawCanvasVectorBatch(Action draw)
         {
             if (_canvasBatch != null)
@@ -936,11 +935,31 @@ namespace Forma
             }
         }
 
-        private void FlushCanvasVectorBatch()
+        internal void FlushCanvasVectorBatch()
         {
             var count = _canvasVertexCount;
             _canvasVertexCount = 0;
             if (count != 0) DrawTriangles(_canvasBatch, count);
+        }
+
+        private Span<VertexPositionColor> CanvasBatchSpace(int vertexCount)
+        {
+            if (_canvasBatch == null) return default;
+            if (vertexCount > CanvasBatchVertices - _canvasVertexCount) FlushCanvasVectorBatch();
+            return vertexCount <= CanvasBatchVertices ? _canvasBatch.AsSpan(_canvasVertexCount, vertexCount) : default;
+        }
+
+        internal void DrawPreparedTriangles(VertexPositionColor[] vertices, int vertexCount)
+        {
+            var batch = CanvasBatchSpace(vertexCount);
+            if (batch.IsEmpty)
+            {
+                DrawTriangles(vertices, vertexCount);
+                return;
+            }
+
+            vertices.AsSpan(0, vertexCount).CopyTo(batch);
+            _canvasVertexCount += vertexCount;
         }
 
         internal void Draw(DrawingMesh mesh, Func<Vector2, Color> colorAt)
@@ -948,15 +967,12 @@ namespace Forma
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
             var vertexCount = mesh.Indices.Length;
-            if (_canvasBatch is { } batch)
+            var batch = CanvasBatchSpace(vertexCount);
+            if (!batch.IsEmpty)
             {
-                if (vertexCount > CanvasBatchVertices - _canvasVertexCount) FlushCanvasVectorBatch();
-                if (vertexCount <= CanvasBatchVertices)
-                {
-                    WriteVertices(mesh, colorAt, batch.AsSpan(_canvasVertexCount, vertexCount));
-                    _canvasVertexCount += vertexCount;
-                    return;
-                }
+                WriteVertices(mesh, colorAt, batch);
+                _canvasVertexCount += vertexCount;
+                return;
             }
             var vertices = ArrayPool<VertexPositionColor>.Shared.Rent(vertexCount);
             try
@@ -1001,6 +1017,7 @@ namespace Forma
         internal void DrawTextured(DrawingMesh mesh, Texture2D texture, Func<Vector2, (Vector2 Coordinate, Color Color)> sampleAt, ImageSamplingMode samplingMode, ImageTileMode tileMode)
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0 || texture == null) return;
+            FlushCanvasVectorBatch();
             if (sampleAt == null) throw new ArgumentNullException(nameof(sampleAt));
             _spriteBatch.End();
             var vertexCount = mesh.Indices.Length;
