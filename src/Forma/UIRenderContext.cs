@@ -13,6 +13,7 @@ namespace Forma
     public sealed class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
+        private const int CanvasBatchVertices = 6144;
         private const int MaximumReusableCaptureTargets = 16;
         private const long MaximumReusableCaptureBytes = 12L * 1024 * 1024;
         private const int MaximumCachedShadowKnockouts = 32;
@@ -42,6 +43,8 @@ namespace Forma
         private TextLayoutEngine _textLayoutEngine = new TextLayoutEngine();
         private bool _useUnadjustedGlyphCoverage;
         private bool _begun;
+        private VertexPositionColor[] _canvasBatch;
+        private int _canvasVertexCount;
         private int _compositorDepth;
         private Rectangle? _currentClip;
         private Vector2 _captureOrigin;
@@ -906,22 +909,68 @@ namespace Forma
             }
             BeginBatch();
         }
+        // A typed canvas replay issues only solid meshes. Its clip and paint state is
+        // resolved into each mesh before submission, so adjacent triangles share one
+        // GPU state while retaining the caller's primitive order.
+        internal void DrawCanvasVectorBatch(Action draw)
+        {
+            if (_canvasBatch != null)
+            {
+                draw();
+                return;
+            }
+            var batch = ArrayPool<VertexPositionColor>.Shared.Rent(CanvasBatchVertices);
+            _canvasBatch = batch;
+            try { draw(); }
+            finally
+            {
+                try { FlushCanvasVectorBatch(); }
+                finally
+                {
+                    _canvasBatch = null;
+                    ArrayPool<VertexPositionColor>.Shared.Return(batch);
+                }
+            }
+        }
+
+        private void FlushCanvasVectorBatch()
+        {
+            var count = _canvasVertexCount;
+            _canvasVertexCount = 0;
+            if (count != 0) DrawTriangles(_canvasBatch, count);
+        }
+
         internal void Draw(DrawingMesh mesh, Func<Vector2, Color> colorAt)
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
             var vertexCount = mesh.Indices.Length;
+            if (_canvasBatch is { } batch)
+            {
+                if (vertexCount > CanvasBatchVertices - _canvasVertexCount) FlushCanvasVectorBatch();
+                if (vertexCount <= CanvasBatchVertices)
+                {
+                    WriteVertices(mesh, colorAt, batch.AsSpan(_canvasVertexCount, vertexCount));
+                    _canvasVertexCount += vertexCount;
+                    return;
+                }
+            }
             var vertices = ArrayPool<VertexPositionColor>.Shared.Rent(vertexCount);
             try
             {
-                for (var index = 0; index < vertexCount; index++)
-                {
-                    var point = mesh.Vertices[mesh.Indices[index]];
-                    vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
-                }
+                WriteVertices(mesh, colorAt, vertices.AsSpan(0, vertexCount));
                 DrawTriangles(vertices, vertexCount);
             }
             finally { ArrayPool<VertexPositionColor>.Shared.Return(vertices); }
+        }
+
+        private static void WriteVertices(DrawingMesh mesh, Func<Vector2, Color> colorAt, Span<VertexPositionColor> vertices)
+        {
+            for (var index = 0; index < vertices.Length; index++)
+            {
+                var point = mesh.Vertices[mesh.Indices[index]];
+                vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
+            }
         }
 
         internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount, Vector2 offset = default)
@@ -938,6 +987,7 @@ namespace Forma
             {
                 pass.Apply();
                 GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                if (FrameRecorder is { } recorder) recorder.SolidTriangleSubmissions++;
             }
             _basicEffect.Texture = null;
             _basicEffect.TextureEnabled = false;
@@ -968,10 +1018,13 @@ namespace Forma
                 GraphicsDevice.BlendState = BlendState.AlphaBlend;
                 GraphicsDevice.DepthStencilState = DepthStencilState.None;
                 GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
-                GraphicsDevice.SamplerStates[0] = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
+                var sampler = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
                 foreach (var pass in _basicEffect.CurrentTechnique.Passes)
                 {
                     pass.Apply();
+                    // BasicEffect can install the sampler from shader metadata. The image
+                    // owner's explicit sampling mode must take precedence.
+                    GraphicsDevice.SamplerStates[0] = sampler;
                     GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
                 }
                 _basicEffect.Texture = null;

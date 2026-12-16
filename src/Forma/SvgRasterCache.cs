@@ -176,6 +176,9 @@ namespace Forma
         private long _rasterTicks;
         private string _lastDiagnostic = string.Empty;
 
+        private static Rectangle UnionRegion(Rectangle previous, Rectangle added) =>
+            previous.IsEmpty ? added : Rectangle.Union(previous, added);
+
         internal SvgRasterAtlasStore(SvgRasterCacheOptions options)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -252,7 +255,8 @@ namespace Forma
             // cannot see uninitialized GPU memory around an entry.
             var dirty = bounds;
             dirty.Inflate(_options.Padding, _options.Padding);
-            page.DirtyBounds = page.DirtyBounds.IsEmpty ? dirty : Rectangle.Union(page.DirtyBounds, dirty);
+            page.DirtyBounds = UnionRegion(page.DirtyBounds, dirty);
+            page.OccupiedBounds = UnionRegion(page.OccupiedBounds, dirty);
             page.LastUsedFrame = _frame;
             var entry = new SvgRasterAtlasEntry(key, pageIndex, bounds);
             page.Keys.Add(key);
@@ -303,7 +307,7 @@ namespace Forma
             ThrowIfDisposed();
             foreach (var page in _pages)
             {
-                page.DirtyBounds = new Rectangle(0, 0, _options.PageWidth, _options.PageHeight);
+                page.DirtyBounds = page.OccupiedBounds;
                 foreach (var key in page.Keys)
                     if (_entries.TryGetValue(key, out var entry)) entry.Uploaded = false;
             }
@@ -438,11 +442,11 @@ namespace Forma
 
             var evicted = _pages[evictionIndex];
             var evictedCount = evicted.Keys.Count;
-            foreach (var key in evicted.Keys) _entries.Remove(key);
+            foreach (var key in evicted.Keys)
+                if (_entries.Remove(key, out var retired)) retired.Uploaded = false;
             _evictions = checked(_evictions + evictedCount);
             _lastDiagnostic = $"Evicted {evictedCount} SVG rasters from the least-recently-used inactive atlas page.";
-            evicted.Reset();
-            evicted.DirtyBounds = new Rectangle(0, 0, _options.PageWidth, _options.PageHeight);
+            evicted.Reset(_options.PageWidth);
             PruneDocuments();
             if (!evicted.Allocator.TryAllocate(width, height, _options.Padding, out bounds))
             {
@@ -542,13 +546,17 @@ namespace Forma
             internal byte[] Pixels { get; }
             internal List<SvgRasterKey> Keys { get; } = new List<SvgRasterKey>();
             internal Rectangle DirtyBounds { get; set; }
+            internal Rectangle OccupiedBounds { get; set; }
             internal long LastUsedFrame { get; set; }
 
-            internal void Reset()
+            internal void Reset(int pageWidth)
             {
                 Allocator.Reset();
-                Array.Clear(Pixels, 0, Pixels.Length);
+                var occupied = OccupiedBounds;
+                for (var row = occupied.Top; row < occupied.Bottom; row++)
+                    Pixels.AsSpan((row * pageWidth + occupied.X) * 4, occupied.Width * 4).Clear();
                 Keys.Clear();
+                OccupiedBounds = DirtyBounds = Rectangle.Empty;
                 LastUsedFrame = 0;
             }
         }

@@ -28,6 +28,8 @@ public readonly record struct UIFrameDiagnostics(
     public int PathFillTessellations { get; init; }
     /// <summary>Geometry meshes built for composited paths.</summary>
     public int ClipMeshesBuilt { get; init; }
+    /// <summary>Solid triangle draw submissions issued by the Forma renderer.</summary>
+    public int SolidTriangleSubmissions { get; init; }
 }
 
 public sealed partial class UIContext
@@ -66,6 +68,7 @@ internal sealed class UIWorkRecorder
     internal int DynamicTextBatchBreaks { get; set; }
     internal int PathFillTessellations { get; set; }
     internal int ClipMeshesBuilt { get; set; }
+    internal int SolidTriangleSubmissions { get; set; }
 
     internal Scope Measure(UIWorkKind kind) => new(this, kind);
 
@@ -80,6 +83,7 @@ internal sealed class UIWorkRecorder
             DynamicTextBatchBreaks = DynamicTextBatchBreaks,
             PathFillTessellations = PathFillTessellations,
             ClipMeshesBuilt = ClipMeshesBuilt,
+            SolidTriangleSubmissions = SolidTriangleSubmissions,
         };
         Array.Clear(_operations);
         ArrangedControls = 0;
@@ -88,6 +92,7 @@ internal sealed class UIWorkRecorder
         DynamicTextBatchBreaks = 0;
         PathFillTessellations = 0;
         ClipMeshesBuilt = 0;
+        SolidTriangleSubmissions = 0;
         return snapshot;
     }
 
