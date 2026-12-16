@@ -29,6 +29,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateControlComposition(graphicsDevice);
     ValidateFrameDiagnostics(graphicsDevice);
     ValidateClippedTraversal(graphicsDevice);
+    ValidateRetainedVectorFills(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
 }
@@ -43,6 +44,7 @@ ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
 ValidateFrameDiagnostics(graphicsDevice);
 ValidateClippedTraversal(graphicsDevice);
+ValidateRetainedVectorFills(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
 ValidateGeometryComposition(graphicsDevice);
@@ -455,6 +457,66 @@ static void ValidateSvgConsumerSurfaces(GraphicsDevice graphicsDevice, UIFontFac
     Require(pixels[102 + 8 * target.Width].B > 200 && pixels[102 + 8 * target.Width].R < 40, "Image bitmap sources must retain precedence over vector and scalable sources.");
     Require(pixels.Skip(18 + 28 * target.Width).Take(12 * 10).Any(pixel => pixel.R > 200 && pixel.B > 200), "ImageDrawing transforms must be preserved for scalable sources.");
     Require(warm.Rasterizations == populated.Rasterizations && warm.Uploads == populated.Uploads, "Warm scalable consumer frames must share cached raster variants.");
+}
+
+static void ValidateRetainedVectorFills(GraphicsDevice graphicsDevice)
+{
+    const string iconPath = "M0 12 C0 3 8 0 16 0 C24 0 32 3 32 12 V24 C32 32 24 36 16 36 C8 36 0 32 0 24 Z";
+    var mutable = new PathGeometry { Data = iconPath };
+    var frozen = new PathGeometry { Data = iconPath };
+    frozen.Freeze();
+    using var ui = new UIContext { ViewportSize = new Vector2(128, 96), FrameDiagnosticsEnabled = true };
+    var root = new Control { Size = ui.ViewportSize };
+    ui.Add(root);
+    var icons = Enumerable.Range(0, 16).Select(index => new PathShape
+    {
+        Position = new Vector2(4 + index % 4 * 28, 2 + index / 4 * 20),
+        Size = new Vector2(24, 20),
+        Stretch = ShapeStretch.Fill,
+        Data = mutable,
+        Fill = new SolidColorBrush(index % 2 == 0 ? Color.CornflowerBlue * .8f : Color.Gold * .8f),
+    }).ToArray();
+    foreach (var icon in icons) root.AddChild(icon);
+
+    using var target1 = CreateTarget(1);
+    using var target2 = CreateTarget(2);
+    foreach (var (scale, target) in new[] { (1f, target1), (2f, target2) })
+    {
+        ui.DisplayScale = scale;
+        foreach (var icon in icons) icon.Data = mutable;
+        var fresh = RenderAndRead(target);
+        Require(ui.TakeFrameDiagnostics().PathFillTessellations == icons.Length, "Mutable vector paths must tessellate on each draw.");
+        foreach (var icon in icons) icon.Data = frozen;
+        var retained = RenderAndRead(target);
+        ui.TakeFrameDiagnostics();
+        Require(retained.SequenceEqual(fresh) && retained.Any(pixel => pixel.A != 0),
+            "A reused vector mesh must preserve paint at both display scales.");
+
+        const int frames = 40;
+        for (var index = 0; index < frames; index++) DrawContextFrame(graphicsDevice, ui, target);
+        var warm = ui.TakeFrameDiagnostics();
+        Require(warm.PathFillTessellations == 0, "Stable frozen vector fills must skip warm tessellation.");
+        foreach (var icon in icons) icon.Data = mutable;
+        for (var index = 0; index < frames; index++) DrawContextFrame(graphicsDevice, ui, target);
+        var cold = ui.TakeFrameDiagnostics();
+        Require(cold.PathFillTessellations == frames * icons.Length, "Per-frame mutable draws must keep observing current commands.");
+        Console.WriteLine($"Vector fills at {scale}x: {cold.PathFillTessellations} to {warm.PathFillTessellations}, CPU {cold.Draw.Elapsed.TotalMilliseconds:F1} to {warm.Draw.Elapsed.TotalMilliseconds:F1} ms across {frames} frames.");
+
+        foreach (var icon in icons) icon.Data = frozen;
+        icons[0].Position += new Vector2(3, 0);
+        var moved = RenderAndRead(target);
+        Require(!retained.SequenceEqual(moved) && ui.TakeFrameDiagnostics().PathFillTessellations == 1,
+            "Moving a retained path must use the new transform.");
+    }
+
+    RenderTarget2D CreateTarget(int scale) => new(graphicsDevice, 128 * scale, 96 * scale, false,
+        SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+
+    Color[] RenderAndRead(RenderTarget2D target)
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        return ReadPixels(target);
+    }
 }
 
 static void ValidateDrawingPath(GraphicsDevice graphicsDevice)
