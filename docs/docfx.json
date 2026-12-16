@@ -48,7 +48,8 @@
     "output": "../Artifacts/docs/site",
     "template": [
       "default",
-      "modern"
+      "modern",
+      "theme"
     ],
     "globalMetadata": {
       "_appName": "Forma",
