@@ -56,6 +56,8 @@ public sealed class CatalogGame : Game
     private int _storyCount;
     private bool _dynamicTextEnabled = true;
     private int _renderedFrames;
+    private int _storyMetricsIndex;
+    private bool _nextStoryMetricsPending;
     private double _startupMilliseconds;
     private long _steadyStateAllocationStart;
     private long _steadyStateAllocatedBytes;
@@ -120,8 +122,9 @@ public sealed class CatalogGame : Game
     #if FORMA_XAML_HOT_RELOAD
         StartXamlHotReload();
     #endif
-        if (_metricsOptions?.StoryName != null && !_catalog.SelectStory(_metricsOptions.StoryName))
-            throw new InvalidOperationException($"Catalog story not found: {_metricsOptions.StoryName}");
+        var requestedStory = _metricsOptions?.StoryName;
+        if (_metricsOptions?.StoryMetrics.Count > 0) requestedStory = _metricsOptions.StoryMetrics[0].StoryName;
+        if (requestedStory != null) SelectMetricsStory(requestedStory);
         if (_metricsOptions?.StoryProfile != null)
         {
             if (_catalog.ActiveStoryControl is not InstrumentPanelStoryView instrument)
@@ -171,8 +174,26 @@ public sealed class CatalogGame : Game
         _accessibility = null;
     }
 
+    private void SelectMetricsStory(string storyName)
+    {
+        if (!_catalog.SelectStory(storyName))
+            throw new InvalidOperationException($"Catalog story not found: {storyName}");
+    }
+
     protected override void Update(GameTime gameTime)
     {
+        if (_nextStoryMetricsPending)
+        {
+            _nextStoryMetricsPending = false;
+            _interactiveDisplayScale = null;
+            _interactiveLogicalViewport = null;
+            _ui.ClearDynamicGlyphCache();
+            _ui.ClearSvgRasterCache();
+            _ui.TextLayoutEngine.Clear();
+            _startupTimer.Restart();
+            SelectMetricsStory(_metricsOptions.StoryMetrics[_storyMetricsIndex].StoryName);
+        }
+
         if (_metricsOptions == null && Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
         var viewport = GraphicsDevice.Viewport;
         var liveViewport = default(Vector2);
@@ -253,7 +274,7 @@ public sealed class CatalogGame : Game
         }
         base.Draw(gameTime);
 
-        if (_metricsOptions != null)
+        if (_metricsOptions != null && !_nextStoryMetricsPending)
         {
             _renderedFrames++;
             if (_renderedFrames == 1)
@@ -267,7 +288,18 @@ public sealed class CatalogGame : Game
                 _steadyStateAllocatedBytes = _steadyStateMeasuredFrames == 0
                     ? 0
                     : Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - _steadyStateAllocationStart);
-                if (_metricsOptions.OutputPath != null) WriteMetrics();
+                if (_storyMetricsIndex < _metricsOptions.StoryMetrics.Count)
+                {
+                    var request = _metricsOptions.StoryMetrics[_storyMetricsIndex++];
+                    WriteMetrics(request.OutputPath, _catalog.ActiveStory?.Name);
+                    if (_storyMetricsIndex < _metricsOptions.StoryMetrics.Count)
+                    {
+                        _renderedFrames = 0;
+                        _nextStoryMetricsPending = true;
+                        return;
+                    }
+                }
+                if (_metricsOptions.OutputPath != null) WriteMetrics(_metricsOptions.OutputPath, _metricsOptions.StoryName);
                 if (_metricsOptions.RenderOutputPath != null) WriteRenderOutput();
                 if (_metricsOptions.ScreenshotPath != null) WriteScreenshot();
                 Exit();
@@ -364,7 +396,7 @@ public sealed class CatalogGame : Game
         _ui.ViewportSize = _interactiveLogicalViewport.Value;
     }
 
-    private void WriteMetrics()
+    private void WriteMetrics(string path, string requestedStory)
     {
         var iconDiagnostics = _ui.ThemeIconDiagnostics;
         var glyphDiagnostics = _ui.DynamicGlyphDiagnostics;
@@ -376,7 +408,7 @@ public sealed class CatalogGame : Game
             backend = CatalogBackend.Name,
             renderedFrames = _renderedFrames,
             storyCount = _storyCount,
-            selectedStory = _metricsOptions.StoryName,
+            selectedStory = requestedStory,
             displayScale = _displayScale,
             physicalViewportWidth = GraphicsDevice.PresentationParameters.BackBufferWidth,
             physicalViewportHeight = GraphicsDevice.PresentationParameters.BackBufferHeight,
@@ -421,7 +453,7 @@ public sealed class CatalogGame : Game
             hotReloadMilliseconds = _hotReload?.LastReloadMilliseconds,
             hotReloadMessage = _hotReload?.LastReloadMessage,
         };
-        var outputPath = Path.GetFullPath(_metricsOptions.OutputPath);
+        var outputPath = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
         File.WriteAllText(outputPath, JsonSerializer.Serialize(report, new JsonSerializerOptions
         {
@@ -552,6 +584,7 @@ public sealed class CatalogMetricsOptions
     public float? DisplayScale { get; }
     public string StoryName { get; }
     public string StoryProfile { get; }
+    internal IReadOnlyList<(string StoryName, string OutputPath)> StoryMetrics { get; }
     public int? ViewportWidth { get; }
     public int? ViewportHeight { get; }
     public ThemeIconRenderingPolicy? ThemeIconPolicy { get; }
@@ -566,6 +599,7 @@ public sealed class CatalogMetricsOptions
         float? displayScale,
         string storyName,
         string storyProfile,
+        IReadOnlyList<(string StoryName, string OutputPath)> storyMetrics,
         int? viewportWidth,
         int? viewportHeight,
         ThemeIconRenderingPolicy? themeIconPolicy,
@@ -579,6 +613,7 @@ public sealed class CatalogMetricsOptions
         DisplayScale = displayScale;
         StoryName = storyName;
         StoryProfile = storyProfile;
+        StoryMetrics = storyMetrics;
         ViewportWidth = viewportWidth;
         ViewportHeight = viewportHeight;
         ThemeIconPolicy = themeIconPolicy;
@@ -594,6 +629,7 @@ public sealed class CatalogMetricsOptions
         float? displayScale = null;
         string storyName = null;
         string storyProfile = null;
+        var storyMetrics = new List<(string StoryName, string OutputPath)>();
         int? viewportWidth = null;
         int? viewportHeight = null;
         ThemeIconRenderingPolicy? themeIconPolicy = null;
@@ -626,6 +662,10 @@ public sealed class CatalogMetricsOptions
                 case "--story" when index + 1 < args.Length:
                     storyName = args[++index];
                     break;
+                case "--story-metrics" when index + 2 < args.Length:
+                    var name = args[++index];
+                    storyMetrics.Add((name, args[++index]));
+                    break;
                 case "--story-profile" when index + 1 < args.Length:
                     storyProfile = args[++index];
                     break;
@@ -653,8 +693,11 @@ public sealed class CatalogMetricsOptions
 
         if (watchedEffectPath != null && !File.Exists(watchedEffectPath))
             throw new ArgumentException($"The watched effect does not exist: {watchedEffectPath}");
-        return outputPath == null && renderOutputPath == null && screenshotPath == null && watchedEffectPath == null && displayScale == null && storyName == null && storyProfile == null && viewportWidth == null && viewportHeight == null && themeIconPolicy == null && layoutDirection == null
+        if (storyMetrics.Count > 0 && (outputPath != null || renderOutputPath != null || screenshotPath != null ||
+            watchedEffectPath != null || storyName != null || storyProfile != null))
+            throw new ArgumentException("Story metrics runs accept viewport and rendering options with story-specific metrics outputs.");
+        return outputPath == null && renderOutputPath == null && screenshotPath == null && watchedEffectPath == null && displayScale == null && storyName == null && storyProfile == null && storyMetrics.Count == 0 && viewportWidth == null && viewportHeight == null && themeIconPolicy == null && layoutDirection == null
             ? null
-            : new CatalogMetricsOptions(outputPath, renderOutputPath, screenshotPath, frameCount, watchedEffectPath, displayScale, storyName, storyProfile, viewportWidth, viewportHeight, themeIconPolicy, layoutDirection);
+            : new CatalogMetricsOptions(outputPath, renderOutputPath, screenshotPath, frameCount, watchedEffectPath, displayScale, storyName, storyProfile, storyMetrics, viewportWidth, viewportHeight, themeIconPolicy, layoutDirection);
     }
 }
