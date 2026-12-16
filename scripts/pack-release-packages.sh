@@ -113,6 +113,24 @@ while IFS=$'\t' read -r package_id command; do
   entries="$(unzip -Z1 "$output_root/$package_id.$version.nupkg")"
   grep -Fxq 'tools/net10.0/any/DotnetToolSettings.xml' <<<"$entries"
   grep -Fxq "tools/net10.0/any/$command.dll" <<<"$entries"
+  case "$command" in
+    forma-html) opposite=Xaml ;;
+    forma-xaml) opposite=Html ;;
+    *) printf 'Unknown authoring tool %s\n' "$command" >&2; exit 1 ;;
+  esac
+  if grep -Eq "Forma\.$opposite\.|XamlX(\.IL\.Cecil)?\.dll" <<<"$entries" ||
+      { [[ "$opposite" == Html ]] && grep -qi 'AngleSharp' <<<"$entries"; }; then
+    printf '%s must exclude the other authoring frontend.\n' "$package_id" >&2
+    exit 1
+  fi
+  if [[ "$validate_only" != "true" ]]; then
+    tool_root="$output_root/.tools/$command"
+    mkdir -p "$tool_root"
+    printf '<configuration><packageSources><clear /></packageSources></configuration>\n' > "$tool_root/NuGet.config"
+    NUGET_PACKAGES="$tool_root/packages" dotnet tool install "$package_id" \
+      --tool-path "$tool_root" --version "$version" --configfile "$tool_root/NuGet.config" --add-source "$output_root"
+    "$tool_root/$command" --help >/dev/null
+  fi
 done < <(jq -r '.tools[] | [.id, .command] | @tsv' "$manifest_path")
 
 for runtime in MonoGame FNA; do
@@ -124,7 +142,7 @@ for runtime in MonoGame FNA; do
     grep -Fxq "$required_entry" <<<"$entries"
   done
   grep -Fq "dependency id=\"Forma.$runtime\"" <<<"$nuspec"
-  if grep -Eq 'dependency id="Forma\.Xaml\.(Build|Compiler)' <<<"$nuspec"; then
+  if grep -Eq 'dependency id="Forma\.(Html|Xaml)\.(Build|Compiler)' <<<"$nuspec"; then
     printf '%s must contain a compiled browser with no build tooling dependency.\n' "$package_id" >&2
     exit 1
   fi
@@ -168,4 +186,4 @@ fi
 
 rm "$expected_paths" "$actual_paths"
 printf 'Validated %s release packages and symbol packages at version %s in %s.\n' \
-  "$(jq '.packages | length' "$manifest_path")" "$version" "$output_root"
+  "$(jq '(.packages + .tools) | length' "$manifest_path")" "$version" "$output_root"

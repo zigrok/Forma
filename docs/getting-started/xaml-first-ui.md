@@ -55,6 +55,15 @@ before `ViewLoader.Load(this)` populates it. XAML cannot set `Orientation` becau
 is constructor-owned. The generated namescope resolves `GreetButton`, and the event calls the typed
 view model.
 
+## Validate the source
+
+Install the XAML tool in your .NET tool manifest:
+
+```sh
+dotnet tool install Forma.Xaml.Tool --version 0.1.0-alpha.2
+dotnet tool run forma-xaml validate UI/
+```
+
 ## Debug hot reload
 
 Debug builds reference `Forma.Xaml.HotReload` and copy development XAML beside the executable. Run:
@@ -71,7 +80,7 @@ Release.
 
 Hot reload is a development aid, not the production loading model. The clean-cache gate separately
 builds and starts Debug, then verifies Release output excludes `Forma.Xaml.HotReload.dll`,
-`Forma.Xaml.Compiler.dll`, `XamlX.dll`, and `XamlX.IL.Cecil.dll`:
+`Forma.Xaml.Compiler.dll`, and the shared view emitter assemblies:
 
 ```sh
 FORMA_RUNTIME=MonoGame bash scripts/check-quick-start.sh
