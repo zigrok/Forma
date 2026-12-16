@@ -11,15 +11,41 @@ namespace Forma
     {
         private CanvasCommand() { }
 
-        public sealed record Save : CanvasCommand;
-        public sealed record Restore : CanvasCommand;
+        /// <summary>Saves the current transform and clip for a matching <see cref="Restore"/>.</summary>
+        public sealed record Save : CanvasCommand
+        {
+            /// <summary>Creates a command that saves the current drawing state.</summary>
+            public Save() { }
+        }
+
+        /// <summary>Restores the transform and clip captured by the nearest unmatched <see cref="Save"/>.</summary>
+        public sealed record Restore : CanvasCommand
+        {
+            /// <summary>Creates a command that restores the most recent saved drawing state.</summary>
+            public Restore() { }
+        }
+
         /// <summary>Sets an absolute 2D affine transform in canvas-local coordinates.</summary>
+        /// <param name="Transform">The finite 2D affine matrix to apply.</param>
         public sealed record SetTransform(Matrix Transform) : CanvasCommand;
         /// <summary>Applies a 2D affine transform to points before applying the current canvas-local transform.</summary>
         /// <remarks>Both the operand and the composed transform must be finite 2D affine matrices.</remarks>
+        /// <param name="Transform">The finite 2D affine matrix to compose with the current transform.</param>
         public sealed record TransformBy(Matrix Transform) : CanvasCommand;
+        /// <summary>Intersects the current clip with a path in canvas-local coordinates.</summary>
+        /// <param name="Path">The clipping path.</param>
+        /// <param name="FillRule">The rule used to determine which points lie inside the path.</param>
         public sealed record Clip(DrawingPath Path, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
+        /// <summary>Paints the interior of a path with a solid brush.</summary>
+        /// <param name="Path">The path to fill.</param>
+        /// <param name="Brush">The brush used to fill the path.</param>
+        /// <param name="FillRule">The rule used to determine which points lie inside the path.</param>
         public sealed record FillPath(DrawingPath Path, SolidColorBrush Brush, FillRule FillRule = FillRule.NonZero) : CanvasCommand;
+        /// <summary>Strokes a path in canvas-local coordinates before applying its drawing transform.</summary>
+        /// <param name="Path">The path to stroke.</param>
+        /// <param name="Brush">The solid brush used for the stroke.</param>
+        /// <param name="Width">The stroke width in logical units before the transform is applied.</param>
+        /// <param name="Style">The cap, join, and dash settings. Null uses the default stroke style.</param>
         public sealed record StrokePath(DrawingPath Path, SolidColorBrush Brush, float Width, StrokeStyle Style = null) : CanvasCommand;
     }
 
@@ -30,6 +56,9 @@ namespace Forma
         private readonly CanvasCommand[] _commands;
         private readonly int _maximumStateDepth;
 
+        /// <summary>Validates and captures the order of the commands for replay.</summary>
+        /// <param name="commands">The commands to replay. Every save must have a matching restore.</param>
+        /// <exception cref="ArgumentException">A command is null, a transform is invalid, or the state stack is unbalanced or too deep.</exception>
         public CanvasCommandList(params CanvasCommand[] commands)
         {
             ArgumentNullException.ThrowIfNull(commands);

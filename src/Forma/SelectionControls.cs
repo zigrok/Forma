@@ -252,6 +252,8 @@ namespace Forma
     }
 
     /// <summary>Colors for scroll chrome. A null component uses the active theme.</summary>
+    /// <param name="Thumb">The draggable thumb color, or null to use the active theme.</param>
+    /// <param name="Track">The background track color, or null to use the active theme.</param>
     public readonly record struct ScrollBarColors(Color? Thumb, Color? Track);
 
     /// <summary>Scrolls a numeric range through step buttons, page regions, thumb dragging, or inertial drag-node input.</summary>
@@ -287,6 +289,7 @@ namespace Forma
         // Range's own default of 1 - so an unconfigured scrollbar doesn't silently quantize every value.
         public ScrollBar(Orientation orientation) { Orientation = orientation; FocusMode = FocusMode.All; Step = 0; }
         public Orientation Orientation { get; }
+        /// <summary>Optional overrides for the thumb and track colors.</summary>
         public ScrollBarColors Colors { get; set; }
         public float CustomStep { get; set; } = -1;
         public bool SmoothScrollEnabled { get; set; }

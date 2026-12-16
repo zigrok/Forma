@@ -111,7 +111,7 @@ for runtime in MonoGame FNA; do
   package_path="$output_root/$package_id.$version.nupkg"
   entries="$(unzip -Z1 "$package_path")"
   nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
-  for required_entry in lib/net10.0/Forma.Stories.dll stories.md LICENSE NOTICE.md; do
+  for required_entry in lib/net10.0/Forma.Stories.dll lib/net10.0/Forma.Stories.xml stories.md LICENSE NOTICE.md; do
     grep -Fxq "$required_entry" <<<"$entries"
   done
   grep -Fq "dependency id=\"Forma.$runtime\"" <<<"$nuspec"

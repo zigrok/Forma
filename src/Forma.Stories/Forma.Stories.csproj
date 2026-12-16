@@ -6,6 +6,7 @@
     <PackageTags>forma;$(FormaRuntime);ui;component-catalog;game-development</PackageTags>
     <PackageReadmeFile>stories.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <FormaXamlBuildConfiguration Condition="'$(FormaXamlBuildConfiguration)' == ''">Debug</FormaXamlBuildConfiguration>
     <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
   </PropertyGroup>

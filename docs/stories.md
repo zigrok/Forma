@@ -51,3 +51,7 @@ Forma’s release workflow builds both runtime peers from
 `scripts/release-packages.json` and runs the standalone packaged Stories
 consumer. Keep the package reference in your development host to exclude the
 browser and sample data from the shipping application.
+
+The API reference covers <xref:Forma.Stories.Story>, <xref:Forma.Stories.StoryPreview>,
+and <xref:Forma.Stories.StoryBrowserView>. The scale and language selectors call
+the host by index so it can apply the same settings as the game.

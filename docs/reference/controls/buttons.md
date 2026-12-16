@@ -26,7 +26,7 @@ toggle behavior only for persistent state; for standard Boolean settings prefer
 Buttons expose press actions, button/link roles, optional toggle actions, and checked state. Preserve
 visible focus and a meaningful accessibility name when replacing the default template.
 
-Catalog: [Button](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/Button.xaml),
+Catalog: [Button](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/Button.html),
 [LinkButton](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/LinkButton.xaml),
 [TextureButton](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/TextureButton.xaml),
 [MenuButton](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/MenuButton.xaml).

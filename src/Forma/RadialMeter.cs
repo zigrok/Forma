@@ -28,25 +28,40 @@ namespace Forma
         private float _maximum = 100;
         private float _value;
 
+        /// <summary>Creates a read-only meter that does not receive pointer hits.</summary>
         public RadialMeter() => IsHitTestVisible = false;
 
+        /// <summary>The finite value at the left end of the scale.</summary>
         public float Minimum { get => _minimum; set => SetFinite(ref _minimum, value, nameof(Minimum)); }
+        /// <summary>The finite value at the right end of the scale.</summary>
         public float Maximum { get => _maximum; set => SetFinite(ref _maximum, value, nameof(Maximum)); }
+        /// <summary>The current finite value. The drawn position is clamped to the meter range.</summary>
         public float Value { get => _value; set => SetFinite(ref _value, value, nameof(Value)); }
+        /// <summary>The color of the full semicircular track.</summary>
         public Color TrackColor { get => _trackBrush.Color; set => _trackBrush.Color = value; }
+        /// <summary>The color of the filled arc and the needle pivot.</summary>
         public Color ArcColor { get => _arcBrush.Color; set => _arcBrush.Color = value; }
+        /// <summary>The color of the fixed tick marks.</summary>
         public Color TickColor { get => _tickBrush.Color; set => _tickBrush.Color = value; }
+        /// <summary>The color of the moving needle.</summary>
         public Color NeedleColor { get; set; } = Color.White;
+        /// <summary>Whether the meter draws the filled part of the arc.</summary>
         public bool ShowArc { get; set; } = true;
 
+        /// <summary>The normalized value, clamped to zero through one. A non-increasing range returns zero.</summary>
         public float Ratio => Maximum > Minimum
             ? (float)Math.Clamp(((double)Value - Minimum) / ((double)Maximum - Minimum), 0, 1)
             : 0;
+        /// <summary>The needle angle in radians, sweeping from π at the left to 2π at the right.</summary>
         public float NeedleAngleRadians => MathF.PI * (1 + Ratio);
+        /// <summary>The accessibility role identifying the meter as a progress indicator.</summary>
         public override AccessibilityRole AccessibilityRole => AccessibilityRole.ProgressBar;
+        /// <summary>The current numeric value formatted with invariant culture.</summary>
         public override string AccessibilityValue => Value.ToString(CultureInfo.InvariantCulture);
+        /// <summary>Returns the greater of the intrinsic 40 by 22 logical-pixel minimum and the configured minimum.</summary>
         public override Vector2 GetMinimumSize() => Vector2.Max(CustomMinimumSize, new Vector2(40, 22));
 
+        /// <summary>Draws the track, ticks, value arc, and needle within the available bounds.</summary>
         protected override void Draw(DrawingContext context)
         {
             var scale = MathF.Min(Size.X / 100, Size.Y / 54);

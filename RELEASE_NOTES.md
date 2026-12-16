@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added `Forma.Stories.MonoGame` and `Forma.Stories.FNA` for development hosts
+  that preview real application components. Forma Catalog uses the same browser
+  for its built-in stories. See [Forma Stories](docs/stories.md).
+- Added opt-in UI frame diagnostics for update, layout, styling, and drawing.
+  See the [frame-spike troubleshooting guide](docs/troubleshooting/ui-performance.md).
 - Removed FHTML and FCSS compilation, hot reload, and the legacy formatter. Forma
   reports `FHTML1007` for legacy files and links. Use standard `.html` views declared
   as `FormaWebView` with linked `.css`. Compiled XAML remains supported.

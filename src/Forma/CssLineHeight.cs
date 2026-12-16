@@ -23,6 +23,7 @@ public readonly record struct CssLineHeight
         _ => null,
     };
 
+    /// <summary>Parses normal, logical pixels, and positive factors relative to the resolved font size.</summary>
     public static bool TryParse(string text, out CssLineHeight height)
     {
         height = default;

@@ -351,7 +351,9 @@ namespace Forma
         public bool ClipContents { get => _clipContents; set => SetValue(ref _clipContents, value, nameof(ClipContents)); }
         /// <summary>Brush for an outline that does not participate in layout or input.</summary>
         public Brush OutlineBrush { get; set; }
+        /// <summary>The outline stroke width in logical pixels. Zero hides the outline.</summary>
         public float OutlineWidth { get; set; }
+        /// <summary>The logical-pixel offset of the outline from the control boundary.</summary>
         public float OutlineOffset { get; set; }
         private FractionalBorderPaint _outlinePaint;
         internal virtual CornerRadius OutlineRadius => default;
@@ -608,16 +610,24 @@ namespace Forma
                 SetValue(ref _customMaximumSize, new Vector2(value.X < 0 ? -1 : value.X, value.Y < 0 ? -1 : value.Y), nameof(CustomMaximumSize), true);
             }
         }
+        /// <summary>The preferred width used by CSS layout.</summary>
         public CssExtent CssWidth { get => _cssWidth; set => SetCssExtent(ref _cssWidth, value, nameof(CssWidth)); }
+        /// <summary>The preferred height used by CSS layout.</summary>
         public CssExtent CssHeight { get => _cssHeight; set => SetCssExtent(ref _cssHeight, value, nameof(CssHeight)); }
+        /// <summary>The minimum width used by CSS layout.</summary>
         public CssExtent CssMinWidth { get => _cssMinWidth; set => SetCssExtent(ref _cssMinWidth, value, nameof(CssMinWidth)); }
+        /// <summary>The minimum height used by CSS layout.</summary>
         public CssExtent CssMinHeight { get => _cssMinHeight; set => SetCssExtent(ref _cssMinHeight, value, nameof(CssMinHeight)); }
 
+        /// <summary>The maximum width used by CSS layout.</summary>
         public CssExtent CssMaxWidth { get => _cssMaxWidth; set => SetCssExtent(ref _cssMaxWidth, value, nameof(CssMaxWidth)); }
+        /// <summary>The maximum height used by CSS layout.</summary>
         public CssExtent CssMaxHeight { get => _cssMaxHeight; set => SetCssExtent(ref _cssMaxHeight, value, nameof(CssMaxHeight)); }
 
         // Keep inline maximums above selector and adaptive declarations, including an explicit "none".
+        /// <summary>The inline maximum width, which takes precedence over a stylesheet maximum.</summary>
         public CssExtent CssInlineMaxWidth { get => _cssInlineMaxWidth.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineMaxWidth, value, nameof(CssInlineMaxWidth)); }
+        /// <summary>The inline maximum height, which takes precedence over a stylesheet maximum.</summary>
         public CssExtent CssInlineMaxHeight { get => _cssInlineMaxHeight.GetValueOrDefault(); set => SetInlineCssExtent(ref _cssInlineMaxHeight, value, nameof(CssInlineMaxHeight)); }
 
         private CssExtent EffectiveCssMaximumWidth => _cssInlineMaxWidth ?? _cssMaxWidth;

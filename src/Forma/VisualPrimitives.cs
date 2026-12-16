@@ -88,9 +88,13 @@ namespace Forma
         private DrawingPath _outerPath;
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
+        /// <summary>The brush for the top edge. Null uses the shared border brush.</summary>
         public Brush BorderTopBrush { get; set; }
+        /// <summary>The brush for the right edge. Null uses the shared border brush.</summary>
         public Brush BorderRightBrush { get; set; }
+        /// <summary>The brush for the bottom edge. Null uses the shared border brush.</summary>
         public Brush BorderBottomBrush { get; set; }
+        /// <summary>The brush for the left edge. Null uses the shared border brush.</summary>
         public Brush BorderLeftBrush { get; set; }
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
@@ -1872,6 +1876,7 @@ namespace Forma
         public BoxShadow(Color color, Vector2 offset, float blurRadius = 0, float spreadRadius = 0, bool inset = false)
             : this(color, offset, blurRadius, spreadRadius, inset, false) { }
 
+        /// <summary>Creates a shadow with explicit control over whether outer paint covers the border box.</summary>
         public BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset, bool excludeBorderBox)
             : this(color, offset, blurRadius, spreadRadius, inset, excludeBorderBox, false) { }
 

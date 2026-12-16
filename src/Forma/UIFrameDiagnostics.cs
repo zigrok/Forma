@@ -6,10 +6,20 @@ using System.Diagnostics;
 namespace Forma;
 
 /// <summary>A count and total elapsed CPU wall time for one kind of UI work.</summary>
+/// <param name="Count">The number of measured operations of this kind.</param>
+/// <param name="Elapsed">The sum of their elapsed CPU wall time.</param>
 public readonly record struct UIWorkMeasurement(int Count, TimeSpan Elapsed);
 
 /// <summary>Work accumulated by one UI context between host-defined frame boundaries.</summary>
 /// <remarks>Timings are inclusive and can overlap. Draw measures CPU submission, not GPU execution.</remarks>
+/// <param name="Update">Input processing and update work measured by the context.</param>
+/// <param name="Draw">CPU time spent preparing and submitting UI draws.</param>
+/// <param name="Layout">Layout passes and their elapsed time.</param>
+/// <param name="ArrangedControls">The number of control arrangements processed, including repeat arrangements.</param>
+/// <param name="Attachment">Work triggered by attaching controls to this context.</param>
+/// <param name="Detachment">Work triggered by detaching controls from this context.</param>
+/// <param name="StyleEvaluation">Style evaluations and their elapsed time.</param>
+/// <param name="PathClip">Work spent preparing path clipping.</param>
 public readonly record struct UIFrameDiagnostics(
     UIWorkMeasurement Update,
     UIWorkMeasurement Draw,
@@ -20,7 +30,9 @@ public readonly record struct UIFrameDiagnostics(
     UIWorkMeasurement StyleEvaluation,
     UIWorkMeasurement PathClip)
 {
+    /// <summary>The number of offscreen render targets created during the measurement interval.</summary>
     public int OffscreenTargetsAllocated { get; init; }
+    /// <summary>The number of requests served by existing offscreen render targets.</summary>
     public int OffscreenTargetsReused { get; init; }
     /// <summary>Batch boundaries introduced by dynamic text uploads or shader changes.</summary>
     public int DynamicTextBatchBreaks { get; init; }
