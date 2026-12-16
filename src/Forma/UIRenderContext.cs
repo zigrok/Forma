@@ -174,13 +174,14 @@ namespace Forma
         public void Icon(ThemeIcon icon, Rectangle destination, Color color)
         {
             if (destination.Width <= 0 || destination.Height <= 0) return;
-            if (icon.ScalableSource != null)
+            var hasFallback = icon.Texture != null || icon.VectorSource != null;
+            if (icon.ScalableSource != null && (icon.VectorSource == null || SvgRuntime.Health.IsAvailable))
             {
                 try
                 {
                     if (DrawScalableImage(icon.ScalableSource, destination, color, ImageSamplingMode.Linear)) return;
                 }
-                catch (Exception exception) when (icon.Texture != null && exception is InvalidOperationException or SvgLoadException or NotSupportedException)
+                catch (Exception exception) when (hasFallback && exception is InvalidOperationException or SvgLoadException or NotSupportedException)
                 {
                     ThemeIconSvgFallback?.Invoke();
                 }
@@ -894,11 +895,11 @@ namespace Forma
             DrawTriangles(vertices, vertices.Length);
         }
 
-        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount)
+        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount, Vector2 offset = default)
         {
             _spriteBatch.End();
             _basicEffect.TextureEnabled = false;
-            _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
+            _basicEffect.World = Matrix.CreateTranslation(offset.X - _captureOrigin.X, offset.Y - _captureOrigin.Y, 0);
             _basicEffect.View = Matrix.Identity;
             _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
             GraphicsDevice.BlendState = BlendState.AlphaBlend;

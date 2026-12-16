@@ -160,8 +160,8 @@ namespace Forma
         public PopupMenuItems ItemsControl { get; }
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
-        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
-        internal UIFont HighlightedUIFont => ResolveHighlightedFont(_fontSelection, _highlightedFontSelection, EffectiveUIFont);
+        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize);
+        internal UIFont HighlightedUIFont => ResolveHighlightedFont(_fontSelection, _highlightedFontSelection, EffectiveUIFont, FontFamily, FontSize);
         public float ItemHeight { get; set; } = 24;
         internal float EffectiveItemHeight => MathF.Ceiling(Math.Max(
             ItemHeight,
@@ -1171,6 +1171,7 @@ namespace Forma
             }
             y -= _scrollOffset;
             var itemHeight = EffectiveItemHeight;
+            var hoverStyle = GetThemeStyleBox("hover");
             var itemsBounds = new Rectangle(Bounds.X + 1, Bounds.Y + 1 + (IsSearchBarVisible ? (int)SearchBarContentHeight : 0), Math.Max(0, Bounds.Width - 2), VisibleItemsHeight);
             context.PushClip(itemsBounds);
             try
@@ -1190,7 +1191,16 @@ namespace Forma
                         ? null
                         : TextMetrics.Layout(index == _highlighted ? HighlightedUIFont : EffectiveUIFont, item.Text);
                     var itemTextY = EffectiveUIFont == null ? rect.Y : rect.Y + Math.Max(2, (itemHeight - TextMetrics.LineHeight(EffectiveUIFont)) / 2);
-                    if (index == _highlighted) context.Fill(rect, context.Theme.HoverColor);
+                    if (index == _highlighted)
+                    {
+                        if (hoverStyle == null) context.Fill(rect, context.Theme.HoverColor);
+                        else
+                        {
+                            var highlight = rect;
+                            highlight.Inflate(-Math.Min(3, highlight.Width / 2), -Math.Min(2, highlight.Height / 2));
+                            hoverStyle.Draw(context, highlight);
+                        }
+                    }
                     if (item.CheckableType != PopupMenuCheckableType.None)
                     {
                         var state = item.Indeterminate ? "indeterminate" : item.CheckableType == PopupMenuCheckableType.Radio ? (item.Checked ? "radio_checked" : "radio_unchecked") : item.Checked ? "checked" : "unchecked";

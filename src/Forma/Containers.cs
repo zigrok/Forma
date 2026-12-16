@@ -16,17 +16,19 @@ namespace Forma
         /// <summary>Sizes and positions a child within a rectangle honoring its size flags, matching Godot's Container::fit_child_in_rect. A non-Fill axis sizes the child to its own minimum and aligns it within the span; horizontal (X) alignment flips under RTL, vertical (Y) never does, matching Godot exactly. This port has no desired-size/maximum-size layer, so a non-Fill axis always resolves to the child's plain minimum size.</summary>
         protected internal static void FitChildInRect(Control child, Vector2 rectPosition, Vector2 rectSize, bool rtl)
         {
-            var min = child.GetMinimumSize();
+            var fillsWidth = (child.HorizontalSizeFlags & SizeFlags.Fill) != 0;
+            var fillsHeight = (child.VerticalSizeFlags & SizeFlags.Fill) != 0;
+            var min = fillsWidth && fillsHeight ? Vector2.Zero : child.GetMinimumSize();
             var position = rectPosition;
             var size = rectSize;
-            if ((child.HorizontalSizeFlags & SizeFlags.Fill) == 0)
+            if (!fillsWidth)
             {
                 size.X = min.X;
                 if ((child.HorizontalSizeFlags & SizeFlags.ShrinkEnd) != 0) position.X += rtl ? 0 : rectSize.X - min.X;
                 else if ((child.HorizontalSizeFlags & SizeFlags.ShrinkCenter) != 0) position.X += MathF.Floor((rectSize.X - min.X) / 2);
                 else position.X += rtl ? rectSize.X - min.X : 0;
             }
-            if ((child.VerticalSizeFlags & SizeFlags.Fill) == 0)
+            if (!fillsHeight)
             {
                 size.Y = min.Y;
                 if ((child.VerticalSizeFlags & SizeFlags.ShrinkEnd) != 0) position.Y += rectSize.Y - min.Y;

@@ -117,6 +117,8 @@ namespace Forma
         private int _overscanAfter;
         private int _pinnedCount;
         private bool _disposed;
+        private Vector2 _arrangedViewport;
+        private Vector2 _arrangedOffset;
 
         public IItemContainerGenerator Generator
         {
@@ -167,6 +169,16 @@ namespace Forma
         public IReadOnlyDictionary<int, Control> RealizedContainers => _realized;
 
         public abstract bool TryGetIndexBounds(int index, out Rectangle bounds);
+
+        internal override bool ShouldArrangeChildren()
+        {
+            // A scroll presenter can move its content without dirtying that content's children.
+            var (viewport, offset, _) = GetViewportState();
+            var changed = viewport != _arrangedViewport || offset != _arrangedOffset;
+            _arrangedViewport = viewport;
+            _arrangedOffset = offset;
+            return base.ShouldArrangeChildren() || changed;
+        }
 
         public void Dispose()
         {

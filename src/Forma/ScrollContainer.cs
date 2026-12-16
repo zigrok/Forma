@@ -99,8 +99,10 @@ namespace Forma
             get => _viewportController.Offset;
             set
             {
+                var before = ScrollOffset;
                 UpdateControllerMetrics();
                 _viewportController.Offset = value;
+                if (before == ScrollOffset) return;
                 _horizontalScrollBar.SetValueNoSignal(ScrollOffset.X);
                 _verticalScrollBar.SetValueNoSignal(ScrollOffset.Y);
                 _scrollPresenter?.QueueLayout();
@@ -502,6 +504,8 @@ namespace Forma
         }
         private void ProcessTouchDrag(GameTime gameTime)
         {
+            if (!_viewportController.IsTouchDragging && !_viewportController.IsTouchDragDecelerating)
+                return;
             var delta = (float)gameTime.ElapsedGameTime.TotalSeconds;
             UpdateControllerMetrics();
             _viewportController.Process(delta);
@@ -595,11 +599,13 @@ namespace Forma
         private bool SynchronizeControllerOffset()
         {
             var before = new Vector2(_horizontalScrollBar.Value, _verticalScrollBar.Value);
+            if (before == ScrollOffset)
+                return false;
             _horizontalScrollBar.SetValueNoSignal(ScrollOffset.X);
             _verticalScrollBar.SetValueNoSignal(ScrollOffset.Y);
             _scrollPresenter?.QueueLayout();
             QueueLayout();
-            return before != ScrollOffset;
+            return true;
         }
 
         private void OnViewportMetricsChanged(object sender, ScrollViewportMetricsChangedEventArgs args)

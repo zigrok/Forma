@@ -197,12 +197,13 @@ namespace Forma
                     DrawOuterShadow(context, shadow, color, outer, transform);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
-            var hasCoveragePaint = AntialiasChrome && !hasSideBrushes && left > 0 &&
-                left == top && left == right && left == bottom && width > 0 && height > 0 &&
-                CornerRadius != default && BorderBrush is SolidColorBrush edge && Background is SolidColorBrush fill &&
-                edge.Color.A == 255 && edge.Opacity == 1 && context.Drawing.HasDefaultPaintState &&
+            var stroke = new Thickness(left, top, right, bottom);
+            var hasCoveragePaint = (AntialiasChrome || context.Theme.AntialiasRoundedBorders) &&
+                CornerRadius != default && !hasSideBrushes && width > 0 && height > 0 &&
+                BorderBrush is null or SolidColorBrush && Background is null or SolidColorBrush &&
+                (BorderBrush != null || Background != null) && context.Drawing.HasDefaultPaintState &&
                 (_fractionalPaint ??= new FractionalBorderPaint()).TryDraw(context, GlobalPosition, Size,
-                    left, CornerRadius, innerRadius, edge.Color, fill.Color * fill.Opacity);
+                    stroke, CornerRadius, innerRadius, PaintColor(BorderBrush), PaintColor(Background));
             if (!hasCoveragePaint && (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
             {
                 var contours = new List<IReadOnlyList<Vector2>>();
@@ -210,7 +211,7 @@ namespace Forma
                 contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
                 var ring = GeometryPaths.FromContours(contours);
                 if (hasSideBrushes)
-                    DrawBorderSides(context.Drawing, ring, transform, new Thickness(left, top, right, bottom));
+                    DrawBorderSides(context.Drawing, ring, transform, stroke);
                 else
                     context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
             }
@@ -227,6 +228,9 @@ namespace Forma
                 context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
         }
+
+        private static Color PaintColor(Brush brush) =>
+            brush is SolidColorBrush solid ? solid.Color * solid.Opacity : Color.Transparent;
 
         private bool TryDrawCachedShadow(UIRenderContext context, BoxShadow shadow, Color color, Color? fill = null) =>
             shadow.ExcludeBorderBox && shadow.BlurRadius > 0 && shadow.SpreadRadius == 0 && shadow.Offset == Vector2.Zero &&
