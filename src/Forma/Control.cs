@@ -299,10 +299,12 @@ namespace Forma
                 if (_pseudoStateSource != null && _pseudoStateSourceHandler != null) _pseudoStateSource.PseudoStateChanged -= _pseudoStateSourceHandler;
                 _pseudoStateSource = value;
                 _pseudoStateSourceHandler = null;
-                if (value == null) return;
-                _pseudoStateSourceHandler = (_, args) => NotifyPseudoStateChanged(args.State);
-                value.PseudoStateChanged += _pseudoStateSourceHandler;
-                NotifyPseudoStateChanged("hover");
+                if (value != null)
+                {
+                    _pseudoStateSourceHandler = (_, args) => PseudoStateChanged?.Invoke(this, args);
+                    value.PseudoStateChanged += _pseudoStateSourceHandler;
+                }
+                PseudoStateChanged?.Invoke(this, new ControlPseudoStateChangedEventArgs("hover") { AllStatesChanged = true });
             }
         }
         public MouseFilter MouseFilter { get => _mouseFilter; set => SetValue(ref _mouseFilter, value, nameof(MouseFilter)); }
@@ -1943,6 +1945,7 @@ namespace Forma
     {
         public ControlPseudoStateChangedEventArgs(string state) => State = state;
         public string State { get; }
+        internal bool AllStatesChanged { get; init; }
     }
 
     public sealed class ControlParentChangedEventArgs : EventArgs

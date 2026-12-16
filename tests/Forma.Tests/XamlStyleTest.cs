@@ -535,6 +535,60 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void PseudoStateChangesOnlyRecheckDependentSelectors()
+        {
+            using var context = new UIContext { FrameDiagnosticsEnabled = true };
+            var root = new Control();
+            var ancestor = new SelectorStateProbe();
+            var probe = new CountingSelectorProbe { TooltipText = "initial" };
+            ancestor.AddChild(probe);
+            root.AddChild(ancestor);
+            using var styles = StyleEngine.Attach(root, new[]
+            {
+                CreateStyle("CountingSelectorProbe:hover", "hovered"),
+                CreateStyle("SelectorStateProbe:not(:selected) CountingSelectorProbe, Button:focus", "unselected parent")
+            });
+            context.Add(root);
+            context.TakeFrameDiagnostics();
+
+            ancestor.SetCurrent(true);
+            Assert.That(context.TakeFrameDiagnostics().StyleEvaluation.Count, Is.Zero);
+            Assert.That(probe.TooltipText, Is.EqualTo("unselected parent"));
+
+            probe.PseudoStateQueryCount = 0;
+            ancestor.SetSelected(true);
+            Assert.That(probe.PseudoStateQueryCount, Is.Zero);
+            Assert.That(probe.TooltipText, Is.EqualTo("initial"));
+            ancestor.SetSelected(false);
+            Assert.That(probe.TooltipText, Is.EqualTo("unselected parent"));
+        }
+
+        [Test]
+        public void ReplacingPseudoStateSourceRechecksSelectedAndCurrent()
+        {
+            var source = new SelectorStateProbe();
+            var other = new SelectorStateProbe();
+            var content = new Control { TooltipText = "base" };
+            using var styles = StyleEngine.Attach(content, new[]
+            {
+                CreateStyle("Control:selected", "selected"),
+                CreateStyle("Control:current", "current")
+            });
+            source.SetSelected(true);
+            other.SetCurrent(true);
+
+            content.PseudoStateSource = source;
+            Assert.That(content.TooltipText, Is.EqualTo("selected"));
+            content.PseudoStateSource = other;
+            Assert.That(content.TooltipText, Is.EqualTo("current"));
+            other.SetCurrent(false);
+            Assert.That(content.TooltipText, Is.EqualTo("base"));
+            other.SetCurrent(true);
+            content.PseudoStateSource = null;
+            Assert.That(content.TooltipText, Is.EqualTo("base"));
+        }
+
+        [Test]
         public void Selectors_TrackEffectiveDisabledAndFocusWithinStates()
         {
             using var context = new UIContext();
@@ -668,6 +722,7 @@ namespace Forma.Tests
         private sealed class SelectorStateProbe : Control
         {
             public void SetSelected(bool selected) => SetPseudoState("selected", selected);
+            public void SetCurrent(bool current) => SetPseudoState("current", current);
         }
     }
 }
