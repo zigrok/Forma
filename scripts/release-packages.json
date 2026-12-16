@@ -26,6 +26,10 @@
     { "project": "tools/Forma.Xaml.Tool/Forma.Xaml.Tool.csproj", "runtime": "MonoGame", "id": "Forma.Xaml.Tool", "command": "forma-xaml", "symbols": false }
   ],
   "excludedPackages": [
+    { "project": "src/Forma.Accessibility/Forma.Accessibility.csproj", "runtime": "MonoGame", "id": "Forma.Accessibility.MonoGame", "reason": "Companion package outside the approved alpha release manifest." },
+    { "project": "src/Forma.Accessibility/Forma.Accessibility.csproj", "runtime": "FNA", "id": "Forma.Accessibility.FNA", "reason": "Companion package outside the approved alpha release manifest." },
+    { "project": "src/Forma.Testing/Forma.Testing.csproj", "runtime": "MonoGame", "id": "Forma.Testing.MonoGame", "reason": "Companion package outside the approved alpha release manifest." },
+    { "project": "src/Forma.Testing/Forma.Testing.csproj", "runtime": "FNA", "id": "Forma.Testing.FNA", "reason": "Companion package outside the approved alpha release manifest." },
     {
       "project": "src/Forma.Svg.Compatibility/Forma.Svg.Compatibility.csproj",
       "runtime": "MonoGame",
