@@ -606,50 +606,27 @@ namespace Forma.Xaml
         }
     }
 
+    /// <summary>Loads views through the shared registry using the original XAML entry points.</summary>
     public static class FormaXamlLoader
     {
-        private static readonly Dictionary<Type, Func<IServiceProvider, object>> Factories = new();
-        private static class Registry<T> where T : class
-        {
-            public static Func<IServiceProvider, T> Build;
-            public static Action<IServiceProvider, T> Populate;
-        }
-
+        /// <inheritdoc cref="ViewLoader.Register{T}"/>
         public static void Register<T>(Func<IServiceProvider, T> build, Action<IServiceProvider, T> populate) where T : class
-        {
-            Registry<T>.Build = build ?? throw new ArgumentNullException(nameof(build));
-            Registry<T>.Populate = populate ?? throw new ArgumentNullException(nameof(populate));
-            lock (Factories) Factories[typeof(T)] = serviceProvider => build(serviceProvider);
-        }
+            => ViewLoader.Register(build, populate);
 
+        /// <inheritdoc cref="ViewLoader.RegisterPopulate{T}"/>
         public static void RegisterPopulate<T>(Action<IServiceProvider, T> populate) where T : class
-        {
-            Registry<T>.Populate = populate ?? throw new ArgumentNullException(nameof(populate));
-        }
+            => ViewLoader.RegisterPopulate(populate);
 
+        /// <inheritdoc cref="ViewLoader.Load{T}(IServiceProvider)"/>
         public static T Load<T>(IServiceProvider serviceProvider = null) where T : class
-        {
-            var build = Registry<T>.Build;
-            if (build == null) throw new InvalidOperationException($"No compiled Forma XAML factory is registered for {typeof(T).FullName}.");
-            return build(serviceProvider);
-        }
+            => ViewLoader.Load<T>(serviceProvider);
 
+        /// <inheritdoc cref="ViewLoader.Load(Type,IServiceProvider)"/>
         public static object Load(Type type, IServiceProvider serviceProvider = null)
-        {
-            if (type == null) throw new ArgumentNullException(nameof(type));
-            Func<IServiceProvider, object> build;
-            lock (Factories)
-                if (!Factories.TryGetValue(type, out build))
-                    throw new InvalidOperationException($"No compiled Forma XAML factory is registered for {type.FullName}.");
-            return build(serviceProvider);
-        }
+            => ViewLoader.Load(type, serviceProvider);
 
+        /// <inheritdoc cref="ViewLoader.Load{T}(T,IServiceProvider)"/>
         public static void Load<T>(T instance, IServiceProvider serviceProvider = null) where T : class
-        {
-            if (instance == null) throw new ArgumentNullException(nameof(instance));
-            var populate = Registry<T>.Populate;
-            if (populate == null) throw new InvalidOperationException($"No compiled Forma XAML populate method is registered for {typeof(T).FullName}.");
-            populate(serviceProvider, instance);
-        }
+            => ViewLoader.Load(instance, serviceProvider);
     }
 }

@@ -18,7 +18,7 @@ public sealed class MapWebView : Container
 
     private int _opens;
 
-    public MapWebView() => FormaXamlLoader.Load(this);
+    public MapWebView() => ViewLoader.Load(this);
 
     private void OpenMap(object? sender, EventArgs args) => _opens++;
 
