@@ -12,21 +12,20 @@ Link local CSS with `<link rel="stylesheet" href="pause.css">`. Use `data-class`
 and the `data-bind-*` and `data-on-*` attributes for bindings and handlers. Check the conformance target for CSS coverage
 before relying on browser behavior. For application views with custom controls or typed bindings, inspect the running app.
 
-## Legacy FHTML and FCSS
-
-A view is one root element with `data-class` (the code-behind type) and `data-type` (the view-model type), preceded by
-`<meta name="f-namespace" content="local=clr-namespace:My.ViewModels">` lines and an optional `<link rel="stylesheet" href="theme.css">`.
-
 ```html
-<meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
-<div data-class="Game.Views.PauseView" data-type="local:PauseViewModel">
-  <div id="MenuPanel" class="surface border" style="border-width: 1px; padding: 16px 18px; border-radius: 3px; min-width: 360px">
-    <div style="display: flex; flex-direction: column; gap: 10px">
-      <span class="title" bind:text="TitleText" style="align-self: center"></span>
-      <button id="ResumeButton" class="button" bind:text="ResumeText" onclick="OnResumePressed"></button>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
+    <link rel="stylesheet" href="pause.css">
+  </head>
+  <body>
+    <div data-class="Game.Views.PauseView" data-type="local:PauseViewModel" class="pause-menu">
+      <h1 data-bind-text="TitleText"></h1>
+      <button id="ResumeButton" data-bind-text="ResumeText" data-on-click="OnResumePressed"></button>
     </div>
-  </div>
-</div>
+  </body>
+</html>
 ```
 
 ## Tokens and classes
@@ -37,8 +36,8 @@ Use them with `var(--color-surface)`. Colors are `#RRGGBB` or `#RRGGBBAA`. Theme
 ## Controls
 
 Application controls are registered with `<meta name="f-element" content="my-spin=views:SpinBox">` or placed with
-`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`: `bind:<property-in-kebab-case>` binds any
-Forma property (`bind:font-color`, `bind:accessibility-label`, `bind:selected-index="Path;mode=TwoWay"`), and `aria-label`, `pointer-events`,
+`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`. Use `data-bind-<property-in-kebab-case>`
+for bindings such as `data-bind-font-color`, `data-bind-accessibility-label` and `data-bind-selected-index="Path;mode=TwoWay"`. `aria-label`, `pointer-events`,
 `z-index`, `margin`, `min-width`, `text-align`, `align-self`, `flex-grow`, `data-expand`, `data-activate`, `data-flat` and the other `data-*` attributes
 in the support matrix ("Replacing f: properties") cover most cases. Use `f:Property` only for properties of an application control and values
 with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spelling (`FHTML3001`).
@@ -47,8 +46,8 @@ with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spellin
 
 - Control template: `<template for="button" id="MyButton"><f-border part="chrome"><slot></slot></f-border></template>`, applied with
   `-f-Template: template(MyButton)` in a rule.
-- List: `<ul bind:items="Rows" selectable><template data-type="local:RowVm" src="Row.html"></template></ul>`.
-- Grid: `<table bind:items="Rows"><thead><tr><th width="2*"></th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
+- List: `<ul data-bind-items="Rows" selectable><template data-type="local:RowVm" src="Row.html"></template></ul>`.
+- Grid: `<table data-bind-items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
 - Tabs: `<div role="tablist"><div role="tabpanel" id="General">…</div></div>`.
 
 ## Animation

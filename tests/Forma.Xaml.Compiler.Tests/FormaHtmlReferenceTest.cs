@@ -54,7 +54,7 @@ public sealed class FormaHtmlReferenceTest
     [TestCaseSource(nameof(Replacements))]
     public void EveryReplacement_ConvertsAndProducesTheFormaProperty(FormaHtmlReplacement replacement)
     {
-        var result = FormaHtmlConverter.Convert(replacement.Html, "replacement.html");
+        var result = FormaHtmlConverter.Convert("<!doctype html>" + replacement.Html, "replacement.html");
 
         Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
         Assert.That(System.Text.RegularExpressions.Regex.Replace(result.Xaml, @"\s+", " "), Does.Contain(replacement.ExpectedXaml));
@@ -76,7 +76,7 @@ public sealed class FormaHtmlReferenceTest
             var hint = hinted.Diagnostics.Single();
             Assert.That(hint.Code, Is.EqualTo(FormaHtmlDiagnosticCodes.PreferHtmlSpelling));
             Assert.That(hint.Severity, Is.EqualTo(FormaDiagnosticSeverity.Info));
-            Assert.That(hint.Message, Does.Contain("bind:font-color").And.Contain("Help:"));
+            Assert.That(hint.Message, Does.Contain("data-bind-font-color").And.Contain("Help:"));
         });
     }
 
