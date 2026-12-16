@@ -5,7 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     /// <summary>The control a style set was attached to while its setters apply, so a setter's StaticResource also resolves from where the style was defined.</summary>
     internal static class StyleApplicationScope
@@ -45,10 +47,10 @@ namespace Forma.Xaml
         public static IDisposable Attach<T>(
             Control root,
             Control target,
-            XamlProperty<T> property,
+            ViewProperty<T> property,
             string key,
             Func<object, T> convert = null,
-            XamlValueLayer layer = XamlValueLayer.Local,
+            ViewValueLayer layer = ViewValueLayer.Local,
             long priority = 0)
         {
             return ViewAttachment.RegisterReactivatable(root, () =>
@@ -59,12 +61,12 @@ namespace Forma.Xaml
     /// <summary>A style setter whose value follows a resource: when the resource changes, controls the style already applied to update.</summary>
     public sealed class DynamicStyleSetter<T> : IStyleSetter, IStyleSetterInfo
     {
-        private readonly XamlProperty<T> _property;
+        private readonly ViewProperty<T> _property;
         private readonly string _key;
         private readonly Func<object, T> _convert;
 
         /// <summary>Creates a setter that reads <paramref name="resourceKey"/> live, optionally converting the value.</summary>
-        public DynamicStyleSetter(XamlProperty<T> property, string resourceKey, Func<object, T> convert = null)
+        public DynamicStyleSetter(ViewProperty<T> property, string resourceKey, Func<object, T> convert = null)
         {
             _property = property ?? throw new ArgumentNullException(nameof(property));
             _key = string.IsNullOrEmpty(resourceKey) ? throw new ArgumentException("A resource key is required.", nameof(resourceKey)) : resourceKey;
@@ -83,24 +85,24 @@ namespace Forma.Xaml
 
         /// <summary>Applies the current resource value to <paramref name="control"/> at the given priority and returns a handle that removes it.</summary>
         public IDisposable Apply(Control control, long priority) =>
-            new DynamicResourceExpression<T>(control, _property, _key, _convert, XamlValueLayer.Style, priority, StyleApplicationScope.Current);
+            new DynamicResourceExpression<T>(control, _property, _key, _convert, ViewValueLayer.Style, priority, StyleApplicationScope.Current);
     }
 
     internal sealed class DynamicResourceExpression<T> : IDisposable
     {
         private readonly Control _target;
-        private readonly XamlProperty<T> _property;
+        private readonly ViewProperty<T> _property;
         private readonly string _key;
         private readonly Func<object, T> _convert;
-        private readonly XamlValueLayer _layer;
+        private readonly ViewValueLayer _layer;
         private readonly long _priority;
         private readonly DynamicResourceSubscription _subscription;
-        private XamlValueContribution<T> _value;
+        private ViewValueContribution<T> _value;
         private bool _disposed;
 
         private readonly Control _fallbackScope;
 
-        public DynamicResourceExpression(Control target, XamlProperty<T> property, string key, Func<object, T> convert, XamlValueLayer layer, long priority, Control fallbackScope = null)
+        public DynamicResourceExpression(Control target, ViewProperty<T> property, string key, Func<object, T> convert, ViewValueLayer layer, long priority, Control fallbackScope = null)
         {
             _fallbackScope = fallbackScope;
             _target = target ?? throw new ArgumentNullException(nameof(target));
@@ -128,7 +130,7 @@ namespace Forma.Xaml
             if (_target.TryFindResource(_key, out found) || (_fallbackScope?.TryFindResource(_key, out found) ?? false))
             {
                 var converted = _convert(found);
-                if (_value == null) _value = XamlValues.Set(_target, _property, _layer, converted, _priority);
+                if (_value == null) _value = ViewValues.Set(_target, _property, _layer, converted, _priority);
                 else _value.Value = converted;
             }
             else

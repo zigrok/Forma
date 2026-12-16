@@ -71,7 +71,7 @@ namespace Forma.Tests
                 yield return "first";
                 yield return "second";
             }
-            var tooltip = new XamlProperty<string>(nameof(Control.TooltipText),
+            var tooltip = new ViewProperty<string>(nameof(Control.TooltipText),
                 target => ((Control)target).TooltipText, (target, value) => ((Control)target).TooltipText = value);
             var style = new Style("ContentControl.item-container");
             style.AddSetter(new StyleSetter<string>(tooltip, "styled"));
@@ -604,10 +604,10 @@ namespace Forma.Tests
         [Test]
         public void ListBoxItem_PseudoStatesInvalidateOnlyMatchingTemplateParts()
         {
-            var tooltip = new XamlProperty<string>(nameof(Control.TooltipText),
+            var tooltip = new ViewProperty<string>(nameof(Control.TooltipText),
                 target => ((Control)target).TooltipText,
                 (target, value) => ((Control)target).TooltipText = value);
-            var opacity = new XamlProperty<float>(nameof(Control.Opacity),
+            var opacity = new ViewProperty<float>(nameof(Control.Opacity),
                 target => ((Control)target).Opacity,
                 (target, value) => ((Control)target).Opacity = value);
             var selectedStyle = new Style("ListBoxItem:selected >> Border.selection");
@@ -654,7 +654,7 @@ namespace Forma.Tests
         [Test]
         public void StyleTransition_AnimatesListBoxItemStateEntryAndExit()
         {
-            var opacity = new XamlProperty<float>(nameof(Control.Opacity),
+            var opacity = new ViewProperty<float>(nameof(Control.Opacity),
                 target => ((Control)target).Opacity,
                 (target, value) => ((Control)target).Opacity = value);
             var style = new Style("ListBoxItem:selected");

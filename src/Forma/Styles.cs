@@ -9,7 +9,9 @@ using System.Linq;
 using System.Threading;
 using Microsoft.Xna.Framework;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
     public sealed class PseudoStateAttribute : Attribute
@@ -126,11 +128,11 @@ namespace Forma.Xaml
 
     public sealed class StyleSetter<T> : IStyleSetter, IStyleSetterInfo
     {
-        private readonly XamlProperty<T> _property;
+        private readonly ViewProperty<T> _property;
         private readonly Func<Control, T> _value;
 
-        public StyleSetter(XamlProperty<T> property, T value) : this(property, _ => value) { }
-        public StyleSetter(XamlProperty<T> property, Func<Control, T> value)
+        public StyleSetter(ViewProperty<T> property, T value) : this(property, _ => value) { }
+        public StyleSetter(ViewProperty<T> property, Func<Control, T> value)
         {
             _property = property ?? throw new ArgumentNullException(nameof(property));
             _value = value ?? throw new ArgumentNullException(nameof(value));
@@ -140,23 +142,23 @@ namespace Forma.Xaml
         object IStyleSetterInfo.ValueFor(Control control) => _value(control);
 
         public IDisposable Apply(Control control, long priority) =>
-            XamlValues.Set(control, _property, XamlValueLayer.Style, _value(control), priority);
+            ViewValues.Set(control, _property, ViewValueLayer.Style, _value(control), priority);
 
-        internal bool UsesProperty(XamlProperty<T> property) =>
+        internal bool UsesProperty(ViewProperty<T> property) =>
             ReferenceEquals(_property, property) || string.Equals(_property.Name, property.Name, StringComparison.Ordinal);
 
         internal IDisposable ApplyTransitioned(Control control, long priority, StyleTransition<T> transition)
         {
-            var from = XamlValues.GetEffectiveValue(control, _property);
-            var contribution = XamlValues.Set(control, _property, XamlValueLayer.Style, _value(control), priority);
-            var to = XamlValues.GetEffectiveValue(control, _property);
+            var from = ViewValues.GetEffectiveValue(control, _property);
+            var contribution = ViewValues.Set(control, _property, ViewValueLayer.Style, _value(control), priority);
+            var to = ViewValues.GetEffectiveValue(control, _property);
             return new TransitionedStyleValue<T>(control, _property, contribution, transition, from, to);
         }
     }
 
     public abstract class StyleTransition<T> : IStyleTransition, IStyleTransitionRuntime
     {
-        protected StyleTransition(XamlProperty<T> property, TimeSpan duration, Easing easing = Easing.Linear)
+        protected StyleTransition(ViewProperty<T> property, TimeSpan duration, Easing easing = Easing.Linear)
         {
             Property = property ?? throw new ArgumentNullException(nameof(property));
             if (duration < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(duration));
@@ -164,7 +166,7 @@ namespace Forma.Xaml
             Easing = easing;
         }
 
-        public XamlProperty<T> Property { get; }
+        public ViewProperty<T> Property { get; }
         public TimeSpan Duration { get; }
         public Easing Easing { get; }
         protected abstract T Interpolate(T from, T to, float progress);
@@ -179,28 +181,28 @@ namespace Forma.Xaml
 
     public sealed class FloatTransition : StyleTransition<float>
     {
-        public FloatTransition(XamlProperty<float> property, TimeSpan duration, Easing easing = Easing.Linear)
+        public FloatTransition(ViewProperty<float> property, TimeSpan duration, Easing easing = Easing.Linear)
             : base(property, duration, easing) { }
         protected override float Interpolate(float from, float to, float progress) => from + (to - from) * progress;
     }
 
     public sealed class ColorTransition : StyleTransition<Color>
     {
-        public ColorTransition(XamlProperty<Color> property, TimeSpan duration, Easing easing = Easing.Linear)
+        public ColorTransition(ViewProperty<Color> property, TimeSpan duration, Easing easing = Easing.Linear)
             : base(property, duration, easing) { }
         protected override Color Interpolate(Color from, Color to, float progress) => Color.Lerp(from, to, progress);
     }
 
     public sealed class Vector2Transition : StyleTransition<Vector2>
     {
-        public Vector2Transition(XamlProperty<Vector2> property, TimeSpan duration, Easing easing = Easing.Linear)
+        public Vector2Transition(ViewProperty<Vector2> property, TimeSpan duration, Easing easing = Easing.Linear)
             : base(property, duration, easing) { }
         protected override Vector2 Interpolate(Vector2 from, Vector2 to, float progress) => Vector2.Lerp(from, to, progress);
     }
 
     public sealed class ThicknessTransition : StyleTransition<Thickness>
     {
-        public ThicknessTransition(XamlProperty<Thickness> property, TimeSpan duration, Easing easing = Easing.Linear)
+        public ThicknessTransition(ViewProperty<Thickness> property, TimeSpan duration, Easing easing = Easing.Linear)
             : base(property, duration, easing) { }
         protected override Thickness Interpolate(Thickness from, Thickness to, float progress) => new Thickness(
             from.Left + (to.Left - from.Left) * progress,
@@ -217,15 +219,15 @@ namespace Forma.Xaml
     internal sealed class TransitionedStyleValue<T> : IStyleAttachmentValue
     {
         private readonly Control _control;
-        private readonly XamlProperty<T> _property;
+        private readonly ViewProperty<T> _property;
         private readonly StyleTransition<T> _transition;
-        private XamlValueContribution<T> _styleValue;
+        private ViewValueContribution<T> _styleValue;
         private StyleTransitionClock<T> _clock;
 
         public TransitionedStyleValue(
             Control control,
-            XamlProperty<T> property,
-            XamlValueContribution<T> styleValue,
+            ViewProperty<T> property,
+            ViewValueContribution<T> styleValue,
             StyleTransition<T> transition,
             T from,
             T to)
@@ -245,12 +247,12 @@ namespace Forma.Xaml
         {
             var styleValue = _styleValue;
             if (styleValue == null) return;
-            var from = XamlValues.GetEffectiveValue(_control, _property);
+            var from = ViewValues.GetEffectiveValue(_control, _property);
             _clock?.Dispose();
             _clock = null;
             styleValue.Dispose();
             _styleValue = null;
-            var to = XamlValues.GetEffectiveValue(_control, _property);
+            var to = ViewValues.GetEffectiveValue(_control, _property);
             if (animateExit) StyleTransitionClock<T>.Start(_control, _property, _transition, from, to);
         }
     }
@@ -261,23 +263,23 @@ namespace Forma.Xaml
         private readonly StyleTransition<T> _transition;
         private readonly T _from;
         private readonly T _to;
-        private XamlValueContribution<T> _animationValue;
+        private ViewValueContribution<T> _animationValue;
         private TimeSpan? _startedAt;
         private bool _disposed;
 
-        private StyleTransitionClock(Control control, XamlProperty<T> property, StyleTransition<T> transition, T from, T to)
+        private StyleTransitionClock(Control control, ViewProperty<T> property, StyleTransition<T> transition, T from, T to)
         {
             _control = control;
             _transition = transition;
             _from = from;
             _to = to;
-            _animationValue = XamlValues.Set(control, property, XamlValueLayer.Animation, from);
+            _animationValue = ViewValues.Set(control, property, ViewValueLayer.Animation, from);
             ViewAttachment.RegisterUpdateParticipant(control, this);
         }
 
         public static StyleTransitionClock<T> Start(
             Control control,
-            XamlProperty<T> property,
+            ViewProperty<T> property,
             StyleTransition<T> transition,
             T from,
             T to)

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <LangVersion>13.0</LangVersion>
+    <Description>Shared type binding and IL emission backend for Forma compiled views.</Description>
+    <XamlXSource>../../external/XamlX/src</XamlXSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Use the pinned XamlX backend without the XML document parser or its compatibility reader. -->
+    <Compile Include="$(XamlXSource)/XamlX/**/*.cs"
+             Exclude="$(XamlXSource)/XamlX/obj/**;$(XamlXSource)/XamlX/bin/**;$(XamlXSource)/XamlX/Parsers/*.cs"
+             Link="Backend/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(XamlXSource)/XamlX.IL.Cecil/*.cs" Link="Backend/Cecil/%(Filename)%(Extension)" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+</Project>

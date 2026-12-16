@@ -8,6 +8,7 @@
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Validator, schema, hot-reload watcher, and language server for Forma XAML.</Description>
     <PackAsTool>true</PackAsTool>
+    <IncludeSymbols>false</IncludeSymbols>
     <ToolCommandName>forma-xaml</ToolCommandName>
     <IsPackable>true</IsPackable>
   </PropertyGroup>

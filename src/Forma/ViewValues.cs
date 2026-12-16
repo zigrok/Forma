@@ -5,22 +5,24 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
-    public enum XamlValueLayer
+    public enum ViewValueLayer
     {
         Style = 1,
         Local = 2,
         Animation = 3,
     }
 
-    public sealed class XamlProperty<T>
+    public sealed class ViewProperty<T>
     {
-        public XamlProperty(string name, Func<object, T> getValue, Action<object, T> setValue)
+        public ViewProperty(string name, Func<object, T> getValue, Action<object, T> setValue)
             : this(name, getValue, setValue, null) { }
 
         /// <summary>Creates a property with an explicit identity object used to compare properties.</summary>
-        public XamlProperty(string name, Func<object, T> getValue, Action<object, T> setValue, object identity)
+        public ViewProperty(string name, Func<object, T> getValue, Action<object, T> setValue, object identity)
         {
             Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("A property name is required.", nameof(name)) : name;
             GetValue = getValue ?? throw new ArgumentNullException(nameof(getValue));
@@ -34,10 +36,10 @@ namespace Forma.Xaml
         internal Action<object, T> SetValue { get; }
     }
 
-    public sealed class XamlValueContribution<T> : IDisposable
+    public sealed class ViewValueContribution<T> : IDisposable
     {
         private XamlValueEntry<T> _entry;
-        internal XamlValueContribution(XamlValueEntry<T> entry, long sequence, XamlValueLayer layer, long priority, T value)
+        internal ViewValueContribution(XamlValueEntry<T> entry, long sequence, ViewValueLayer layer, long priority, T value)
         {
             _entry = entry;
             Sequence = sequence;
@@ -48,7 +50,7 @@ namespace Forma.Xaml
 
         private T _value;
         internal long Sequence { get; }
-        public XamlValueLayer Layer { get; }
+        public ViewValueLayer Layer { get; }
         public bool IsAttached => _entry != null;
         internal long Priority { get; }
         internal T CurrentValue => _value;
@@ -58,7 +60,7 @@ namespace Forma.Xaml
             get => _value;
             set
             {
-                if (_entry == null) throw new ObjectDisposedException(nameof(XamlValueContribution<T>));
+                if (_entry == null) throw new ObjectDisposedException(nameof(ViewValueContribution<T>));
                 var before = _value;
                 _value = value;
                 try { _entry.Apply(); }
@@ -81,7 +83,7 @@ namespace Forma.Xaml
         }
     }
 
-    public static class XamlValues
+    public static class ViewValues
     {
         private static readonly ConditionalWeakTable<object, Dictionary<object, IXamlValueEntry>> Values = new();
 
@@ -103,10 +105,10 @@ namespace Forma.Xaml
             return result;
         }
 
-        public static XamlValueContribution<T> Set<T>(
+        public static ViewValueContribution<T> Set<T>(
             object target,
-            XamlProperty<T> property,
-            XamlValueLayer layer,
+            ViewProperty<T> property,
+            ViewValueLayer layer,
             T value,
             long priority = 0)
         {
@@ -116,21 +118,21 @@ namespace Forma.Xaml
             return GetEntry(target, property).Add(layer, priority, value);
         }
 
-        public static T GetEffectiveValue<T>(object target, XamlProperty<T> property)
+        public static T GetEffectiveValue<T>(object target, ViewProperty<T> property)
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
             if (property == null) throw new ArgumentNullException(nameof(property));
             return GetEntry(target, property).EffectiveValue;
         }
 
-        public static void RefreshBaseValue<T>(object target, XamlProperty<T> property)
+        public static void RefreshBaseValue<T>(object target, ViewProperty<T> property)
         {
             if (target == null) throw new ArgumentNullException(nameof(target));
             if (property == null) throw new ArgumentNullException(nameof(property));
             GetEntry(target, property).RefreshBaseValue();
         }
 
-        private static XamlValueEntry<T> GetEntry<T>(object target, XamlProperty<T> property)
+        private static XamlValueEntry<T> GetEntry<T>(object target, ViewProperty<T> property)
         {
             var entries = target is Control control
                 ? control.XamlValueEntries ??= new Dictionary<object, IXamlValueEntry>()
@@ -142,7 +144,7 @@ namespace Forma.Xaml
         }
     }
 
-    public sealed record XamlValueHandle<T>(XamlProperty<T> Property, IReadOnlyList<XamlValueContribution<T>> Contributions);
+    public sealed record XamlValueHandle<T>(ViewProperty<T> Property, IReadOnlyList<ViewValueContribution<T>> Contributions);
 
     internal interface IXamlValueEntry
     {
@@ -152,13 +154,13 @@ namespace Forma.Xaml
     internal sealed class XamlValueEntry<T> : IXamlValueEntry
     {
         private readonly object _target;
-        private readonly XamlProperty<T> _property;
-        private XamlValueContribution<T> _singleContribution;
-        private List<XamlValueContribution<T>> _contributions;
+        private readonly ViewProperty<T> _property;
+        private ViewValueContribution<T> _singleContribution;
+        private List<ViewValueContribution<T>> _contributions;
         private T _baseValue;
         private long _nextSequence;
 
-        public XamlValueEntry(object target, XamlProperty<T> property)
+        public XamlValueEntry(object target, ViewProperty<T> property)
         {
             _target = target;
             _property = property;
@@ -168,12 +170,12 @@ namespace Forma.Xaml
 
         public T EffectiveValue { get; private set; }
         public string Name => _property.Name;
-        public XamlProperty<T> Property => _property;
-        public IReadOnlyList<XamlValueContribution<T>> Contributions => EnsureContributions().AsReadOnly();
+        public ViewProperty<T> Property => _property;
+        public IReadOnlyList<ViewValueContribution<T>> Contributions => EnsureContributions().AsReadOnly();
 
-        public XamlValueContribution<T> Add(XamlValueLayer layer, long priority, T value)
+        public ViewValueContribution<T> Add(ViewValueLayer layer, long priority, T value)
         {
-            var contribution = new XamlValueContribution<T>(this, ++_nextSequence, layer, priority, value);
+            var contribution = new ViewValueContribution<T>(this, ++_nextSequence, layer, priority, value);
             if (_contributions == null && _singleContribution == null)
                 _singleContribution = contribution;
             else
@@ -190,13 +192,13 @@ namespace Forma.Xaml
             return contribution;
         }
 
-        public void Remove(XamlValueContribution<T> contribution)
+        public void Remove(ViewValueContribution<T> contribution)
         {
             RemoveContribution(contribution);
             Apply();
         }
 
-        private void RemoveContribution(XamlValueContribution<T> contribution)
+        private void RemoveContribution(ViewValueContribution<T> contribution)
         {
             if (_contributions != null)
                 _contributions.Remove(contribution);
@@ -204,12 +206,12 @@ namespace Forma.Xaml
                 _singleContribution = null;
         }
 
-        private List<XamlValueContribution<T>> EnsureContributions()
+        private List<ViewValueContribution<T>> EnsureContributions()
         {
             if (_contributions != null) return _contributions;
 
             // Retain the list once promoted so an inspection handle continues to see edits.
-            _contributions = new List<XamlValueContribution<T>>();
+            _contributions = new List<ViewValueContribution<T>>();
             if (_singleContribution != null)
             {
                 _contributions.Add(_singleContribution);

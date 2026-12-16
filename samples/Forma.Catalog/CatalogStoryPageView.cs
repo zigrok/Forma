@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Diagnostics;
-using Forma.Xaml;
 
 namespace Forma.Catalog;
 
@@ -10,7 +9,7 @@ internal sealed class CatalogStoryPageView : BoxContainer
 {
     internal CatalogStoryPageView(ComponentStory story) : base(Orientation.Vertical)
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         var scope = NameScope.GetNameScope(this);
         Preview = scope.Find<CatalogPreviewContainer>("Preview");
         Description = scope.Find<RichTextLabel>("Description");

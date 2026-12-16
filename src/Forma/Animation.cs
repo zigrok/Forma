@@ -7,7 +7,9 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Microsoft.Xna.Framework;
 
-namespace Forma.Xaml
+using Forma.Xaml;
+
+namespace Forma
 {
     public enum FillBehavior { Stop, HoldEnd }
     public enum Easing { Linear, CubicIn, CubicOut, CubicInOut }
@@ -49,14 +51,14 @@ namespace Forma.Xaml
 
     public abstract class Timeline<T> : IStoryboardTimeline
     {
-        protected Timeline(string targetName, XamlProperty<T> property)
+        protected Timeline(string targetName, ViewProperty<T> property)
         {
             TargetName = string.IsNullOrWhiteSpace(targetName) ? throw new ArgumentException("A target name is required.", nameof(targetName)) : targetName;
             Property = property ?? throw new ArgumentNullException(nameof(property));
         }
 
         public string TargetName { get; }
-        public XamlProperty<T> Property { get; }
+        public ViewProperty<T> Property { get; }
         public IList<KeyFrame<T>> KeyFrames { get; } = new List<KeyFrame<T>>();
         public void AddKeyFrame(KeyFrame<T> keyFrame) => KeyFrames.Add(keyFrame ?? throw new ArgumentNullException(nameof(keyFrame)));
         public TimeSpan Duration
@@ -83,25 +85,25 @@ namespace Forma.Xaml
 
     public sealed class FloatTimeline : Timeline<float>
     {
-        public FloatTimeline(string targetName, XamlProperty<float> property) : base(targetName, property) { }
+        public FloatTimeline(string targetName, ViewProperty<float> property) : base(targetName, property) { }
         protected override float Interpolate(float from, float to, float progress) => from + (to - from) * progress;
     }
 
     public sealed class ColorTimeline : Timeline<Color>
     {
-        public ColorTimeline(string targetName, XamlProperty<Color> property) : base(targetName, property) { }
+        public ColorTimeline(string targetName, ViewProperty<Color> property) : base(targetName, property) { }
         protected override Color Interpolate(Color from, Color to, float progress) => Color.Lerp(from, to, progress);
     }
 
     public sealed class Vector2Timeline : Timeline<Vector2>
     {
-        public Vector2Timeline(string targetName, XamlProperty<Vector2> property) : base(targetName, property) { }
+        public Vector2Timeline(string targetName, ViewProperty<Vector2> property) : base(targetName, property) { }
         protected override Vector2 Interpolate(Vector2 from, Vector2 to, float progress) => Vector2.Lerp(from, to, progress);
     }
 
     public sealed class ThicknessTimeline : Timeline<Thickness>
     {
-        public ThicknessTimeline(string targetName, XamlProperty<Thickness> property) : base(targetName, property) { }
+        public ThicknessTimeline(string targetName, ViewProperty<Thickness> property) : base(targetName, property) { }
         protected override Thickness Interpolate(Thickness from, Thickness to, float progress) => new Thickness(
             from.Left + (to.Left - from.Left) * progress,
             from.Top + (to.Top - from.Top) * progress,
@@ -111,16 +113,16 @@ namespace Forma.Xaml
 
     public static class CompiledTimeline
     {
-        public static Timeline<T> Create<T>(string timelineTypeName, string targetName, XamlProperty<T> property)
+        public static Timeline<T> Create<T>(string timelineTypeName, string targetName, ViewProperty<T> property)
         {
             if (timelineTypeName == "FloatTimeline" && typeof(T) == typeof(float))
-                return (Timeline<T>)(object)new FloatTimeline(targetName, (XamlProperty<float>)(object)property);
+                return (Timeline<T>)(object)new FloatTimeline(targetName, (ViewProperty<float>)(object)property);
             if (timelineTypeName == "ColorTimeline" && typeof(T) == typeof(Color))
-                return (Timeline<T>)(object)new ColorTimeline(targetName, (XamlProperty<Color>)(object)property);
+                return (Timeline<T>)(object)new ColorTimeline(targetName, (ViewProperty<Color>)(object)property);
             if (timelineTypeName == "Vector2Timeline" && typeof(T) == typeof(Vector2))
-                return (Timeline<T>)(object)new Vector2Timeline(targetName, (XamlProperty<Vector2>)(object)property);
+                return (Timeline<T>)(object)new Vector2Timeline(targetName, (ViewProperty<Vector2>)(object)property);
             if (timelineTypeName == "ThicknessTimeline" && typeof(T) == typeof(Thickness))
-                return (Timeline<T>)(object)new ThicknessTimeline(targetName, (XamlProperty<Thickness>)(object)property);
+                return (Timeline<T>)(object)new ThicknessTimeline(targetName, (ViewProperty<Thickness>)(object)property);
             throw new InvalidOperationException($"Timeline '{timelineTypeName}' cannot animate '{typeof(T).FullName}'.");
         }
     }
@@ -133,12 +135,12 @@ namespace Forma.Xaml
     internal sealed class ActiveTimeline<T> : IActiveTimeline
     {
         private readonly object _target;
-        private readonly XamlProperty<T> _property;
+        private readonly ViewProperty<T> _property;
         private readonly IReadOnlyList<KeyFrame<T>> _keyFrames;
         private readonly Func<T, T, float, T> _interpolate;
-        private XamlValueContribution<T> _value;
+        private ViewValueContribution<T> _value;
 
-        public ActiveTimeline(object target, XamlProperty<T> property, IReadOnlyList<KeyFrame<T>> keyFrames, Func<T, T, float, T> interpolate)
+        public ActiveTimeline(object target, ViewProperty<T> property, IReadOnlyList<KeyFrame<T>> keyFrames, Func<T, T, float, T> interpolate)
         {
             _target = target;
             _property = property;
@@ -149,7 +151,7 @@ namespace Forma.Xaml
         public void Apply(TimeSpan time)
         {
             var value = Sample(time);
-            if (_value == null) _value = XamlValues.Set(_target, _property, XamlValueLayer.Animation, value);
+            if (_value == null) _value = ViewValues.Set(_target, _property, ViewValueLayer.Animation, value);
             else _value.Value = value;
         }
 

@@ -2,7 +2,10 @@
   <PropertyGroup>
     <_FormaSupportsXaml>true</_FormaSupportsXaml>
     <FormaXamlBuildAssembly Condition="'$(FormaXamlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
-    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$(FormaXamlBuildAssembly)</_FormaViewBuildAssembly>
+    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$([System.IO.Path]::GetDirectoryName('$(FormaXamlBuildAssembly)'))/Forma.View.Build.dll</_FormaViewBuildAssembly>
+    <_FormaSharedTargetsDirectory>$(MSBuildThisFileDirectory)internal/</_FormaSharedTargetsDirectory>
+    <_FormaSharedTargetsDirectory Condition="!Exists('$(_FormaSharedTargetsDirectory)Forma.View.Build.targets')">$(MSBuildThisFileDirectory)../../Forma.View.Build/buildTransitive/internal/</_FormaSharedTargetsDirectory>
   </PropertyGroup>
-  <Import Project="internal/Forma.View.Build.targets" Condition="'$(_FormaViewTargetsLoaded)' != 'true'" />
+  <Import Project="$(_FormaSharedTargetsDirectory)Forma.View.Build.targets" Condition="'$(_FormaViewTargetsLoaded)' != 'true'" />
+  <Import Project="internal/Forma.Xaml.Sources.targets" />
 </Project>

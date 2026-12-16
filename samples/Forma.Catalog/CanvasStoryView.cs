@@ -3,7 +3,6 @@
 
 using System;
 using System.Globalization;
-using Forma.Xaml;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Catalog;
@@ -23,7 +22,7 @@ public sealed class CanvasStoryView : Container
 
     public CanvasStoryView()
     {
-        FormaXamlLoader.Load(this);
+        ViewLoader.Load(this);
         _readout = NameScope.GetNameScope(this).Find<Label>("Readout");
     }
 

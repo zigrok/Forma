@@ -160,7 +160,7 @@ public class FormaXamlHotReloadTest
         root.AddChild(unaffected);
         root.Resources["Affected"] = "initial";
         root.Resources["Unaffected"] = "steady";
-        var tooltip = new XamlProperty<string>(
+        var tooltip = new ViewProperty<string>(
             nameof(Control.TooltipText),
             target => ((Control)target).TooltipText,
             (target, value) => ((Control)target).TooltipText = value);

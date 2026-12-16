@@ -3,7 +3,7 @@
 
 namespace Forma.Authoring;
 
-public enum FormaXamlTemplateKind
+public enum ViewTemplateKind
 {
     None,
     Data,
@@ -11,16 +11,16 @@ public enum FormaXamlTemplateKind
     ItemsPanel,
 }
 
-public sealed record FormaXamlMember(
+public sealed record ViewMember(
     string Namespace,
     string Name,
     string Value,
     FormaSourceLocation Location,
     bool IsDirective);
 
-public class FormaXamlObject
+public class ViewObject
 {
-    public FormaXamlObject(string xmlNamespace, string typeName, FormaSourceLocation location)
+    public ViewObject(string xmlNamespace, string typeName, FormaSourceLocation location)
     {
         XmlNamespace = xmlNamespace;
         TypeName = typeName;
@@ -30,12 +30,13 @@ public class FormaXamlObject
     public string XmlNamespace { get; }
     public string TypeName { get; }
     public FormaSourceLocation Location { get; }
-    public FormaXamlObject? Parent { get; internal set; }
+    public string? Text { get; set; }
+    public ViewObject? Parent { get; internal set; }
     public int ScopeId { get; internal set; }
-    public virtual FormaXamlTemplateKind TemplateKind => FormaXamlTemplateKind.None;
+    public virtual ViewTemplateKind TemplateKind => ViewTemplateKind.None;
     public bool IsPropertyElement => TypeName.Contains('.', StringComparison.Ordinal);
-    public List<FormaXamlMember> Members { get; } = [];
-    public List<FormaXamlObject> Children { get; } = [];
+    public List<ViewMember> Members { get; } = [];
+    public List<ViewObject> Children { get; } = [];
 
     public string? FindDirective(string name) =>
         Members.FirstOrDefault(member => member.IsDirective && member.Name == name)?.Value;
@@ -44,26 +45,26 @@ public class FormaXamlObject
         Members.FirstOrDefault(member => !member.IsDirective && member.Name == name)?.Value;
 }
 
-public sealed class FormaXamlTemplateObject : FormaXamlObject
+public sealed class ViewTemplateObject : ViewObject
 {
-    public FormaXamlTemplateObject(
+    public ViewTemplateObject(
         string xmlNamespace,
         string typeName,
         FormaSourceLocation location,
-        FormaXamlTemplateKind templateKind)
+        ViewTemplateKind templateKind)
         : base(xmlNamespace, typeName, location)
     {
-        if (templateKind == FormaXamlTemplateKind.None) throw new ArgumentOutOfRangeException(nameof(templateKind));
+        if (templateKind == ViewTemplateKind.None) throw new ArgumentOutOfRangeException(nameof(templateKind));
         TemplateKind = templateKind;
     }
 
-    public override FormaXamlTemplateKind TemplateKind { get; }
-    public IEnumerable<FormaXamlObject> ContentRoots => Children.Where(child => !child.IsPropertyElement);
+    public override ViewTemplateKind TemplateKind { get; }
+    public IEnumerable<ViewObject> ContentRoots => Children.Where(child => !child.IsPropertyElement);
 }
 
-public sealed class FormaXamlDocument
+public sealed class ViewDocument
 {
-    public FormaXamlDocument(string sourcePath, FormaXamlObject root, IReadOnlyDictionary<string, string> namespaces)
+    public ViewDocument(string sourcePath, ViewObject root, IReadOnlyDictionary<string, string> namespaces)
     {
         SourcePath = sourcePath;
         Root = root;
@@ -71,14 +72,14 @@ public sealed class FormaXamlDocument
     }
 
     public string SourcePath { get; }
-    public FormaXamlObject Root { get; }
+    public ViewObject Root { get; }
     public IReadOnlyDictionary<string, string> Namespaces { get; }
     public string? RootClass => Root.FindDirective("Class");
     public string? DataType => Root.FindDirective("DataType");
-    public IEnumerable<FormaXamlTemplateObject> Templates => DescendantsAndSelf().OfType<FormaXamlTemplateObject>();
-    public IEnumerable<FormaXamlObject> DescendantsAndSelf()
+    public IEnumerable<ViewTemplateObject> Templates => DescendantsAndSelf().OfType<ViewTemplateObject>();
+    public IEnumerable<ViewObject> DescendantsAndSelf()
     {
-        var stack = new Stack<FormaXamlObject>();
+        var stack = new Stack<ViewObject>();
         stack.Push(Root);
         while (stack.Count > 0)
         {
@@ -89,21 +90,22 @@ public sealed class FormaXamlDocument
     }
 }
 
-public sealed class FormaXamlParseOptions
+public sealed class ViewValidationOptions
 {
     public bool RequireCompiledBindings { get; init; }
+    public string DataTypeAttribute { get; init; } = "x:DataType";
     public Func<string, string, Type?>? TypeResolver { get; init; }
 }
 
-public sealed class FormaXamlParseResult
+public sealed class ViewParseResult
 {
-    public FormaXamlParseResult(FormaXamlDocument? document, IReadOnlyList<FormaDiagnostic> diagnostics)
+    public ViewParseResult(ViewDocument? document, IReadOnlyList<FormaDiagnostic> diagnostics)
     {
         Document = document;
         Diagnostics = diagnostics;
     }
 
-    public FormaXamlDocument? Document { get; }
+    public ViewDocument? Document { get; }
     public IReadOnlyList<FormaDiagnostic> Diagnostics { get; }
     public bool Success => Document != null && !Diagnostics.Any(diagnostic => diagnostic.Severity == FormaDiagnosticSeverity.Error);
 }

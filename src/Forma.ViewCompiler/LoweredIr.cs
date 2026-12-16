@@ -101,8 +101,9 @@ public sealed class FormaLoweredNode
         int scopeId,
         string xmlNamespace,
         string typeName,
+        string? text,
         FormaSymbolId typeSymbolId,
-        FormaXamlTemplateKind templateKind,
+        ViewTemplateKind templateKind,
         StyleSelector? selector,
         IEnumerable<FormaLoweredMember> members,
         IEnumerable<FormaNodeId> children,
@@ -113,6 +114,7 @@ public sealed class FormaLoweredNode
         ScopeId = scopeId;
         XmlNamespace = xmlNamespace;
         TypeName = typeName;
+        Text = text;
         TypeSymbolId = typeSymbolId;
         TemplateKind = templateKind;
         Selector = selector;
@@ -126,8 +128,9 @@ public sealed class FormaLoweredNode
     public int ScopeId { get; }
     public string XmlNamespace { get; }
     public string TypeName { get; }
+    public string? Text { get; }
     public FormaSymbolId TypeSymbolId { get; }
-    public FormaXamlTemplateKind TemplateKind { get; }
+    public ViewTemplateKind TemplateKind { get; }
     public StyleSelector? Selector { get; }
     public ReadOnlyCollection<FormaLoweredMember> Members { get; }
     public ReadOnlyCollection<FormaNodeId> Children { get; }
@@ -181,7 +184,7 @@ public sealed class FormaLoweredScope
 
 public sealed record FormaLoweredTemplate(
     FormaNodeId NodeId,
-    FormaXamlTemplateKind Kind,
+    ViewTemplateKind Kind,
     FormaSymbolId TargetTypeSymbolId,
     FormaSymbolId DataTypeSymbolId,
     FormaLoweredScope Scope,
@@ -228,15 +231,15 @@ public sealed class FormaLoweredDocument
     public ReadOnlyCollection<FormaLoweredSymbol> Symbols { get; }
 }
 
-public sealed class FormaXamlLowerer
+public sealed class ViewLowerer
 {
     private readonly Dictionary<(FormaLoweredSymbolKind Kind, string Namespace, string Owner, string Name), FormaSymbolId> _symbolIds = [];
     private readonly List<FormaLoweredSymbol> _symbols = [];
-    private readonly Dictionary<FormaXamlObject, FormaNodeId> _nodeIds = [];
+    private readonly Dictionary<ViewObject, FormaNodeId> _nodeIds = [];
 
-    public FormaLoweredDocument Lower(string source, FormaXamlDocument document) => Lower(source, document, source);
+    public FormaLoweredDocument Lower(string source, ViewDocument document) => Lower(source, document, source);
 
-    public FormaLoweredDocument Lower(string source, FormaXamlDocument document, string canonicalSource)
+    public FormaLoweredDocument Lower(string source, ViewDocument document, string canonicalSource)
     {
         if (AuthoringSourceText.ParserText(canonicalSource) != source)
             throw new ArgumentException("Canonical source must project exactly to the parsed compiler input.", nameof(canonicalSource));
@@ -260,6 +263,7 @@ public sealed class FormaXamlLowerer
             node.ScopeId,
             node.XmlNamespace,
             node.TypeName,
+            node.Text,
             Intern(FormaLoweredSymbolKind.Type, node.XmlNamespace, string.Empty, node.TypeName),
             node.TemplateKind,
             node.TypeName == "Style" && node.FindMember("Selector") is { } selector ? StyleSelector.Parse(selector) : null,
@@ -295,10 +299,10 @@ public sealed class FormaXamlLowerer
             canonicalSource);
     }
 
-    private IEnumerable<FormaLoweredOperation> LowerScope(FormaXamlObject root, int scopeId, FormaXamlDocument document)
+    private IEnumerable<FormaLoweredOperation> LowerScope(ViewObject root, int scopeId, ViewDocument document)
     {
         var operations = new List<FormaLoweredOperation>();
-        var stack = new Stack<FormaXamlObject>();
+        var stack = new Stack<ViewObject>();
         stack.Push(root);
         while (stack.Count > 0)
         {
@@ -319,7 +323,7 @@ public sealed class FormaXamlLowerer
         return operations;
     }
 
-    private FormaSymbolId ResolveTypeReference(FormaXamlDocument document, string? reference)
+    private FormaSymbolId ResolveTypeReference(ViewDocument document, string? reference)
     {
         if (string.IsNullOrWhiteSpace(reference)) return FormaSymbolId.None;
         var separator = reference.IndexOf(':');
@@ -339,7 +343,7 @@ public sealed class FormaXamlLowerer
         return id;
     }
 
-    private static FormaLoweredOperationKind ClassifyNode(FormaXamlObject node) => node.TypeName switch
+    private static FormaLoweredOperationKind ClassifyNode(ViewObject node) => node.TypeName switch
     {
         "Style" => FormaLoweredOperationKind.Style,
         "Storyboard" => FormaLoweredOperationKind.Storyboard,
@@ -353,7 +357,7 @@ public sealed class FormaXamlLowerer
         _ => FormaLoweredOperationKind.Construct,
     };
 
-    private static FormaLoweredOperationKind ClassifyMember(FormaXamlMember member)
+    private static FormaLoweredOperationKind ClassifyMember(ViewMember member)
     {
         if (member.Value.StartsWith("{Binding", StringComparison.Ordinal)) return FormaLoweredOperationKind.Binding;
         if (member.Value.StartsWith("{StaticResource", StringComparison.Ordinal) || member.Value.StartsWith("{DynamicResource", StringComparison.Ordinal) ||
@@ -364,7 +368,7 @@ public sealed class FormaXamlLowerer
             : FormaLoweredOperationKind.SetMember;
     }
 
-    private FormaLoweredValue ParseValue(string value, FormaXamlDocument document, FormaXamlObject node)
+    private FormaLoweredValue ParseValue(string value, ViewDocument document, ViewObject node)
     {
         if (value.StartsWith("{Binding", StringComparison.Ordinal) && value.EndsWith('}'))
         {
@@ -386,8 +390,8 @@ public sealed class FormaXamlLowerer
     }
 
     private FormaBindingSource ResolveBindingSource(
-        FormaXamlDocument document,
-        FormaXamlObject node,
+        ViewDocument document,
+        ViewObject node,
         IReadOnlyDictionary<string, string> options)
     {
         var source = options.GetValueOrDefault("RelativeSource");
@@ -396,8 +400,8 @@ public sealed class FormaXamlLowerer
                 Intern(FormaLoweredSymbolKind.Type, node.XmlNamespace, string.Empty, node.TypeName), 1);
         if (source == "TemplatedParent")
         {
-            var template = AncestorsAndSelf(node).OfType<FormaXamlTemplateObject>()
-                .FirstOrDefault(candidate => candidate.TemplateKind == FormaXamlTemplateKind.Control);
+            var template = AncestorsAndSelf(node).OfType<ViewTemplateObject>()
+                .FirstOrDefault(candidate => candidate.TemplateKind == ViewTemplateKind.Control);
             return new FormaBindingSource(FormaBindingSourceKind.TemplatedParent,
                 template == null ? FormaSymbolId.None : ResolveTypeReference(document, template.FindMember("TargetType")), 1);
         }
@@ -408,7 +412,7 @@ public sealed class FormaXamlLowerer
         return new FormaBindingSource(FormaBindingSourceKind.DataContext, FormaSymbolId.None, 1);
     }
 
-    private static IEnumerable<FormaXamlObject> AncestorsAndSelf(FormaXamlObject node)
+    private static IEnumerable<ViewObject> AncestorsAndSelf(ViewObject node)
     {
         for (var current = node; current != null; current = current.Parent) yield return current;
     }

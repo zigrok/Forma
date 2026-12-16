@@ -116,7 +116,7 @@ context.Theme.SetStyleBox("consumer", inheritedThemeStyle, nameof(BaseButton));
 var derivedButton = new ConsumerButton();
 context.Add(derivedButton);
 if (!ReferenceEquals(derivedButton.GetThemeStyleBox("consumer"), inheritedThemeStyle)) throw new InvalidOperationException("Packed theme inheritance failed.");
-var tooltipProperty = new XamlProperty<string>(
+var tooltipProperty = new ViewProperty<string>(
     nameof(Control.TooltipText),
     target => ((Control)target).TooltipText,
     (target, value) => ((Control)target).TooltipText = value);

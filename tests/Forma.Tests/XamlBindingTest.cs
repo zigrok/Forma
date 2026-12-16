@@ -22,7 +22,7 @@ namespace Forma.Tests
                 source => BindingValue<int>.FromValue(source.Score),
                 (source, update) => BindingSubscriptions.PropertyChanged(source, nameof(BindingViewModel.Score), update));
             var adapter = new BindingTargetAdapter<string>(
-                new XamlProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
+                new ViewProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
             CompiledBinding.Attach(label, label, path, adapter, score => $"Score: {score}");
 
             context.Add(label);
@@ -71,7 +71,7 @@ namespace Forma.Tests
             label.DataContext = viewModel;
             var path = new CompiledBindingPath<BindingViewModel, string>(source => BindingValue<string>.FromValue(source.Name));
             var adapter = new BindingTargetAdapter<string>(
-                new XamlProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
+                new ViewProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
             CompiledBinding.Attach(
                 label,
                 label,
@@ -114,7 +114,7 @@ namespace Forma.Tests
                 source => BindingValue<int>.FromValue(source.Score),
                 (source, update) => BindingSubscriptions.PropertyChanged(source, nameof(BindingViewModel.Score), update));
             var adapter = new BindingTargetAdapter<string>(
-                new XamlProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
+                new ViewProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
             CompiledBinding.Attach(label, label, path, adapter, value => value.ToString(), options: new BindingOptions<string> { Mode = BindingMode.OneTime });
 
             ((BindingViewModel)label.DataContext).Score = 2;
@@ -593,7 +593,7 @@ namespace Forma.Tests
 
         private static BindingTargetAdapter<string> CreateLabelTextAdapter() =>
             new BindingTargetAdapter<string>(
-                new XamlProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
+                new ViewProperty<string>(nameof(Label.Text), target => ((Label)target).Text, (target, value) => ((Label)target).Text = value));
 
         private static T FindVisualAncestor<T>(Control control) where T : Control
         {
@@ -649,7 +649,7 @@ namespace Forma.Tests
         private sealed class BindingTargetProbe
         {
             public static readonly BindingTargetAdapter<string> Adapter = new BindingTargetAdapter<string>(
-                new XamlProperty<string>(nameof(Value), target => ((BindingTargetProbe)target).Value, (target, value) => ((BindingTargetProbe)target).Value = value),
+                new ViewProperty<string>(nameof(Value), target => ((BindingTargetProbe)target).Value, (target, value) => ((BindingTargetProbe)target).Value = value),
                 (target, update) => BindingSubscriptions.Event<Action>(handler => ((BindingTargetProbe)target).Changed += handler, handler => ((BindingTargetProbe)target).Changed -= handler, update),
                 (target, update) => BindingSubscriptions.Event<Action>(handler => ((BindingTargetProbe)target).Committed += handler, handler => ((BindingTargetProbe)target).Committed -= handler, update));
 

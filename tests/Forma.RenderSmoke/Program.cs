@@ -753,7 +753,7 @@ static void ValidatePaintOnlyFocusAnimation(GraphicsDevice graphicsDevice)
         RenderTargetUsage.PreserveContents);
     using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
     var indicator = new ColorRect { FocusMode = FocusMode.All, Size = new Vector2(20, 12), Position = new Vector2(6, 8) };
-    var opacity = new XamlProperty<float>(nameof(Control.Opacity),
+    var opacity = new ViewProperty<float>(nameof(Control.Opacity),
         control => ((Control)control).Opacity, (control, value) => ((Control)control).Opacity = value);
     var style = new Style("ColorRect:focus");
     style.AddSetter(new StyleSetter<float>(opacity, .4f));
@@ -992,7 +992,7 @@ static void ValidateScrollViewportBackground(GraphicsDevice graphicsDevice)
         Background = new LinearGradientBrush { GradientStops = new[] { new GradientStop(0, Color.Red), new GradientStop(1, Color.Blue) } },
     };
     using var ui = new UIContext { ViewportSize = new Vector2(96, 24), Theme = theme };
-    var background = new XamlProperty<Brush>(nameof(ScrollContainer.Background),
+    var background = new ViewProperty<Brush>(nameof(ScrollContainer.Background),
         target => ((ScrollContainer)target).Background, (target, value) => ((ScrollContainer)target).Background = value);
     var style = new Style("ScrollContainer.results");
     style.AddSetter(new StyleSetter<Brush>(background, new SolidColorBrush(Color.Red)));

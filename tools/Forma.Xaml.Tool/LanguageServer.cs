@@ -223,7 +223,7 @@ internal sealed class FormaLanguageWorkspace : IDisposable
     {
         var result = new JsonArray();
         if (!_documents.TryGetValue(uri, out var source)) return result;
-        foreach (var diagnostic in _parser.Parse(source, UriToPath(uri), new FormaXamlParseOptions { RequireCompiledBindings = true }).Diagnostics)
+        foreach (var diagnostic in _parser.Parse(source, UriToPath(uri), new ViewValidationOptions { RequireCompiledBindings = true }).Diagnostics)
         {
             result.Add(new JsonObject
             {

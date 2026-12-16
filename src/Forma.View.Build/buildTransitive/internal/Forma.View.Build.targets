@@ -16,9 +16,8 @@
     <FormaXamlDevelopmentOutputDirectory Condition="'$(FormaXamlDevelopmentOutputDirectory)' == ''">$(BaseOutputPath)$(Configuration)/$(TargetFramework)/xaml</FormaXamlDevelopmentOutputDirectory>
   </PropertyGroup>
 
-  <UsingTask TaskName="Forma.Xaml.Build.DiscoverFormaXaml" AssemblyFile="$(_FormaViewBuildAssembly)" />
-  <UsingTask TaskName="Forma.Xaml.Build.CompileFormaXaml" AssemblyFile="$(_FormaViewBuildAssembly)" />
-  <UsingTask TaskName="Forma.Xaml.Build.ValidateFormaSvg" AssemblyFile="$(_FormaViewBuildAssembly)" />
+  <UsingTask TaskName="Forma.Authoring.Build.CompileFormaViews" AssemblyFile="$(_FormaViewBuildAssembly)" />
+  <UsingTask TaskName="Forma.Authoring.Build.ValidateFormaSvg" AssemblyFile="$(_FormaViewBuildAssembly)" />
 
   <ItemGroup Condition="'$(FormaXamlAuthoring)' == 'true'">
     <AdditionalFiles Include="$(_FormaXamlAuthoringIdentityFile)" />
@@ -38,10 +37,8 @@
 
   <ItemGroup>
     <!-- Injection must start from a pristine assembly when a view or its compiler changes. -->
-    <_FormaViewsToCompile Include="@(FormaXaml)" Condition="'$(_FormaSupportsXaml)' == 'true'" />
-    <AdditionalFiles Include="@(_FormaViewsToCompile)" />
     <AdditionalFiles Include="$(_FormaViewCompilationInputsFile)" />
-    <CustomAdditionalCompileInputs Include="$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(MSBuildThisFileFullPath)" />
+    <CustomAdditionalCompileInputs Include="$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(FormaXamlBuildAssembly);$(MSBuildThisFileFullPath)" />
   </ItemGroup>
 
   <Target Name="FormaViewCompilationInputs" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences">
@@ -51,7 +48,7 @@
     </ItemGroup>
     <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
     <WriteLinesToFile File="$(_FormaViewCompilationInputsFile)"
-                      Lines="Compiler=$(_FormaViewBuildAssembly);@(_FormaViewSourceMaps);Authoring=$(FormaXamlAuthoring);Bindings=$(FormaViewRequireCompiledBindings);ValidateOnly=$(FormaViewValidateOnly);@(_FormaViewsToCompile->'%(FullPath)')"
+                      Lines="Compiler=$(_FormaViewBuildAssembly);Authoring=$(FormaXamlAuthoring);Bindings=$(FormaViewRequireCompiledBindings);ValidateOnly=$(FormaViewValidateOnly);@(_FormaViewsToCompile->'%(FullPath)')"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
@@ -68,19 +65,6 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="FormaDiscoverViews"
-          BeforeTargets="CoreCompile"
-          Condition="'@(_FormaViewsToCompile)' != ''"
-          Inputs="@(_FormaViewsToCompile);$(_FormaViewBuildAssembly)"
-          Outputs="$(FormaViewIntermediateDirectory)/discovery.stamp">
-    <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
-    <DiscoverFormaXaml XamlFiles="@(_FormaViewsToCompile)" RequireCompiledBindings="$(FormaViewRequireCompiledBindings)"
-                       Authoring="$(FormaXamlAuthoring)">
-      <Output TaskParameter="Roots" ItemName="_FormaXamlRoots" />
-    </DiscoverFormaXaml>
-    <Touch Files="$(FormaViewIntermediateDirectory)/discovery.stamp" AlwaysCreate="true" />
-  </Target>
-
   <Target Name="FormaValidateViewSigning"
           BeforeTargets="FormaCompileViews"
           Condition="'@(_FormaViewsToCompile)' != ''">
@@ -93,17 +77,14 @@
       BeforeTargets="ILLink;ComputeIlcCompileInputs;IlcCompile;LinkNative;PrepareForPublish;CopyFilesToOutputDirectory;Publish"
           DependsOnTargets="ResolveReferences"
           Condition="'@(_FormaViewsToCompile)' != ''"
-          Inputs="@(_FormaViewsToCompile);@(_FormaViewSourceMaps);$(_FormaViewCompilationInputsFile);@(IntermediateAssembly);$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(MSBuildThisFileFullPath);@(ReferencePath);$(_FormaXamlAuthoringIdentityFile)"
+          Inputs="@(_FormaViewsToCompile);$(_FormaViewCompilationInputsFile);@(IntermediateAssembly);$(_FormaViewBuildAssembly);$(FormaHtmlBuildAssembly);$(FormaXamlBuildAssembly);$(MSBuildThisFileFullPath);@(ReferencePath);$(_FormaXamlAuthoringIdentityFile)"
           Outputs="$(FormaViewIntermediateDirectory)/compile.stamp">
-    <CompileFormaXaml XamlFiles="@(_FormaViewsToCompile)"
+    <CompileFormaViews Views="@(_FormaViewsToCompile)"
                   TargetAssembly="@(IntermediateAssembly)"
                   ProjectDirectory="$(MSBuildProjectDirectory)"
                   TargetPdb="$(IntermediateOutputPath)$(TargetName).pdb"
                       References="@(ReferencePath)"
-                      RequireCompiledBindings="$(FormaViewRequireCompiledBindings)"
-                      ValidateOnly="$(FormaViewValidateOnly)"
-                      Authoring="$(FormaXamlAuthoring)"
-                      AuthoringSourceRoot="$(FormaXamlSourceRoot)" />
+                      ValidateOnly="$(FormaViewValidateOnly)" />
               <Touch Files="$(FormaViewIntermediateDirectory)/compile.stamp" AlwaysCreate="true" />
   </Target>
 

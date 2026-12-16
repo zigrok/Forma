@@ -27,7 +27,7 @@ public class IncrementalXamlBuildTest
                     new XElement("UseAppHost", "false"),
                     new XElement("NuGetAudit", "false"),
                     new XElement("RestoreSources", Path.Combine(root, "offline-feed")),
-                    new XElement("FormaXamlBuildAssembly", typeof(CompileFormaXaml).Assembly.Location)),
+                    new XElement("FormaXamlBuildAssembly", typeof(PrepareFormaXaml).Assembly.Location)),
                 new XElement("ItemGroup", references.Select(assembly =>
                     new XElement("Reference", new XAttribute("Include", assembly.GetName().Name!),
                         new XElement("HintPath", assembly.Location)))),
@@ -78,7 +78,7 @@ public class IncrementalXamlBuildTest
             await Build();
             Assert.That((await Run(root, output)).Trim(), Is.EqualTo("200"));
             using (var emitted = AssemblyDefinition.ReadAssembly(output))
-                Assert.That(emitted.MainModule.Types.Where(type => type.Namespace == "Forma.Xaml.Generated")
+                Assert.That(emitted.MainModule.Types.Where(type => type.Namespace == "Forma.Generated")
                     .GroupBy(type => type.FullName).All(group => group.Count() == 1), Is.True);
             var referenceAssembly = Path.Combine(root, "Dependency", "obj", "Release", "net10.0", "ref", "Dependency.dll");
             var previousReference = await File.ReadAllBytesAsync(referenceAssembly);
@@ -87,14 +87,14 @@ public class IncrementalXamlBuildTest
             Assert.That(await File.ReadAllBytesAsync(referenceAssembly), Is.EqualTo(previousReference),
                 "This regression requires an implementation-only change with an unchanged public reference assembly.");
             using (var afterDependency = AssemblyDefinition.ReadAssembly(output))
-                Assert.That(afterDependency.MainModule.Types.Where(type => type.Namespace == "Forma.Xaml.Generated")
+                Assert.That(afterDependency.MainModule.Types.Where(type => type.Namespace == "Forma.Generated")
                     .GroupBy(type => type.FullName).All(group => group.Count() == 1), Is.True,
                     "Changed implementation references must not reinject into an already woven assembly.");
             Assert.That((await Run(root, output)).Trim(), Is.EqualTo("200"));
             File.Delete(xaml);
             await Build();
             using (var withoutXaml = AssemblyDefinition.ReadAssembly(output))
-                Assert.That(withoutXaml.MainModule.Types.Any(type => type.Namespace == "Forma.Xaml.Generated"), Is.False);
+                Assert.That(withoutXaml.MainModule.Types.Any(type => type.Namespace == "Forma.Generated"), Is.False);
             await File.WriteAllTextAsync(xaml, Source(300));
             await Build();
             Assert.That((await Run(root, output)).Trim(), Is.EqualTo("300"));

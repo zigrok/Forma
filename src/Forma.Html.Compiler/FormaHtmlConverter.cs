@@ -4,6 +4,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
+using System.Xml;
+using System.Xml.Linq;
 using AngleSharp.Css.Parser;
 
 using Forma.Authoring;
@@ -20,6 +22,10 @@ public sealed class FormaHtmlResult
     }
 
     public string Xaml { get; }
+    public ViewDocument? Document { get; internal init; }
+
+    public FormaLoweredDocument LowerView() =>
+        new ViewLowerer().Lower(Xaml, Document ?? throw new InvalidOperationException("HTML or CSS must validate before lowering."));
     public IReadOnlyList<FormaDiagnostic> Diagnostics { get; }
     public ViewSourceMap Map { get; }
     public bool Succeeded => Diagnostics.All(d => d.Severity != FormaDiagnosticSeverity.Error);
@@ -164,6 +170,7 @@ public sealed class FormaHtmlConverter
     private readonly Dictionary<string, Token> _tokens = new(StringComparer.Ordinal);
 
     private readonly FormaHtmlProject? _project;
+    private bool _writeCompatibilityText = true;
     private readonly List<FormaCssSheet> _sheets = new();
     private readonly List<(string Text, int Line, int Column)> _rawResources = new();
     private readonly List<HtmlNode> _templates = new();
@@ -182,6 +189,11 @@ public sealed class FormaHtmlConverter
     public static FormaHtmlResult Convert(string html, string path, FormaHtmlProject? project = null) => FormaHtmlSources.IsLegacy(path)
         ? RejectLegacy(path)
         : new FormaHtmlConverter(path, project).Run(html);
+
+    /// <summary>Parses HTML and local stylesheets into the shared view model consumed by the build and preview tools.</summary>
+    public static FormaHtmlResult ReadView(string html, string path, FormaHtmlProject? project = null) => FormaHtmlSources.IsLegacy(path)
+        ? RejectLegacy(path)
+        : new FormaHtmlConverter(path, project) { _writeCompatibilityText = false }.Run(html);
 
     internal static FormaHtmlResult RejectLegacy(string path) =>
         new(string.Empty, [FormaHtmlSources.LegacyDiagnostic(path)], new ViewSourceMap());
@@ -229,8 +241,23 @@ public sealed class FormaHtmlConverter
         foreach (var sheet in _sheets) map.Dependencies.Add(sheet.Path);
         var resources = BuildResources(_rules, _tokens.Values);
         var writer = new Writer(map, _namespaces);
-        var xaml = writer.Write(root, resources, _rawResources);
-        return new FormaHtmlResult(xaml, WithHelp(_diagnostics), map);
+        writer.Prepare(root, resources, _rawResources);
+        return Result(_writeCompatibilityText ? writer.WriteTree(root) : "", map, writer, root);
+    }
+
+    private FormaHtmlResult Result(string compatibilityText, ViewSourceMap map, Writer writer, XNode root)
+    {
+        ViewDocument? document = null;
+        if (_diagnostics.All(diagnostic => diagnostic.Severity != FormaDiagnosticSeverity.Error))
+        {
+            try { document = writer.CreateDocument(_path, root); }
+            catch (XmlException error)
+            {
+                _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.Syntax, FormaDiagnosticSeverity.Error,
+                    error.Message, new FormaSourceLocation(_path, Math.Max(1, error.LineNumber), Math.Max(1, error.LinePosition))));
+            }
+        }
+        return new FormaHtmlResult(compatibilityText, WithHelp(_diagnostics), map) { Document = document };
     }
 
     private static bool IsStructuralStyle(CssDeclaration declaration) => declaration.Name switch
@@ -304,8 +331,9 @@ public sealed class FormaHtmlConverter
         var map = new ViewSourceMap();
         foreach (var dependency in _sheets) map.Dependencies.Add(dependency.Path);
         var entries = BuildResources(rules, _tokens.Values);
-        var xaml = new Writer(map, _namespaces).WriteDictionary(entries, sheet.Path);
-        return new FormaHtmlResult(xaml, WithHelp(_diagnostics), map);
+        var writer = new Writer(map, _namespaces);
+        var root = writer.CreateDictionary(entries, sheet.Path);
+        return Result(writer.WriteTree(root), map, writer, root);
     }
 
     // :root declares tokens. :root[data-theme="dark"] and :root inside @media (prefers-color-scheme: dark) declare a theme override of the
@@ -2998,7 +3026,7 @@ public sealed class FormaHtmlConverter
                 root.Attrs.Insert(position, new Attr("xmlns:xna", XnaNamespace, root.Line, root.Column));
         }
 
-        public string Write(XNode root, List<XNode> styles, IReadOnlyList<(string Text, int Line, int Column)> raw)
+        public void Prepare(XNode root, List<XNode> styles, IReadOnlyList<(string Text, int Line, int Column)> raw)
         {
             Namespaces(root, styles);
             if (styles.Count > 0 || raw.Count > 0)
@@ -3011,18 +3039,114 @@ public sealed class FormaHtmlConverter
                 root.PropertyElements.Insert(0, (resources.Type, resources));
             }
 
-            WriteNode(root, 0);
-            return _out.ToString();
         }
 
-        public string WriteDictionary(List<XNode> entries, string sheetPath)
+        public XNode CreateDictionary(List<XNode> entries, string sheetPath)
         {
             _defaultPath = sheetPath;
             var root = new XNode { Type = "ResourceDictionary", Line = 1, Column = 1, Path = sheetPath };
             root.Children.AddRange(entries);
             Namespaces(root, entries);
+            return root;
+        }
+
+        public string WriteTree(XNode root)
+        {
             WriteNode(root, 0);
             return _out.ToString();
+        }
+
+        public ViewDocument CreateDocument(string path, XNode root)
+        {
+            var declarations = root.Attrs
+                .Where(attr => attr.Name == "xmlns" || attr.Name.StartsWith("xmlns:", StringComparison.Ordinal))
+                .ToDictionary(attr => attr.Name == "xmlns" ? "" : attr.Name[6..], attr => attr.Value, StringComparer.Ordinal);
+            var namespaces = new Dictionary<string, string>(declarations, StringComparer.Ordinal);
+            var nextScope = 0;
+            return new ViewDocument(path, CreateNode(root, null), namespaces);
+
+            ViewObject CreateNode(XNode node, ViewObject? parent)
+            {
+                var (ns, name) = Qualified(node.Type, namespaces[""]);
+                var value = NewObject(ns, name, Location(node.Path, node.Line, node.Column), parent);
+                value.Text = node.Text;
+                foreach (var attr in node.Attrs)
+                {
+                    if (attr.Name == "xmlns" || attr.Name.StartsWith("xmlns:", StringComparison.Ordinal)) continue;
+                    var (attributeNamespace, attributeName) = Qualified(attr.Name, "");
+                    value.Members.Add(new ViewMember(attributeNamespace, attributeName, attr.Value,
+                        Location(attr.Path ?? node.Path, attr.Line, attr.Column), attributeNamespace == namespaces["x"]));
+                }
+
+                foreach (var (property, content) in node.PropertyElements)
+                {
+                    var (propertyNamespace, propertyName) = Qualified(property, namespaces[""]);
+                    var propertyNode = NewObject(propertyNamespace, propertyName, Location(content.Path, content.Line, content.Column), value);
+                    var children = content.Type == property || content.Type.EndsWith(".Resources", StringComparison.Ordinal)
+                        ? content.Children : [content];
+                    foreach (var child in children) propertyNode.Children.Add(CreateNode(child, propertyNode));
+                    value.Children.Add(propertyNode);
+                }
+
+                foreach (var child in node.Children) value.Children.Add(CreateNode(child, value));
+                if (node.RawBlocks != null)
+                    foreach (var (text, line, column) in node.RawBlocks)
+                    {
+                        // Legacy embedded resource fragments are XML. The HTML/CSS tree itself is already structured.
+                        var wrapper = new XElement(XName.Get("resources", namespaces[""]),
+                            declarations.Where(entry => entry.Key.Length > 0).Select(entry => new XAttribute(XNamespace.Xmlns + entry.Key, entry.Value)));
+                        var parsed = XElement.Parse(wrapper.ToString(SaveOptions.DisableFormatting).Replace(" />", ">") + text + "</resources>", LoadOptions.SetLineInfo);
+                        foreach (var item in parsed.Elements()) value.Children.Add(ImportResource(item, value, line - 1, column));
+                    }
+                return value;
+            }
+
+            ViewObject ImportResource(XElement element, ViewObject parent, int lineOffset, int column)
+            {
+                var location = XmlLocation(element, lineOffset, column);
+                var value = NewObject(element.Name.NamespaceName, element.Name.LocalName, location, parent);
+                value.Text = string.Concat(element.Nodes().OfType<XText>().Select(text => text.Value));
+                foreach (var attr in element.Attributes().Where(attr => !attr.IsNamespaceDeclaration))
+                    value.Members.Add(new ViewMember(attr.Name.NamespaceName, attr.Name.LocalName, attr.Value,
+                        XmlLocation(attr, lineOffset, column), attr.Name.NamespaceName == namespaces["x"]));
+                foreach (var child in element.Elements()) value.Children.Add(ImportResource(child, value, lineOffset, column));
+                return value;
+            }
+
+            FormaSourceLocation XmlLocation(XObject node, int lineOffset, int column) =>
+                node is IXmlLineInfo { } info && info.HasLineInfo()
+                    ? Location(null, lineOffset + info.LineNumber, info.LinePosition)
+                    : Location(null, lineOffset + 1, column);
+
+            (string Namespace, string Name) Qualified(string name, string defaultNamespace)
+            {
+                var separator = name.IndexOf(':');
+                if (separator < 0) return (defaultNamespace, name);
+                var prefix = name[..separator];
+                if (!namespaces.TryGetValue(prefix, out var ns))
+                    throw new XmlException($"Declare namespace '{prefix}' with a Forma namespace meta element before using '{name}'.");
+                return (ns, name[(separator + 1)..]);
+            }
+
+            FormaSourceLocation Location(string? origin, int line, int column) =>
+                new(origin ?? _defaultPath ?? path, Math.Max(1, line), Math.Max(1, column));
+
+            ViewObject NewObject(string ns, string name, FormaSourceLocation location, ViewObject? parent)
+            {
+                var kind = name switch
+                {
+                    "DataTemplate" => ViewTemplateKind.Data,
+                    "ControlTemplate" => ViewTemplateKind.Control,
+                    "ItemsPanelTemplate" => ViewTemplateKind.ItemsPanel,
+                    _ => ViewTemplateKind.None,
+                };
+                var node = kind == ViewTemplateKind.None
+                    ? new ViewObject(ns, name, location)
+                    : new ViewTemplateObject(ns, name, location, kind);
+                node.Parent = parent;
+                node.ScopeId = kind == ViewTemplateKind.None ? parent?.ScopeId ?? 0 : ++nextScope;
+                return node;
+            }
         }
 
         private void Line(string text, int indent, int srcLine, int srcColumn, string? path = null)

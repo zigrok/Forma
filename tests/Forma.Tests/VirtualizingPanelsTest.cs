@@ -419,7 +419,7 @@ namespace Forma.Tests
         public void ListBox_RecyclingClearsContainerSelectionAndSelectabilityState()
         {
             using var context = new UIContext { ViewportSize = new Vector2(100, 60) };
-            var opacity = new XamlProperty<float>(nameof(Control.Opacity),
+            var opacity = new ViewProperty<float>(nameof(Control.Opacity),
                 target => ((Control)target).Opacity,
                 (target, value) => ((Control)target).Opacity = value);
             var selectedStyle = new Style("ListBoxItem:selected");
