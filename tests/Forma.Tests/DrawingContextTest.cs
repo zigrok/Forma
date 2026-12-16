@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using System;
 using Microsoft.Xna.Framework;
 using NUnit.Framework;
 
@@ -8,6 +9,53 @@ namespace Forma.Tests
 {
     public sealed class DrawingContextTest
     {
+        [TestCase(StrokeLineCap.Butt, StrokeLineCap.Butt)]
+        [TestCase(StrokeLineCap.Round, StrokeLineCap.Round)]
+        [TestCase(StrokeLineCap.Round, StrokeLineCap.Square)]
+        [TestCase(StrokeLineCap.Square, StrokeLineCap.Round)]
+        public void SingleStrokeMatchesFullTessellation(StrokeLineCap startCap, StrokeLineCap endCap)
+        {
+            var start = new Vector2(-2.125f, 1.25f);
+            var end = new Vector2(6.5f, -5.75f);
+            var style = new StrokeStyle { StartLineCap = startCap, EndLineCap = endCap, Alignment = StrokeAlignment.Inside };
+            var transform = Matrix.CreateScale(-1.35f, .8f, 1) * Matrix.CreateTranslation(18.25f, 24.5f, 0);
+            var line = new DrawingPath().MoveTo(start).LineTo(end);
+            // A separate empty contour keeps the reference on the full tessellator.
+            var reference = new DrawingPath().MoveTo(start).LineTo(end).MoveTo(Vector2.Zero);
+
+            var expected = DrawingPathTessellator.TessellateStroke(reference, transform, 3.25f, .12f, style);
+            var actual = DrawingPathTessellator.TessellateStroke(line, transform, 3.25f, .12f, style);
+
+            Assert.That(actual.Vertices, Is.EqualTo(expected.Vertices));
+            Assert.That(actual.Indices, Is.EqualTo(expected.Indices));
+            var collapsed = DrawingPathTessellator.TessellateStroke(line, Matrix.CreateScale(0), 3.25f, .12f, style);
+            Assert.That(collapsed.Indices, Is.Empty);
+        }
+
+        [Test]
+        public void SingleStrokeSkipsTemporaryTessellationStorage()
+        {
+            var path = new DrawingPath().MoveTo(Vector2.Zero).LineTo(Vector2.One);
+            var reference = new DrawingPath().MoveTo(Vector2.Zero).LineTo(Vector2.One).MoveTo(Vector2.UnitX);
+            var style = new StrokeStyle();
+            Measure(path);
+            Measure(reference);
+
+            var (mesh, allocated) = Measure(path);
+            var (fullMesh, fullAllocated) = Measure(reference);
+
+            Assert.That(mesh.Indices.Length, Is.EqualTo(6));
+            Assert.That(mesh.Indices, Is.EqualTo(fullMesh.Indices));
+            Assert.That(allocated, Is.LessThan(fullAllocated / 2));
+
+            (DrawingMesh Mesh, long Allocated) Measure(DrawingPath stroke)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                var result = DrawingPathTessellator.TessellateStroke(stroke, Matrix.Identity, 1, .25f, style);
+                return (result, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+        }
+
         [Test]
         public void CubicPathFlattensDeterministicallyAfterTransform()
         {

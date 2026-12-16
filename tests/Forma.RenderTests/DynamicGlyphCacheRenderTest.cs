@@ -150,6 +150,56 @@ namespace Forma.RenderTests
             });
         }
 
+        [Test]
+        public void WarmColorAtlasTextPreservesPaintOrderWithoutBreakingTheBatch()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            var font = new DynamicUIFont(face, 20);
+            var layout = new TextLayoutEngine();
+            var first = layout.Layout(font, "Atlas");
+            var second = layout.Layout(font, "0123");
+            var recorder = new UIWorkRecorder();
+            using var target = new RenderTarget2D(gd, 140, 40, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+            using var context = new UIRenderContext(gd, new Theme()) { FrameRecorder = recorder };
+
+            DrawFrame(context, target, first);
+            recorder.TakeSnapshot();
+            var mixed = DrawPair();
+            var mixedDiagnostics = recorder.TakeSnapshot();
+            var uploads = context.DynamicGlyphDiagnostics.Uploads;
+            var warm = DrawPair();
+            var warmDiagnostics = recorder.TakeSnapshot();
+
+            Assert.That(warm, Is.EqualTo(mixed), "A cold atlas upload must not reorder the surrounding paint.");
+            Assert.That(context.DynamicGlyphDiagnostics.Uploads, Is.EqualTo(uploads));
+            Assert.That(warm.Where((_, i) => i % target.Width >= 65).Any(pixel => pixel.R > 128), Is.True);
+            if (Alpha8CoverageEffect.RequiresColorGlyphAtlas)
+            {
+                Assert.That(mixedDiagnostics.DynamicTextBatchBreaks, Is.EqualTo(1));
+                Assert.That(warmDiagnostics.DynamicTextBatchBreaks, Is.Zero);
+            }
+            else
+            {
+                Assert.That(warmDiagnostics.DynamicTextBatchBreaks, Is.EqualTo(4));
+            }
+
+            Color[] DrawPair()
+            {
+                gd.SetRenderTarget(target);
+                try
+                {
+                    gd.Clear(Color.Transparent);
+                    context.Begin();
+                    context.Text(first, new Vector2(4, 6), Color.White);
+                    context.Fill(new Rectangle(2, 2, 8, 36), Color.Cyan);
+                    context.Text(second, new Vector2(65, 6), Color.White);
+                    context.End();
+                }
+                finally { gd.SetRenderTarget(null); }
+                return ReadPixels(target);
+            }
+        }
+
         [TestCase(1f)]
         [TestCase(1.5f)]
         public void DynamicTextKeepsItsPositionThroughAParentCapture(float displayScale)

@@ -29,6 +29,8 @@ namespace Forma
         public bool Editable { get; set; } = true;
         /// <summary>Optional color for the filled track and thumb. A null color uses the theme's slider chrome.</summary>
         public Color? AccentColor { get; set; }
+        /// <summary>Highlights the accent thumb when the slider or its containing row has input focus.</summary>
+        public bool HighlightThumb { get; set; }
         /// <summary>Maps pointer input over the thumb's actual travel, as used by standard HTML range inputs.</summary>
         public bool UseThumbTravelForPointerInput { get; set; }
         /// <summary>Raised when a pointer drag begins, matching Godot's Slider.drag_started signal.</summary>

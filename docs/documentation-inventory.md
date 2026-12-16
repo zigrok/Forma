@@ -34,13 +34,17 @@ runtime/backend integrator (R), and contributor (C).
 | `external/ThorVG/README.md` | R, C | Upstream ThorVG documentation | Externally owned; link only from provenance documentation |
 | `external/XamlX/README.md` | X, C | Upstream XamlX architecture | Externally owned; link only from compiler architecture documentation |
 | `docs/index.md` | E, G, X, A, R, C | Documentation routes by task | Current site front door |
+| `docs/getting-started/html-first-ui.md` | E, G, A | Running a native HTML and CSS view with typed bindings | Catalog example and validation entry point |
+| `docs/stories.md` | G, A, C | Reusable story browser and built-in Catalog | Guide for using the optional Stories packages |
+| `docs/file-dialog.md` | G, A | File-dialog behavior and CSS customization | Theme and file-selection guide |
+| `docs/troubleshooting/ui-performance.md` | G, R, C | Per-context diagnostics and reproducible frame-spike investigation | Guide for measuring transitions and redraws |
 | `docs/layout-and-sizing.md` | G, X, A | Layout constraints, allocation, spacing, viewport scaling | Current conceptual guide |
 | `docs/controls-and-containers.md` | G, X, A | Retained ownership, composition, projection, container choice | Current conceptual guide |
 | `docs/input-and-focus.md` | G, A, R | Pointer, focus, keyboard, text, clipboard, host adapters | Current conceptual guide |
 | `docs/styling-and-themes.md` | G, X, A | Theme inheritance, selectors, icons, templates | Current conceptual guide |
 | `docs/agent-design-guide.md` | G, X, A | Design language, pattern library, known limits, troubleshooting for agents | Current conceptual guide |
 | `docs/html-css-dialect.md` | G, X, A | The strict HTML and CSS authoring dialect, its mappings, differences from browsers and tooling | Current conceptual guide |
-| `docs/design-system-fcss.md` | G, X, A | Starter design system in the shared stylesheet dialect | Current conceptual guide; `docs/examples/design-system.fcss` is tested |
+| `docs/design-system-fcss.md` | G, X, A | Starter design system in standard CSS | Current conceptual guide; `docs/examples/design-system.css` is tested |
 | `docs/data-binding.md` | G, X, A | Task-focused compiled binding workflow | Current conceptual guide; language contract owns syntax |
 | `docs/resource-lifetime.md` | G, X, A, R | Context, font, SVG, device, and attachment ownership | Current conceptual guide; specialist contracts own details |
 | `docs/troubleshooting/index.md` | G, X, A, R, C | Troubleshooting routes and report context | Current troubleshooting front door |
@@ -121,6 +125,11 @@ It records legacy XML-documentation debt, not an allow-list to extend: any publi
 baseline must have a useful XML summary. The gate therefore rejects an undocumented API addition
 even when another documented addition would keep aggregate coverage above its floor. Remove baseline
 entries as existing APIs gain summaries.
+
+Compiler-generated record operations such as equality and copy constructors appear in the reference
+and are excluded from the coverage calculation using their assembly metadata. Authored versions of
+those operations, public record properties, and primary constructors still count. Document
+positional record properties with `<param>` entries on the record declaration.
 
 ## Audit Commands
 

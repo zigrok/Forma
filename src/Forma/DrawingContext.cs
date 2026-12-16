@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Clipper2Lib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,7 +17,14 @@ namespace Forma
     {
         private static readonly DrawingPath UnitRectangle = new DrawingPath()
             .MoveTo(Vector2.Zero).LineTo(Vector2.UnitX).LineTo(Vector2.One).LineTo(Vector2.UnitY).Close();
+        private const int MaximumCachedMeshes = 64;
         private readonly UIRenderContext _renderer;
+        private readonly Dictionary<FillKey, DrawingMesh> _cachedFills = new();
+        private readonly Queue<FillKey> _fillInsertionOrder = new();
+        private readonly Dictionary<StrokeKey, DrawingMesh> _cachedStrokes = new();
+        private readonly Queue<StrokeKey> _strokeInsertionOrder = new();
+        private readonly Dictionary<ClipKey, DrawingMesh> _cachedImageClips = new();
+        private readonly Queue<ClipKey> _clipInsertionOrder = new();
         private readonly Stack<DrawingState> _states = new Stack<DrawingState>();
         private DrawingState _state = DrawingState.Default;
         private int _stateFloor;
@@ -36,6 +44,7 @@ namespace Forma
             if (bounds.Width <= 0 || bounds.Height <= 0) return;
             if (_state.OpacityMask == null && _state.Clip == null && _state.Effect == null)
             {
+                _renderer.FlushCanvasVectorBatch();
                 _renderer.Fill(bounds, color * _state.Opacity);
                 return;
             }
@@ -48,7 +57,7 @@ namespace Forma
         /// <summary>Fills a transformed simple path with a solid color.</summary>
         public void FillPath(DrawingPath path, Color color, Matrix transform, float tolerance = .25f)
         {
-            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, FillRule.NonZero);
+            var mesh = GetFillMesh(path, transform, tolerance, FillRule.NonZero);
             Draw(mesh, _ => color);
         }
 
@@ -60,7 +69,7 @@ namespace Forma
         public void FillPath(DrawingPath path, Brush brush, Rectangle brushBounds, Matrix transform, FillRule fillRule, float tolerance = .25f)
         {
             if (brush == null) throw new ArgumentNullException(nameof(brush));
-            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, fillRule);
+            var mesh = GetFillMesh(path, transform, tolerance, fillRule);
             if (brush is ImageBrush imageBrush)
             {
                 FillImageBrush(mesh, imageBrush, brushBounds);
@@ -68,6 +77,29 @@ namespace Forma
             }
             DrawBrush(mesh, brush, brushBounds);
         }
+
+        private DrawingMesh GetFillMesh(DrawingPath path, Matrix transform, float tolerance, FillRule fillRule)
+        {
+            var cacheable = path is { IsFrozen: true } && path.CommandSpan.Length <= 128;
+            var key = new FillKey(path, transform, tolerance, fillRule);
+            if (cacheable && _cachedFills.TryGetValue(key, out var cached))
+                return cached;
+
+            var mesh = DrawingPathTessellator.TessellateFill(path, transform, tolerance, fillRule);
+            if (_renderer.FrameRecorder is { } recorder) recorder.PathFillTessellations++;
+            // The same frozen path can be drawn with different brushes and clips.
+            // Cache only its original mesh, and bound both retained paths and mesh data.
+            if (cacheable && mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+            {
+                if (_cachedFills.Count == MaximumCachedMeshes) _cachedFills.Remove(_fillInsertionOrder.Dequeue());
+                _cachedFills.Add(key, mesh);
+                _fillInsertionOrder.Enqueue(key);
+            }
+
+            return mesh;
+        }
+
+        private readonly record struct FillKey(DrawingPath Path, Matrix Transform, float Tolerance, FillRule Rule);
 
         internal void FillPathOutside(DrawingPath path, Matrix transform, Color color, DrawingPath exclusion, Matrix exclusionTransform)
         {
@@ -83,7 +115,7 @@ namespace Forma
         public void StrokePath(DrawingPath path, DrawingLinearGradient gradient, float thickness, Matrix transform, float tolerance = .25f)
         {
             if (gradient == null) throw new ArgumentNullException(nameof(gradient));
-            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, null);
+            var mesh = GetStrokeMesh(path, transform, thickness, tolerance, null);
             Draw(mesh, gradient.Sample);
         }
 
@@ -95,9 +127,44 @@ namespace Forma
         public void StrokePath(DrawingPath path, Brush brush, Rectangle brushBounds, float thickness, Matrix transform, StrokeStyle style, float tolerance = .25f)
         {
             if (brush == null) throw new ArgumentNullException(nameof(brush));
-            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, style);
+            var mesh = GetStrokeMesh(path, transform, thickness, tolerance, style);
             DrawBrush(mesh, brush, brushBounds);
         }
+
+        private DrawingMesh GetStrokeMesh(DrawingPath path, Matrix transform, float thickness, float tolerance, StrokeStyle style)
+        {
+            style ??= StrokeStyle.Default;
+            var cacheable = path is { IsFrozen: true } && path.CommandSpan.Length <= 128 && style.DashArray.Count <= 32;
+            if (!cacheable)
+                return TessellateStroke(path, transform, thickness, tolerance, style);
+
+            // StrokeStyle is mutable. Capture its values and the read-only dash array
+            // (the setter replaces it with a fresh snapshot).
+            var key = new StrokeKey(path, transform, thickness, tolerance, style.StartLineCap, style.EndLineCap,
+                style.LineJoin, style.MiterLimit, style.DashArray, style.DashOffset, style.Alignment);
+            if (_cachedStrokes.TryGetValue(key, out var cached))
+                return cached;
+
+            var mesh = TessellateStroke(path, transform, thickness, tolerance, style);
+            if (mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+            {
+                if (_cachedStrokes.Count == MaximumCachedMeshes) _cachedStrokes.Remove(_strokeInsertionOrder.Dequeue());
+                _cachedStrokes.Add(key, mesh);
+                _strokeInsertionOrder.Enqueue(key);
+            }
+            return mesh;
+        }
+
+        private DrawingMesh TessellateStroke(DrawingPath path, Matrix transform, float thickness, float tolerance, StrokeStyle style)
+        {
+            var mesh = DrawingPathTessellator.TessellateStroke(path, transform, thickness, tolerance, style);
+            if (_renderer.FrameRecorder is { } recorder) recorder.PathStrokeTessellations++;
+            return mesh;
+        }
+
+        private readonly record struct StrokeKey(DrawingPath Path, Matrix Transform, float Thickness, float Tolerance,
+            StrokeLineCap StartCap, StrokeLineCap EndCap, StrokeLineJoin Join, float MiterLimit,
+            IReadOnlyList<float> Dashes, float DashOffset, StrokeAlignment Alignment);
 
         /// <summary>Strokes a path in user space before applying the transform to the full outline.</summary>
         /// <remarks>Stroke width, caps, joins, dashes, and curve tolerance use the path's local coordinates.
@@ -108,7 +175,8 @@ namespace Forma
             if (brush == null) throw new ArgumentNullException(nameof(brush));
             var determinant = (double)transform.M11 * transform.M22 - (double)transform.M12 * transform.M21;
             if (determinant == 0) return;
-            var mesh = DrawingPathTessellator.TessellateStroke(path, Matrix.Identity, thickness, tolerance, style);
+            // This variant transforms the outline in place, so it owns its mesh.
+            var mesh = TessellateStroke(path, Matrix.Identity, thickness, tolerance, style);
             for (var index = 0; index < mesh.Vertices.Length; index++)
                 mesh.Vertices[index] = Vector2.Transform(mesh.Vertices[index], transform);
             // A reflection changes triangle winding, which matters when the canvas uses a scissor.
@@ -133,8 +201,15 @@ namespace Forma
             if (vertexCount == 0) return true;
             if (!HasDefaultPaintState) return false;
 
-            _renderer.DrawTriangles(vertices, vertexCount);
+            _renderer.DrawPreparedTriangles(vertices, vertexCount);
             return true;
+        }
+
+        /// <summary>Submits adjacent solid vector operations together while preserving drawing order.</summary>
+        public void BatchVectorDraws(Action draw)
+        {
+            ArgumentNullException.ThrowIfNull(draw);
+            _renderer.DrawCanvasVectorBatch(draw);
         }
 
         /// <summary>Saves the current drawing state.</summary>
@@ -165,6 +240,8 @@ namespace Forma
                 _state = state;
             }
         }
+
+        internal void ReplayCanvasCommands(Action draw) => _renderer.DrawCanvasVectorBatch(() => Isolate(draw));
 
         internal void DrawCanvas(Rectangle bounds, bool antialias, Action draw)
         {
@@ -223,6 +300,7 @@ namespace Forma
         public void DrawText(UIFont font, string text, Vector2 position, Color color)
         {
             if (font == null) throw new ArgumentNullException(nameof(font));
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Text(font, text ?? string.Empty, position, color);
         }
 
@@ -230,6 +308,7 @@ namespace Forma
         public void DrawTextLayout(TextLayout layout, Vector2 position, Color color)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Text(layout, position, color);
         }
 
@@ -243,6 +322,7 @@ namespace Forma
         /// <summary>Draws an SVG-first theme icon with its configured bitmap fallback.</summary>
         public void DrawIcon(ThemeIcon icon, Rectangle destination, Color tint)
         {
+            _renderer.FlushCanvasVectorBatch();
             _renderer.Icon(icon, destination, tint);
         }
 
@@ -298,6 +378,33 @@ namespace Forma
                 return (coordinate, _state.Effect?.Apply(color) ?? color);
             }, samplingMode, ImageTileMode.None);
         }
+
+        internal void DrawClippedCapture(Texture2D source, Vector4 bounds, DrawingPath clipPath, Matrix clipTransform)
+        {
+            var key = new ClipKey(clipPath, clipTransform, bounds);
+            var cacheable = clipPath.IsFrozen && clipPath.CommandSpan.Length <= 128;
+            if (!cacheable || !_cachedImageClips.TryGetValue(key, out var mesh))
+            {
+                var contours = DrawingPathFlattener.Flatten(clipPath, clipTransform, .25f);
+                var clip = DrawingPathClipper.NormalizeContours(contours, FillRule.NonZero);
+                var transform = Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
+                mesh = DrawingPathTessellator.TessellateFill(
+                    GeometryPaths.Rectangle(new Vector2(bounds.Z, bounds.W), default), transform, .25f);
+                mesh = DrawingPathClipper.Clip(mesh, clip);
+                if (_renderer.FrameRecorder is { } recorder) recorder.ClipMeshesBuilt++;
+
+                if (cacheable && mesh.Vertices.Length <= 512 && mesh.Indices.Length <= 1536)
+                {
+                    if (_cachedImageClips.Count == MaximumCachedMeshes) _cachedImageClips.Remove(_clipInsertionOrder.Dequeue());
+                    _cachedImageClips.Add(key, mesh);
+                    _clipInsertionOrder.Enqueue(key);
+                }
+            }
+
+            DrawImageUncomposited(source, null, bounds, ImageSamplingMode.Nearest, preparedMesh: mesh);
+        }
+
+        private readonly record struct ClipKey(DrawingPath Path, Matrix Transform, Vector4 Destination);
 
         internal void DrawImageUncomposited(Texture2D source, Rectangle bounds, DrawingPath clipPath = null, Matrix clipTransform = default)
             => DrawImageUncomposited(source, null, bounds, ImageSamplingMode.Nearest, clipPath, clipTransform);
@@ -469,6 +576,7 @@ namespace Forma
     public sealed class DrawingPath
     {
         private readonly List<DrawingPathCommand> _commands = new List<DrawingPathCommand>();
+        private IReadOnlyList<DrawingPathCommand> _readOnlyCommands;
         private Vector2 _current;
         private Vector2 _contourStart;
         private Vector2 _lastCubicControl;
@@ -482,7 +590,8 @@ namespace Forma
         public void Freeze() => IsFrozen = true;
 
         /// <summary>The immutable-in-order command stream recorded for this path.</summary>
-        public IReadOnlyList<DrawingPathCommand> Commands => _commands;
+        public IReadOnlyList<DrawingPathCommand> Commands => _readOnlyCommands ??= _commands.AsReadOnly();
+        internal ReadOnlySpan<DrawingPathCommand> CommandSpan => CollectionsMarshal.AsSpan(_commands);
 
         /// <summary>Begins a contour at the supplied point.</summary>
         public DrawingPath MoveTo(Vector2 point)
@@ -928,7 +1037,7 @@ namespace Forma
             var current = Vector2.Zero;
             var start = Vector2.Zero;
 
-            foreach (var command in path.Commands)
+            foreach (var command in path.CommandSpan)
             {
                 switch (command.Kind)
                 {
@@ -1133,6 +1242,14 @@ namespace Forma
             if (!float.IsFinite(thickness) || thickness <= 0) throw new ArgumentOutOfRangeException(nameof(thickness));
             style ??= StrokeStyle.Default;
             style.Validate();
+            ArgumentNullException.ThrowIfNull(path);
+            if (!float.IsFinite(tolerance) || tolerance <= 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
+            if (style.DashArray.Count == 0 && path.CommandSpan is
+                [{ Kind: DrawingPathCommandKind.Move, First: var first }, { Kind: DrawingPathCommandKind.Line, First: var last }])
+            {
+                return TessellateSingleStroke(Vector2.Transform(first, transform), Vector2.Transform(last, transform), thickness, style);
+            }
+
             var contours = DrawingPathFlattener.Flatten(path, transform, tolerance);
             var vertices = new List<Vector2>();
             var indices = new List<int>();
@@ -1153,16 +1270,14 @@ namespace Forma
                     var direction = end - start;
                     if (direction.LengthSquared() <= float.Epsilon) continue;
                     direction.Normalize();
-                    var normal = new Vector2(-direction.Y, direction.X);
                     var startCap = segments[index].StartsDash || index == 0 ? style.StartLineCap : StrokeLineCap.Butt;
                     var endCap = segments[index].EndsDash || index == segments.Count - 1 ? style.EndLineCap : StrokeLineCap.Butt;
-                    var capStart = startCap == StrokeLineCap.Square ? -direction * thickness * .5f : Vector2.Zero;
-                    var capEnd = endCap == StrokeLineCap.Square ? direction * thickness * .5f : Vector2.Zero;
                     var vertexOffset = vertices.Count;
-                    vertices.Add(start + capStart + normal * endOffset);
-                    vertices.Add(start + capStart + normal * startOffset);
-                    vertices.Add(end + capEnd + normal * endOffset);
-                    vertices.Add(end + capEnd + normal * startOffset);
+                    var (a, b, c, d) = StrokeQuad(start, end, direction, thickness, startOffset, endOffset, startCap, endCap);
+                    vertices.Add(a);
+                    vertices.Add(b);
+                    vertices.Add(c);
+                    vertices.Add(d);
                     indices.Add(vertexOffset);
                     indices.Add(vertexOffset + 1);
                     indices.Add(vertexOffset + 2);
@@ -1177,6 +1292,42 @@ namespace Forma
             }
 
             return new DrawingMesh(vertices.ToArray(), indices.ToArray());
+        }
+
+        private static readonly int[] StrokeQuadIndices = [0, 1, 2, 2, 1, 3];
+
+        private static DrawingMesh TessellateSingleStroke(Vector2 start, Vector2 end, float thickness, StrokeStyle style)
+        {
+            var direction = end - start;
+            if (direction.LengthSquared() <= float.Epsilon)
+                return new DrawingMesh(Array.Empty<Vector2>(), Array.Empty<int>());
+            direction.Normalize();
+
+            var startRound = style.StartLineCap == StrokeLineCap.Round;
+            var endRound = style.EndLineCap == StrokeLineCap.Round;
+            var roundCaps = (startRound ? 1 : 0) + (endRound ? 1 : 0);
+            var vertices = new Vector2[4 + roundCaps * RoundCapVertices];
+            var indices = new int[6 + roundCaps * RoundCapIndices];
+            var radius = thickness * .5f;
+            (vertices[0], vertices[1], vertices[2], vertices[3]) = StrokeQuad(
+                start, end, direction, thickness, -radius, radius, style.StartLineCap, style.EndLineCap);
+            StrokeQuadIndices.CopyTo(indices, 0);
+
+            if (startRound)
+                WriteRoundCap(vertices, indices, 4, 6, start, -direction, radius);
+            if (endRound)
+                WriteRoundCap(vertices, indices, vertices.Length - RoundCapVertices, indices.Length - RoundCapIndices, end, direction, radius);
+            return new DrawingMesh(vertices, indices);
+        }
+
+        private static (Vector2, Vector2, Vector2, Vector2) StrokeQuad(Vector2 start, Vector2 end, Vector2 direction,
+            float thickness, float startOffset, float endOffset, StrokeLineCap startCap, StrokeLineCap endCap)
+        {
+            var normal = new Vector2(-direction.Y, direction.X);
+            var capStart = startCap == StrokeLineCap.Square ? -direction * thickness * .5f : Vector2.Zero;
+            var capEnd = endCap == StrokeLineCap.Square ? direction * thickness * .5f : Vector2.Zero;
+            return (start + capStart + normal * endOffset, start + capStart + normal * startOffset,
+                end + capEnd + normal * endOffset, end + capEnd + normal * startOffset);
         }
 
         private static List<StrokeSegment> BuildStrokeSegments(IReadOnlyList<Vector2> contour, StrokeStyle style)
@@ -1235,19 +1386,35 @@ namespace Forma
             return result;
         }
 
+        private const int RoundCapSteps = 8;
+        private const int RoundCapVertices = RoundCapSteps + 2;
+        private const int RoundCapIndices = RoundCapSteps * 3;
+
         private static void AddRoundCap(List<Vector2> vertices, List<int> indices, Vector2 center, Vector2 direction, float radius)
         {
-            const int steps = 8;
+            var vertexOffset = vertices.Count;
+            var indexOffset = indices.Count;
+            CollectionsMarshal.SetCount(vertices, vertexOffset + RoundCapVertices);
+            CollectionsMarshal.SetCount(indices, indexOffset + RoundCapIndices);
+            WriteRoundCap(CollectionsMarshal.AsSpan(vertices), CollectionsMarshal.AsSpan(indices),
+                vertexOffset, indexOffset, center, direction, radius);
+        }
+
+        private static void WriteRoundCap(Span<Vector2> vertices, Span<int> indices, int vertexOffset, int indexOffset,
+            Vector2 center, Vector2 direction, float radius)
+        {
             var baseAngle = MathF.Atan2(direction.Y, direction.X) - MathF.PI * .5f;
-            var centerIndex = vertices.Count;
-            vertices.Add(center);
-            for (var step = 0; step <= steps; step++)
-                vertices.Add(center + new Vector2(MathF.Cos(baseAngle + MathF.PI * step / steps), MathF.Sin(baseAngle + MathF.PI * step / steps)) * radius);
-            for (var step = 0; step < steps; step++)
+            vertices[vertexOffset] = center;
+            for (var step = 0; step <= RoundCapSteps; step++)
             {
-                indices.Add(centerIndex);
-                indices.Add(centerIndex + step + 1);
-                indices.Add(centerIndex + step + 2);
+                var angle = baseAngle + MathF.PI * step / RoundCapSteps;
+                vertices[vertexOffset + step + 1] = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
+            }
+            for (var step = 0; step < RoundCapSteps; step++)
+            {
+                indices[indexOffset++] = vertexOffset;
+                indices[indexOffset++] = vertexOffset + step + 1;
+                indices[indexOffset++] = vertexOffset + step + 2;
             }
         }
 

@@ -84,11 +84,17 @@ namespace Forma
     {
         private readonly BoxShadowCollection _shadows = new BoxShadowCollection();
         private FractionalBorderPaint _fractionalPaint;
+        private (Vector2 Size, CornerRadius Radius) _outerPathGeometry;
+        private DrawingPath _outerPath;
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
+        /// <summary>The brush for the top edge. Null uses the shared border brush.</summary>
         public Brush BorderTopBrush { get; set; }
+        /// <summary>The brush for the right edge. Null uses the shared border brush.</summary>
         public Brush BorderRightBrush { get; set; }
+        /// <summary>The brush for the bottom edge. Null uses the shared border brush.</summary>
         public Brush BorderBottomBrush { get; set; }
+        /// <summary>The brush for the left edge. Null uses the shared border brush.</summary>
         public Brush BorderLeftBrush { get; set; }
         public Thickness BorderThickness { get; set; }
         public Thickness Padding { get; set; }
@@ -186,8 +192,14 @@ namespace Forma
                 MathF.Max(0, CornerRadius.TopRight - MathF.Max(right, top)),
                 MathF.Max(0, CornerRadius.BottomRight - MathF.Max(right, bottom)),
                 MathF.Max(0, CornerRadius.BottomLeft - MathF.Max(left, bottom)));
-            var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
-            var outer = GeometryPaths.Rectangle(Size, CornerRadius);
+            var outerGeometry = (Size, CornerRadius);
+            if (_outerPath == null || _outerPathGeometry != outerGeometry)
+            {
+                _outerPath = GeometryPaths.Rectangle(Size, CornerRadius);
+                _outerPath.Freeze();
+                _outerPathGeometry = outerGeometry;
+            }
+            var outer = _outerPath;
             for (var i = 0; PaintOuterShadows && i < _shadows.Count; i++)
             {
                 var shadow = _shadows[i];
@@ -197,36 +209,66 @@ namespace Forma
                     DrawOuterShadow(context, shadow, color, outer, transform);
             }
             var hasSideBrushes = BorderTopBrush != null || BorderRightBrush != null || BorderBottomBrush != null || BorderLeftBrush != null;
-            var hasCoveragePaint = AntialiasChrome && !hasSideBrushes && left > 0 &&
-                left == top && left == right && left == bottom && width > 0 && height > 0 &&
-                CornerRadius != default && BorderBrush is SolidColorBrush edge && Background is SolidColorBrush fill &&
-                edge.Color.A == 255 && edge.Opacity == 1 && context.Drawing.HasDefaultPaintState &&
+            var stroke = new Thickness(left, top, right, bottom);
+            var hasCoveragePaint = (AntialiasChrome || context.Theme.AntialiasRoundedBorders) &&
+                CornerRadius != default && !hasSideBrushes && width > 0 && height > 0 &&
+                BorderBrush is null or SolidColorBrush && Background is null or SolidColorBrush &&
+                (BorderBrush != null || Background != null) && context.Drawing.HasDefaultPaintState &&
                 (_fractionalPaint ??= new FractionalBorderPaint()).TryDraw(context, GlobalPosition, Size,
-                    left, CornerRadius, innerRadius, edge.Color, fill.Color * fill.Opacity);
-            if (!hasCoveragePaint && (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0))
+                    stroke, CornerRadius, innerRadius, PaintColor(BorderBrush), PaintColor(Background));
+            if (!hasCoveragePaint)
             {
-                var contours = new List<IReadOnlyList<Vector2>>();
-                contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
-                contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
-                var ring = GeometryPaths.FromContours(contours);
-                if (hasSideBrushes)
-                    DrawBorderSides(context.Drawing, ring, transform, new Thickness(left, top, right, bottom));
-                else
-                    context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
-            }
-            if (!hasCoveragePaint && Background != null && width > 0 && height > 0)
-            {
-                context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
+                var paintBorder = (BorderBrush != null || hasSideBrushes) && (left > 0 || top > 0 || right > 0 || bottom > 0);
+                var paintBackground = Background != null && width > 0 && height > 0;
+                if (paintBorder || paintBackground)
+                {
+                    var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
+                    if (paintBorder)
+                    {
+                        var contours = new List<IReadOnlyList<Vector2>>();
+                        contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
+                        contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
+                        var ring = GeometryPaths.FromContours(contours);
+                        if (hasSideBrushes)
+                            DrawBorderSides(context.Drawing, ring, transform, stroke);
+                        else
+                            context.Drawing.FillPath(ring, BorderBrush, Bounds, transform, FillRule.EvenOdd);
+                    }
+                    if (paintBackground)
+                        context.Drawing.FillPath(content, Background, Bounds, Matrix.CreateTranslation(GlobalPosition.X + left, GlobalPosition.Y + top, 0));
+                }
             }
             for (var i = 0; i < _shadows.Count; i++)
             {
                 var shadow = _shadows[i];
                 if (shadow.Inset) DrawInsetShadow(context, shadow, outer, transform);
             }
-            if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default)
+            if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default && !HasOpaquePaintInsideCorners())
                 context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
         }
+
+        private bool HasOpaquePaintInsideCorners()
+        {
+            // A solid rectangle without descendants or composition has a known paint extent.
+            // Other controls can paint beyond their layout bounds, so they keep the mask pass.
+            if (VisualChildren.Count != 1 ||
+                VisualChildren[0] is not ColorRect { Color.A: 255, Opacity: 1, Clip: null,
+                    RenderTransform: null, OutlineBrush: null, Effect: null, OpacityMask: null } child ||
+                child.VisualChildren.Count != 0)
+                return false;
+
+            var radius = MathF.Max(MathF.Max(CornerRadius.TopLeft, CornerRadius.TopRight),
+                MathF.Max(CornerRadius.BottomLeft, CornerRadius.BottomRight));
+            var inset = (int)MathF.Ceiling(MathF.Min(radius, MathF.Min(Size.X, Size.Y) * .5f)) + 1;
+            var interior = Bounds;
+            if (interior.Width <= 2 * inset || interior.Height <= 2 * inset) return false;
+            interior.Inflate(-inset, -inset);
+            return interior.Contains(child.Bounds);
+        }
+
+        private static Color PaintColor(Brush brush) =>
+            brush is SolidColorBrush solid ? solid.Color * solid.Opacity : Color.Transparent;
 
         private bool TryDrawCachedShadow(UIRenderContext context, BoxShadow shadow, Color color, Color? fill = null) =>
             shadow.ExcludeBorderBox && shadow.BlurRadius > 0 && shadow.SpreadRadius == 0 && shadow.Offset == Vector2.Zero &&
@@ -1834,6 +1876,7 @@ namespace Forma
         public BoxShadow(Color color, Vector2 offset, float blurRadius = 0, float spreadRadius = 0, bool inset = false)
             : this(color, offset, blurRadius, spreadRadius, inset, false) { }
 
+        /// <summary>Creates a shadow with explicit control over whether outer paint covers the border box.</summary>
         public BoxShadow(Color color, Vector2 offset, float blurRadius, float spreadRadius, bool inset, bool excludeBorderBox)
             : this(color, offset, blurRadius, spreadRadius, inset, excludeBorderBox, false) { }
 

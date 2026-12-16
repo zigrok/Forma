@@ -51,6 +51,8 @@ public sealed class GameUiAuthoringTest
         var scope = NameScope.GetNameScope(view);
         var dial = scope.Find<RadialMeter>("Dial");
         var preview = scope.Find<OverlayPanel>("Preview");
+        var level = scope.Find<Slider>("Level");
+        var previewWidth = scope.Find<Slider>("PreviewWidth");
 
         Assert.That(dial.Value, Is.EqualTo(76));
         view.Sample.Level = 24;
@@ -72,6 +74,21 @@ public sealed class GameUiAuthoringTest
         Assert.That(dial.Value, Is.EqualTo(96));
         Assert.That(context.InputModality, Is.EqualTo(InputModality.Gamepad));
         Assert.That(AccessibilityTree.Capture(context).ToText(), Does.Contain("A to confirm").And.Not.Contain("Click to confirm"));
+
+        level.Value = 48;
+        previewWidth.Value = 220;
+        context.Layout();
+        Assert.That(view.Sample.Level, Is.EqualTo(48));
+        Assert.That(dial.Value, Is.EqualTo(48));
+        Assert.That(preview.GetData("width-profile"), Is.EqualTo("compact"));
+
+        var input = new HeadlessInput(context);
+        input.Click(scope.Find<Button>("Wide"));
+        Assert.That(previewWidth.Value, Is.EqualTo(460));
+        input.Click(scope.Find<Button>("Narrow"));
+        Assert.That(previewWidth.Value, Is.EqualTo(180));
+        input.Click(scope.Find<Button>("ResetLevel"));
+        Assert.That(level.Value, Is.EqualTo(76));
     }
 
     [Test]

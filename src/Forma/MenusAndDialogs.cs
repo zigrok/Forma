@@ -160,8 +160,8 @@ namespace Forma
         public PopupMenuItems ItemsControl { get; }
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
-        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
-        internal UIFont HighlightedUIFont => ResolveHighlightedFont(_fontSelection, _highlightedFontSelection, EffectiveUIFont);
+        internal UIFont EffectiveUIFont => ResolveFont(_fontSelection, FontFamily, FontSize);
+        internal UIFont HighlightedUIFont => ResolveHighlightedFont(_fontSelection, _highlightedFontSelection, EffectiveUIFont, FontFamily, FontSize);
         public float ItemHeight { get; set; } = 24;
         internal float EffectiveItemHeight => MathF.Ceiling(Math.Max(
             ItemHeight,
@@ -1171,6 +1171,7 @@ namespace Forma
             }
             y -= _scrollOffset;
             var itemHeight = EffectiveItemHeight;
+            var hoverStyle = GetThemeStyleBox("hover");
             var itemsBounds = new Rectangle(Bounds.X + 1, Bounds.Y + 1 + (IsSearchBarVisible ? (int)SearchBarContentHeight : 0), Math.Max(0, Bounds.Width - 2), VisibleItemsHeight);
             context.PushClip(itemsBounds);
             try
@@ -1190,7 +1191,16 @@ namespace Forma
                         ? null
                         : TextMetrics.Layout(index == _highlighted ? HighlightedUIFont : EffectiveUIFont, item.Text);
                     var itemTextY = EffectiveUIFont == null ? rect.Y : rect.Y + Math.Max(2, (itemHeight - TextMetrics.LineHeight(EffectiveUIFont)) / 2);
-                    if (index == _highlighted) context.Fill(rect, context.Theme.HoverColor);
+                    if (index == _highlighted)
+                    {
+                        if (hoverStyle == null) context.Fill(rect, context.Theme.HoverColor);
+                        else
+                        {
+                            var highlight = rect;
+                            highlight.Inflate(-Math.Min(3, highlight.Width / 2), -Math.Min(2, highlight.Height / 2));
+                            hoverStyle.Draw(context, highlight);
+                        }
+                    }
                     if (item.CheckableType != PopupMenuCheckableType.None)
                     {
                         var state = item.Indeterminate ? "indeterminate" : item.CheckableType == PopupMenuCheckableType.Radio ? (item.Checked ? "radio_checked" : "radio_unchecked") : item.Checked ? "checked" : "unchecked";
@@ -1401,6 +1411,8 @@ namespace Forma
         public SpriteFont Font { get => _fontSelection.SpriteFont; set { if (_fontSelection.SetSpriteFont(value)) QueueLayout(); } }
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
         internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
+        private protected UIFont ResolveStyledDialogFont() =>
+            ResolveFont(_fontSelection, FontFamily, FontSize, FontWeight, FontStyle, FontStretch);
         public float ButtonHeight { get; set; } = 24;
         /// <summary>Matches Godot's dialog_hide_on_ok option. Confirmation still emits when disabled.</summary>
         public bool HideOnOk { get; set; } = true;
@@ -1651,15 +1663,18 @@ namespace Forma
         private const int ContextNewFolder = 4;
         private const int ContextShowInFileManager = 5;
         private const int MaxRecentDirectories = 20;
-        private const int DialogInset = 10;
+        private int _dialogInset = 14;
+        private int _controlHeight = 34;
+        private int _controlGap = 8;
+        private int _sidebarWidth = 176;
+        private readonly VScrollBar _entriesScrollBar;
+        private (Color Background, Color Border, Color Active, Color Focus, int Radius)? _controlChrome;
+        private readonly StyleBoxFlat _defaultPanel = new StyleBoxFlat { AntialiasChrome = true };
         private const int NavigationButtonSize = 30;
-        private const int NavigationButtonGap = 6;
-        private const int ControlHeight = 30;
         private const int ToolbarButtonWidth = 32;
-        private const int SidebarWidth = 160;
+        private const int CompactWidth = 440;
         private const int FooterButtonWidth = 80;
         private const int FooterButtonGap = 8;
-        private const int FooterInset = 10;
         private const int ThumbnailWidth = 112;
         // Tall enough for an icon plus two lines of label. One line is not enough for real file
         // names: a directory of "Project.Editor.Native", "Project.Editor.Native.Browser" and
@@ -1836,6 +1851,25 @@ namespace Forma
             _deleteConfirmation.Confirmed += (_, _) => DeleteContextEntry();
             _itemMenu = new PopupMenu { Name = "FileDialogItemMenu", Visible = false };
             _itemMenu.IdPressed += (_, id) => HandleItemMenu(id);
+            _entriesScrollBar = new VScrollBar
+            {
+                Name = "FileDialogEntryScroll",
+                ShowStepButtons = false,
+                FocusMode = FocusMode.None,
+                Visible = false,
+            };
+            _entriesScrollBar.ValueChanged += (_, value) => _entryScroll = (int)value;
+            AddChild(_entriesScrollBar);
+            foreach (var button in new[] { _backButton, _forwardButton, _upButton, _refreshButton,
+                _favoriteButton, _createFolderButton, _showHiddenButton, _thumbnailModeButton,
+                _listModeButton, _filenameFilterButton, _favoriteUpButton, _favoriteDownButton })
+                button.Classes.Add("file-dialog-tool");
+            foreach (var field in new[] { _directoryEdit, _filenameEdit, _filenameFilterEdit, _newDirectoryEdit })
+                field.Classes.Add("file-dialog-field");
+            foreach (var choice in new[] { _driveSelector, _sortSelector, _filterSelector })
+                choice.Classes.Add("file-dialog-choice");
+            _entriesScrollBar.Classes.Add("file-dialog-scrollbar");
+
             AddChild(_backButton);
             AddChild(_forwardButton);
             AddChild(_upButton);
@@ -1870,7 +1904,7 @@ namespace Forma
             SynchronizeControls();
             SynchronizeNavigationButtons();
         }
-        public override Vector2 GetMinimumSize() => Vector2.Max(base.GetMinimumSize(), new Vector2(640, 420));
+        public override Vector2 GetMinimumSize() => Vector2.Max(base.GetMinimumSize(), new Vector2(280, 288));
         public FileDialogMode FileMode
         {
             get => _fileMode;
@@ -1932,6 +1966,52 @@ namespace Forma
             get => _rootSubfolder;
             set => SetRootSubfolder(value);
         }
+        /// <summary>The inner padding at the edge of the file dialog, clamped to 4 through 24 logical pixels.</summary>
+        public int DialogInset { get => _dialogInset; set => ChangeSpacing(ref _dialogInset, value, nameof(DialogInset), 4, 24); }
+        /// <summary>The height of file-dialog controls, clamped to 26 through 48 logical pixels.</summary>
+        public int ControlHeight { get => _controlHeight; set => ChangeSpacing(ref _controlHeight, value, nameof(ControlHeight), 26, 48); }
+        /// <summary>The spacing between file-dialog controls, clamped to 2 through 12 logical pixels.</summary>
+        public int ControlGap { get => _controlGap; set => ChangeSpacing(ref _controlGap, value, nameof(ControlGap), 2, 12); }
+        /// <summary>The width of the location sidebar when there is room, clamped to 120 through 230 logical pixels.</summary>
+        public int SidebarWidth { get => _sidebarWidth; set => ChangeSpacing(ref _sidebarWidth, value, nameof(SidebarWidth), 120, 230); }
+        /// <summary>The title size in logical pixels.</summary>
+        public float TitleFontSize { get; set; } = 20;
+        /// <summary>The corner radius used for the dialog panels.</summary>
+        public int PanelCornerRadius { get; set; } = 10;
+        /// <summary>The corner radius used for interactive control chrome.</summary>
+        public int ControlCornerRadius { get; set; } = 6;
+        /// <summary>An optional override for file-dialog control backgrounds.</summary>
+        public Color? ControlBackgroundColor { get; set; }
+        /// <summary>An optional override for file-dialog control borders.</summary>
+        public Color? ControlBorderColor { get; set; }
+        /// <summary>An optional override for the highlight on active file-dialog controls.</summary>
+        public Color? ControlActiveColor { get; set; }
+        internal UIFont FileFont => ResolveStyledDialogFont();
+        /// <summary>An optional override for the file list background.</summary>
+        public Color? EntriesBackgroundColor { get; set; }
+        /// <summary>An optional override for the file list border.</summary>
+        public Color? EntriesBorderColor { get; set; }
+        /// <summary>An optional override for the selected entry background.</summary>
+        public Color? EntrySelectionColor { get; set; }
+        /// <summary>An optional override for the focused entry highlight.</summary>
+        public Color? EntryFocusColor { get; set; }
+        internal int DialogTitleHeight => ControlHeight + ControlGap;
+        private int NavigationTop => DialogTitleHeight + ControlGap;
+        private bool Compact => Size.X < CompactWidth;
+        private int ToolbarTop => NavigationTop + (Compact ? 2 : 1) * (ControlHeight + ControlGap);
+        private int EntriesTop => ToolbarTop + ControlHeight + ControlGap;
+        private bool ShowDirectorySidebar => Size.X >= SidebarWidth + 350 &&
+            (IsCustomizationFlagEnabled(FileDialogCustomization.Favorites) || IsCustomizationFlagEnabled(FileDialogCustomization.Recent));
+
+        private void ChangeSpacing(ref int field, int value, string propertyName, int min, int max)
+        {
+            value = Math.Clamp(value, min, max);
+            if (field == value) return;
+            field = value;
+            OnPropertyChanged(propertyName);
+            QueueLayout();
+        }
+
         public bool UseNativeDialog { get; set; }
         public bool CanCreateFolders
         {
@@ -2225,63 +2305,131 @@ namespace Forma
         protected override void ArrangeChildren()
         {
             base.ArrangeChildren();
+            ApplyControlChrome();
             var x = (float)DialogInset;
             foreach (var button in new[] { _backButton, _forwardButton, _upButton })
             {
-                button.Position = new Vector2(x, 32);
+                button.Position = new Vector2(x, NavigationTop);
                 button.Size = new Vector2(NavigationButtonSize, ControlHeight);
-                x += NavigationButtonSize + NavigationButtonGap;
+                x += NavigationButtonSize + ControlGap;
             }
             var trailingX = Size.X - DialogInset - NavigationButtonSize;
-            _refreshButton.Position = new Vector2(Math.Max(x, trailingX), 32);
+            _refreshButton.Position = new Vector2(Math.Max(x, trailingX), NavigationTop);
             _refreshButton.Size = new Vector2(NavigationButtonSize, ControlHeight);
-            trailingX -= NavigationButtonSize + NavigationButtonGap;
-            _favoriteButton.Position = new Vector2(Math.Max(x, trailingX), 32);
+            trailingX -= NavigationButtonSize + ControlGap;
+            _favoriteButton.Position = new Vector2(Math.Max(x, trailingX), NavigationTop);
             _favoriteButton.Size = new Vector2(NavigationButtonSize, ControlHeight);
-            trailingX -= NavigationButtonSize + NavigationButtonGap;
-            _createFolderButton.Position = new Vector2(Math.Max(x, trailingX), 32);
+            trailingX -= NavigationButtonSize + ControlGap;
+            _createFolderButton.Position = new Vector2(Math.Max(x, trailingX), NavigationTop);
             _createFolderButton.Size = new Vector2(NavigationButtonSize, ControlHeight);
             UpdateDriveSelector();
-            _driveSelector.Position = new Vector2(x, 32);
-            _driveSelector.Size = new Vector2(_driveSelector.Visible ? 112 : 0, ControlHeight);
-            x += _driveSelector.Visible ? 112 + NavigationButtonGap : 0;
-            _directoryEdit.Position = new Vector2(x, 32);
+            var pathY = Compact ? NavigationTop + ControlHeight + ControlGap : NavigationTop;
+            if (Compact) x = DialogInset;
+            var driveWidth = _driveSelector.Visible ? (Compact ? 72 : 92) : 0;
+            _driveSelector.Position = new Vector2(x, pathY);
+            _driveSelector.Size = new Vector2(driveWidth, ControlHeight);
+            x += driveWidth > 0 ? driveWidth + ControlGap : 0;
+            _directoryEdit.Position = new Vector2(x, pathY);
             var firstTrailingButton = _createFolderButton.Visible ? _createFolderButton : _favoriteButton.Visible ? _favoriteButton : _refreshButton;
-            _directoryEdit.Size = new Vector2(Math.Max(0, firstTrailingButton.Position.X - x - NavigationButtonGap), ControlHeight);
+            var right = Compact ? Size.X - DialogInset : firstTrailingButton.Position.X - ControlGap;
+            _directoryEdit.Size = new Vector2(Math.Max(0, right - x), ControlHeight);
 
-            var toolbarY = 68f;
+            var toolbarY = ToolbarTop;
             var toolbarX = (float)DialogInset;
             foreach (var button in new[] { _showHiddenButton, _thumbnailModeButton, _listModeButton, _filenameFilterButton })
             {
                 button.Position = new Vector2(toolbarX, toolbarY);
                 button.Size = new Vector2(ToolbarButtonWidth, ControlHeight);
-                if (button.Visible) toolbarX += ToolbarButtonWidth + NavigationButtonGap;
+                if (button.Visible) toolbarX += ToolbarButtonWidth + ControlGap;
             }
-            _sortSelector.Position = new Vector2(Math.Max(toolbarX, Size.X - 210), toolbarY);
+            _sortSelector.Position = new Vector2(Math.Max(toolbarX, Size.X - 200 - DialogInset), toolbarY);
             _sortSelector.Size = new Vector2(Math.Min(200, Math.Max(0, Size.X - _sortSelector.Position.X - DialogInset)), ControlHeight);
 
-            var fileRowY = Math.Max(104, Size.Y - ButtonHeight - FooterInset - ControlHeight - 8);
-            var filterWidth = Math.Min(230, Math.Max(150, Size.X * .36f));
+            var fileRowY = Math.Max(EntriesTop, Size.Y - ButtonHeight - DialogInset - ControlHeight - ControlGap);
+            var filterWidth = Math.Min(220, Size.X * .34f);
             _filterSelector.Position = new Vector2(Size.X - DialogInset - filterWidth, fileRowY);
             _filterSelector.Size = new Vector2(filterWidth, ControlHeight);
             _filenameEdit.Position = new Vector2(DialogInset, fileRowY);
-            _filenameEdit.Size = new Vector2(Math.Max(0, _filterSelector.Position.X - DialogInset - NavigationButtonGap), ControlHeight);
-            _filenameFilterEdit.Position = new Vector2(DialogInset, fileRowY - ControlHeight - NavigationButtonGap);
+            _filenameEdit.Size = new Vector2(Math.Max(0, _filterSelector.Position.X - DialogInset - ControlGap), ControlHeight);
+            _filenameFilterEdit.Position = new Vector2(DialogInset, fileRowY - ControlHeight - ControlGap);
             _filenameFilterEdit.Size = new Vector2(Math.Max(0, Size.X - DialogInset * 2), ControlHeight);
-            ArrangeOptionControls(fileRowY - (_filenameFilterEdit.Visible ? ControlHeight + NavigationButtonGap : 0));
+            ArrangeOptionControls(fileRowY - (_filenameFilterEdit.Visible ? ControlHeight + ControlGap : 0));
             ArrangeDirectoryLists();
+            var offset = _entryScroll;
+            var track = EntryScrollBarBounds;
+            _entriesScrollBar.Visible = track.Width > 0 && track.Height > 0;
+            _entriesScrollBar.Position = new Vector2(track.X - Bounds.X, track.Y - Bounds.Y);
+            _entriesScrollBar.Size = new Vector2(track.Width, track.Height);
+            _entriesScrollBar.MaxValue = EntryContentHeight;
+            _entriesScrollBar.Page = track.Height;
+            SetEntryScroll(offset);
             SynchronizeNavigationButtons();
         }
-        protected override Rectangle OkButtonBounds => new Rectangle(
-            Bounds.Right - FooterInset - FooterButtonWidth,
-            Bounds.Bottom - (int)ButtonHeight - FooterInset,
-            FooterButtonWidth,
-            (int)ButtonHeight);
-        protected override Rectangle CancelButtonBounds => new Rectangle(
-            OkButtonBounds.Left - FooterButtonGap - FooterButtonWidth,
-            OkButtonBounds.Y,
-            FooterButtonWidth,
-            OkButtonBounds.Height);
+        private void ApplyControlChrome()
+        {
+            if (Context is not { } context) return;
+            var theme = context.Theme;
+            var background = ControlBackgroundColor ?? theme.BackgroundColor;
+            var border = ControlBorderColor ?? theme.PanelBorderColor;
+            var active = ControlActiveColor ?? theme.PanelColor;
+            var focus = EntryFocusColor ?? theme.AccentColor;
+            var radius = Math.Max(0, ControlCornerRadius);
+            var key = (background, border, active, focus, radius);
+            if (_controlChrome == key) return;
+            _controlChrome = key;
+
+            var normal = MakeStyle(background, border);
+            var interactive = MakeStyle(active, border);
+            var focused = MakeStyle(background, focus);
+            var disabled = MakeStyle(background, border * .55f);
+            foreach (var control in Children)
+                if (control is BaseButton or LineEdit or ItemList) Apply(control);
+            if (GetTemplateChild(AcceptButtonPartName) is Control accept) Apply(accept);
+            if (GetTemplateChild(CancelButtonPartName) is Control cancel) Apply(cancel);
+
+            StyleBoxFlat MakeStyle(Color fill, Color line) => new StyleBoxFlat
+            {
+                BackgroundColor = fill,
+                BorderColor = line,
+                BorderWidth = 1,
+                CornerRadius = radius,
+                AntialiasChrome = true,
+            };
+            void Apply(Control control)
+            {
+                control.AddThemeStyleOverride("normal", normal);
+                control.AddThemeStyleOverride("hover", interactive);
+                control.AddThemeStyleOverride("pressed", interactive);
+                control.AddThemeStyleOverride("focus", focused);
+                control.AddThemeStyleOverride("panel", normal);
+                control.AddThemeStyleOverride("disabled", disabled);
+            }
+        }
+
+        protected override Rectangle OkButtonBounds
+        {
+            get
+            {
+                var width = ActionWidth(OkText);
+                return new Rectangle(Bounds.Right - DialogInset - width, Bounds.Bottom - (int)ButtonHeight - DialogInset,
+                    width, (int)ButtonHeight);
+            }
+        }
+        protected override Rectangle CancelButtonBounds
+        {
+            get
+            {
+                var width = ActionWidth(DialogCancelLabelText);
+                return new Rectangle(OkButtonBounds.Left - FooterButtonGap - width, OkButtonBounds.Y, width, OkButtonBounds.Height);
+            }
+        }
+
+        private int ActionWidth(string text)
+        {
+            var measured = FileFont is not { } font ? text.Length * 8 : (int)Math.Ceiling(TextMetrics.Measure(font, text).X);
+            return Math.Min(Math.Max(FooterButtonWidth, measured + 20), Math.Max(0, (Bounds.Width - 2 * DialogInset - FooterButtonGap) / 2));
+        }
+
         public override void Confirm()
         {
             // Godot's FileDialog constructor calls set_hide_on_ok(false) and connects its OWN
@@ -2447,14 +2595,26 @@ namespace Forma
             if (!FileSystem.DirectoryExists(_entries[_focusedEntry])) SelectEntry(_focusedEntry, append: false);
             return true;
         }
+        internal void DrawDefaultPanel(UIRenderContext context, Rectangle bounds)
+        {
+            var background = context.Theme.PanelColor;
+            background.A = 255;
+            _defaultPanel.BackgroundColor = BackgroundColor ?? background;
+            _defaultPanel.BorderColor = BorderColor ?? context.Theme.PanelBorderColor;
+            _defaultPanel.BorderWidth = BorderWidth;
+            _defaultPanel.CornerRadius = Math.Max(0, PanelCornerRadius);
+            _defaultPanel.Draw(context, bounds);
+        }
+
         internal override void DrawDialogBody(UIRenderContext context)
         {
             var entriesBounds = EntriesBounds;
-            context.Fill(entriesBounds, context.Theme.BackgroundColor);
-            context.Border(entriesBounds, context.Theme.PanelBorderColor);
+            var font = FileFont;
+            context.Fill(entriesBounds, EntriesBackgroundColor ?? context.Theme.BackgroundColor);
+            context.Border(entriesBounds, EntriesBorderColor ?? context.Theme.PanelBorderColor);
             if (!string.IsNullOrEmpty(Message))
             {
-                if (EffectiveUIFont != null) context.Text(EffectiveUIFont, Message, new Vector2(entriesBounds.X + 8, entriesBounds.Y + 8), context.Theme.DisabledTextColor);
+                if (font != null) context.Text(font, Message, new Vector2(entriesBounds.X + 8, entriesBounds.Y + 8), context.Theme.DisabledTextColor);
                 return;
             }
             // Scrolling means rows now exist above and below the panel, and a row straddling an
@@ -2473,8 +2633,8 @@ namespace Forma
                     // everything past the first screenful invisible even once scrolling existed.
                     if (row == Rectangle.Empty || row.Bottom < entriesBounds.Top || row.Top > entriesBounds.Bottom) continue;
 
-                    if (_selectedFiles.Contains(entry)) context.Fill(row, context.Theme.AccentColor);
-                    else if (index == _focusedEntry) context.Border(row, context.Theme.AccentColor);
+                    if (_selectedFiles.Contains(entry)) context.Fill(row, EntrySelectionColor ?? context.Theme.AccentColor);
+                    else if (index == _focusedEntry) context.Border(row, EntryFocusColor ?? context.Theme.AccentColor);
                     var isDirectory = FileSystem.DirectoryExists(entry);
                     var icon = DisplayMode == FileDialogDisplayMode.Thumbnails ? GetThumbnailCallback?.Invoke(entry, ThumbnailIconSize) : null;
                     icon ??= GetIconCallback?.Invoke(entry);
@@ -2483,19 +2643,19 @@ namespace Forma
                         : DisplayMode == FileDialogDisplayMode.Thumbnails ? "file_thumbnail" : "file");
                     if (DisplayMode == FileDialogDisplayMode.Thumbnails)
                     {
-                        var lineHeight = EffectiveUIFont != null ? TextMetrics.LineHeight(EffectiveUIFont) : 0;
+                        var lineHeight = font != null ? TextMetrics.LineHeight(font) : 0;
                         var cell = LayoutThumbnailCell(row, lineHeight);
 
                         if (icon.HasValue && cell.Icon.Width > 0) context.Icon(icon.Value, cell.Icon, Color.White);
 
-                        if (EffectiveUIFont != null)
+                        if (font != null)
                         {
-                            var lines = FitThumbnailLabel(EffectiveUIFont, Path.GetFileName(entry), cell.LabelWidth, ThumbnailLabelLines);
+                            var lines = FitThumbnailLabel(font, Path.GetFileName(entry), cell.LabelWidth, ThumbnailLabelLines);
                             for (var line = 0; line < lines.Count; line++)
                             {
-                                var width = TextMetrics.Measure(EffectiveUIFont, lines[line]).X;
+                                var width = TextMetrics.Measure(font, lines[line]).X;
                                 context.Text(
-                                    EffectiveUIFont,
+                                    font,
                                     lines[line],
                                     new Vector2(row.Center.X - width / 2, cell.LabelTop + line * lineHeight),
                                     context.Theme.TextColor);
@@ -2510,7 +2670,7 @@ namespace Forma
                         context.Icon(icon.Value, new Vector2(textX, row.Center.Y - icon.Value.LogicalSize.Y / 2), Color.White);
                         textX += icon.Value.LogicalSize.X + 4;
                     }
-                    if (EffectiveUIFont != null)
+                    if (font != null)
                     {
                         var label = icon.HasValue ? Path.GetFileName(entry) : (isDirectory ? "> " : "  ") + Path.GetFileName(entry);
                         var available = row.Right - 3 - textX;
@@ -2520,8 +2680,8 @@ namespace Forma
                             // its row is a name that used to be drawn over the scroll bar and past the
                             // panel. The clip would hide it mid-glyph, which reads as a rendering fault
                             // rather than as a name that is too long.
-                            var layout = TextMetrics.Layout(EffectiveUIFont, label, new TextLayoutOptions(maxWidth: available, trimming: TextTrimming.CharacterEllipsis));
-                            context.Text(layout, new Vector2(textX, row.Y + Math.Max(1, (row.Height - TextMetrics.LineHeight(EffectiveUIFont)) / 2)), context.Theme.TextColor);
+                            var layout = TextMetrics.Layout(font, label, new TextLayoutOptions(maxWidth: available, trimming: TextTrimming.CharacterEllipsis));
+                            context.Text(layout, new Vector2(textX, row.Y + Math.Max(1, (row.Height - TextMetrics.LineHeight(font)) / 2)), context.Theme.TextColor);
                         }
                     }
                 }
@@ -2531,30 +2691,8 @@ namespace Forma
                 context.PopClip();
             }
 
-            DrawEntryScrollBar(context);
         }
 
-        /// <summary>
-        /// The scroll bar beside the entries, drawn only when there is something to scroll.
-        /// </summary>
-        /// <remarks>
-        /// Without one there is no sign that a folder holds more than fits, which is worse than
-        /// the scrolling being absent: the dialog looks like a complete listing of a short folder.
-        /// </remarks>
-        private void DrawEntryScrollBar(UIRenderContext context)
-        {
-            var track = EntryScrollBarBounds;
-            if (track.Width <= 0 || track.Height <= 0) return;
-
-            context.Fill(track, context.Theme.PanelColor);
-
-            var content = Math.Max(1, EntryContentHeight);
-            var thumbHeight = Math.Max(24, (int)(track.Height * (track.Height / (float)content)));
-            var travel = Math.Max(1, MaxEntryScroll);
-            var thumbY = track.Y + (int)((track.Height - thumbHeight) * (_entryScroll / (float)travel));
-
-            context.Fill(new Rectangle(track.X + 2, thumbY, Math.Max(1, track.Width - 4), thumbHeight), context.Theme.PanelBorderColor);
-        }
         /// Where the icon and the label sit inside one thumbnail cell.
         internal readonly struct ThumbnailCell
         {
@@ -2668,10 +2806,9 @@ namespace Forma
         {
             get
             {
-                var sidebarVisible = IsCustomizationFlagEnabled(FileDialogCustomization.Favorites) || IsCustomizationFlagEnabled(FileDialogCustomization.Recent);
-                var left = Bounds.X + (sidebarVisible ? DialogInset + SidebarWidth + 12 : DialogInset);
-                var bottom = GetEntriesBottom();
-                return new Rectangle(left, Bounds.Y + 104, Math.Max(0, Bounds.Right - DialogInset - left), Math.Max(0, bottom - Bounds.Y - 104));
+                var left = Bounds.X + DialogInset + (ShowDirectorySidebar ? SidebarWidth + ControlGap : 0);
+                var top = Bounds.Y + EntriesTop;
+                return new Rectangle(left, top, Math.Max(0, Bounds.Right - DialogInset - left), Math.Max(0, GetEntriesBottom() - top));
             }
         }
         private int GetEntryIndexAt(Point point)
@@ -2689,7 +2826,7 @@ namespace Forma
             }
 
             var listIndex = (int)((point.Y - EntriesBounds.Top - 1 + _entryScroll) / EntryHeight);
-            return listIndex >= 0 && listIndex < _entries.Count ? listIndex : -1;
+            return listIndex >= 0 && listIndex < _entries.Count && GetEntryRectangle(listIndex).Contains(point) ? listIndex : -1;
         }
         private Rectangle GetEntryRectangle(int index)
         {
@@ -2756,7 +2893,11 @@ namespace Forma
             }
         }
 
-        private void SetEntryScroll(int offset) => _entryScroll = Math.Max(0, Math.Min(offset, MaxEntryScroll));
+        private void SetEntryScroll(int offset)
+        {
+            _entryScroll = Math.Clamp(offset, 0, MaxEntryScroll);
+            _entriesScrollBar.Value = _entryScroll;
+        }
 
         /// Scrolls until an entry is fully visible, so arrowing off the bottom follows the cursor.
         private void ScrollEntryIntoView(int index)
@@ -3009,8 +3150,8 @@ namespace Forma
         }
         private void ArrangeDirectoryLists()
         {
-            var showFavorites = IsCustomizationFlagEnabled(FileDialogCustomization.Favorites);
-            var showRecents = IsCustomizationFlagEnabled(FileDialogCustomization.Recent);
+            var showFavorites = ShowDirectorySidebar && IsCustomizationFlagEnabled(FileDialogCustomization.Favorites);
+            var showRecents = ShowDirectorySidebar && IsCustomizationFlagEnabled(FileDialogCustomization.Recent);
             _favoritesLabel.Visible = showFavorites;
             _favoritesList.Visible = showFavorites;
             _favoriteUpButton.Visible = showFavorites;
@@ -3018,29 +3159,29 @@ namespace Forma
             _recentsLabel.Visible = showRecents;
             _recentsList.Visible = showRecents;
             if (!showFavorites && !showRecents) return;
-            const float width = SidebarWidth;
-            var top = 104f;
+            float width = SidebarWidth;
+            float top = EntriesTop;
             var bottom = Math.Max(top, GetEntriesBottom() - Bounds.Y);
             var height = bottom - top;
             var favoritesHeight = showFavorites && showRecents ? height * .55f : showFavorites ? height : 0;
             if (showFavorites)
             {
                 _favoritesLabel.Position = new Vector2(DialogInset, top);
-                _favoritesLabel.Size = new Vector2(width - NavigationButtonSize * 2 - NavigationButtonGap, ControlHeight);
-                _favoriteUpButton.Position = new Vector2(DialogInset + width - NavigationButtonSize * 2 - NavigationButtonGap, top);
+                _favoritesLabel.Size = new Vector2(width - NavigationButtonSize * 2 - ControlGap, ControlHeight);
+                _favoriteUpButton.Position = new Vector2(DialogInset + width - NavigationButtonSize * 2 - ControlGap, top);
                 _favoriteUpButton.Size = new Vector2(NavigationButtonSize, ControlHeight);
                 _favoriteDownButton.Position = new Vector2(DialogInset + width - NavigationButtonSize, top);
                 _favoriteDownButton.Size = new Vector2(NavigationButtonSize, ControlHeight);
-                _favoritesList.Position = new Vector2(DialogInset, top + ControlHeight + NavigationButtonGap);
-                _favoritesList.Size = new Vector2(width, Math.Max(0, favoritesHeight - ControlHeight - NavigationButtonGap));
+                _favoritesList.Position = new Vector2(DialogInset, top + ControlHeight + ControlGap);
+                _favoritesList.Size = new Vector2(width, Math.Max(0, favoritesHeight - ControlHeight - ControlGap));
             }
             if (showRecents)
             {
-                var recentTop = top + favoritesHeight;
+                var recentTop = top + favoritesHeight + (showFavorites ? ControlGap : 0);
                 _recentsLabel.Position = new Vector2(DialogInset, recentTop);
                 _recentsLabel.Size = new Vector2(width, ControlHeight);
-                _recentsList.Position = new Vector2(DialogInset, recentTop + ControlHeight + NavigationButtonGap);
-                _recentsList.Size = new Vector2(width, Math.Max(0, height - favoritesHeight - ControlHeight - NavigationButtonGap));
+                _recentsList.Position = new Vector2(DialogInset, recentTop + ControlHeight + ControlGap);
+                _recentsList.Size = new Vector2(width, Math.Max(0, bottom - recentTop - ControlHeight - ControlGap));
             }
         }
         private void RebuildOptionControls()
@@ -3086,7 +3227,7 @@ namespace Forma
         }
         private void ArrangeOptionControls(float bottom)
         {
-            var y = bottom - OptionRowCount * (ControlHeight + NavigationButtonGap);
+            var y = bottom - OptionRowCount * (ControlHeight + ControlGap);
             for (var index = 0; index < _optionControls.Count; index++)
             {
                 var control = _optionControls[index];
@@ -3103,14 +3244,14 @@ namespace Forma
                     selector.Position = new Vector2(DialogInset + 166, y);
                     selector.Size = new Vector2(Math.Max(0, Size.X - DialogInset * 2 - 166), ControlHeight);
                 }
-                y += ControlHeight + NavigationButtonGap;
+                y += ControlHeight + ControlGap;
             }
         }
         private int GetEntriesBottom()
         {
             var bottom = Bounds.Y + (int)_filenameEdit.Position.Y - 6;
             if (ShowFilenameFilter && _filenameFilterEdit.Visible) bottom = Bounds.Y + (int)_filenameFilterEdit.Position.Y - 6;
-            return bottom - OptionRowCount * (ControlHeight + NavigationButtonGap);
+            return bottom - OptionRowCount * (ControlHeight + ControlGap);
         }
         private void SetFilenameFromEditor(string text)
         {
@@ -3153,7 +3294,7 @@ namespace Forma
             Padding = new Thickness(2),
             IconAlignment = HorizontalAlignment.Center,
             VerticalIconAlignment = VerticalAlignment.Center,
-            CustomMinimumSize = new Vector2(NavigationButtonSize, ControlHeight),
+            CustomMinimumSize = new Vector2(NavigationButtonSize, 26),
         };
         private static Button CreateToolbarButton(string name, string text, string tooltip, bool toggle = false) => new Button
         {

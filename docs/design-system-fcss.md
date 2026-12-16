@@ -1,10 +1,10 @@
-# A design system in `.fcss`
+# A design system in CSS
 
 A web design system such as Bootstrap is one stylesheet with tokens, components and utility classes that every page links.
-Forma uses a shared `.fcss` file linked from your views. The [support matrix](html-css-support-matrix.md)
+Forma uses a shared CSS file linked from your views. The [support matrix](html-css-support-matrix.md)
 lists the supported properties, units, and selectors. Use those spellings when writing reusable styles.
 
-The complete sheet is [`docs/examples/design-system.fcss`](examples/design-system.fcss); a test converts it and styles a component
+The complete sheet is [`docs/examples/design-system.css`](examples/design-system.css); a test converts it and styles a component
 view with it, so it stays valid.
 
 ## Tokens
@@ -18,9 +18,9 @@ view with it, so it stays valid.
 }
 ```
 
-Colors become a brush and a `Color`, numbers become `Single` resources. Change the token and every control styled with
-`var(--accent)` updates live. Define them once in the sheet; views never repeat a color or spacing literal, and a lint rejects raw
-literals in `.fhtml` views.
+Colors become a brush and a `Color`, and numbers become `Single` resources.
+Define tokens once in the shared sheet and use the same names in your HTML
+views. Changing the accent updates every control that uses `var(--accent)`.
 
 ## Components
 
@@ -29,26 +29,24 @@ literals in `.fhtml` views.
 | `label.text`, `label.text-muted`, `label.title` | text colors and the title size and weight |
 | `f-border.card`, `f-border.card-raised` | a bordered, padded surface |
 | `button.btn`, `button.btn-primary` | minimum size, rest/hover weight, disabled opacity |
-| `f-hbox.gap-1` ... `f-vbox.gap-4` | spacing utilities: `gap` on a row or column container |
+| `.row.gap-1` through `.stack.gap-4` | spacing utilities for rows and vertical stacks |
 
 ```html
-<link rel="stylesheet" href="design-system.fcss">
-<div style="display: flex; flex-direction: column" class="gap-3">
+<link rel="stylesheet" href="design-system.css">
+<div class="stack gap-3">
   <f-border class="card"><span class="title">Settings</span></f-border>
-  <button class="btn btn-primary" onclick="OnSave">Save</button>
+  <button class="btn btn-primary" data-on-click="OnSave">Save</button>
 </div>
 ```
 
-Note the utility classes are written for the flex containers the converter produces (`f-hbox` and `f-vbox` select the generated
-`HBoxContainer` and `VBoxContainer`).
+Use `stack` for a vertical flex container or `row` for a horizontal one, then choose a gap from the shared spacing tokens.
 
 ## Extending it
 
 - Add a class rule per component state (`:hover`, `:active`, `:disabled`, `:focus`, `:checked`).
 - Put input-dependent rules in `@media (input-modality: pointer|keyboard|gamepad|touch)`.
-- Anything the dialect cannot express (control templates, `>>` template-child selectors) stays XAML next to the sheet, reached with
-  `-f-Template: {StaticResource Key}` and `resource(Key)`; Trace Arena's theme (`theme.fcss` plus the XAML kept in
-  `TraceRootView.fhtml`) is a worked example.
+- Declare templates with `<template for="button" id="...">` and style named parts with `::part(name)`. Refer to shared
+  XAML resources with `resource(Key)` where a component needs a typed resource.
 - Check the result with the gallery, the style inspector and the design lints described in the
   [agent design guide](agent-design-guide.md).
 

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text.Json;
 using Forma.Xaml;
 using Forma.Xaml.Compiler;
+using Forma.Xaml.Compiler.Html;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Xaml.Tool;
@@ -15,6 +16,12 @@ internal static class InspectCommand
 
     internal static int Run(string[] args)
     {
+        if (args.Length > 0 && FormaHtmlSources.IsLegacy(args[0]))
+        {
+            Console.Error.WriteLine(FormaHtmlSources.LegacyDiagnostic(args[0]));
+            return 1;
+        }
+
         if (args.Length == 0 || !args[0].EndsWith(".html", StringComparison.OrdinalIgnoreCase) || args.Length % 2 == 0)
             return InvalidArguments();
 

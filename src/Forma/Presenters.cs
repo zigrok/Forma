@@ -351,6 +351,10 @@ namespace Forma
             var visuallyPressed = _owner.IsVisuallyPressed;
             var styleName = !_owner.Enabled ? "disabled" : visuallyPressed ? "pressed" : _owner.IsHovering ? "hover" : "normal";
             var style = _owner.GetThemeStyleBox(styleName);
+            if (styleName is "normal" or "hover" &&
+                _owner.Context is { InputModality: InputModality.Keyboard or InputModality.Gamepad } focusContext &&
+                focusContext.FocusedControl == _owner)
+                style = _owner.GetThemeStyleBox("focus") ?? style;
             if (style != null) style.Draw(context, Bounds);
             else if (_owner.Flat)
             {
@@ -708,7 +712,11 @@ namespace Forma
     internal sealed class SliderPresenter : Control
     {
         private static readonly DrawingPath AccentThumbPath = GeometryPaths.Ellipse(new Vector2(Slider.AccentThumbDiameter));
+        private const int ThumbHaloInset = 3;
+        private static readonly DrawingPath AccentThumbHalo = GeometryPaths.Ellipse(new Vector2(Slider.AccentThumbDiameter + 2 * ThumbHaloInset));
         private readonly Slider _owner;
+        private FractionalBorderPaint _trackPaint;
+        private FractionalBorderPaint _trackFillPaint;
 
         internal SliderPresenter(Slider owner)
         {
@@ -754,20 +762,44 @@ namespace Forma
                 ? new Rectangle(trackStart + start, trackCenter - thickness / 2, extent, thickness)
                 : new Rectangle(trackCenter - thickness / 2, trackStart + start, thickness, extent);
 
-            context.FillRounded(Segment(1, measuredLength - 2, trackThickness), context.Theme.PanelBorderColor, trackThickness / 2);
-            context.FillRounded(Segment(fillInset, measuredLength - fillInset * 2, trackThickness - fillInset), context.Theme.PanelColor, (trackThickness - fillInset) / 2);
+            var track = Segment(1, measuredLength - 2, trackThickness);
+            const int trackRadius = trackThickness / 2;
+            const int fillThickness = trackThickness - fillInset;
+            const int fillRadius = fillThickness / 2;
+            var smoothTrack = context.Theme.AntialiasRoundedBorders && track.Width > 0 && track.Height > 0 &&
+                (_trackPaint ??= new FractionalBorderPaint()).TryDraw(context, track.Location.ToVector2(),
+                    new Vector2(track.Width, track.Height), new Thickness(1), new CornerRadius(trackRadius), new CornerRadius(fillRadius),
+                    context.Theme.PanelBorderColor, context.Theme.PanelColor);
+            if (!smoothTrack)
+            {
+                context.FillRounded(track, context.Theme.PanelBorderColor, trackRadius);
+                context.FillRounded(Segment(fillInset, measuredLength - fillInset * 2, fillThickness), context.Theme.PanelColor, fillRadius);
+            }
             if (!_owner.Enabled || !_owner.Editable) accent = context.Theme.DisabledTextColor;
             if (reversed ? center < startCenter : center > startCenter)
             {
                 var fillStart = reversed ? center : fillInset;
                 var fillEnd = reversed ? measuredLength - fillInset : center;
-                context.FillRounded(Segment(fillStart, fillEnd - fillStart, trackThickness - fillInset), accent, (trackThickness - fillInset) / 2);
+                var fill = Segment(fillStart, fillEnd - fillStart, fillThickness);
+                var fillCorners = new CornerRadius(fillRadius);
+                if (!smoothTrack || !(_trackFillPaint ??= new FractionalBorderPaint()).TryDraw(context,
+                    fill.Location.ToVector2(), new Vector2(fill.Width, fill.Height), Thickness.Zero, fillCorners, fillCorners, Color.Transparent, accent))
+                    context.FillRounded(fill, accent, fillRadius);
             }
-            var thumbColor = _owner.Enabled && _owner.Editable && _owner.IsGrabberHighlighted
+            var highlighted = _owner.Enabled && _owner.Editable && _owner.HighlightThumb;
+            var thumbColor = highlighted ? Color.Lerp(accent, Color.White, .60f)
+                : _owner.Enabled && _owner.Editable && _owner.IsGrabberHighlighted
                 ? Color.Lerp(accent, Color.White, .12f) : accent;
             var transform = Matrix.CreateTranslation(thumb.X, thumb.Y, 0);
-            context.Drawing.DrawCanvas(thumb, antialias: true,
-                () => context.Drawing.FillPath(AccentThumbPath, thumbColor, transform, tolerance: .0625f));
+            var paintBounds = thumb;
+            if (highlighted) paintBounds.Inflate(ThumbHaloInset, ThumbHaloInset);
+            context.Drawing.DrawCanvas(paintBounds, antialias: true, () =>
+            {
+                if (highlighted)
+                    context.Drawing.FillPath(AccentThumbHalo, accent * .45f,
+                        Matrix.CreateTranslation(paintBounds.X, paintBounds.Y, 0), tolerance: .0625f);
+                context.Drawing.FillPath(AccentThumbPath, thumbColor, transform, tolerance: .0625f);
+            });
         }
 
         private void DrawTicks(UIRenderContext context, Rectangle rect)
@@ -811,11 +843,11 @@ namespace Forma
                 var fill = _owner.GetFillRectangle(_owner.Ratio);
                 context.Fill(new Rectangle(Bounds.X + fill.X, Bounds.Y + fill.Y, fill.Width, fill.Height), _owner.FillColor ?? context.Theme.AccentColor);
             }
-            if (!_owner.Indeterminate && _owner.ShowPercentage && _owner.EffectiveUIFont != null)
+            if (!_owner.Indeterminate && _owner.ShowPercentage && _owner.EffectiveUIFont is { } font)
             {
                 var text = $"{(int)(_owner.Ratio * 100)}%";
-                var measure = TextMetrics.Measure(_owner.EffectiveUIFont, text);
-                context.Text(_owner.EffectiveUIFont, text, _owner.GlobalPosition + (_owner.Size - measure) / 2, context.Theme.TextColor);
+                var layout = context.TextLayoutEngine.Layout(font, text);
+                context.Text(layout, _owner.GlobalPosition + (_owner.Size - layout.Size) / 2, context.Theme.TextColor);
             }
             base.Draw(context);
         }
@@ -1477,6 +1509,7 @@ namespace Forma
         {
             var style = Owner.GetThemeStyleBox("panel");
             if (style != null) style.Draw(context, Bounds);
+            else if (Owner is FileDialog fileDialog) fileDialog.DrawDefaultPanel(context, Bounds);
             else
             {
                 context.Fill(Bounds, Owner.BackgroundColor ?? context.Theme.PanelColor);
@@ -1576,6 +1609,12 @@ namespace Forma
             _contentPresenter = new Label { Name = ContentControl.ContentPresenterPartName, MouseFilter = MouseFilter.Pass };
             _acceptButton = new Button { Name = AcceptDialog.AcceptButtonPartName };
             _cancelButton = new Button { Name = AcceptDialog.CancelButtonPartName };
+            if (owner is FileDialog)
+            {
+                _titlePresenter.Classes.Add("file-dialog-title");
+                _acceptButton.Classes.Add("file-dialog-accept");
+                _cancelButton.Classes.Add("file-dialog-cancel");
+            }
             AddChild(_titlePresenter);
             AddChild(_contentPresenter);
             AddChild(_acceptButton);
@@ -1584,12 +1623,20 @@ namespace Forma
 
         protected override void ArrangeChildren()
         {
-            var titleHeight = Math.Min(28, Size.Y);
+            var fileDialog = _owner as FileDialog;
+            var titleHeight = Math.Min(fileDialog?.DialogTitleHeight ?? 28, Size.Y);
             _titlePresenter.Text = _owner.Title;
             _titlePresenter.Font = _owner.Font;
             _titlePresenter.UIFont = _owner.UIFont;
-            _titlePresenter.Position = new Vector2(8, 0);
-            _titlePresenter.Size = new Vector2(Math.Max(0, Size.X - 16), titleHeight);
+            var titleInset = fileDialog?.DialogInset ?? 8;
+            _titlePresenter.Position = new Vector2(titleInset, 0);
+            _titlePresenter.Size = new Vector2(Math.Max(0, Size.X - 2 * titleInset), titleHeight);
+            if (fileDialog != null)
+            {
+                _titlePresenter.VerticalAlignment = VerticalAlignment.Center;
+                _titlePresenter.FontSize = Math.Max(0, fileDialog.TitleFontSize);
+                _titlePresenter.FontWeight = UIFontWeight.SemiBold;
+            }
             _contentPresenter.Text = _owner.DialogText;
             _contentPresenter.Font = _owner.Font;
             _contentPresenter.UIFont = _owner.UIFont;
@@ -1613,7 +1660,8 @@ namespace Forma
         internal override void Draw(UIRenderContext context)
         {
             DrawPanel(context);
-            context.Fill(new Rectangle(Bounds.X, Bounds.Y, Bounds.Width, Math.Min(28, Bounds.Height)), context.Theme.AccentColor);
+            if (_owner is not FileDialog)
+                context.Fill(new Rectangle(Bounds.X, Bounds.Y, Bounds.Width, Math.Min(28, Bounds.Height)), context.Theme.AccentColor);
             _owner.DrawDialogBody(context);
             DrawProjectedChildren(context);
         }

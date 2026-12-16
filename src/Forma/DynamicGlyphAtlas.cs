@@ -18,6 +18,7 @@ namespace Forma
         private readonly float _coverageGamma;
         private readonly sbyte _verticalRasterOffset64;
 
+        /// <summary>Creates a raster profile with optional subpixel glyph positioning and a positive, finite coverage gamma.</summary>
         public DynamicGlyphRasterOptions(bool subpixelPositioning = false, float coverageGamma = 1)
         {
             if (!float.IsFinite(coverageGamma) || coverageGamma <= 0)

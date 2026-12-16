@@ -1001,6 +1001,40 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void FullDynamicLabelReusesLayoutAcrossPaintAndRevealChanges()
+        {
+            using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");
+            using var context = new UIContext();
+            var label = new Label { UIFont = new DynamicUIFont(face, 16), Text = "Ride e\u0301", Size = new Vector2(140, 30) };
+            context.Add(label);
+            var full = label.GetMinimumSize();
+            label.Foreground = Color.Orange;
+            var shortTextBytes = AllocatedForWarmMeasurements();
+            label.Text = string.Concat(Enumerable.Repeat("Ride e\u0301 ", 64));
+            _ = label.GetMinimumSize();
+            var longTextBytes = AllocatedForWarmMeasurements();
+            Assert.That(longTextBytes, Is.LessThanOrEqualTo(shortTextBytes + 4096),
+                "Warmed full labels should not allocate by text length during repeated measurement.");
+
+            label.Text = "Ride e\u0301";
+            label.VisibleCharacters = 3;
+            Assert.That(label.GetMinimumSize().X, Is.LessThan(full.X));
+            label.VisibleCharacters = -1;
+            Assert.That(label.GetMinimumSize(), Is.EqualTo(full));
+
+            long AllocatedForWarmMeasurements()
+            {
+                var warmed = context.TextLayoutEngine.Diagnostics;
+                var initialAllocated = GC.GetAllocatedBytesForCurrentThread();
+                for (var index = 0; index < 100; index++)
+                    _ = label.GetMinimumSize();
+                var allocated = GC.GetAllocatedBytesForCurrentThread() - initialAllocated;
+                Assert.That(context.TextLayoutEngine.Diagnostics.CacheMisses, Is.EqualTo(warmed.CacheMisses));
+                return allocated;
+            }
+        }
+
+        [Test]
         public void DynamicLabelVisibilityNeverSplitsGraphemeClusters()
         {
             using var face = UIFontFace.FromProjectFile(TestContext.CurrentContext.TestDirectory, "Fonts/Inter_Regular.ttf");

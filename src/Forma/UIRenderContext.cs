@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -12,6 +13,9 @@ namespace Forma
     public sealed class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
+        private const int CanvasBatchVertices = 6144;
+        private const int MaximumReusableCaptureTargets = 16;
+        private const long MaximumReusableCaptureBytes = 12L * 1024 * 1024;
         private const int MaximumCachedShadowKnockouts = 32;
         private const int MaximumCachedOuterShadowMasks = 8;
         private const int MaximumCachedOuterShadowTiles = 24;
@@ -32,11 +36,15 @@ namespace Forma
         private readonly Stack<ThemeScope> _themeStack = new Stack<ThemeScope>();
         private readonly List<Texture2D> _activeTransientTextures = new List<Texture2D>();
         private readonly List<Texture2D> _retiredTransientTextures = new List<Texture2D>();
+        private readonly List<RenderTarget2D> _reusableCaptureTargets = new List<RenderTarget2D>();
+        private long _reusableCaptureBytes;
         private readonly List<string> _compositorDiagnostics = new List<string>();
         private readonly HashSet<string> _reportedCompositorDiagnostics = new HashSet<string>(StringComparer.Ordinal);
         private TextLayoutEngine _textLayoutEngine = new TextLayoutEngine();
         private bool _useUnadjustedGlyphCoverage;
         private bool _begun;
+        private VertexPositionColor[] _canvasBatch;
+        private int _canvasVertexCount;
         private int _compositorDepth;
         private Rectangle? _currentClip;
         private Vector2 _captureOrigin;
@@ -45,6 +53,7 @@ namespace Forma
         private Dictionary<(Vector4 Destination, ShadowKnockoutBorder Border), DrawingMesh> _shadowKnockouts;
         private TextShadowMaskCache _textShadowMasks;
         private GlyphHaloAtlas _glyphHalos;
+        private FractionalBorderPaint.MeshCache _fractionalBorderMeshes;
         private Dictionary<OuterShadowMaskKey, ushort[]> _outerShadowMasks;
         private Dictionary<(OuterShadowMaskKey Mask, Color Tint, Color? Fill), Texture2D> _outerShadowTiles;
         internal UIRenderContext(GraphicsDevice graphicsDevice, Theme theme)
@@ -74,6 +83,9 @@ namespace Forma
         public DrawingContext Drawing { get; }
         public Theme Theme { get; internal set; }
         internal float DisplayScale { get; set; } = 1f;
+        internal FractionalBorderPaint.MeshCache FractionalBorderMeshes =>
+            _fractionalBorderMeshes ??= new FractionalBorderPaint.MeshCache();
+        internal UIWorkRecorder FrameRecorder { get; set; }
         internal Func<SpriteFont, float, SpriteFont> DisplayFontResolver { get; set; }
         internal TextLayoutEngine TextLayoutEngine { get => _textLayoutEngine; set => _textLayoutEngine = value ?? throw new ArgumentNullException(nameof(value)); }
         public SpriteBatch SpriteBatch => _spriteBatch;
@@ -119,6 +131,15 @@ namespace Forma
             if (_clipStack.Count == 0) throw new InvalidOperationException("No clip is active.");
             _currentClip = _clipStack.Pop();
             RestartBatch();
+        }
+
+        internal bool IsOutsideActiveClip(Rectangle bounds)
+        {
+            if (_compositorDepth != 0 || _currentClip is not { } clip) return false;
+            if (clip.Width <= 0 || clip.Height <= 0) return true;
+            if (bounds.Intersects(clip)) return false;
+            // Logical edges can share a physical pixel at fractional scale.
+            return !ToPhysicalRectangle(bounds).Intersects(ToPhysicalRectangle(clip));
         }
         internal void PushTheme(Theme themeOverride)
         {
@@ -173,13 +194,14 @@ namespace Forma
         public void Icon(ThemeIcon icon, Rectangle destination, Color color)
         {
             if (destination.Width <= 0 || destination.Height <= 0) return;
-            if (icon.ScalableSource != null)
+            var hasFallback = icon.Texture != null || icon.VectorSource != null;
+            if (icon.ScalableSource != null && (icon.VectorSource == null || SvgRuntime.Health.IsAvailable))
             {
                 try
                 {
                     if (DrawScalableImage(icon.ScalableSource, destination, color, ImageSamplingMode.Linear)) return;
                 }
-                catch (Exception exception) when (icon.Texture != null && exception is InvalidOperationException or SvgLoadException or NotSupportedException)
+                catch (Exception exception) when (hasFallback && exception is InvalidOperationException or SvgLoadException or NotSupportedException)
                 {
                     ThemeIconSvgFallback?.Invoke();
                 }
@@ -389,26 +411,34 @@ namespace Forma
         {
             if (!_begun) throw new InvalidOperationException("Begin must be called before drawing dynamic glyphs.");
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            _spriteBatch.End();
             var options = Theme.DynamicGlyphRasterization;
             var coverageGamma = _useUnadjustedGlyphCoverage ? 1 : options.CoverageGamma;
+            var needsUpload = false;
             for (var runIndex = 0; runIndex < layout.Runs.Count; runIndex++)
             {
                 var run = layout.Runs[runIndex];
+                var tuned = GlyphRasterTuning.Apply(run.Font);
+                var rasterScale = GetDynamicGlyphRasterScale(DisplayScale, tuned.Size);
                 for (var glyphIndex = 0; glyphIndex < run.Glyphs.Count; glyphIndex++)
                 {
                     var glyph = run.Glyphs[glyphIndex];
                     if (layout.IsVisible(glyph))
                     {
-                        var tuned = GlyphRasterTuning.Apply(run.Font);
                         var placement = GetHorizontalGlyphPlacement(tuned, position.X + glyph.Position.X, DisplayScale, options);
-                        _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, GetDynamicGlyphRasterScale(DisplayScale, tuned.Size),
+                        var entry = _dynamicGlyphCache.GetOrAdd(tuned, glyph.GlyphId, rasterScale,
                             placement.OutlinePhase, coverageGamma, _useUnadjustedGlyphCoverage, options.VerticalRasterOffset64,
                             options.UseFilteredSyntheticBold, options.MaskSource, placement.SeedPhase);
+                        needsUpload |= !entry.Uploaded;
                     }
                 }
             }
-            _dynamicGlyphCache.FlushUploads();
+
+            // The color atlas already uses the normal sprite shader. Flush queued paint only
+            // before a texture upload, or before switching to the Alpha8 coverage shader.
+            if (_dynamicGlyphsUseColorTexture && !needsUpload) return;
+            _spriteBatch.End();
+            if (FrameRecorder != null) FrameRecorder.DynamicTextBatchBreaks++;
+            if (needsUpload) _dynamicGlyphCache.FlushUploads();
             if (_dynamicGlyphsUseColorTexture)
             {
                 BeginBatch();
@@ -427,6 +457,7 @@ namespace Forma
         {
             if (_dynamicGlyphsUseColorTexture) return;
             _spriteBatch.End();
+            if (FrameRecorder != null) FrameRecorder.DynamicTextBatchBreaks++;
             BeginBatch();
         }
         internal DynamicGlyphCacheDiagnostics DynamicGlyphDiagnostics => _dynamicGlyphCache.Diagnostics;
@@ -471,10 +502,12 @@ namespace Forma
             if (clipPath == null) throw new ArgumentNullException(nameof(clipPath));
             if (draw == null) throw new ArgumentNullException(nameof(draw));
             if (!_begun) throw new InvalidOperationException("Begin must be called before compositing a clip.");
+            if (IsOutsideActiveClip(bounds)) return;
             if (_compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth)
                 throw new InvalidOperationException($"Offscreen nesting cannot exceed {DrawingContextLimits.MaximumOffscreenNestingDepth}.");
+            using var timing = FrameRecorder?.Measure(UIWorkKind.PathClip) ?? default;
             if (!TryCaptureToTarget(draw, bounds, out var target, out var capturedBounds)) return;
-            Drawing.DrawImageUncomposited(target, null, GetCapturedDestination(capturedBounds), ImageSamplingMode.Nearest, clipPath, clipTransform);
+            Drawing.DrawClippedCapture(target, GetCapturedDestination(capturedBounds), clipPath, clipTransform);
         }
         internal void DrawScaled(Rectangle sourceBounds, Rectangle destinationBounds, ImageSamplingMode samplingMode, Action draw)
             => DrawScaled(sourceBounds, new Vector4(destinationBounds.X, destinationBounds.Y, destinationBounds.Width, destinationBounds.Height), samplingMode, draw);
@@ -495,7 +528,7 @@ namespace Forma
             if (_capturingCanvas || _compositorDepth >= DrawingContextLimits.MaximumOffscreenNestingDepth ||
                 physical.Width > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
                 physical.Height > DrawingContextLimits.MaximumRenderTargetDimension / 2 ||
-                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CachedCanvasTargetBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+                (long)physical.Width * physical.Height * 16 + GetTransientTextureBytes() - CachedCanvasTargetBytes - _reusableCaptureBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
             {
                 draw();
                 return;
@@ -879,24 +912,91 @@ namespace Forma
             }
             BeginBatch();
         }
+        // Clip and paint state is resolved into each mesh before submission.
+        // Other drawing operations flush the batch to keep the caller's paint order.
+        internal void DrawCanvasVectorBatch(Action draw)
+        {
+            if (_canvasBatch != null)
+            {
+                draw();
+                return;
+            }
+            var batch = ArrayPool<VertexPositionColor>.Shared.Rent(CanvasBatchVertices);
+            _canvasBatch = batch;
+            try { draw(); }
+            finally
+            {
+                try { FlushCanvasVectorBatch(); }
+                finally
+                {
+                    _canvasBatch = null;
+                    ArrayPool<VertexPositionColor>.Shared.Return(batch);
+                }
+            }
+        }
+
+        internal void FlushCanvasVectorBatch()
+        {
+            var count = _canvasVertexCount;
+            _canvasVertexCount = 0;
+            if (count != 0) DrawTriangles(_canvasBatch, count);
+        }
+
+        private Span<VertexPositionColor> CanvasBatchSpace(int vertexCount)
+        {
+            if (_canvasBatch == null) return default;
+            if (vertexCount > CanvasBatchVertices - _canvasVertexCount) FlushCanvasVectorBatch();
+            return vertexCount <= CanvasBatchVertices ? _canvasBatch.AsSpan(_canvasVertexCount, vertexCount) : default;
+        }
+
+        internal void DrawPreparedTriangles(VertexPositionColor[] vertices, int vertexCount)
+        {
+            var batch = CanvasBatchSpace(vertexCount);
+            if (batch.IsEmpty)
+            {
+                DrawTriangles(vertices, vertexCount);
+                return;
+            }
+
+            vertices.AsSpan(0, vertexCount).CopyTo(batch);
+            _canvasVertexCount += vertexCount;
+        }
+
         internal void Draw(DrawingMesh mesh, Func<Vector2, Color> colorAt)
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0) return;
             if (colorAt == null) throw new ArgumentNullException(nameof(colorAt));
-            var vertices = new VertexPositionColor[mesh.Indices.Length];
-            for (var index = 0; index < mesh.Indices.Length; index++)
+            var vertexCount = mesh.Indices.Length;
+            var batch = CanvasBatchSpace(vertexCount);
+            if (!batch.IsEmpty)
+            {
+                WriteVertices(mesh, colorAt, batch);
+                _canvasVertexCount += vertexCount;
+                return;
+            }
+            var vertices = ArrayPool<VertexPositionColor>.Shared.Rent(vertexCount);
+            try
+            {
+                WriteVertices(mesh, colorAt, vertices.AsSpan(0, vertexCount));
+                DrawTriangles(vertices, vertexCount);
+            }
+            finally { ArrayPool<VertexPositionColor>.Shared.Return(vertices); }
+        }
+
+        private static void WriteVertices(DrawingMesh mesh, Func<Vector2, Color> colorAt, Span<VertexPositionColor> vertices)
+        {
+            for (var index = 0; index < vertices.Length; index++)
             {
                 var point = mesh.Vertices[mesh.Indices[index]];
                 vertices[index] = new VertexPositionColor(new Vector3(point, 0), colorAt(point));
             }
-            DrawTriangles(vertices, vertices.Length);
         }
 
-        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount)
+        internal void DrawTriangles(VertexPositionColor[] vertices, int vertexCount, Vector2 offset = default)
         {
             _spriteBatch.End();
             _basicEffect.TextureEnabled = false;
-            _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
+            _basicEffect.World = Matrix.CreateTranslation(offset.X - _captureOrigin.X, offset.Y - _captureOrigin.Y, 0);
             _basicEffect.View = Matrix.Identity;
             _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
             GraphicsDevice.BlendState = BlendState.AlphaBlend;
@@ -906,6 +1006,7 @@ namespace Forma
             {
                 pass.Apply();
                 GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                if (FrameRecorder is { } recorder) recorder.SolidTriangleSubmissions++;
             }
             _basicEffect.Texture = null;
             _basicEffect.TextureEnabled = false;
@@ -916,34 +1017,43 @@ namespace Forma
         internal void DrawTextured(DrawingMesh mesh, Texture2D texture, Func<Vector2, (Vector2 Coordinate, Color Color)> sampleAt, ImageSamplingMode samplingMode, ImageTileMode tileMode)
         {
             if (mesh.Vertices == null || mesh.Indices == null || mesh.Indices.Length == 0 || texture == null) return;
+            FlushCanvasVectorBatch();
             if (sampleAt == null) throw new ArgumentNullException(nameof(sampleAt));
             _spriteBatch.End();
-            var vertices = new VertexPositionColorTexture[mesh.Indices.Length];
-            for (var index = 0; index < mesh.Indices.Length; index++)
+            var vertexCount = mesh.Indices.Length;
+            var vertices = ArrayPool<VertexPositionColorTexture>.Shared.Rent(vertexCount);
+            try
             {
-                var point = mesh.Vertices[mesh.Indices[index]];
-                var sample = sampleAt(point);
-                vertices[index] = new VertexPositionColorTexture(new Vector3(point, 0), sample.Color, sample.Coordinate);
+                for (var index = 0; index < vertexCount; index++)
+                {
+                    var point = mesh.Vertices[mesh.Indices[index]];
+                    var sample = sampleAt(point);
+                    vertices[index] = new VertexPositionColorTexture(new Vector3(point, 0), sample.Color, sample.Coordinate);
+                }
+                _basicEffect.Texture = texture;
+                _basicEffect.TextureEnabled = true;
+                _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
+                _basicEffect.View = Matrix.Identity;
+                _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
+                GraphicsDevice.BlendState = BlendState.AlphaBlend;
+                GraphicsDevice.DepthStencilState = DepthStencilState.None;
+                GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
+                var sampler = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
+                foreach (var pass in _basicEffect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    // BasicEffect can install the sampler from shader metadata. The image
+                    // owner's explicit sampling mode must take precedence.
+                    GraphicsDevice.SamplerStates[0] = sampler;
+                    GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount / 3);
+                }
+                _basicEffect.Texture = null;
+                _basicEffect.TextureEnabled = false;
+                GraphicsDevice.Textures[0] = null;
+                GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
+                BeginBatch();
             }
-            _basicEffect.Texture = texture;
-            _basicEffect.TextureEnabled = true;
-            _basicEffect.World = Matrix.CreateTranslation(-_captureOrigin.X, -_captureOrigin.Y, 0);
-            _basicEffect.View = Matrix.Identity;
-            _basicEffect.Projection = Matrix.CreateOrthographicOffCenter(0, GraphicsDevice.Viewport.Width / DisplayScale, GraphicsDevice.Viewport.Height / DisplayScale, 0, 0, 1);
-            GraphicsDevice.BlendState = BlendState.AlphaBlend;
-            GraphicsDevice.DepthStencilState = DepthStencilState.None;
-            GraphicsDevice.RasterizerState = _currentClip.HasValue ? _scissorRasterizer : RasterizerState.CullNone;
-            GraphicsDevice.SamplerStates[0] = _imageSamplers[(int)samplingMode * 4 + (int)tileMode];
-            foreach (var pass in _basicEffect.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-                GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertices.Length / 3);
-            }
-            _basicEffect.Texture = null;
-            _basicEffect.TextureEnabled = false;
-            GraphicsDevice.Textures[0] = null;
-            GraphicsDevice.SamplerStates[0] = SamplerState.LinearClamp;
-            BeginBatch();
+            finally { ArrayPool<VertexPositionColorTexture>.Shared.Return(vertices); }
         }
         internal void DrawSampled(DrawingMesh mesh, Rectangle bounds, Func<Vector2, Color> sampleAt)
         {
@@ -1064,6 +1174,7 @@ namespace Forma
         }
         private bool TryMakeRoomForTransientTarget(long additionalBytes)
         {
+            TrimReusableCaptureTargets(additionalBytes);
             var bytes = GetTransientTextureBytes() + additionalBytes;
             if (bytes <= DrawingContextLimits.MaximumDeviceCacheBytes) return true;
             // The newest canvas target may be bound. The older slot can yield to other compositor work.
@@ -1074,7 +1185,7 @@ namespace Forma
         }
         private long GetTransientTextureBytes()
         {
-            var bytes = CachedCanvasTargetBytes;
+            var bytes = CachedCanvasTargetBytes + _reusableCaptureBytes;
             foreach (var texture in _activeTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             foreach (var texture in _retiredTransientTextures) bytes += (long)texture.Width * texture.Height * 4;
             return bytes;
@@ -1104,6 +1215,7 @@ namespace Forma
             }
 
             var requiredBytes = (long)width * height * 4;
+            TrimReusableCaptureTargets(requiredBytes);
             while (_canvasTargets.Count >= MaximumCachedCanvasTargets ||
                 (_canvasTargets.Count > 0 && GetTransientTextureBytes() + requiredBytes > DrawingContextLimits.MaximumDeviceCacheBytes))
                 EvictOldestCanvasTarget();
@@ -1147,12 +1259,73 @@ namespace Forma
         }
         private void RetireTransientTargets()
         {
-            DisposeTextures(_retiredTransientTextures);
+            // Captures stay unavailable for the intervening frame, the same lifetime used
+            // before disposing transient resources. A target can never be reused by a later
+            // clip or a nested capture in the same frame.
+            foreach (var texture in _retiredTransientTextures)
+            {
+                if (texture is RenderTarget2D target && !target.IsDisposed &&
+                    CaptureBytes(target.Width, target.Height) <= MaximumReusableCaptureBytes)
+                {
+                    var bytes = CaptureBytes(target.Width, target.Height);
+                    while (_reusableCaptureTargets.Count >= MaximumReusableCaptureTargets ||
+                        _reusableCaptureBytes + bytes > MaximumReusableCaptureBytes)
+                        EvictReusableCaptureTarget(0, dispose: true);
+                    _reusableCaptureTargets.Add(target);
+                    _reusableCaptureBytes += bytes;
+                }
+                else
+                {
+                    texture.Dispose();
+                }
+            }
+            _retiredTransientTextures.Clear();
             _retiredTransientTextures.AddRange(_activeTransientTextures);
             _activeTransientTextures.Clear();
         }
+
+        private static long CaptureBytes(int width, int height) => (long)width * height * 4;
+
+        private RenderTarget2D GetCaptureTarget(int width, int height)
+        {
+            for (var index = _reusableCaptureTargets.Count - 1; index >= 0; index--)
+            {
+                var target = _reusableCaptureTargets[index];
+                if (target.IsDisposed || target.Width != width || target.Height != height) continue;
+                EvictReusableCaptureTarget(index, dispose: false);
+                if (FrameRecorder is { } reused) reused.OffscreenTargetsReused++;
+                return target;
+            }
+
+            EnsureTransientTargetBudget(CaptureBytes(width, height));
+            var result = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0,
+                RenderTargetUsage.PreserveContents);
+            if (FrameRecorder is { } allocated) allocated.OffscreenTargetsAllocated++;
+            return result;
+        }
+
+        private void TrimReusableCaptureTargets(long additionalBytes)
+        {
+            while (_reusableCaptureTargets.Count > 0 && GetTransientTextureBytes() + additionalBytes > DrawingContextLimits.MaximumDeviceCacheBytes)
+                EvictReusableCaptureTarget(0, dispose: true);
+        }
+
+        private void EvictReusableCaptureTarget(int index, bool dispose)
+        {
+            var target = _reusableCaptureTargets[index];
+            _reusableCaptureTargets.RemoveAt(index);
+            _reusableCaptureBytes -= CaptureBytes(target.Width, target.Height);
+            if (dispose) target.Dispose();
+        }
+
+        private void ClearReusableCaptureTargets()
+        {
+            DisposeTextures(_reusableCaptureTargets);
+            _reusableCaptureBytes = 0;
+        }
         private void OnDeviceReset(object sender, EventArgs args)
         {
+            ClearReusableCaptureTargets();
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
             _textShadowMasks?.Dispose();
@@ -1194,10 +1367,7 @@ namespace Forma
             if (supersample)
                 target = GetCanvasTarget(width, height);
             else
-            {
-                EnsureTransientTargetBudget((long)width * height * 4);
-                target = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
-            }
+                target = GetCaptureTarget(width, height);
             var previousBackBufferUsage = GraphicsDevice.PresentationParameters.RenderTargetUsage;
             var previousCaptureOrigin = _captureOrigin;
             var previousDisplayScale = DisplayScale;
@@ -1336,6 +1506,7 @@ namespace Forma
             _glyphHalos?.Dispose();
             GraphicsDevice.DeviceReset -= OnDeviceReset;
             DisposeTextures(_canvasTargets);
+            ClearReusableCaptureTargets();
             GraphicsDevice.Disposing -= OnGraphicsDeviceDisposing;
             DisposeTextures(_activeTransientTextures);
             DisposeTextures(_retiredTransientTextures);

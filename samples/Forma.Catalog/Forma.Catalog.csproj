@@ -6,7 +6,7 @@
     <IsPackable>false</IsPackable>
     <Nullable>disable</Nullable>
     <CatalogBackend Condition="'$(CatalogBackend)' == ''">$(FormaRuntime)</CatalogBackend>
-    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../../src/Forma.Xaml.Build/bin/$(FormaRuntime)/$(Configuration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../../src/Forma.Xaml.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
     <FormaXamlHotReload Condition="'$(FormaXamlHotReload)' == '' And '$(Configuration)' == 'Debug'">true</FormaXamlHotReload>
     <FormaXamlHotReload Condition="'$(FormaXamlHotReload)' == ''">false</FormaXamlHotReload>
     <DefineConstants Condition="'$(FormaXamlHotReload)' == 'true'">$(DefineConstants);FORMA_XAML_HOT_RELOAD</DefineConstants>
@@ -22,6 +22,8 @@
     <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
     <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
     <ProjectReference Include="../../src/Forma/Forma.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" GlobalPropertiesToRemove="CatalogBackend" />
+    <ProjectReference Include="../../src/Forma.Stories/Forma.Stories.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" GlobalPropertiesToRemove="CatalogBackend" />
     <ProjectReference Include="../../src/Forma.Accessibility/Forma.Accessibility.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" GlobalPropertiesToRemove="CatalogBackend" />
     <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" GlobalPropertiesToRemove="CatalogBackend" />
     <ProjectReference Include="../../src/Forma.Media/Forma.Media.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime)" GlobalPropertiesToRemove="CatalogBackend" />
@@ -40,6 +42,9 @@
 
   <ItemGroup>
     <FormaWebView Include="CanvasStoryView.html" />
+    <FormaWebView Include="CatalogStoryPageView.html" />
+    <FormaWebView Include="InstrumentPanelStoryView.html" />
+    <FormaWebView Include="Stories/Controls/*.html" />
     <Content Include="Assets/runtime-catalog.svg" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../docs/reference/control-families.json" LogicalName="Forma.Catalog.control-families.json" />
     <None Include="../../tests/Assets/Fonts/Inter_Regular.ttf" Link="Fonts/Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" />

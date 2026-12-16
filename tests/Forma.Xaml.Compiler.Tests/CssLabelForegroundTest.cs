@@ -71,27 +71,6 @@ public sealed class CssLabelForegroundTest
         }
     }
 
-    [Test]
-    public void LegacyLabelForegroundPreservesLiteralAndVarValues()
-    {
-        var root = Build("""
-            <style>
-                :root { --ink: #44668880; }
-                span.styled { color: var(--ink); }
-            </style>
-            <div>
-                <span id="Inline" style="color: #44668880">Ink</span>
-                <span id="Styled" class="styled">Ink</span>
-            </div>
-            """, "paint.fhtml");
-        var raw = new Color(68, 102, 136, 128);
-        Assert.Multiple(() =>
-        {
-            Assert.That(root.FindName<Label>("Inline")!.FontColor, Is.EqualTo(raw));
-            Assert.That(root.FindName<Label>("Styled")!.FontColor, Is.EqualTo(raw));
-        });
-    }
-
     private static Control Build(string source, string path)
     {
         var result = FormaHtmlConverter.Convert(source, path);

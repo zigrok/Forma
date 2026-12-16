@@ -462,7 +462,7 @@ public sealed class PlatformInputCancellationTest
         };
         dialog.SetCurrentDir(fileSystem.Root);
         using var context = Context(dialog);
-        var point = new Point(196, 118);
+        var point = dialog.EntryRectangle(0).Center;
         dialog.PointerPressed(point);
         Assert.That(dialog.CurrentFile, Is.Not.Empty);
         context.ResetPlatformInput();

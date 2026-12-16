@@ -30,7 +30,7 @@ read-only state when editing is disabled. `SpinBox` exposes the spin-button role
 Give an explicit `AccessibilityLabel` when the nearby visual label is not represented by the host's
 accessibility bridge.
 
-Catalog: [LineEdit](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/LineEdit.xaml),
+Catalog: [LineEdit](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/LineEdit.html),
 [TextEdit](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/TextEdit.xaml),
 [SpinBox](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/Stories/Controls/SpinBox.xaml).
 See [Input and focus](../../input-and-focus.md) and [Data binding](../../data-binding.md).

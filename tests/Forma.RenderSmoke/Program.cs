@@ -20,6 +20,16 @@ var deviceLifetimeResources = new List<object>();
 graphicsDevice.Disposing += (_, _) => GC.KeepAlive(deviceLifetimeResources);
 using var face = UIFontFace.FromProjectFile(AppContext.BaseDirectory, "Fonts/Inter_Regular.ttf");
 
+if (args.Contains("--svg-only", StringComparer.Ordinal))
+{
+    ValidateSvgRasterCache(graphicsDevice);
+    ValidateSparseSvgAtlasEviction(graphicsDevice);
+    ValidateSvgImageStretchModes(graphicsDevice, deviceLifetimeResources);
+    Console.WriteLine(RunSvgPerformanceBenchmarks());
+    Console.WriteLine(RunSvgGpuBenchmarks(graphicsDevice, deviceLifetimeResources));
+    return;
+}
+
 if (args.Contains("--composition-only", StringComparer.Ordinal))
 {
     ValidateFullyClippedComposition(graphicsDevice);
@@ -27,6 +37,15 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateScrollViewportBackground(graphicsDevice);
     ValidateDataGridChrome(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
+    ValidateFrameDiagnostics(graphicsDevice);
+    ValidateClippedTraversal(graphicsDevice);
+    ValidateRetainedVectorFills(graphicsDevice);
+    ValidateRetainedVectorStrokes(graphicsDevice);
+    ValidateRetainedRoundedClips(graphicsDevice);
+    ValidateInteriorRoundedClip(graphicsDevice);
+    ValidateCanvasVectorBatch(graphicsDevice);
+    ValidateMixedVectorBatch(graphicsDevice);
+    ValidatePaintOnlyFocusAnimation(graphicsDevice);
     Console.WriteLine($"Composition render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
     return;
 }
@@ -39,6 +58,15 @@ ValidateDataGridChrome(graphicsDevice);
 ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
+ValidateFrameDiagnostics(graphicsDevice);
+ValidateClippedTraversal(graphicsDevice);
+ValidateRetainedVectorFills(graphicsDevice);
+ValidateRetainedVectorStrokes(graphicsDevice);
+ValidateRetainedRoundedClips(graphicsDevice);
+ValidateInteriorRoundedClip(graphicsDevice);
+ValidateCanvasVectorBatch(graphicsDevice);
+ValidateMixedVectorBatch(graphicsDevice);
+ValidatePaintOnlyFocusAnimation(graphicsDevice);
 using var inlineContext = ValidateTypedInlines(graphicsDevice, face);
 ValidateRetainedDrawing(graphicsDevice, face);
 ValidateGeometryComposition(graphicsDevice);
@@ -48,6 +76,7 @@ ValidateFoundationalImages(graphicsDevice, imageBrushSource);
 ValidateAlpha8AndReset(graphicsDevice, face);
 ValidateDynamicTextTracking(graphicsDevice, face, deviceLifetimeResources);
 ValidateSvgRasterCache(graphicsDevice);
+ValidateSparseSvgAtlasEviction(graphicsDevice);
 ValidateSvgImageStretchModes(graphicsDevice, deviceLifetimeResources);
 Console.WriteLine(RunSvgPerformanceBenchmarks());
 Console.WriteLine(RunSvgGpuBenchmarks(graphicsDevice, deviceLifetimeResources));
@@ -57,6 +86,52 @@ var warmDraw = ValidateWarmDrawing(graphicsDevice, face);
 Console.WriteLine(RunPerformanceBenchmarks(graphicsDevice, warmDraw));
 ValidateIndependentDeviceOwnership(graphicsDevice, face);
 Console.WriteLine($"Dynamic render smoke passed on {graphicsDevice.Adapter.Description} ({graphicsDevice.GraphicsProfile}).");
+
+static void ValidateSparseSvgAtlasEviction(GraphicsDevice graphicsDevice)
+{
+    using var cache = new SvgRasterCache(graphicsDevice, new SvgRasterCacheOptions(256, 256, 1, 1));
+    var source = SvgImageSource.FromMemory(Encoding.UTF8.GetBytes(
+        "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='#ff0000'/></svg>"));
+    var other = SvgImageSource.FromMemory(Encoding.UTF8.GetBytes(
+        "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='#0000ff'/></svg>"));
+
+    var before = Stopwatch.GetTimestamp();
+    var first = Add(source, 240, 20);
+    var second = Add(other, 20, 240);
+    var elapsed = Stopwatch.GetElapsedTime(before);
+    var firstUpload = 242 * 22 * 4;
+    Require(cache.Diagnostics.UploadBytes == 2 * firstUpload && cache.Diagnostics.Evictions == 1,
+        "Sparse eviction must upload the replacement raster and padding only.");
+    Require(cache.GetTexture(first) == null, "A stale raster handle must not sample reused texture pixels.");
+    var replacement = Read(second);
+    Require(replacement[0] == Color.Transparent && replacement.Any(pixel => pixel == Color.Blue),
+        "Sparse eviction must leave a transparent gutter around fresh antialiased texels.");
+
+    graphicsDevice.Reset();
+    cache.FlushUploads();
+    Require(cache.Diagnostics.UploadBytes == 3 * firstUpload && replacement.SequenceEqual(Read(second)),
+        "An atlas reset must restore the occupied region with identical pixels.");
+    Console.WriteLine($"Sparse SVG eviction: {firstUpload} bytes per upload, {elapsed.TotalMilliseconds:F3} ms for two cold requests.");
+
+    SvgRasterAtlasEntry Add(SvgImageSource image, int width, int height)
+    {
+        cache.BeginFrame();
+        var entry = cache.GetOrAdd(image, width, height);
+        cache.EndFrame();
+        cache.FlushUploads();
+        Require(cache.GetTexture(entry) != null, "The requested raster must become visible after the same flush.");
+        return entry;
+    }
+
+    Color[] Read(SvgRasterAtlasEntry entry)
+    {
+        var area = entry.Bounds;
+        area.Inflate(1, 1);
+        var pixels = new Color[area.Width * area.Height];
+        cache.GetTexture(entry).GetData(0, area, pixels, 0, pixels.Length);
+        return pixels;
+    }
+}
 
 static void ValidateDynamicTextTracking(GraphicsDevice graphicsDevice, UIFontFace face, List<object> deviceLifetimeResources)
 {
@@ -127,7 +202,7 @@ static Rectangle GetInkBounds(Color[] pixels, int width, int height)
 
 static void ValidateSvgRasterCache(GraphicsDevice graphicsDevice)
 {
-    SvgBackendDefaults.Install();
+    SvgSkiaBackendDefaults.Install();
     var source = SvgImageSource.FromMemory(Encoding.UTF8.GetBytes(
         "<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' color='#ffffff'><rect width='12' height='8' fill='currentColor'/></svg>"));
     using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
@@ -158,6 +233,8 @@ static void ValidateSvgRasterCache(GraphicsDevice graphicsDevice)
         Require(populatedPixels[2 + 2 * target.Width] == Color.Transparent, "SVG drawing must remain clipped to its destination.");
         Require(warmPixels.SequenceEqual(populatedPixels), "Warm SVG drawing must preserve exact pixel output.");
         Require(populated.Parses == 1 && populated.Rasterizations == 1 && populated.Uploads == 1, "One SVG size must parse, rasterize, and upload exactly once.");
+        Require(populated.UploadBytes == (36 + 2) * (24 + 2) * 4,
+            "A cold SVG must upload only its raster and transparent gutter.");
         Require(warm.Misses == populated.Misses && warm.Rasterizations == populated.Rasterizations && warm.Uploads == populated.Uploads, "Warm SVG drawing must perform no cold cache work.");
         Require(context.SvgRasterPages[0].Pixels.Length == 2048 * 2048 * 4, "SVG atlas snapshots must expose retained RGBA pages.");
     }
@@ -451,6 +528,268 @@ static void ValidateSvgConsumerSurfaces(GraphicsDevice graphicsDevice, UIFontFac
     Require(pixels[102 + 8 * target.Width].B > 200 && pixels[102 + 8 * target.Width].R < 40, "Image bitmap sources must retain precedence over vector and scalable sources.");
     Require(pixels.Skip(18 + 28 * target.Width).Take(12 * 10).Any(pixel => pixel.R > 200 && pixel.B > 200), "ImageDrawing transforms must be preserved for scalable sources.");
     Require(warm.Rasterizations == populated.Rasterizations && warm.Uploads == populated.Uploads, "Warm scalable consumer frames must share cached raster variants.");
+}
+
+static void ValidateRetainedVectorStrokes(GraphicsDevice graphicsDevice)
+{
+    const string commands = "M8 32 Q24 2 42 31 L65 14";
+    var mutable = DrawingPath.Parse(commands);
+    var frozen = DrawingPath.Parse(commands);
+    frozen.Freeze();
+    var requested = mutable;
+    var transform = Matrix.Identity;
+    var brush = new SolidColorBrush(Color.CornflowerBlue);
+    var style = new StrokeStyle { StartLineCap = StrokeLineCap.Round, EndLineCap = StrokeLineCap.Round };
+    using var ui = new UIContext { ViewportSize = new Vector2(96, 48), FrameDiagnosticsEnabled = true };
+    var canvas = new CanvasView { Size = ui.ViewportSize };
+    canvas.Rendering += (_, frame) => frame.Drawing.StrokePath(requested, brush, Rectangle.Empty, 5, transform, style, .12f);
+    ui.Add(canvas);
+    using var target = new RenderTarget2D(graphicsDevice, 192, 96, false, SurfaceFormat.Color,
+        DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    ui.DisplayScale = 2;
+
+    var fresh = Render(1);
+    requested = frozen;
+    Require(Render(1).SequenceEqual(fresh), "A frozen stroke must render the same pixels as a mutable stroke.");
+    Require(Render(0).SequenceEqual(fresh), "A warm stroke must preserve fractional coverage.");
+
+    brush.Color = Color.Gold;
+    var recolored = Render(0);
+    Require(!recolored.SequenceEqual(fresh), "Recoloring a stroke must reuse the mesh and update its pixels.");
+    style.StartLineCap = StrokeLineCap.Butt;
+    var recapped = Render(1);
+    Require(!recapped.SequenceEqual(recolored), "Changing the cap must invalidate the stroke mesh.");
+    style.DashArray = new[] { 6f, 4f };
+    var dashed = Render(1);
+    Require(!dashed.SequenceEqual(recapped), "Changing the dash pattern must invalidate the stroke mesh.");
+    transform = Matrix.CreateTranslation(4.25f, 3.75f, 0);
+    var moved = Render(1);
+    Require(!moved.SequenceEqual(dashed), "Moving a stroke must use the new transform.");
+
+    requested = mutable;
+    Require(Render(1).SequenceEqual(moved), "The cached style and transform must match a fresh stroke.");
+
+    Color[] Render(int expectedTessellations)
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        var actual = ui.TakeFrameDiagnostics().PathStrokeTessellations;
+        Require(actual == expectedTessellations, $"Expected {expectedTessellations} stroke tessellations, got {actual}.");
+        return ReadPixels(target);
+    }
+}
+
+static void ValidateRetainedVectorFills(GraphicsDevice graphicsDevice)
+{
+    const string iconPath = "M0 12 C0 3 8 0 16 0 C24 0 32 3 32 12 V24 C32 32 24 36 16 36 C8 36 0 32 0 24 Z";
+    var mutable = new PathGeometry { Data = iconPath };
+    var frozen = new PathGeometry { Data = iconPath };
+    frozen.Freeze();
+    using var ui = new UIContext { ViewportSize = new Vector2(128, 96), FrameDiagnosticsEnabled = true };
+    var root = new Control { Size = ui.ViewportSize };
+    ui.Add(root);
+    var icons = Enumerable.Range(0, 16).Select(index => new PathShape
+    {
+        Position = new Vector2(4 + index % 4 * 28, 2 + index / 4 * 20),
+        Size = new Vector2(24, 20),
+        Stretch = ShapeStretch.Fill,
+        Data = mutable,
+        Fill = new SolidColorBrush(index % 2 == 0 ? Color.CornflowerBlue * .8f : Color.Gold * .8f),
+    }).ToArray();
+    foreach (var icon in icons) root.AddChild(icon);
+
+    using var target1 = CreateTarget(1);
+    using var target2 = CreateTarget(2);
+    foreach (var (scale, target) in new[] { (1f, target1), (2f, target2) })
+    {
+        ui.DisplayScale = scale;
+        foreach (var icon in icons) icon.Data = mutable;
+        var fresh = RenderAndRead(target);
+        Require(ui.TakeFrameDiagnostics().PathFillTessellations == icons.Length, "Mutable vector paths must tessellate on each draw.");
+        foreach (var icon in icons) icon.Data = frozen;
+        var retained = RenderAndRead(target);
+        ui.TakeFrameDiagnostics();
+        Require(retained.SequenceEqual(fresh) && retained.Any(pixel => pixel.A != 0),
+            "A reused vector mesh must preserve paint at both display scales.");
+
+        const int frames = 40;
+        for (var index = 0; index < frames; index++) DrawContextFrame(graphicsDevice, ui, target);
+        var warm = ui.TakeFrameDiagnostics();
+        Require(warm.PathFillTessellations == 0, "Stable frozen vector fills must skip warm tessellation.");
+        foreach (var icon in icons) icon.Data = mutable;
+        for (var index = 0; index < frames; index++) DrawContextFrame(graphicsDevice, ui, target);
+        var cold = ui.TakeFrameDiagnostics();
+        Require(cold.PathFillTessellations == frames * icons.Length, "Per-frame mutable draws must keep observing current commands.");
+        Console.WriteLine($"Vector fills at {scale}x: {cold.PathFillTessellations} to {warm.PathFillTessellations}, CPU {cold.Draw.Elapsed.TotalMilliseconds:F1} to {warm.Draw.Elapsed.TotalMilliseconds:F1} ms across {frames} frames.");
+
+        foreach (var icon in icons) icon.Data = frozen;
+        icons[0].Position += new Vector2(3, 0);
+        var moved = RenderAndRead(target);
+        Require(!retained.SequenceEqual(moved) && ui.TakeFrameDiagnostics().PathFillTessellations == 1,
+            "Moving a retained path must use the new transform.");
+    }
+
+    RenderTarget2D CreateTarget(int scale) => new(graphicsDevice, 128 * scale, 96 * scale, false,
+        SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+
+    Color[] RenderAndRead(RenderTarget2D target)
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        return ReadPixels(target);
+    }
+}
+
+static void ValidateMixedVectorBatch(GraphicsDevice graphicsDevice)
+{
+    const int size = 40;
+    using var ui = new UIContext { ViewportSize = new Vector2(size), FrameDiagnosticsEnabled = true, DisplayScale = 2 };
+    using var target = new RenderTarget2D(graphicsDevice, size * 2, size * 2, false, SurfaceFormat.Color,
+        DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    using var image = new Texture2D(graphicsDevice, 1, 1);
+    image.SetData(new[] { Color.White });
+    var canvas = new CanvasView { Size = ui.ViewportSize, Antialias = true };
+    ui.Add(canvas);
+    var path = DrawingPath.Parse("M2 2 H33 V34 H2 Z");
+    var line = DrawingPath.Parse("M3 4 L35 34");
+    var brush = new SolidColorBrush(Color.Gold * .75f);
+    var vertices = new VertexPositionColor[]
+    {
+        new(new Vector3(5.25f, 6.5f, 0), Color.Red * .5f),
+        new(new Vector3(30.75f, 8.25f, 0), Color.Red * .5f),
+        new(new Vector3(16.5f, 31.25f, 0), Color.Red * .5f),
+    };
+    var batched = false;
+    canvas.Rendering += (_, frame) =>
+    {
+        var drawing = frame.Drawing;
+        if (batched) drawing.BatchVectorDraws(Paint);
+        else Paint();
+
+        void Paint()
+        {
+            drawing.FillPath(path, Color.Purple * .4f);
+            drawing.StrokePath(line, brush, Rectangle.Empty, 4, Matrix.Identity);
+            Require(drawing.TryDrawTriangles(vertices, vertices.Length), "Expected prepared triangles to be accepted.");
+            drawing.FillRectangle(new Rectangle(12, 9, 15, 20), Color.Olive);
+            drawing.FillPath(path, Color.Blue * .2f);
+            drawing.DrawImage(image, null, new Rectangle(0, 0, 12, 12), Matrix.CreateTranslation(8, 13, 0), Color.Orange);
+            drawing.StrokePath(line, brush, Rectangle.Empty, 1, Matrix.Identity);
+        }
+    };
+
+    var immediate = Render();
+    batched = true;
+    var retained = Render();
+    Require(immediate.Pixels.SequenceEqual(retained.Pixels), "Batching mixed draw calls must preserve overlap and antialiasing.");
+    Require(immediate.Submissions == 5 && retained.Submissions == 3,
+        $"Expected solid submissions to fall from 5 to 3, got {immediate.Submissions} to {retained.Submissions}.");
+
+    (Color[] Pixels, int Submissions) Render()
+    {
+        DrawContextFrame(graphicsDevice, ui, target);
+        return (ReadPixels(target), ui.TakeFrameDiagnostics().SolidTriangleSubmissions);
+    }
+}
+
+static void ValidateCanvasVectorBatch(GraphicsDevice graphicsDevice)
+{
+    var path = DrawingPath.Parse("M0 12 C0 5 5 0 12 0 H24 V24 H0 Z");
+    path.Freeze();
+    var clip = DrawingPath.Parse("M2 4 H40 V34 H2 Z");
+    clip.Freeze();
+    var fills = new[] { new SolidColorBrush(Color.Gold * .7f), new SolidColorBrush(Color.CornflowerBlue * .5f) };
+    var offsets = Enumerable.Range(0, 20)
+        .Select(index => Matrix.CreateTranslation(index * .8f, index * .5f, 0)).ToArray();
+    var commands = new List<CanvasCommand> { new CanvasCommand.Save(), new CanvasCommand.Clip(clip) };
+    for (var i = 0; i < offsets.Length; i++)
+    {
+        commands.Add(new CanvasCommand.SetTransform(offsets[i]));
+        commands.Add(new CanvasCommand.FillPath(path, fills[i % fills.Length]));
+        commands.Add(new CanvasCommand.StrokePath(path, fills[(i + 1) % fills.Length], 1));
+    }
+    commands.Add(new CanvasCommand.Restore());
+    var replay = new CanvasCommandList(commands.ToArray());
+    using var target = new RenderTarget2D(graphicsDevice, 72, 56, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var context = new UIRenderContext(graphicsDevice, new Theme()) { FrameRecorder = new UIWorkRecorder() };
+    foreach (var scale in new[] { 1f, 1.5f })
+    {
+        context.DisplayScale = scale;
+        var original = Draw(drawing =>
+        {
+            drawing.Save();
+            drawing.Clip(clip, Matrix.Identity);
+            for (var i = 0; i < offsets.Length; i++)
+            {
+                drawing.FillPath(path, fills[i % fills.Length], Rectangle.Empty, offsets[i]);
+                drawing.StrokePathInUserSpace(path, fills[(i + 1) % fills.Length], Rectangle.Empty, 1, offsets[i]);
+            }
+            drawing.Restore();
+        });
+        var batched = Draw(drawing => replay.Replay(drawing, Vector2.Zero));
+        Require(original.Pixels.SequenceEqual(batched.Pixels) && batched.Pixels[16 + 16 * target.Width].A > 0,
+            "Canvas batching must preserve clip coverage, translucent paint order, and following draws.");
+        Require(original.Draws >= 2 * offsets.Length && batched.Draws < original.Draws / 4,
+            "Consecutive clipped fills and strokes must share graphics submissions.");
+        Console.WriteLine($"Canvas vector draws at {scale}x: {original.Draws} to {batched.Draws}.");
+    }
+
+    (Color[] Pixels, long Draws) Draw(Action<DrawingContext> action)
+    {
+        graphicsDevice.SetRenderTarget(target);
+        graphicsDevice.Clear(Color.Transparent);
+        context.Begin();
+        context.Fill(new Rectangle(0, 0, 5, 5), Color.Red);
+        action(context.Drawing);
+        context.Fill(new Rectangle(34, 15, 5, 5), Color.Lime);
+        context.End();
+        graphicsDevice.SetRenderTarget(null);
+        return (ReadPixels(target), context.FrameRecorder.TakeSnapshot().SolidTriangleSubmissions);
+    }
+}
+
+static void ValidatePaintOnlyFocusAnimation(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
+    var indicator = new ColorRect { FocusMode = FocusMode.All, Size = new Vector2(20, 12), Position = new Vector2(6, 8) };
+    var opacity = new XamlProperty<float>(nameof(Control.Opacity),
+        control => ((Control)control).Opacity, (control, value) => ((Control)control).Opacity = value);
+    var style = new Style("ColorRect:focus");
+    style.AddSetter(new StyleSetter<float>(opacity, .4f));
+    style.AddTransition(new FloatTransition(opacity, TimeSpan.FromSeconds(.2)));
+    using var attachment = StyleEngine.Attach(indicator, new[] { style });
+    ui.Add(indicator);
+    DrawContextFrame(graphicsDevice, ui, target);
+    var opaque = ReadPixels(target);
+    ui.TakeFrameDiagnostics();
+
+    indicator.GrabFocus();
+    var bounds = indicator.Bounds;
+    double updateTime = 0, drawTime = 0;
+    for (var index = 0; index <= 12; index++)
+    {
+        var total = TimeSpan.FromSeconds(index / 60.0);
+        ui.Update(new GameTime(total, index == 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(1.0 / 60)),
+            default, new Microsoft.Xna.Framework.Input.KeyboardState());
+        DrawContextFrame(graphicsDevice, ui, target);
+        var diagnostics = ui.TakeFrameDiagnostics();
+        Require(diagnostics.ArrangedControls == 0 && indicator.Bounds == bounds,
+            "The focus opacity animation must keep its arranged control geometry.");
+        updateTime += diagnostics.Update.Elapsed.TotalMilliseconds;
+        drawTime += diagnostics.Draw.Elapsed.TotalMilliseconds;
+    }
+
+    var focused = ReadPixels(target);
+    Require(opaque[12 + target.Width * 12] == Color.White && focused[12 + target.Width * 12].A is >= 100 and <= 105,
+        "The focus transition must paint its final opacity without layout.");
+    indicator.ReleaseFocus();
+    ui.Update(new GameTime(TimeSpan.FromSeconds(.2), TimeSpan.Zero), default, new Microsoft.Xna.Framework.Input.KeyboardState());
+    ui.Update(new GameTime(TimeSpan.FromSeconds(.4), TimeSpan.FromSeconds(.2)), default, new Microsoft.Xna.Framework.Input.KeyboardState());
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(opaque.SequenceEqual(ReadPixels(target)) && ui.TakeFrameDiagnostics().ArrangedControls == 0,
+        "Releasing focus must paint the original pixels without arranging.");
+    Console.WriteLine($"Focus paint over 13 frames: {updateTime:F2} ms UI update, {drawTime:F2} ms UI draw, 0 arrangements.");
 }
 
 static void ValidateDrawingPath(GraphicsDevice graphicsDevice)
@@ -912,6 +1251,140 @@ static void ValidateControlComposition(GraphicsDevice graphicsDevice)
     var center = pixels[38 + 14 * target.Width];
     Require(center.R == center.A && center.A > 110 && center.A < 145, "Control opacity must apply exactly once to the transformed subtree using premultiplied alpha.");
     Require(pixels[29 + 5 * target.Width] == Color.Transparent, "Control geometry clips must compose before the transformed subtree is replayed.");
+}
+
+static void ValidateFrameDiagnostics(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 32, 32, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(32, 32) };
+    var root = new Control { Size = ui.ViewportSize, Clip = new EllipseGeometry() };
+    root.AddChild(new ColorRect { Size = root.Size, Color = Color.Red });
+    ui.Add(root);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var unmeasured = ReadPixels(target);
+    Require(ui.TakeFrameDiagnostics() == default, "Diagnostics are opt-in.");
+
+    ui.FrameDiagnosticsEnabled = true;
+    DrawContextFrame(graphicsDevice, ui, target);
+    var measured = ui.TakeFrameDiagnostics();
+    Require(unmeasured.SequenceEqual(ReadPixels(target)), "Diagnostics must preserve the composed pixels.");
+    Require(measured.Draw.Count == 1 && measured.Layout.Count == 1 && measured.PathClip.Count == 1,
+        "One drawn rounded clip should report one draw, one layout call, and one path clip.");
+    Require(measured.OffscreenTargetsAllocated == 1 && measured.OffscreenTargetsReused == 0,
+        "The capture from the previous frame is still retired and cannot be reused yet.");
+    Require(measured.Attachment.Count == 0 && measured.ArrangedControls == 0,
+        "A settled redraw must reuse its controls and layout.");
+    Require(ui.TakeFrameDiagnostics() == default, "Reading diagnostics must reset the frame counters.");
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var reused = ui.TakeFrameDiagnostics();
+    Require(reused.PathClip.Count == 1 && reused.OffscreenTargetsReused == 1 && reused.OffscreenTargetsAllocated == 0,
+        "Steady-size clips must reuse a capture target once it has retired.");
+    Require(unmeasured.SequenceEqual(ReadPixels(target)), "Reused targets must preserve the clipped output.");
+
+    root.Size = new Vector2(24, 24);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().OffscreenTargetsAllocated == 1, "A differently sized clip requires a compatible target.");
+    Require(ReadPixels(target)[26 + 26 * target.Width] == Color.Transparent, "A resized clip cannot leak previous pixels.");
+}
+
+static void ValidateRetainedRoundedClips(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
+    var outer = new Border { Position = new Vector2(3, 3), Size = new Vector2(40, 34), CornerRadius = new CornerRadius(8) };
+    var inner = new Border { CornerRadius = new CornerRadius(4), Opacity = .6f };
+    inner.AddChild(new ColorRect { Color = Color.Gold });
+    outer.AddChild(inner);
+    ui.Add(outer);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    var cold = ReadPixels(target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 2, "Both rounded masks must build on the first draw.");
+    Require(cold[3 + 3 * target.Width] == Color.Transparent &&
+        cold[18 + 18 * target.Width].A is > 140 and < 165, "The nested clips must preserve transparency and remove the rounded corner.");
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 0 && cold.SequenceEqual(ReadPixels(target)),
+        "Nested rounded clips must reuse the same mask meshes and preserve pixels.");
+
+    outer.Size = new Vector2(30, 29);
+    outer.CornerRadius = new CornerRadius(10);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 2 &&
+        ReadPixels(target)[38 + 20 * target.Width] == Color.Transparent,
+        "Changing the clip size and radius must prevent stale geometry and captured pixels.");
+}
+
+static void ValidateInteriorRoundedClip(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 80, 60, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), DisplayScale = 1.25f, FrameDiagnosticsEnabled = true };
+    var root = new Border
+    {
+        Position = new Vector2(3.5f, 5.5f),
+        Size = new Vector2(44, 34),
+        CornerRadius = new CornerRadius(7),
+        Padding = new Thickness(10),
+        ClipRoundedContents = false,
+    };
+    var child = new ColorRect { Color = Color.Gold };
+    root.AddChild(child);
+    ui.Add(root);
+    DrawContextFrame(graphicsDevice, ui, target);
+    var reference = ReadPixels(target);
+    ui.TakeFrameDiagnostics();
+
+    root.ClipRoundedContents = true;
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 0 && reference.SequenceEqual(ReadPixels(target)) &&
+        reference.Any(pixel => pixel == Color.Gold), "An opaque rectangle inside the clip must skip composition without changing pixels.");
+
+    child.Opacity = .5f;
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 1, "A child with group opacity must use the composed clip path.");
+    child.Opacity = 1;
+    root.Padding = Thickness.Zero;
+    root.Size = new Vector2(46, 36);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 1 && ReadPixels(target)[5 + 7 * target.Width] == Color.Transparent,
+        "Paint reaching the rounded corners must be clipped on the first frame after resize.");
+}
+
+static void ValidateClippedTraversal(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 64, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(64, 48), FrameDiagnosticsEnabled = true };
+    var parent = new Control { Size = new Vector2(32, 32), ClipToBounds = true };
+    var bounded = new Control { Position = new Vector2(40, 0), Size = new Vector2(14, 14), Clip = new EllipseGeometry() };
+    bounded.AddChild(new ColorRect { Size = bounded.Size, Color = Color.Red });
+    parent.AddChild(bounded);
+    var overflow = new Control { Position = new Vector2(40, 18), Size = new Vector2(8, 8) };
+    overflow.AddChild(new ColorRect { Position = new Vector2(-30, 0), Size = new Vector2(8, 8), Color = Color.Lime });
+    parent.AddChild(overflow);
+    ui.Add(parent);
+
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 0, "An off-clip bounded subtree must not start a path capture.");
+    var pixels = ReadPixels(target);
+    Require(pixels[14 + 22 * target.Width] == Color.Lime,
+        "A parent outside the clip cannot hide an overflowing descendant when its paint extent is unknown.");
+
+    bounded.Position = new Vector2(8, 0);
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 1, "A scrolled-in clip must compose in the same frame.");
+    Require(ReadPixels(target)[15 + 7 * target.Width] == Color.Red, "The revealed frame must show the clipped child.");
+
+    bounded.Position = new Vector2(40, 0);
+    bounded.OutlineBrush = new SolidColorBrush(Color.Blue);
+    bounded.OutlineWidth = 12;
+    DrawContextFrame(graphicsDevice, ui, target);
+    Require(ReadPixels(target)[30 + 7 * target.Width] == Color.Blue, "An outline can remain visible outside its owner's clip.");
 }
 
 static UIRenderContext ValidateTypedInlines(GraphicsDevice graphicsDevice, UIFontFace face)
@@ -1741,7 +2214,7 @@ static Color[] ReadPixels(RenderTarget2D target)
 
 static void ValidateSvgImageStretchModes(GraphicsDevice graphicsDevice, List<object> deviceLifetimeResources)
 {
-    SvgBackendDefaults.Install();
+    SvgSkiaBackendDefaults.Install();
     // A wide (20x8) SVG rendered into a square (16x16) container:
     //   Contain → letterbox at top/bottom rows; image centered in rows 5..10
     //   Cover   → image fills all rows; no transparent letterbox
@@ -1827,7 +2300,7 @@ static void ValidateSvgImageStretchModes(GraphicsDevice graphicsDevice, List<obj
 
 static string RunSvgGpuBenchmarks(GraphicsDevice graphicsDevice, List<object> deviceLifetimeResources)
 {
-    SvgBackendDefaults.Install();
+    SvgSkiaBackendDefaults.Install();
     var sources = new[]
     {
         SvgImageSource.FromMemory(Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><circle cx='8' cy='8' r='6' fill='#40a0c0'/></svg>")),
@@ -1873,7 +2346,7 @@ static string RunSvgGpuBenchmarks(GraphicsDevice graphicsDevice, List<object> de
     Require(cardinality == sources.Length * widths.Length,
         $"Cache cardinality was {cardinality}; expected {sources.Length * widths.Length} distinct source/size combinations.");
 
-    return FormattableString.Invariant($"SVG GPU benchmark: firstUpload={firstUploadMs:0.000}ms, sustained60Frames={sustainedMs:0.000}ms, entries={cardinality}, sustainedAlloc={sustainedAllocated}B");
+    return FormattableString.Invariant($"SVG GPU benchmark: firstUpload={firstUploadMs:0.000}ms, sustained60Frames={sustainedMs:0.000}ms, entries={cardinality}, upload={cache.Diagnostics.UploadBytes}B, sustainedAlloc={sustainedAllocated}B");
 }
 
 static void Require(bool condition, string message)

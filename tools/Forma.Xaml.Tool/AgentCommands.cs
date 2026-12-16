@@ -8,7 +8,7 @@ using Forma.Xaml.Compiler.Html;
 
 namespace Forma.Xaml.Tool;
 
-// forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
+// forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
 internal static class AgentCommands
 {
     internal static int Run(string[] args)
@@ -18,8 +18,8 @@ internal static class AgentCommands
         var target = Option(args, "--target") ?? "all";
         var scope = Option(args, "--scope") ?? "project";
         var root = Path.GetFullPath(Option(args, "--dir") ?? Directory.GetCurrentDirectory());
-        if (target is not ("opencode" or "claude" or "agents-md" or "all") || scope is not ("project" or "user")) return Usage();
-        var targets = target == "all" ? new[] { "opencode", "claude", "agents-md" } : new[] { target };
+        if (target is not ("codex" or "opencode" or "claude" or "agents-md" or "all") || scope is not ("project" or "user")) return Usage();
+        var targets = target == "all" ? new[] { "codex", "opencode", "claude", "agents-md" } : new[] { target };
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var problems = new List<string>();
         foreach (var name in targets)
@@ -37,7 +37,8 @@ internal static class AgentCommands
                 continue;
             }
 
-            var skillRoot = Path.Combine(scope == "user" ? home : root, name == "opencode" ? ".opencode" : ".claude", "skills", "forma-ui");
+            var skillDirectory = name == "codex" ? ".agents" : $".{name}";
+            var skillRoot = Path.Combine(scope == "user" ? home : root, skillDirectory, "skills", "forma-ui");
             if (command == "doctor") CheckSkill(skillRoot, problems);
             else WriteSkill(skillRoot);
         }
@@ -51,7 +52,6 @@ internal static class AgentCommands
 
     private static void WriteSkill(string skillRoot)
     {
-        if (Directory.Exists(skillRoot)) Directory.Delete(skillRoot, recursive: true);
         foreach (var (relative, content) in AgentKit.SkillFiles())
         {
             var path = Path.Combine(skillRoot, relative.Replace('/', Path.DirectorySeparatorChar));
@@ -117,7 +117,7 @@ internal static class AgentCommands
 
     private static int Usage()
     {
-        Console.Error.WriteLine("Usage: forma-xaml agent install|update|doctor [--target opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
+        Console.Error.WriteLine("Usage: forma-xaml agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]");
         return 2;
     }
 }
@@ -154,7 +154,7 @@ internal static class McpServer
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject(), ["resources"] = new JsonObject() },
             ["serverInfo"] = new JsonObject { ["name"] = "forma-xaml", ["version"] = "1" },
         },
-        "tools/list" => new JsonObject { ["tools"] = new JsonArray(Tool("validate", "Validate .fhtml and .fcss files; returns diagnostics with code, location and help.", "paths"), Tool("format", "Format .fhtml and .fcss files in place (check=true only reports).", "paths"), Tool("preview", "Render one view to a PNG with the project's preview host.", "view", "output")) },
+        "tools/list" => new JsonObject { ["tools"] = new JsonArray(Tool("validate", "Validate XAML or Forma HTML and CSS files; returns diagnostics with code, location and help.", "paths"), Tool("preview", "Render one view to a PNG with the project's preview host.", "view", "output")) },
         "tools/call" => CallTool((string)parameters!["name"]!, parameters["arguments"]?.AsObject() ?? new JsonObject()),
         "resources/list" => new JsonObject { ["resources"] = new JsonArray(AgentKit.DocFiles().Where(f => f.Key.EndsWith(".md", StringComparison.Ordinal)).Select(f => (JsonNode)new JsonObject { ["uri"] = "forma-docs://" + f.Key, ["name"] = f.Key, ["mimeType"] = "text/markdown" }).ToArray()) },
         "resources/read" => ReadResource((string)parameters!["uri"]!),
@@ -178,7 +178,6 @@ internal static class McpServer
         var text = name switch
         {
             "validate" => Capture(["validate", "--format", "json", .. Paths(arguments)]),
-            "format" => Capture(["format", .. ((bool?)arguments["check"] == true ? new[] { "--check" } : []), .. Paths(arguments)]),
             "preview" => Capture(["preview", (string)arguments["view"]!, "-o", (string)arguments["output"]!, .. Extra(arguments)]),
             _ => throw new NotSupportedException($"Unknown tool '{name}'."),
         };
@@ -231,18 +230,26 @@ internal static class NewCommand
         Directory.CreateDirectory(directory);
         var files = new Dictionary<string, string>
         {
-            [$"{name}View.fhtml"] = $"""
-                <meta name="f-namespace" content="local=clr-namespace:{space}.ViewModels">
-
-                <div data-class="{space}.Views.{name}View" data-type="local:{name}ViewModel">
-                  <div id="Panel" style="border-width: 1px; padding: 16px 18px; border-radius: 3px; min-width: 360px">
-                    <div style="display: flex; flex-direction: column; gap: 10px">
-                      <span bind:text="TitleText" style="align-self: center"></span>
-                      <button id="CloseButton" bind:text="CloseText" onclick="OnClosePressed"></button>
+            [$"{name}View.html"] = $"""
+                <!doctype html>
+                <html lang="en">
+                <head>
+                  <meta charset="utf-8">
+                  <meta name="f-namespace" content="local=clr-namespace:{space}.ViewModels">
+                  <title>{name}</title>
+                </head>
+                <body>
+                  <div data-class="{space}.Views.{name}View" data-type="local:{name}ViewModel">
+                    <div id="Panel" style="border-width: 1px; padding: 16px 18px; border-radius: 3px; min-width: 360px">
+                      <div style="display: flex; flex-direction: column; gap: 10px">
+                        <span data-bind-text="TitleText" style="align-self: center"></span>
+                        <button id="CloseButton" data-bind-text="CloseText" data-on-click="OnClosePressed"></button>
+                      </div>
                     </div>
                   </div>
-                </div>
-                """.Replace("                ", string.Empty, StringComparison.Ordinal) + "\n",
+                </body>
+                </html>
+                """ + "\n",
             [$"{name}View.cs"] = $$"""
                 using Forma;
                 using Forma.Xaml;
@@ -283,6 +290,7 @@ internal static class NewCommand
             Console.WriteLine(path);
         }
 
+        Console.WriteLine($"Add {name}View.html to the project as a FormaWebView item.");
         return 0;
     }
 

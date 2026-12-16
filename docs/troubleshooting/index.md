@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Diagnose Forma setup, XAML, rendering, and asset failures.
+description: Diagnose Forma setup, XAML, rendering, asset, and UI performance issues.
 ---
 
 # Troubleshooting
@@ -13,6 +13,7 @@ diagnostic instead of masking it with fallback behavior.
 | Restore conflict, mixed peer assemblies, missing native library, or unsupported host | [Runtime and packages](runtime-and-packages.md) |
 | `FXAML` diagnostic, build task failure, stale generated view, or hot-reload rejection | [XAML build and hot reload](xaml-build-and-hot-reload.md) |
 | Blank UI, missing font/content/SVG, graphics-device startup, reset, or scaling issue | [Rendering and assets](rendering-and-assets.md) |
+| Slow screen transitions, navigation, or scrolling | [UI frame spikes](ui-performance.md) |
 
 When reporting a problem, include the selected runtime peer, backend, configuration, target RID,
 first complete error, and the smallest command that reproduces it. Follow the repository's

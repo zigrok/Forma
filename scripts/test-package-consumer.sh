@@ -5,7 +5,7 @@ set -euo pipefail
 # and prove mixed runtime variants fail before reference resolution.
 # Usage: `bash scripts/test-package-consumer.sh` from any directory.
 
-repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 package_root="$repository_root/Artifacts/packages"
 repro_root="$repository_root/Artifacts/package-repro"
 consumer_project="$repository_root/tests/Forma.PackageConsumer/Forma.PackageConsumer.csproj"
@@ -20,36 +20,34 @@ dotnet tool restore
 dotnet build "$repository_root/tools/Forma.AssemblyInspector/Forma.AssemblyInspector.csproj" --configuration Release --nologo
 assembly_inspector="$repository_root/tools/Forma.AssemblyInspector/bin/MonoGame/Release/net10.0/Forma.AssemblyInspector.dll"
 
-for runtime in MonoGame FNA; do
-  if [[ "$runtime" == "MonoGame" ]]; then
-    catalog_project="$repository_root/samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj"
-  else
-    catalog_project="$repository_root/samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj"
-  fi
-  dotnet build "$catalog_project" --configuration Release -p:FormaRuntime="$runtime" --nologo
-  # The committed font binaries are byte-exact only on the GitHub-hosted image. Measured on the native x64 Linux server of the
-  # local fleet, the built Catalog.xnb already differs at byte 6 (the size field): the glyphs come out different, so the bytes
-  # follow the machine's font stack, not the architecture. The fleet skips this comparison; hosted CI keeps it.
-  if [[ -z "${FORMA_SKIP_FONT_XNB_CMP:-}" ]]; then
+# The committed font binaries require the original font toolchain. The
+# consumers use checked-in fonts. Build the comparison inputs only when
+# comparing them. The parity job independently builds both Catalog peers.
+if [[ -z "${FORMA_SKIP_FONT_XNB_CMP:-}" ]]; then
+  for runtime in MonoGame FNA; do
+    catalog_project="$repository_root/samples/Forma.Catalog.$runtime/Forma.Catalog.$runtime.csproj"
+    dotnet build "$catalog_project" --configuration Release -m:1 -p:FormaRuntime="$runtime" --nologo
     for font_name in Catalog CatalogCode; do
       cmp \
         "$repository_root/tests/Assets/Fonts/$font_name.xnb" \
         "$repository_root/samples/Forma.Catalog.$runtime/bin/$runtime/Release/net10.0/Content/Fonts/$font_name.xnb"
     done
-  fi
-done
+  done
+fi
+
+pack_consumer_packages() {
+  local runtime="$1"
+  local output="$2"
+  dotnet pack "$repository_root/Forma.ConsumerPackages.slnf" \
+    --configuration Release -m:1 -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
+  # Pack the tooling project directly so the external XamlX project references
+  # inherit Release. A solution build can default those projects to Debug.
+  dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
+    --configuration Release -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
+}
 
 for runtime in MonoGame FNA; do
-  dotnet pack "$repository_root/src/Forma/Forma.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.DynamicText/Forma.DynamicText.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.Media/Forma.Media.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
-  dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
-    --configuration Release -p:FormaRuntime="$runtime" --nologo
+  pack_consumer_packages "$runtime" "$package_root/$runtime"
 done
 
 inspect_package() {
@@ -232,31 +230,7 @@ package_fingerprint() {
 }
 
 for runtime in MonoGame FNA; do
-  dotnet pack "$repository_root/src/Forma/Forma.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.DynamicText/Forma.DynamicText.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Media/Forma.Media.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Svg/Forma.Svg.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
-  dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
-    --configuration Release \
-    -p:FormaRuntime="$runtime" \
-    -p:PackageOutputPath="$repro_root/$runtime" \
-    --nologo
+  pack_consumer_packages "$runtime" "$repro_root/$runtime"
   for package_id in "Forma.$runtime" "Forma.DynamicText.$runtime" "Forma.Media.$runtime" "Forma.Svg.Skia.$runtime"; do
     for extension in nupkg snupkg; do
       printf 'Comparing deterministic contents: %s.%s\n' "$package_id" "$extension"
@@ -473,150 +447,7 @@ for runtime in MonoGame FNA; do
     --nologo
 done
 
-validate_core_rid() {
-  local runtime="$1"
-  local rid="$2"
-  local consumer_cache="$package_root/.core-consumer-packages/$runtime/$rid"
-  local publish_dir="$package_root/.core-consumer-publish/$runtime/$rid"
-
-  rm -rf "$consumer_cache" "$publish_dir" \
-    "$repository_root/tests/Forma.PackageConsumer/bin" \
-    "$repository_root/tests/Forma.PackageConsumer/obj"
-  NUGET_PACKAGES="$consumer_cache" dotnet restore "$consumer_project" \
-    -r "$rid" \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:RestoreNoCache=true \
-    --nologo
-  NUGET_PACKAGES="$consumer_cache" dotnet publish "$consumer_project" \
-    --configuration Release \
-    -r "$rid" \
-    --self-contained false \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:PublishDir="$publish_dir" \
-    --no-restore \
-    --nologo
-  for forbidden_package in freetypesharp harfbuzzsharp harfbuzzsharp.nativeassets.linux svg.skia skiasharp skiasharp.nativeassets.linux.nodependencies shimskiasharp; do
-    if [[ -d "$consumer_cache/$forbidden_package" ]]; then
-      printf 'Core-only %s/%s consumer unexpectedly resolved %s.\n' "$runtime" "$rid" "$forbidden_package" >&2
-      exit 1
-    fi
-  done
-  if find "$publish_dir" -type f \( -iname '*freetype*' -o -iname '*harfbuzz*' -o -iname '*skia*' -o -iname 'Forma.Svg*' \) -print -quit | grep -q .; then
-    printf 'Core-only %s/%s consumer unexpectedly copied optional native assets.\n' "$runtime" "$rid" >&2
-    exit 1
-  fi
-  bash "$repository_root/scripts/inspect-native-imports.sh" "$publish_dir"
-}
-
-validate_dynamic_rid() {
-  local runtime="$1"
-  local rid="$2"
-  local consumer_cache="$package_root/.dynamic-consumer-packages/$runtime/$rid"
-  local publish_dir="$package_root/.dynamic-consumer-publish/$runtime/$rid"
-  local freetype_asset
-  local harfbuzz_asset
-
-  case "$rid" in
-    win-*) freetype_asset='freetype.dll'; harfbuzz_asset='libHarfBuzzSharp.dll' ;;
-    linux-*) freetype_asset='libfreetype.so'; harfbuzz_asset='libHarfBuzzSharp.so' ;;
-    osx-*) freetype_asset='libfreetype.dylib'; harfbuzz_asset='libHarfBuzzSharp.dylib' ;;
-    *) printf 'No dynamic-text asset mapping for %s.\n' "$rid" >&2; exit 2 ;;
-  esac
-
-  rm -rf "$consumer_cache" "$publish_dir" \
-    "$repository_root/tests/Forma.PackageConsumer/bin" \
-    "$repository_root/tests/Forma.PackageConsumer/obj"
-  NUGET_PACKAGES="$consumer_cache" dotnet restore "$consumer_project" \
-    -r "$rid" \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:IncludeDynamicText=true \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:RestoreNoCache=true \
-    --nologo
-  NUGET_PACKAGES="$consumer_cache" dotnet publish "$consumer_project" \
-    --configuration Release \
-    -r "$rid" \
-    --self-contained false \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:IncludeDynamicText=true \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:PublishDir="$publish_dir" \
-    --no-restore \
-    --nologo
-  for native_asset in "$freetype_asset" "$harfbuzz_asset"; do
-    if [[ ! -f "$publish_dir/$native_asset" ]]; then
-      printf 'Dynamic-text %s/%s consumer did not publish %s.\n' "$runtime" "$rid" "$native_asset" >&2
-      exit 1
-    fi
-  done
-}
-
-validate_svg_rid() {
-  local runtime="$1"
-  local rid="$2"
-  local consumer_cache="$package_root/.svg-consumer-packages/$runtime/$rid"
-  local publish_dir="$package_root/.svg-consumer-publish/$runtime/$rid"
-  local skia_asset
-
-  case "$rid" in
-    win-*) skia_asset='libSkiaSharp.dll' ;;
-    linux-*) skia_asset='libSkiaSharp.so' ;;
-    osx-*) skia_asset='libSkiaSharp.dylib' ;;
-    *) printf 'No SVG native asset mapping for %s.\n' "$rid" >&2; exit 2 ;;
-  esac
-
-  rm -rf "$consumer_cache" "$publish_dir" \
-    "$repository_root/tests/Forma.PackageConsumer/bin" \
-    "$repository_root/tests/Forma.PackageConsumer/obj"
-  NUGET_PACKAGES="$consumer_cache" dotnet restore "$consumer_project" \
-    -r "$rid" \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:IncludeFormaSvg=true \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:RestoreNoCache=true \
-    --nologo
-  NUGET_PACKAGES="$consumer_cache" dotnet publish "$consumer_project" \
-    --configuration Release \
-    -r "$rid" \
-    --self-contained false \
-    -p:FormaRuntime="$runtime" \
-    -p:IncludeFormaMedia=false \
-    -p:IncludeFormaSvg=true \
-    -p:FormaPackageSource="$package_root/$runtime" \
-    -p:PublishDir="$publish_dir" \
-    --no-restore \
-    --nologo
-  if [[ ! -f "$publish_dir/$skia_asset" ]]; then
-    printf 'SVG %s/%s consumer did not publish %s.\n' "$runtime" "$rid" "$skia_asset" >&2
-    exit 1
-  fi
-}
-
-for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-  validate_core_rid MonoGame "$rid"
-done
-for rid in win-x64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-  validate_core_rid FNA "$rid"
-done
-for rid in win-x64 win-arm64 linux-x64 osx-x64 osx-arm64; do
-  validate_dynamic_rid MonoGame "$rid"
-done
-for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
-  validate_dynamic_rid FNA "$rid"
-done
-for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-  validate_svg_rid MonoGame "$rid"
-done
-for rid in win-x64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-  validate_svg_rid FNA "$rid"
-done
+bash "$repository_root/scripts/check-package-rids.sh" "$package_root" "${FORMA_PACKAGE_RID_JOBS:-1}"
 
 mixed_output="$(dotnet build "$consumer_project" \
   --configuration Release \

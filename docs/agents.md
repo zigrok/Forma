@@ -12,33 +12,32 @@ Link local CSS with `<link rel="stylesheet" href="pause.css">`. Use `data-class`
 and the `data-bind-*` and `data-on-*` attributes for bindings and handlers. Check the conformance target for CSS coverage
 before relying on browser behavior. For application views with custom controls or typed bindings, inspect the running app.
 
-## Legacy FHTML and FCSS
-
-A view is one root element with `data-class` (the code-behind type) and `data-type` (the view-model type), preceded by
-`<meta name="f-namespace" content="local=clr-namespace:My.ViewModels">` lines and an optional `<link rel="stylesheet" href="theme.fcss">`.
-
 ```html
-<meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
-<div data-class="Game.Views.PauseView" data-type="local:PauseViewModel">
-  <div id="MenuPanel" class="surface border" style="border-width: 1px; padding: 16px 18px; border-radius: 3px; min-width: 360px">
-    <div style="display: flex; flex-direction: column; gap: 10px">
-      <span class="title" bind:text="TitleText" style="align-self: center"></span>
-      <button id="ResumeButton" class="button" bind:text="ResumeText" onclick="OnResumePressed"></button>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
+    <link rel="stylesheet" href="pause.css">
+  </head>
+  <body>
+    <div data-class="Game.Views.PauseView" data-type="local:PauseViewModel" class="pause-menu">
+      <h1 data-bind-text="TitleText"></h1>
+      <button id="ResumeButton" data-bind-text="ResumeText" data-on-click="OnResumePressed"></button>
     </div>
-  </div>
-</div>
+  </body>
+</html>
 ```
 
 ## Tokens and classes
 
-`:root { --color-surface: #070D18DA; --space-4: 5px; }` in `.fcss` declares tokens; the property name is the resource key.
+`:root { --color-surface: #070D18DA; --space-4: 5px; }` in `.css` declares tokens; the property name is the resource key.
 Use them with `var(--color-surface)`. Colors are `#RRGGBB` or `#RRGGBBAA`. Theme overrides: `:root[data-theme="dark"] { … }`.
 
 ## Controls
 
 Application controls are registered with `<meta name="f-element" content="my-spin=views:SpinBox">` or placed with
-`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`: `bind:<property-in-kebab-case>` binds any
-Forma property (`bind:font-color`, `bind:accessibility-label`, `bind:selected-index="Path;mode=TwoWay"`), and `aria-label`, `pointer-events`,
+`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`. Use `data-bind-<property-in-kebab-case>`
+for bindings such as `data-bind-font-color`, `data-bind-accessibility-label` and `data-bind-selected-index="Path;mode=TwoWay"`. `aria-label`, `pointer-events`,
 `z-index`, `margin`, `min-width`, `text-align`, `align-self`, `flex-grow`, `data-expand`, `data-activate`, `data-flat` and the other `data-*` attributes
 in the support matrix ("Replacing f: properties") cover most cases. Use `f:Property` only for properties of an application control and values
 with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spelling (`FHTML3001`).
@@ -47,14 +46,14 @@ with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spellin
 
 - Control template: `<template for="button" id="MyButton"><f-border part="chrome"><slot></slot></f-border></template>`, applied with
   `-f-Template: template(MyButton)` in a rule.
-- List: `<ul bind:items="Rows" selectable><template data-type="local:RowVm" src="Row.fhtml"></template></ul>`.
-- Grid: `<table bind:items="Rows"><thead><tr><th width="2*"></th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
+- List: `<ul data-bind-items="Rows" selectable><template data-type="local:RowVm" src="Row.html"></template></ul>`.
+- Grid: `<table data-bind-items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
 - Tabs: `<div role="tablist"><div role="tabpanel" id="General">…</div></div>`.
 
 ## Animation
 
 `@keyframes fade { from { opacity: 0.88; } to { opacity: 1; } }` and `#Root { animation: fade 140ms ease-out forwards; }`. An
-animation targets one `#id`. In a shared `.fcss` the id must belong to the root view that links it (otherwise the build fails with FXAML6001 "target not found in the local namescope"); `animation: none` inside `@media (prefers-reduced-motion: reduce)` turns it off. Start it from code with the storyboard named after the animation.
+animation targets one `#id`. In a shared `.css` the id must belong to the root view that links it (otherwise the build fails with FXAML6001 "target not found in the local namescope"); `animation: none` inside `@media (prefers-reduced-motion: reduce)` turns it off. Start it from code with the storyboard named after the animation.
 
 # Tools
 
@@ -62,10 +61,9 @@ animation targets one `#id`. In a shared `.fcss` the id must belong to the root 
 | --- | --- |
 | Check a view or stylesheet | `forma-xaml validate [--format human|json|sarif] <file|dir>` |
 | Check evaluated standard project views and linked CSS | `forma-xaml validate --project-web-views <project-or-directory>` |
-| Format legacy files | `forma-xaml format [--check] <file.fhtml|file.fcss|dir>` |
 | Inspect standalone standard HTML | `forma-xaml inspect View.html [--selector <selector>] [--size WxH]` (JSON with computed styles, geometry and accessibility) |
-| Render one view | `forma-xaml preview <View.html|View.fhtml> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
-| Find clipped or overflowing text | `forma-xaml validate --layout View.fhtml [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
+| Render one view | `forma-xaml preview <View.html> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
+| Find clipped or overflowing text | `forma-xaml validate --layout View.html [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
 | Reference docs | `forma-xaml docs --out docs` (regenerates); `forma-xaml docs --out docs --check` (drift) |
 | Find controls in the live app | game MCP `game_ui` `ui-query button=<css selector>` |
 | Why is a rule (not) applied | game MCP `game_ui` `ui-inspect button=<id, name or selector>` |
@@ -79,7 +77,7 @@ in the project's preview host cannot be previewed; preview the nearest screen an
 After any layout change, run the layout check for every language and UI scale the game ships, plus the pseudo-locale
 (`PseudoLocalizer`), and fix the layout; do not shorten text to pass.
 
-The `forma-xaml mcp` server exposes `validate`, `format`, `preview` and the generated docs to any MCP client.
+The `forma-xaml mcp` server exposes `validate`, `preview` and the generated docs to any MCP client.
 
 # Troubleshooting
 
@@ -88,6 +86,6 @@ The `forma-xaml mcp` server exposes `validate`, `format`, `preview` and the gene
 - **My style is not applied**: `ui-inspect button=<selector>` lists every rule with MATCH or NO and the reason, and the winning
   value with `file:line`. Typical causes: a type selector for the wrong control, a missing class, specificity, a rule in a
   view that does not link the stylesheet.
-- **A value looks wrong**: colors are `#RRGGBBAA` in `.fcss` (alpha last), not `#AARRGGBB`.
+- **A value looks wrong**: eight-digit CSS colors use alpha last, as in `#RRGGBBAA`.
 - **Padding changed the layout**: on a flex or grid element it wraps the container in a Border; use `margin` for outside space.
 - **A class style on a ColorRect moved text**: set the color as an element value instead.

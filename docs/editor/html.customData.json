@@ -154,6 +154,10 @@
       "description": "Forma dialect element. See html-css-support-matrix.md."
     },
     {
+      "name": "f-file-dialog",
+      "description": "Forma dialect element. See html-css-support-matrix.md."
+    },
+    {
       "name": "f-group-box",
       "description": "Forma dialect element. See html-css-support-matrix.md."
     },
@@ -180,31 +184,31 @@
       "description": "Marks a template part for ::part()."
     },
     {
-      "name": "bind:text",
+      "name": "data-bind-text",
       "description": "Binds text to a view-model path; \u0027;mode=TwoWay\u0027 for two-way."
     },
     {
-      "name": "bind:visible",
+      "name": "data-bind-visible",
       "description": "Binds visibility."
     },
     {
-      "name": "bind:enabled",
+      "name": "data-bind-enabled",
       "description": "Binds enabled."
     },
     {
-      "name": "bind:items",
+      "name": "data-bind-items",
       "description": "Binds an items source to a list or table."
     },
     {
-      "name": "onclick",
+      "name": "data-on-click",
       "description": "Code-behind handler for Pressed."
     },
     {
-      "name": "onchange",
+      "name": "data-on-change",
       "description": "Code-behind handler for Changed or TextChanged."
     },
     {
-      "name": "onitemactivated",
+      "name": "data-on-item-activated",
       "description": "Code-behind handler for ItemActivated."
     },
     {

@@ -14,33 +14,32 @@ Link local CSS with `<link rel="stylesheet" href="pause.css">`. Use `data-class`
 and the `data-bind-*` and `data-on-*` attributes for bindings and handlers. Check the conformance target for CSS coverage
 before relying on browser behavior. For application views with custom controls or typed bindings, inspect the running app.
 
-## Legacy FHTML and FCSS
-
-A view is one root element with `data-class` (the code-behind type) and `data-type` (the view-model type), preceded by
-`<meta name="f-namespace" content="local=clr-namespace:My.ViewModels">` lines and an optional `<link rel="stylesheet" href="theme.fcss">`.
-
 ```html
-<meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
-<div data-class="Game.Views.PauseView" data-type="local:PauseViewModel">
-  <div id="MenuPanel" class="surface border" style="border-width: 1px; padding: 16px 18px; border-radius: 3px; min-width: 360px">
-    <div style="display: flex; flex-direction: column; gap: 10px">
-      <span class="title" bind:text="TitleText" style="align-self: center"></span>
-      <button id="ResumeButton" class="button" bind:text="ResumeText" onclick="OnResumePressed"></button>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="f-namespace" content="local=clr-namespace:Game.ViewModels">
+    <link rel="stylesheet" href="pause.css">
+  </head>
+  <body>
+    <div data-class="Game.Views.PauseView" data-type="local:PauseViewModel" class="pause-menu">
+      <h1 data-bind-text="TitleText"></h1>
+      <button id="ResumeButton" data-bind-text="ResumeText" data-on-click="OnResumePressed"></button>
     </div>
-  </div>
-</div>
+  </body>
+</html>
 ```
 
 ## Tokens and classes
 
-`:root { --color-surface: #070D18DA; --space-4: 5px; }` in `.fcss` declares tokens; the property name is the resource key.
+`:root { --color-surface: #070D18DA; --space-4: 5px; }` in `.css` declares tokens; the property name is the resource key.
 Use them with `var(--color-surface)`. Colors are `#RRGGBB` or `#RRGGBBAA`. Theme overrides: `:root[data-theme="dark"] { … }`.
 
 ## Controls
 
 Application controls are registered with `<meta name="f-element" content="my-spin=views:SpinBox">` or placed with
-`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`: `bind:<property-in-kebab-case>` binds any
-Forma property (`bind:font-color`, `bind:accessibility-label`, `bind:selected-index="Path;mode=TwoWay"`), and `aria-label`, `pointer-events`,
+`<f-control type="views:SpinBox" id="…">`. Prefer the HTML and CSS spelling over `f:Property="value"`. Use `data-bind-<property-in-kebab-case>`
+for bindings such as `data-bind-font-color`, `data-bind-accessibility-label` and `data-bind-selected-index="Path;mode=TwoWay"`. `aria-label`, `pointer-events`,
 `z-index`, `margin`, `min-width`, `text-align`, `align-self`, `flex-grow`, `data-expand`, `data-activate`, `data-flat` and the other `data-*` attributes
 in the support matrix ("Replacing f: properties") cover most cases. Use `f:Property` only for properties of an application control and values
 with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spelling (`FHTML3001`).
@@ -49,14 +48,14 @@ with no HTML or CSS spelling; `forma-xaml validate` hints when one has a spellin
 
 - Control template: `<template for="button" id="MyButton"><f-border part="chrome"><slot></slot></f-border></template>`, applied with
   `-f-Template: template(MyButton)` in a rule.
-- List: `<ul bind:items="Rows" selectable><template data-type="local:RowVm" src="Row.fhtml"></template></ul>`.
-- Grid: `<table bind:items="Rows"><thead><tr><th width="2*"></th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
+- List: `<ul data-bind-items="Rows" selectable><template data-type="local:RowVm" src="Row.html"></template></ul>`.
+- Grid: `<table data-bind-items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowVm"><tr><td>…</td></tr></template></tbody></table>`.
 - Tabs: `<div role="tablist"><div role="tabpanel" id="General">…</div></div>`.
 
 ## Animation
 
 `@keyframes fade { from { opacity: 0.88; } to { opacity: 1; } }` and `#Root { animation: fade 140ms ease-out forwards; }`. An
-animation targets one `#id`. In a shared `.fcss` the id must belong to the root view that links it (otherwise the build fails with FXAML6001 "target not found in the local namescope"); `animation: none` inside `@media (prefers-reduced-motion: reduce)` turns it off. Start it from code with the storyboard named after the animation.
+animation targets one `#id`. In a shared `.css` the id must belong to the root view that links it (otherwise the build fails with FXAML6001 "target not found in the local namescope"); `animation: none` inside `@media (prefers-reduced-motion: reduce)` turns it off. Start it from code with the storyboard named after the animation.
 
 # Tools
 
@@ -64,10 +63,9 @@ animation targets one `#id`. In a shared `.fcss` the id must belong to the root 
 | --- | --- |
 | Check a view or stylesheet | `forma-xaml validate [--format human|json|sarif] <file|dir>` |
 | Check evaluated standard project views and linked CSS | `forma-xaml validate --project-web-views <project-or-directory>` |
-| Format legacy files | `forma-xaml format [--check] <file.fhtml|file.fcss|dir>` |
 | Inspect standalone standard HTML | `forma-xaml inspect View.html [--selector <selector>] [--size WxH]` (JSON with computed styles, geometry and accessibility) |
-| Render one view | `forma-xaml preview <View.html|View.fhtml> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
-| Find clipped or overflowing text | `forma-xaml validate --layout View.fhtml [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
+| Render one view | `forma-xaml preview <View.html> -o out.png [--state hover] [--lang ja] [--scale 130] [--size 1280x720]` |
+| Find clipped or overflowing text | `forma-xaml validate --layout View.html [--lang ja] [--scale 130] [--size 1280x720]`; in a test `UIContext.FindLayoutProblems` and `UiMatrix.Run`; in the live app a game MCP `ui_layout_problems` when the game provides it |
 | Reference docs | `forma-xaml docs --out docs` (regenerates); `forma-xaml docs --out docs --check` (drift) |
 | Find controls in the live app | game MCP `game_ui` `ui-query button=<css selector>` |
 | Why is a rule (not) applied | game MCP `game_ui` `ui-inspect button=<id, name or selector>` |
@@ -81,7 +79,7 @@ in the project's preview host cannot be previewed; preview the nearest screen an
 After any layout change, run the layout check for every language and UI scale the game ships, plus the pseudo-locale
 (`PseudoLocalizer`), and fix the layout; do not shorten text to pass.
 
-The `forma-xaml mcp` server exposes `validate`, `format`, `preview` and the generated docs to any MCP client.
+The `forma-xaml mcp` server exposes `validate`, `preview` and the generated docs to any MCP client.
 
 # Troubleshooting
 
@@ -90,7 +88,7 @@ The `forma-xaml mcp` server exposes `validate`, `format`, `preview` and the gene
 - **My style is not applied**: `ui-inspect button=<selector>` lists every rule with MATCH or NO and the reason, and the winning
   value with `file:line`. Typical causes: a type selector for the wrong control, a missing class, specificity, a rule in a
   view that does not link the stylesheet.
-- **A value looks wrong**: colors are `#RRGGBBAA` in `.fcss` (alpha last), not `#AARRGGBB`.
+- **A value looks wrong**: eight-digit CSS colors use alpha last, as in `#RRGGBBAA`.
 - **Padding changed the layout**: on a flex or grid element it wraps the container in a Border; use `margin` for outside space.
 - **A class style on a ColorRect moved text**: set the color as an element value instead.
 
@@ -118,6 +116,7 @@ Generated by `forma-xaml docs`; do not edit. Status: supported, or rejected with
 | ul, ol, li | `VBoxContainer` |
 | table | `GridPanel` |
 | f-border | `Border` |
+| f-file-dialog | `FileDialog` |
 | f-scroll | `ScrollContainer` |
 | f-group-box | `GroupBox` |
 | f-control | `Control` |
@@ -126,9 +125,9 @@ Generated by `forma-xaml docs`; do not edit. Status: supported, or rejected with
 | ::part() and part attribute | `Container` |
 | typed and attribute selectors | `Control` |
 | <template for> control template with <slot> and part | `Container` |
-| ul/ol bind:items with <template> | `Container` |
-| ul selectable bind:items | `Container` |
-| table bind:items data grid | `Container` |
+| ul/ol data-bind-items with <template> | `Container` |
+| ul selectable data-bind-items | `Container` |
+| table data-bind-items data grid | `Container` |
 | ARIA tablist and tabpanel | `TabContainer` |
 | dialog | `Container` |
 | @keyframes and animation | `Container` |
@@ -185,7 +184,7 @@ Generated by `forma-xaml docs`; do not edit. Status: supported, or rejected with
 | `background` | supported | `background: linear-gradient(180deg, #000000, #FFFFFF)` — linear-gradient and radial-gradient |
 | `color` | supported | `color: #E0F8FF` — text color; standard labels, text blocks, buttons, and single-line text inputs use premultiplied alpha |
 | `font-size` | supported | `font-size: 24px` — px or rem |
-| `font-weight` | supported | `font-weight: bold` — normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700 |
+| `font-weight` | supported | `font-weight: bold` — normal, bold, or 25-unit steps from 100 to 900 |
 | `font-variant-numeric` | supported | `font-variant-numeric: tabular-nums` — labels request OpenType tabular figures when available |
 | `font-style` | supported | `font-style: italic` — normal, italic, oblique |
 | `opacity` | supported | `opacity: 0.5` — 0 to 1 |
@@ -207,7 +206,7 @@ Generated by `forma-xaml docs`; do not edit. Status: supported, or rejected with
 | `float` | rejected | `float: left` — use display: flex |
 | `filter` | rejected | `filter: blur(2px)` — the renderer has no filters; use opacity |
 | `backdrop-filter` | rejected | `backdrop-filter: blur(2px)` — the renderer has no filters |
-| `outline` | rejected | `outline: 1px solid #000000` — use border-width and border-color |
+| `outline` | supported | `outline: 1px solid #000000` — use a solid outline with a CSS color |
 | `mix-blend-mode` | rejected | `mix-blend-mode: multiply` — no blending; use opacity |
 | `clip-path` | rejected | `clip-path: circle(50%)` — use overflow: hidden |
 | `line-height` | supported | `line-height: 1.4` — labels accept a positive multiplier or length |
@@ -222,32 +221,32 @@ Generated by `forma-xaml docs`; do not edit. Status: supported, or rejected with
 
 ## Replacing f: properties
 
-`f:Property="value"` sets any Forma property verbatim, but most have an HTML or CSS spelling. Use it first; `bind:<property-in-kebab-case>` binds any Forma property to a view-model path. `forma-xaml validate` prints an `FHTML3001` hint when an `f:` attribute has a spelling listed here.
+Prefer the HTML or CSS spelling when one exists. Use `data-bind-<property-in-kebab-case>` to bind a Forma property to a view-model path. `f:Property="value"` sets a Forma property directly. `forma-xaml validate` prints an `FHTML3001` hint when an `f:` attribute has a spelling listed here.
 
 | f: property | Use instead | Example | Note |
 | --- | --- | --- | --- |
-| `f:FontColor` | `bind:font-color="Path"` | `<span bind:font-color="NameColor"></span>` | A color from the view model. A fixed color is the CSS `color` property. |
+| `f:FontColor` | `data-bind-font-color="Path"` | `<span data-bind-font-color="NameColor"></span>` | A color from the view model. A fixed color is the CSS `color` property. |
 | `f:AccessibilityLabel` | `aria-label="Text"` | `<span aria-label="Volume"></span>` | A fixed accessible name. |
-| `f:AccessibilityLabel` | `bind:accessibility-label="Path"` | `<span bind:accessibility-label="Label"></span>` | An accessible name from the view model. |
-| `f:SelectedIndex` | `bind:selected-index="Path;mode=TwoWay"` | `<ul selectable bind:items="Rows" bind:selected-index="Picked;mode=TwoWay"><template data-type="local:RowModel"><span bind:text="Name"></span></template></ul>` | Any Forma property can be bound with bind:<property-in-kebab-case>. |
-| `f:DataContext` | `bind:data-context="Path"` | `<f-control type="local:Panel" bind:data-context="Standings"></f-control>` | Hands a child view its own view model. |
+| `f:AccessibilityLabel` | `data-bind-accessibility-label="Path"` | `<span data-bind-accessibility-label="Label"></span>` | An accessible name from the view model. |
+| `f:SelectedIndex` | `data-bind-selected-index="Path;mode=TwoWay"` | `<ul selectable data-bind-items="Rows" data-bind-selected-index="Picked;mode=TwoWay"><template data-type="local:RowModel"><span data-bind-text="Name"></span></template></ul>` | Use data-bind-<property-in-kebab-case> to bind a Forma property. |
+| `f:DataContext` | `data-bind-data-context="Path"` | `<f-control type="local:Panel" data-bind-data-context="Standings"></f-control>` | Hands a child view its own view model. |
 | `f:MouseFilter` | `data-mouse="pass"` | `<div data-mouse="pass"></div>` | The control receives the mouse event and also hands it to its parent, as the children of a list row do. `stop` and `ignore` are also accepted; `pointer-events: auto \| none` is the CSS spelling of those two. |
 | `f:MouseFilter` | `pointer-events: none | auto` | `<div style="pointer-events: auto"></div>` | none ignores the mouse, auto stops it (a modal backdrop). |
 | `f:Margins` | `margin` | `<span style="margin: 0 12px 0 0"></span>` | One to four lengths, or margin-left, margin-top and so on. |
-| `f:CustomMinimumSize` | `min-width, min-height` | `<span style="min-width: 120px; min-height: 40px"></span>` | A size from the view model stays `f:CustomMinimumSize="{Binding Size}"`. |
+| `f:CustomMinimumSize` | `min-width, min-height` | `<span style="min-width: 120px; min-height: 40px"></span>` | Use `data-bind-custom-minimum-size="Size"` for a size from the view model. |
 | `f:HorizontalAlignment` | `text-align or align-self` | `<span style="text-align: right"></span>` | text-align aligns a label's text; align-self places a control in its parent. |
 | `f:HorizontalScrollMode / VerticalScrollMode / ShowVerticalStepButtons` | `data-horizontal, data-vertical, data-step-buttons on f-scroll` | `<f-scroll data-horizontal="Never" data-vertical="Always" data-step-buttons="False"><span>x</span></f-scroll>` | Values are the ScrollBarVisibility names. |
 | `f:HorizontalSizeFlags / VerticalSizeFlags (main axis)` | `flex-grow: 1` | `<div style="display: flex; flex-direction: column"><span style="flex-grow: 1"></span></div>` | Shares the surplus space of a flex parent. |
 | `f:HorizontalSizeFlags / VerticalSizeFlags (across the main axis)` | `data-expand="horizontal | vertical | both"` | `<div style="display: flex; flex-direction: column"><button data-expand="horizontal"></button></div>` | Takes the surplus space across the parent's main axis, as a stack of full-width buttons does. |
 | `f:ZIndex` | `z-index` | `<div style="z-index: 10"></div>` | An integer. |
-| `f:ActivateOnSingleClick` | `data-activate="click | double-click"` | `<ul selectable bind:items="Rows" data-activate="click"><template data-type="local:RowModel"><span bind:text="Name"></span></template></ul>` | A bound list or table activates a row on one click instead of two. |
-| `f:SelectionUnit` | `data-selection-unit="row | cell"` | `<table bind:items="Rows" data-selection-unit="row"><thead><tr><th width="1*"></th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span bind:text="Name"></span></td></tr></template></tbody></table>` | What a data grid selects. |
-| `f:CanUserSortColumns` | `data-sortable="true | false"` | `<table bind:items="Rows" data-sortable="false"><thead><tr><th width="1*"></th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span bind:text="Name"></span></td></tr></template></tbody></table>` | Whether column headers sort. |
-| `f:CanUserResizeColumns` | `data-resizable="true | false"` | `<table bind:items="Rows" data-resizable="false"><thead><tr><th width="1*"></th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span bind:text="Name"></span></td></tr></template></tbody></table>` | Whether column edges drag. |
+| `f:ActivateOnSingleClick` | `data-activate="click | double-click"` | `<ul selectable data-bind-items="Rows" data-activate="click"><template data-type="local:RowModel"><span data-bind-text="Name"></span></template></ul>` | A bound list or table activates a row on one click instead of two. |
+| `f:SelectionUnit` | `data-selection-unit="row | cell"` | `<table data-bind-items="Rows" data-selection-unit="row"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span data-bind-text="Name"></span></td></tr></template></tbody></table>` | What a data grid selects. |
+| `f:CanUserSortColumns` | `data-sortable="true | false"` | `<table data-bind-items="Rows" data-sortable="false"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span data-bind-text="Name"></span></td></tr></template></tbody></table>` | Whether column headers sort. |
+| `f:CanUserResizeColumns` | `data-resizable="true | false"` | `<table data-bind-items="Rows" data-resizable="false"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="local:RowModel"><tr><td><span data-bind-text="Name"></span></td></tr></template></tbody></table>` | Whether column edges drag. |
 | `f:Flat` | `data-flat` | `<input type="text" data-flat>` | Draws a button or text field without its frame. |
 | `f:MinValue / MaxValue / Step` | `min, max, step on <input type="range">` | `<input type="range" min="1" max="9" step="1">` | On a custom control that declares them, such as `<f-control type="views:SpinBox">`, `f:MinValue` stays the spelling. |
 
-These stay `f:` properties because they have no HTML or CSS counterpart: properties of a custom control (`f:MinValue` on an application spin box), a property bound to a color or size computed in code, and any property the dialect does not name.
+Use `f:` for a literal value on a custom property with no HTML or CSS spelling, such as `f:MinValue` on an application spin box.
 
 ## Selectors
 
@@ -422,6 +421,14 @@ Lowers to `Border`.
 <f-border><span>a</span></f-border>
 ```
 
+## f-file-dialog
+
+Lowers to `FileDialog`.
+
+```html
+<f-file-dialog></f-file-dialog>
+```
+
 ## f-scroll
 
 Lowers to `ScrollContainer`.
@@ -486,28 +493,28 @@ Lowers to `Container`.
 <style>button.t { -f-Template: template(tb); }</style><template for="button" id="tb"><f-border part="chrome"><slot></slot></f-border></template><div><button class="t">x</button></div>
 ```
 
-## ul/ol bind:items with <template>
+## ul/ol data-bind-items with <template>
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul bind:items="Rows"><template data-type="t:RowModel"><div><span bind:text="Name"></span></div></template></ul></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul data-bind-items="Rows"><template data-type="t:RowModel"><div><span data-bind-text="Name"></span></div></template></ul></div>
 ```
 
-## ul selectable bind:items
+## ul selectable data-bind-items
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul selectable bind:items="Rows"><template data-type="t:RowModel"><div><span bind:text="Name"></span></div></template></ul></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><ul selectable data-bind-items="Rows"><template data-type="t:RowModel"><div><span data-bind-text="Name"></span></div></template></ul></div>
 ```
 
-## table bind:items data grid
+## table data-bind-items data grid
 
 Lowers to `Container`.
 
 ```html
-<meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><table bind:items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="t:RowModel"><tr><td><span bind:text="Name"></span></td></tr></template></tbody></table></div>
+<!doctype html><meta name="f-namespace" content="t=clr-namespace:Forma.Xaml.Compiler.Tests;assembly=Forma.Xaml.Compiler.Tests"><div data-type="t:ListModel"><table data-bind-items="Rows"><thead><tr><th>Name</th></tr></thead><tbody><template data-type="t:RowModel"><tr><td><span data-bind-text="Name"></span></td></tr></template></tbody></table></div>
 ```
 
 ## ARIA tablist and tabpanel
@@ -710,7 +717,7 @@ Lowers to `Container`.
 - `background`: `background: linear-gradient(180deg, #000000, #FFFFFF)` (linear-gradient and radial-gradient)
 - `color`: `color: #E0F8FF` (text color; standard labels, text blocks, buttons, and single-line text inputs use premultiplied alpha)
 - `font-size`: `font-size: 24px` (px or rem)
-- `font-weight`: `font-weight: bold` (normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700)
+- `font-weight`: `font-weight: bold` (normal, bold, or 25-unit steps from 100 to 900)
 - `font-variant-numeric`: `font-variant-numeric: tabular-nums` (labels request OpenType tabular figures when available)
 - `font-style`: `font-style: italic` (normal, italic, oblique)
 - `opacity`: `opacity: 0.5` (0 to 1)
@@ -728,6 +735,7 @@ Lowers to `Container`.
 - `transition`: `transition: opacity 150ms` (property and duration)
 - `box-sizing`: `box-sizing: border-box` (border-box only)
 - `grid-template-columns`: `display: grid; grid-template-columns: 1fr 2fr` (px and fr tracks)
+- `outline`: `outline: 1px solid #000000` (use a solid outline with a CSS color)
 - `line-height`: `line-height: 1.4` (labels accept a positive multiplier or length)
 - `letter-spacing`: `letter-spacing: 1px` (grapheme tracking on labels; bidirectional lines retain natural spacing)
 

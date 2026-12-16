@@ -116,6 +116,8 @@ namespace Forma.Tests
                 Assert.That(entry.IsAvailable, Is.True);
                 Assert.That(oversized.IsAvailable, Is.False);
                 Assert.That(beforeReset.Uploads, Is.EqualTo(1));
+                Assert.That(beforeReset.UploadBytes, Is.EqualTo((4 + 2) * (4 + 2) * 4));
+                Assert.That(store.GetDirtyBounds(entry.PageIndex).Width, Is.EqualTo(6));
                 Assert.That(store.GetDiagnostics().PendingUploads, Is.EqualTo(1));
                 Assert.That(store.GetDiagnostics().Rasterizations, Is.EqualTo(1));
                 Assert.That(store.GetDiagnostics().Failures, Is.EqualTo(1));

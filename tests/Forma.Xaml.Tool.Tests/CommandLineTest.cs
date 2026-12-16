@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Forma.Xaml.Tool;
 
 namespace Forma.Xaml.Tool.Tests;
@@ -23,9 +24,9 @@ public sealed class CommandLineTest
 
     [TestCase("json", "\"code\": \"FHTML2005\"")]
     [TestCase("sarif", "\"ruleId\": \"FHTML2005\"")]
-    public void ValidateChecksHtmlDialectFilesAndReportsHelpLines(string format, string expected)
+    public void ValidateChecksHtmlFilesAndReportsHelpLines(string format, string expected)
     {
-        var view = Path.Combine(_directory, "View.fhtml");
+        var view = Path.Combine(_directory, "View.html");
         File.WriteAllText(view, "<div style=\"position: absolute\"></div>");
         var originalOut = Console.Out;
         using var output = new StringWriter();
@@ -39,7 +40,7 @@ public sealed class CommandLineTest
         Assert.That(output.ToString(), Does.Contain(expected));
         Assert.That(output.ToString(), Does.Contain("Help:"));
 
-        var sheet = Path.Combine(_directory, "theme.fcss");
+        var sheet = Path.Combine(_directory, "theme.css");
         File.WriteAllText(sheet, "span { color: #000000; }");
         Console.SetOut(TextWriter.Null);
         try { Assert.That(Program.Main(new[] { "validate", sheet }), Is.EqualTo(0)); }
@@ -186,6 +187,10 @@ public sealed class CommandLineTest
         Assert.That(Quiet("agent", "install", "--dir", _directory), Is.EqualTo(0));
         Assert.That(File.ReadAllText(Path.Combine(_directory, ".opencode", "skills", "forma-ui", "SKILL.md")), Does.StartWith("---\nname: forma-ui"));
         Assert.That(File.Exists(Path.Combine(_directory, ".claude", "skills", "forma-ui", "references", "support-matrix.md")), Is.True);
+        var codexSkill = Path.Combine(_directory, ".agents", "skills", "forma-ui");
+        Assert.That(File.ReadAllText(Path.Combine(codexSkill, "SKILL.md")), Does.Contain("TakeFrameDiagnostics()"));
+        var projectNotes = Path.Combine(codexSkill, "project-notes.md");
+        File.WriteAllText(projectNotes, "Project-owned notes.");
         var agents = File.ReadAllText(Path.Combine(_directory, "AGENTS.md"));
         Assert.That(agents, Does.Contain("Keep this."));
         Assert.That(agents, Does.Contain("forma-agent:begin"));
@@ -194,9 +199,26 @@ public sealed class CommandLineTest
         File.AppendAllText(Path.Combine(_directory, ".opencode", "skills", "forma-ui", "SKILL.md"), "tampered");
         Assert.That(Quiet("agent", "doctor", "--dir", _directory), Is.EqualTo(1), "an edited skill is out of date");
         Assert.That(Quiet("agent", "update", "--dir", _directory), Is.EqualTo(0));
+        Assert.That(File.ReadAllText(projectNotes), Is.EqualTo("Project-owned notes."));
         Assert.That(Quiet("agent", "doctor", "--dir", _directory), Is.EqualTo(0));
         Assert.That(Quiet("agent", "install", "--dir", _directory), Is.EqualTo(0));
         Assert.That(File.ReadAllText(Path.Combine(_directory, "AGENTS.md")).Split("forma-agent:begin").Length, Is.EqualTo(2), "the block is replaced, not duplicated");
+    }
+
+    [Test]
+    public void AgentAuthoring_InstallsAValidStandardHtmlExample()
+    {
+        Assert.That(Quiet("agent", "install", "--target", "codex", "--dir", _directory), Is.EqualTo(0));
+        var authoringPath = Path.Combine(_directory, ".agents", "skills", "forma-ui", "references", "authoring.md");
+        var example = Regex.Match(File.ReadAllText(authoringPath), @"```html\s+(?<html>[\s\S]*?)```");
+        Assert.That(example.Success, Is.True);
+        var html = example.Groups["html"].Value;
+        Assert.That(html, Does.StartWith("<!doctype html>").And.Contain("data-bind-text=").And.Contain("data-on-click="));
+
+        var viewPath = Path.Combine(_directory, "PauseView.html");
+        File.WriteAllText(viewPath, html);
+        File.WriteAllText(Path.Combine(_directory, "pause.css"), ".pause-menu { display: flex; }");
+        Assert.That(Quiet("validate", viewPath), Is.EqualTo(0));
     }
 
     private static string DocsDirectory()
@@ -226,18 +248,63 @@ public sealed class CommandLineTest
     {
         Assert.That(Quiet("new", "screen", "Pause", "--dir", _directory, "--namespace", "Demo"), Is.EqualTo(0));
         Assert.That(File.Exists(Path.Combine(_directory, "PauseViewModel.cs")), Is.True);
-        Assert.That(Quiet("validate", Path.Combine(_directory, "PauseView.fhtml")), Is.EqualTo(0));
+        Assert.That(Quiet("validate", Path.Combine(_directory, "PauseView.html")), Is.EqualTo(0));
         Assert.That(Quiet("new", "screen", "Pause", "--dir", _directory), Is.EqualTo(1));
         Assert.That(Quiet("new", "screen", "pause", "--dir", _directory), Is.EqualTo(2));
+    }
+
+    [TestCase(".fhtml")]
+    [TestCase(".FCSS")]
+    public void LegacySourcesGiveMigrationDiagnosticsInValidationPreviewAndBuild(string extension)
+    {
+        var source = Path.Combine(_directory, "Retired" + extension);
+        File.WriteAllText(source, string.Empty);
+        foreach (var args in new[]
+        {
+            new[] { "validate", source },
+            new[] { "validate", _directory },
+            new[] { "watch", "--once", source },
+            new[] { "preview", source, "-o", Path.Combine(_directory, "unexpected.png") },
+            new[] { "inspect", source },
+            new[] { "format", source },
+        })
+        {
+            Assert.That(Quiet(args), Is.EqualTo(1));
+        }
+
+        var targets = Path.GetFullPath(Path.Combine(DocsDirectory(), "..", "src", "Forma.Xaml.Build",
+            "buildTransitive", "Forma.Xaml.Build.targets"));
+        var project = Path.Combine(_directory, "App.csproj");
+        var item = extension == ".fhtml" ? string.Empty : $"<ItemGroup><FormaWebView Include=\"{Path.GetFileName(source)}\" /></ItemGroup>";
+        File.WriteAllText(project, $"""
+            <Project>
+              {item}
+              <Import Project="{System.Security.SecurityElement.Escape(targets)}" />
+            </Project>
+            """);
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
+        {
+            WorkingDirectory = _directory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in new[] { "msbuild", project, "-nologo", "-t:FormaRejectLegacyWebSources" })
+            start.ArgumentList.Add(argument);
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        Assert.That(process.WaitForExit(30000), Is.True);
+        Assert.That(process.ExitCode, Is.Not.Zero);
+        Assert.That(output.Result + errors.Result, Does.Contain("FHTML1007").And.Contain("FormaWebView"));
     }
 
     [Test]
     public void TheMcpServer_ListsToolsAndRunsValidateAndServesTheReference()
     {
         var tools = (System.Text.Json.Nodes.JsonObject)McpServer.Handle("tools/list", null);
-        Assert.That(tools["tools"]!.AsArray().Select(t => (string)t!["name"]!), Is.EquivalentTo(new[] { "validate", "format", "preview" }));
+        Assert.That(tools["tools"]!.AsArray().Select(t => (string)t!["name"]!), Is.EquivalentTo(new[] { "validate", "preview" }));
 
-        var view = Path.Combine(_directory, "View.fhtml");
+        var view = Path.Combine(_directory, "View.html");
         File.WriteAllText(view, "<div style=\"position: absolute\"></div>");
         var call = new System.Text.Json.Nodes.JsonObject { ["name"] = "validate", ["arguments"] = new System.Text.Json.Nodes.JsonObject { ["paths"] = new System.Text.Json.Nodes.JsonArray(view) } };
         var text = (string)((System.Text.Json.Nodes.JsonObject)McpServer.Handle("tools/call", call))["content"]![0]!["text"]!;
@@ -256,7 +323,7 @@ public sealed class CommandLineTest
         var host = Path.Combine(_directory, "host.sh");
         File.WriteAllText(host, "#!/bin/sh\necho \"$@\" > \"$(dirname \"$2\")/args.txt\"\necho png > \"$2\"\n");
         File.SetUnixFileMode(host, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        var view = Path.Combine(_directory, "View.fhtml");
+        var view = Path.Combine(_directory, "View.html");
         File.WriteAllText(view, "<div><span>x</span></div>");
         var picture = Path.Combine(_directory, "out.png");
         var originalOut = Console.Out;
@@ -279,7 +346,7 @@ public sealed class CommandLineTest
     public void ValidateLayout_RunsTheLayoutHostWithTheViewAndOptions_AndPassesItsExitCodeThrough()
     {
         if (OperatingSystem.IsWindows()) Assert.Ignore("The layout host is a /bin/sh script and needs Unix file modes.");
-        var view = Path.Combine(_directory, "View.fhtml");
+        var view = Path.Combine(_directory, "View.html");
         File.WriteAllText(view, "<div><span>x</span></div>");
         var originalOut = Console.Out;
         var originalError = Console.Error;

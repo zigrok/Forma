@@ -45,6 +45,12 @@ rm -rf "$artifact_root" \
   "$repository_root/tests/Forma.PackageConsumer/obj"
 mkdir -p "$package_root"
 
+# Keep each publish's package directory isolated while reusing HTTP responses
+# for dependencies such as the runtime and IL compiler packs.
+http_cache="$(mktemp -d "$artifact_root/.http-cache.XXXXXX")"
+export NUGET_HTTP_CACHE_PATH="$http_cache"
+trap 'rm -rf "$http_cache"' EXIT
+
 if [[ "$profile_selection" == "web" ]]; then
   bash "$repository_root/scripts/build-thorvg-spike.sh"
 fi
@@ -235,7 +241,7 @@ for runtime in "${runtimes[@]}"; do
 
       NUGET_PACKAGES="$cache_dir" dotnet restore "$consumer_project" \
         "${common_args[@]}" "${profile_args[@]}" "${mode_args[@]}" \
-        -p:RestoreNoCache=true --nologo
+        --nologo
       NUGET_PACKAGES="$cache_dir" dotnet publish "$consumer_project" \
         --configuration Release "${common_args[@]}" "${profile_args[@]}" "${mode_args[@]}" \
         -p:PublishDir="$output_dir" --no-restore --nologo 2>&1 | tee "$log_file"

@@ -14,6 +14,12 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 rm -rf "$package_root" "$consumer_root" "$repo_root/tests/Forma.Svg.PackageConsumer/bin" "$repo_root/tests/Forma.Svg.PackageConsumer/obj"
+mkdir -p "$consumer_root"
+# Each case still extracts its packages into an empty directory. Share only
+# HTTP responses so public dependencies download once per matrix invocation.
+export NUGET_HTTP_CACHE_PATH
+NUGET_HTTP_CACHE_PATH="$(mktemp -d "$consumer_root/.http-cache.XXXXXX")"
+trap 'rm -rf "$NUGET_HTTP_CACHE_PATH"' EXIT
 
 for runtime in MonoGame FNA; do
     runtime_packages="$package_root/$runtime"
@@ -29,7 +35,7 @@ for runtime in MonoGame FNA; do
         rm -rf "$package_cache" "$publish_dir" "$repo_root/tests/Forma.Svg.PackageConsumer/bin" "$repo_root/tests/Forma.Svg.PackageConsumer/obj"
         NUGET_PACKAGES="$package_cache" dotnet restore "$project" \
             -p:FormaRuntime="$runtime" -p:SvgBackend="$backend" -p:FormaPackageSource="$runtime_packages" \
-            -p:RestoreNoCache=true --nologo
+            --nologo
         NUGET_PACKAGES="$package_cache" dotnet publish "$project" \
             --configuration Release --self-contained false \
             -p:FormaRuntime="$runtime" -p:SvgBackend="$backend" -p:FormaPackageSource="$runtime_packages" \
@@ -76,7 +82,7 @@ for runtime in MonoGame FNA; do
         rm -rf "$single_cache" "$single_publish" "$repo_root/tests/Forma.Svg.PackageConsumer/bin" "$repo_root/tests/Forma.Svg.PackageConsumer/obj"
         NUGET_PACKAGES="$single_cache" dotnet restore "$project" -r "$rid" \
             -p:FormaRuntime="$runtime" -p:SvgBackend=ThorVG -p:FormaPackageSource="$runtime_packages" \
-            -p:RestoreNoCache=true --nologo
+            --nologo
         NUGET_PACKAGES="$single_cache" dotnet publish "$project" \
             --configuration Release --runtime "$rid" --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
@@ -86,7 +92,8 @@ for runtime in MonoGame FNA; do
         find "$single_publish" -type f -iname '*skia*' -print -quit | grep -q . && exit 1
     fi
 
-    mixed_output="$(dotnet build "$project" --configuration Release \
+    rm -rf "$repo_root/tests/Forma.Svg.PackageConsumer/bin" "$repo_root/tests/Forma.Svg.PackageConsumer/obj"
+    mixed_output="$(NUGET_PACKAGES="$consumer_root/$runtime/Mixed/packages" dotnet build "$project" --configuration Release \
         -p:FormaRuntime="$runtime" -p:IncludeMixedBackends=true -p:FormaPackageSource="$runtime_packages" \
         --nologo 2>&1)" && {
         printf 'Mixed SVG backends unexpectedly built for %s.\n' "$runtime" >&2

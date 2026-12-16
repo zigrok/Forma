@@ -140,6 +140,8 @@ public static class StoryCatalog
                     referenceUrl: CatalogDocumentation.GetControlReferenceUrl(type)));
                 continue;
             }
+            var extension = type == typeof(Button) || type == typeof(CheckBox) || type == typeof(LineEdit)
+                ? "html" : "xaml";
             stories.Add(new ComponentStory(
                 GetCategory(type),
                 type.Name,
@@ -149,7 +151,7 @@ public static class StoryCatalog
                 () => (Control)FormaXamlLoader.Load(
                     xamlRootTypes.TryGetValue(type, out var xamlRootType) ? xamlRootType : type),
                 root => AttachExample(root, texture),
-                $"Stories/Controls/{type.Name}.xaml",
+                $"Stories/Controls/{type.Name}.{extension}",
                 referenceUrl: CatalogDocumentation.GetControlReferenceUrl(type)));
         }
         stories.Add(new ComponentStory(
@@ -205,7 +207,7 @@ public static class StoryCatalog
             "Responsive Instrument Panel",
             "Exercise a live dial, a responsive overlay, and typography with generic sample telemetry. Change the value and preview width independently.",
             () => new InstrumentPanelStoryView(),
-            xamlPath: "InstrumentPanelStoryView.fhtml"));
+            xamlPath: "InstrumentPanelStoryView.html"));
         stories.Add(CreateIconInventoryStory());
         stories.Add(CreateIconCustomizationStory(texture));
         stories.Add(CreateIconDiagnosticsStory(setDisplayScale));

@@ -679,14 +679,18 @@ namespace Forma
             var font = EffectiveUIFont;
             if (font == null) return null;
             var text = GetTextForLayout();
-            var boundaries = UnicodeGraphemeSegmenter.GetUtf16Boundaries(text);
-            var graphemeCount = Math.Max(0, boundaries.Length - 1);
-            var visibleCount = TextReveal.VisibleCount(graphemeCount, VisibleCharacters, VisibleRatio);
-            var maxVisibleCharacters = visibleCount;
+            var maxVisibleCharacters = int.MaxValue;
             if (VisibleCharactersBehavior == LabelVisibleCharactersBehavior.CharactersBeforeShaping)
             {
-                text = text.Substring(0, boundaries[visibleCount]);
-                maxVisibleCharacters = int.MaxValue;
+                // Full labels need no UTF-16 cut point. Let the layout engine reuse its
+                // own shaping and grapheme data for the unchanged string.
+                if (VisibleCharacters >= 0 || VisibleRatio != 1)
+                    text = text[..TextReveal.VisibleEnd(text, VisibleCharacters, VisibleRatio)];
+            }
+            else
+            {
+                maxVisibleCharacters = TextReveal.VisibleCount(UnicodeGraphemeSegmenter.GetUtf16Boundaries(text).Length - 1,
+                    VisibleCharacters, VisibleRatio);
             }
             var contentWidth = useAvailableWidth && Size.X > Padding.Horizontal ? Size.X - Padding.Horizontal : float.PositiveInfinity;
             var wrapping = AutowrapMode switch

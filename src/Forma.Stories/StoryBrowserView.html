@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Forma Stories</title>
+  <link rel="stylesheet" href="story-browser.css">
+</head>
+<body>
+  <div data-class="Forma.Stories.StoryBrowserView">
+    <f-border id="BrowserLayout" class="stories-inset">
+      <div class="stories-layout">
+        <span id="BrowserTitle" class="stories-heading"></span>
+        <div class="stories-toolbar">
+          <select id="ViewportWidth" aria-label="Preview width"></select>
+          <select id="PreviewScale" aria-label="UI scale"></select>
+          <select id="PreviewLocale" aria-label="Language"></select>
+          <button id="ResetStory" data-automation-id="stories.reset"></button>
+        </div>
+        <div id="StoryWorkspace" class="stories-workspace" style="flex-grow: 1">
+          <div class="stories-sidebar">
+            <input id="StorySearch" type="text" aria-label="Search stories">
+            <f-scroll id="StoryNavigationScroll" data-horizontal="Never" data-vertical="Auto"
+                      data-step-buttons="False" style="flex-grow: 1">
+              <f-control id="StoryList" type="ItemList" data-automation-id="stories.list"
+                         data-expand="both"></f-control>
+            </f-scroll>
+          </div>
+          <div class="stories-stage">
+            <span id="StoryTitle" class="stories-title"></span>
+            <f-scroll id="StoryCanvas" data-horizontal="Auto" data-vertical="Auto"
+                      data-follow-focus="True" data-step-buttons="False" style="flex-grow: 1">
+              <f-control id="PreviewHost" type="MarginContainer" data-expand="both"></f-control>
+            </f-scroll>
+          </div>
+          <f-scroll id="StoryControls" class="stories-controls" data-horizontal="Disabled" data-vertical="Auto"
+                    data-follow-focus="True" data-step-buttons="False">
+            <f-control id="ControlsHost" type="MarginContainer" data-expand="horizontal"></f-control>
+          </f-scroll>
+        </div>
+      </div>
+    </f-border>
+  </div>
+</body>
+</html>

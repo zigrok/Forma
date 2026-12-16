@@ -26,7 +26,7 @@ env:
   DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: 1
 
 jobs:
-  # Cheap repository-wide checks run once, not once per matrix leg, and fail the run before any runner-heavy job starts.
+  # The compliance result is an independent required check. This job produces no runtime inputs.
   lint:
     name: compliance and icons
     # Run reviewed fork contributions from a maintainer-owned branch.
@@ -41,11 +41,13 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
       - run: bash scripts/check-compliance.sh
+      - name: Test CI timing report
+        run: python3 scripts/test-report-ci-timing.py
       - name: Verify deterministic default theme icons
         run: dotnet run --project tools/Forma.IconPipeline/Forma.IconPipeline.csproj -- verify
 
   runtime:
-    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: ${{ matrix.runtime }} / ${{ matrix.os }}
     # Job names are stable so existing required status checks still match.
     strategy:
@@ -71,36 +73,26 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
-      - name: Unit and catalog inventory tests
+      - name: Unit, catalog inventory, and XAML tests
         shell: bash
         env:
           # Keep the production font budgets. The shared Linux host can briefly deschedule the test process.
           RETRY_EXTRA_PATTERN: >-
             ${{ runner.os == 'Linux' && 'Forma.FontLoadException : (Text shaping exceeded the 500 ms budget|Glyph rasterization exceeded the 100 ms budget)' || '' }}
-        run: bash scripts/retry.sh dotnet test tests/Forma.Tests/Forma.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-      - name: Forma XAML tests and sample host
+        # These suites share tooling outputs. Use one serial graph and pass Release to references outside the filter.
+        run: >-
+          bash scripts/retry.sh dotnet test Forma.Runtime.Tests.slnf --configuration Release -m:1
+          -p:FormaRuntime="$FORMA_RUNTIME" -p:ShouldUnsetParentConfigurationAndPlatform=false --nologo
+      - name: Forma XAML integration and sample host
         shell: bash
         run: |
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Tests/Forma.Xaml.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Tool.Tests/Forma.Xaml.Tool.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Game.Tests/Forma.Xaml.Game.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Compiler.Tests/Forma.Xaml.Compiler.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           bash scripts/retry.sh dotnet build tests/Forma.Xaml.Build.Integration/Forma.Xaml.Build.Integration.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           test -f "tests/Forma.Xaml.Build.Integration/obj/$FORMA_RUNTIME/Package/Release/net10.0/FormaXaml/compile.stamp"
           bash scripts/retry.sh dotnet build "samples/Forma.Xaml.Game.$FORMA_RUNTIME/Forma.Xaml.Game.$FORMA_RUNTIME.csproj" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet build "samples/Forma.QuickStart.$FORMA_RUNTIME/Forma.QuickStart.$FORMA_RUNTIME.csproj" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
       - name: Compile render tests
+        if: runner.os != 'Windows' || matrix.runtime != 'MonoGame'
         shell: bash
         run: dotnet build tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-      - name: Build selected catalog host
-        shell: bash
-        run: |
-          if [[ "$FORMA_RUNTIME" == "FNA" ]]; then
-            project="samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj"
-          else
-            project="samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj"
-          fi
-          dotnet build "$project" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
       - name: Install Linux graphics dependencies
         if: runner.os == 'Linux'
         run: |
@@ -119,6 +111,7 @@ jobs:
           SDL_VIDEODRIVER: ${{ matrix.runtime == 'FNA' && 'offscreen' || 'x11' }}
           FNA3D_FORCE_DRIVER: OpenGL
           FNA3D_OPENGL_WINDOW_DEPTHSTENCILFORMAT: None
+          RETRY_EXTRA_PATTERN: 'Forma\.FontLoadException: (Text shaping exceeded the 500 ms budget|Glyph rasterization exceeded the 100 ms budget)'
         run: |
           if [[ "$FORMA_RUNTIME" == "FNA" ]]; then
             env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES SvgBackend=Skia FormaRuntime=FNA xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/check-catalog-smoke.sh
@@ -148,6 +141,8 @@ jobs:
         if: runner.os == 'Linux' && matrix.runtime == 'MonoGame'
         shell: bash
         env:
+          # The selected MonoGame smoke built the same Release backend with Skia.
+          FORMA_PARITY_REUSE_MONOGAME: "1"
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: x11
           FormaCatalogViewportWidth: 800
@@ -160,7 +155,7 @@ jobs:
           if [[ "$FORMA_RUNTIME" == "MonoGame" ]]; then
             bash scripts/retry.sh env SvgBackend=Skia MonoGamePlatform=Windows CatalogBackend=WindowsDX FormaRuntime=MonoGame bash scripts/check-catalog-smoke.sh
             bash scripts/retry.sh env MonoGamePlatform=Windows bash scripts/check-quick-start.sh
-            bash scripts/retry.sh dotnet test tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows --nologo
+            bash scripts/retry.sh dotnet test tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -m:1 -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows --nologo
             bash scripts/retry.sh dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows -p:SvgBackend=Skia
           else
             bash scripts/retry.sh env SvgBackend=Skia FormaRuntime=FNA bash scripts/check-catalog-smoke.sh
@@ -178,6 +173,8 @@ jobs:
         if: runner.os == 'Windows' && matrix.runtime == 'MonoGame'
         shell: bash
         env:
+          # The selected MonoGame smoke built the same Release backend with Skia.
+          FORMA_PARITY_REUSE_MONOGAME: "1"
           FormaRenderParityCoverageTolerance: 0.15
           FormaRenderParityColorTolerance: 0.03
         run: SvgBackend=Skia MonoGamePlatform=Windows CatalogBackend=WindowsDX bash scripts/retry.sh bash scripts/check-catalog-render-parity.sh
@@ -203,6 +200,8 @@ jobs:
         if: runner.os == 'macOS' && matrix.runtime == 'MonoGame'
         shell: bash
         env:
+          # The selected MonoGame smoke built the same Release backend with Skia.
+          FORMA_PARITY_REUSE_MONOGAME: "1"
           FormaCatalogViewportWidth: 1024
           FormaCatalogViewportHeight: 646
         run: SvgBackend=Skia bash scripts/retry.sh bash scripts/check-catalog-render-parity.sh
@@ -247,6 +246,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: x11
+          FORMA_PACKAGE_RID_JOBS: "3"
           # The committed XNB bytes require the original font toolchain. Consumer and text tests still run.
           FORMA_SKIP_FONT_XNB_CMP: "1"
         run: bash scripts/retry.sh env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/test-package-consumer.sh
@@ -277,7 +277,7 @@ jobs:
           done
 
   html-fidelity:
-    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
@@ -322,7 +322,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build and validate native ThorVG
         run: |
-          bash scripts/retry.sh make thorvg-spike
+          MACOSX_DEPLOYMENT_TARGET=12.0 bash scripts/retry.sh make thorvg-spike
           THORVG_SANITIZE=true THORVG_ARTIFACTS_DIR="$RUNNER_TEMP/forma-thorvg-sanitized" make thorvg-spike
       - name: Validate managed, package, conformance, and GPU matrices
         run: |
@@ -336,4 +336,4 @@ jobs:
       - name: Validate ThorVG dynamic and static NativeAOT
         run: |
           bash scripts/retry.sh make thorvg-nativeaot
-          bash scripts/retry.sh make thorvg-static-host
+          bash scripts/retry.sh bash scripts/test-thorvg-static-host.sh --use-built-archive
