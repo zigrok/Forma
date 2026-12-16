@@ -86,7 +86,9 @@ assert_no_xaml_development_artifacts() {
     -iname 'AngleSharp*' -o \
     -iname 'Mono.Cecil*' -o \
     -iname 'Forma.Xaml.Build*' -o -iname 'Forma.Html.Build*' -o \
-    -iname 'Forma.Xaml.Compiler*' -o \
+    -iname 'Forma.Xaml.Compiler*' -o -iname 'Forma.Html.Compiler*' -o \
+    -iname 'Forma.ViewCompiler*' -o -iname 'Forma.View.Build*' -o -iname 'Forma.ViewEmitter*' -o \
+    -iname '*.formaview' -o -iname 'Forma.Html.HotReload*' -o \
     -iname 'Forma.Xaml.HotReload*' \) -print -quit | grep -q .; then
     printf 'Trimmed/AOT output contains a Forma XAML development artifact: %s\n' "$output_dir" >&2
     exit 1

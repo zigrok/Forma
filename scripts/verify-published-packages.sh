@@ -36,3 +36,12 @@ EOF
     --source "$package_source" --force --no-cache --nologo
   printf 'Restored %s %s from NuGet.org.\n' "$package_id" "$version"
 done < <(jq -r '.packages[].id' "$manifest_path")
+
+while IFS=$'\t' read -r package_id command; do
+  tool_directory="$verification_root/$package_id"
+  mkdir -p "$tool_directory"
+  NUGET_PACKAGES="$tool_directory/packages" dotnet tool install "$package_id" \
+    --tool-path "$tool_directory" --version "$version" --source "$package_source"
+  "$tool_directory/$command" --help >/dev/null
+  printf 'Installed %s %s from NuGet.org.\n' "$package_id" "$version"
+done < <(jq -r '.tools[] | [.id, .command] | @tsv' "$manifest_path")
