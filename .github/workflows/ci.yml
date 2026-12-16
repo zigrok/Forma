@@ -154,7 +154,7 @@ jobs:
           if [[ "$FORMA_RUNTIME" == "MonoGame" ]]; then
             bash scripts/retry.sh env SvgBackend=Skia MonoGamePlatform=Windows CatalogBackend=WindowsDX FormaRuntime=MonoGame bash scripts/check-catalog-smoke.sh
             bash scripts/retry.sh env MonoGamePlatform=Windows bash scripts/check-quick-start.sh
-            bash scripts/retry.sh dotnet test tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows --nologo
+            bash scripts/retry.sh dotnet test tests/Forma.RenderTests/Forma.RenderTests.csproj --configuration Release -m:1 -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows --nologo
             bash scripts/retry.sh dotnet run --project tests/Forma.SvgRenderSmoke/Forma.SvgRenderSmoke.csproj --configuration Release -p:FormaRuntime=MonoGame -p:MonoGamePlatform=Windows -p:SvgBackend=Skia
           else
             bash scripts/retry.sh env SvgBackend=Skia FormaRuntime=FNA bash scripts/check-catalog-smoke.sh
