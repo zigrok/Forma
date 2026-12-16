@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Forma.Stories.$(FormaRuntime)</PackageId>
+    <VersionPrefix>$(FormaVersion)</VersionPrefix>
+    <Description>Development browser for isolated Forma component stories.</Description>
+    <IsPackable>true</IsPackable>
+    <FormaXamlBuildConfiguration Condition="'$(FormaXamlBuildConfiguration)' == ''">Debug</FormaXamlBuildConfiguration>
+    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/net10.0/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="all"
+                      Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="all"
+                      Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
+    <ProjectReference Include="../Forma/Forma.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
+    <ProjectReference Include="../Forma.Xaml.Build/Forma.Xaml.Build.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath);Configuration=$(FormaXamlBuildConfiguration)"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <FormaWebView Include="StoryBrowserView.html" />
+    <None Include="../../README.md" Pack="true" PackagePath="" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <Import Project="../Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" />
+</Project>

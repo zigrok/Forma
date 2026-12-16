@@ -14,6 +14,7 @@
     <Project Path="src/Forma/Forma.csproj" />
     <Project Path="src/Forma.DynamicText/Forma.DynamicText.csproj" />
     <Project Path="src/Forma.Media/Forma.Media.csproj" />
+    <Project Path="src/Forma.Stories/Forma.Stories.csproj" />
     <Project Path="src/Forma.Svg.Compatibility/Forma.Svg.Compatibility.csproj" />
     <Project Path="src/Forma.Svg.ThorVG/Forma.Svg.ThorVG.csproj" />
     <Project Path="src/Forma.Svg/Forma.Svg.csproj" />
