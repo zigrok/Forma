@@ -233,9 +233,28 @@ namespace Forma
                 var shadow = _shadows[i];
                 if (shadow.Inset) DrawInsetShadow(context, shadow, outer, transform);
             }
-            if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default)
+            if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default && !HasOpaquePaintInsideCorners())
                 context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
+        }
+
+        private bool HasOpaquePaintInsideCorners()
+        {
+            // A solid rectangle without descendants or composition has a known paint extent.
+            // Other controls can paint beyond their layout bounds, so they keep the mask pass.
+            if (VisualChildren.Count != 1 ||
+                VisualChildren[0] is not ColorRect { Color.A: 255, Opacity: 1, Clip: null,
+                    RenderTransform: null, OutlineBrush: null, Effect: null, OpacityMask: null } child ||
+                child.VisualChildren.Count != 0)
+                return false;
+
+            var radius = MathF.Max(MathF.Max(CornerRadius.TopLeft, CornerRadius.TopRight),
+                MathF.Max(CornerRadius.BottomLeft, CornerRadius.BottomRight));
+            var inset = (int)MathF.Ceiling(MathF.Min(radius, MathF.Min(Size.X, Size.Y) * .5f)) + 1;
+            var interior = Bounds;
+            if (interior.Width <= 2 * inset || interior.Height <= 2 * inset) return false;
+            interior.Inflate(-inset, -inset);
+            return interior.Contains(child.Bounds);
         }
 
         private static Color PaintColor(Brush brush) =>

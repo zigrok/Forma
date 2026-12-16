@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Clipper2Lib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -76,7 +77,7 @@ namespace Forma
 
         private DrawingMesh GetFillMesh(DrawingPath path, Matrix transform, float tolerance, FillRule fillRule)
         {
-            var cacheable = path is { IsFrozen: true } && path.Commands.Count <= 128;
+            var cacheable = path is { IsFrozen: true } && path.CommandSpan.Length <= 128;
             var key = new FillKey(path, transform, tolerance, fillRule);
             if (cacheable && _cachedFills.TryGetValue(key, out var cached))
                 return cached;
@@ -193,6 +194,8 @@ namespace Forma
                 _state = state;
             }
         }
+
+        internal void ReplayCanvasCommands(Action draw) => _renderer.DrawCanvasVectorBatch(() => Isolate(draw));
 
         internal void DrawCanvas(Rectangle bounds, bool antialias, Action draw)
         {
@@ -330,7 +333,7 @@ namespace Forma
         internal void DrawClippedCapture(Texture2D source, Vector4 bounds, DrawingPath clipPath, Matrix clipTransform)
         {
             var key = new ClipKey(clipPath, clipTransform, bounds);
-            var cacheable = clipPath.IsFrozen && clipPath.Commands.Count <= 128;
+            var cacheable = clipPath.IsFrozen && clipPath.CommandSpan.Length <= 128;
             if (!cacheable || !_cachedImageClips.TryGetValue(key, out var mesh))
             {
                 var contours = DrawingPathFlattener.Flatten(clipPath, clipTransform, .25f);
@@ -539,6 +542,7 @@ namespace Forma
 
         /// <summary>The immutable-in-order command stream recorded for this path.</summary>
         public IReadOnlyList<DrawingPathCommand> Commands => _readOnlyCommands ??= _commands.AsReadOnly();
+        internal ReadOnlySpan<DrawingPathCommand> CommandSpan => CollectionsMarshal.AsSpan(_commands);
 
         /// <summary>Begins a contour at the supplied point.</summary>
         public DrawingPath MoveTo(Vector2 point)
@@ -984,7 +988,7 @@ namespace Forma
             var current = Vector2.Zero;
             var start = Vector2.Zero;
 
-            foreach (var command in path.Commands)
+            foreach (var command in path.CommandSpan)
             {
                 switch (command.Kind)
                 {

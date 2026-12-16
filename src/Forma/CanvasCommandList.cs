@@ -80,7 +80,7 @@ namespace Forma
             if (!float.IsFinite(origin.X) || !float.IsFinite(origin.Y)) throw new ArgumentOutOfRangeException(nameof(origin));
             if (_maximumStateDepth > drawing.RemainingStateDepth)
                 throw new InvalidOperationException("Canvas replay exceeds the remaining drawing state depth.");
-            drawing.Isolate(() => ReplayCommands(drawing, Matrix.CreateTranslation(origin.X, origin.Y, 0)));
+            drawing.ReplayCanvasCommands(() => ReplayCommands(drawing, Matrix.CreateTranslation(origin.X, origin.Y, 0)));
         }
 
         private void ReplayCommands(DrawingContext drawing, Matrix canvasOrigin)
