@@ -152,7 +152,7 @@ using (var reload = new ReloadService(context, Directory.GetCurrentDirectory(), 
 {
     const string reloadSource = "$reload_source";
     File.Copy(reloadSource + ".txt", reloadSource, overwrite: true);
-    Control current = new Container();
+    Control current = new Forma.Container();
     context.Add(current);
     using var registration = reload.Register(reloadSource, () => current, (oldView, replacement) =>
     {
@@ -210,7 +210,8 @@ CODE
             grep -q 'packaged reload passed' debug.log
             local opposite=Html
             [[ "$mode" == Html ]] && opposite=Xaml
-            if grep -Eqi "Forma\.$opposite\.|XamlX(\.IL\.Cecil)?\.dll" obj/project.assets.json; then
+            if grep -Eqi "Forma\.$opposite\.|XamlX(\.IL\.Cecil)?\.dll" obj/project.assets.json ||
+                { [[ "$mode" == Xaml ]] && grep -qi 'AngleSharp' obj/project.assets.json; }; then
                 printf 'Foreign frontend in isolated %s consumer\n' "$name" >&2
                 exit 1
             fi
