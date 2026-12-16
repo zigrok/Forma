@@ -7,10 +7,7 @@ the contract used by the runtime, compiler, MSBuild integration, command-line va
 server, tests, and samples. It supersedes the earlier v1 exclusions for templates, relative
 sources, selector combinators, items controls, and virtualization.
 
-Contracted syntax is not evidence that a rollout phase is complete. Implementation status and
-canonical fixture delivery are tracked in `plans/xaml-templates-items-and-virtualization-plan.md`;
-the runtime, compiler, tooling, tests, Catalog, and Signal Run must land a capability together
-before release. Unsupported contracted syntax is a diagnostic during development, never a runtime
+Document a capability as supported once the runtime, compiler, tooling, and executable examples pass together. Unsupported contracted syntax is a diagnostic during development, never a runtime
 reflection fallback.
 
 Forma XAML is a Forma-native declarative language built on XML and selected XAML 2006 concepts. It
@@ -600,9 +597,5 @@ identifiers are the kebab-case names prefixed with `catalog-`, such as `catalog-
 
 ## Canonical Syntax Fixtures
 
-The examples under **Proposed Capability Showcase** in
-`plans/xaml-templates-items-and-virtualization-plan.md` are canonical fixtures for this contract.
-Each must be copied into compiler golden tests, Catalog, and packed-consumer fixtures as its phase
-lands and then kept compiling. Syntax may change only when this contract, the plan fixture, and its
-typed behavior change together. The earlier declarative-XAML composition, resource, binding,
-trigger, and storyboard examples remain canonical where they do not conflict with this contract.
+The compiler tests, Catalog specimens, and packaged consumer fixtures provide executable examples.
+Update the language contract and its fixtures together when the syntax changes.

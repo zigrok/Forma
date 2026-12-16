@@ -90,7 +90,7 @@ internal static class AgentKit
     internal static string AuthoringText() => Authoring();
     internal static string ToolingText() => Tooling();
     internal static string TroubleshootingText() => Troubleshooting();
-    internal static IReadOnlyDictionary<string, string> DocFiles() => FormaHtmlReference.Files(Authoring(), Tooling(), Troubleshooting());
+    internal static IReadOnlyDictionary<string, string> DocFiles() => FormaHtmlReference.Files();
 
     private static string Authoring() => """
         # Authoring Forma views

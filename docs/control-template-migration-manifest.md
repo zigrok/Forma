@@ -3,7 +3,6 @@
 - Status: Phase 0 contract
 - Date: 2026-08-04
 - Scope: every concrete public `Control` type declared under `src/Forma`
-- Related plan: `plans/xaml-templates-items-and-virtualization-plan.md`, task 3
 
 ## Rules
 

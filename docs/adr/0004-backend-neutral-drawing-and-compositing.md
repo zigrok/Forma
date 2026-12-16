@@ -3,7 +3,6 @@
 - Status: Accepted
 - Date: 2026-08-04
 - Owners: Forma maintainers
-- Related plan: `plans/xaml-templates-items-and-virtualization-plan.md`, Phase 0 task 2
 
 ## Context
 

@@ -25,7 +25,6 @@ runtime/backend integrator (R), and contributor (C).
 | Page | Audience | Canonical topic | Status and destination |
 | --- | --- | --- | --- |
 | `README.md` | E, G, X | Product overview, runtime choice, validation entry points | Current repository front door |
-| `plans/README.md` | C | Plan ownership and lifecycle | Current internal planning index; excluded from the site |
 | `samples/Forma.Catalog/README.md` | E, G, A, C | Running and operating Catalog hosts | Current example guide |
 | `samples/Forma.Xaml.Game/README.md` | G, X | Signal Run sample, XAML ownership, hot reload | Current end-to-end example guide |
 | `src/Forma/README.md` | G | Minimal retained UI example | Stale MonoGame-only onboarding; merge into a future first-UI guide |
@@ -42,7 +41,7 @@ runtime/backend integrator (R), and contributor (C).
 | `docs/controls-and-containers.md` | G, X, A | Retained ownership, composition, projection, container choice | Current conceptual guide |
 | `docs/input-and-focus.md` | G, A, R | Pointer, focus, keyboard, text, clipboard, host adapters | Current conceptual guide |
 | `docs/styling-and-themes.md` | G, X, A | Theme inheritance, selectors, icons, templates | Current conceptual guide |
-| `docs/agent-design-guide.md` | G, X, A | Design language, pattern library, known limits, troubleshooting for agents | Current conceptual guide |
+| `docs/ui-design-guide.md` | G, X | Design language, input coverage, visual verification | Current conceptual guide |
 | `docs/html-css-dialect.md` | G, X, A | The strict HTML and CSS authoring dialect, its mappings, differences from browsers and tooling | Current conceptual guide |
 | `docs/design-system-fcss.md` | G, X, A | Starter design system in standard CSS | Current conceptual guide; `docs/examples/design-system.css` is tested |
 | `docs/data-binding.md` | G, X, A | Task-focused compiled binding workflow | Current conceptual guide; language contract owns syntax |
