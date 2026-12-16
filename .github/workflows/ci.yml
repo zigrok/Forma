@@ -73,18 +73,19 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
-      - name: Unit and catalog inventory tests
+      - name: Unit, catalog inventory, and XAML tests
         shell: bash
         env:
           # Keep the production font budgets. The shared Linux host can briefly deschedule the test process.
           RETRY_EXTRA_PATTERN: >-
             ${{ runner.os == 'Linux' && 'Forma.FontLoadException : (Text shaping exceeded the 500 ms budget|Glyph rasterization exceeded the 100 ms budget)' || '' }}
-        run: bash scripts/retry.sh dotnet test tests/Forma.Tests/Forma.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-      - name: Forma XAML tests and sample host
+        # These suites share tooling outputs. Use one serial graph and pass Release to references outside the filter.
+        run: >-
+          bash scripts/retry.sh dotnet test Forma.Runtime.Tests.slnf --configuration Release -m:1
+          -p:FormaRuntime="$FORMA_RUNTIME" -p:ShouldUnsetParentConfigurationAndPlatform=false --nologo
+      - name: Forma XAML integration and sample host
         shell: bash
         run: |
-          # Resolve the shared compiler, tooling and runtime graph in one MSBuild invocation.
-          bash scripts/retry.sh dotnet test Forma.Xaml.Tests.slnf --configuration Release -m:1 -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           bash scripts/retry.sh dotnet build tests/Forma.Xaml.Build.Integration/Forma.Xaml.Build.Integration.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           test -f "tests/Forma.Xaml.Build.Integration/obj/$FORMA_RUNTIME/Package/Release/net10.0/FormaXaml/compile.stamp"
           bash scripts/retry.sh dotnet build "samples/Forma.Xaml.Game.$FORMA_RUNTIME/Forma.Xaml.Game.$FORMA_RUNTIME.csproj" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
