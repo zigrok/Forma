@@ -1966,20 +1966,34 @@ namespace Forma
             get => _rootSubfolder;
             set => SetRootSubfolder(value);
         }
+        /// <summary>The inner padding at the edge of the file dialog, clamped to 4 through 24 logical pixels.</summary>
         public int DialogInset { get => _dialogInset; set => ChangeSpacing(ref _dialogInset, value, nameof(DialogInset), 4, 24); }
+        /// <summary>The height of file-dialog controls, clamped to 26 through 48 logical pixels.</summary>
         public int ControlHeight { get => _controlHeight; set => ChangeSpacing(ref _controlHeight, value, nameof(ControlHeight), 26, 48); }
+        /// <summary>The spacing between file-dialog controls, clamped to 2 through 12 logical pixels.</summary>
         public int ControlGap { get => _controlGap; set => ChangeSpacing(ref _controlGap, value, nameof(ControlGap), 2, 12); }
+        /// <summary>The width of the location sidebar when there is room, clamped to 120 through 230 logical pixels.</summary>
         public int SidebarWidth { get => _sidebarWidth; set => ChangeSpacing(ref _sidebarWidth, value, nameof(SidebarWidth), 120, 230); }
+        /// <summary>The title size in logical pixels.</summary>
         public float TitleFontSize { get; set; } = 20;
+        /// <summary>The corner radius used for the dialog panels.</summary>
         public int PanelCornerRadius { get; set; } = 10;
+        /// <summary>The corner radius used for interactive control chrome.</summary>
         public int ControlCornerRadius { get; set; } = 6;
+        /// <summary>An optional override for file-dialog control backgrounds.</summary>
         public Color? ControlBackgroundColor { get; set; }
+        /// <summary>An optional override for file-dialog control borders.</summary>
         public Color? ControlBorderColor { get; set; }
+        /// <summary>An optional override for the highlight on active file-dialog controls.</summary>
         public Color? ControlActiveColor { get; set; }
         internal UIFont FileFont => ResolveStyledDialogFont();
+        /// <summary>An optional override for the file list background.</summary>
         public Color? EntriesBackgroundColor { get; set; }
+        /// <summary>An optional override for the file list border.</summary>
         public Color? EntriesBorderColor { get; set; }
+        /// <summary>An optional override for the selected entry background.</summary>
         public Color? EntrySelectionColor { get; set; }
+        /// <summary>An optional override for the focused entry highlight.</summary>
         public Color? EntryFocusColor { get; set; }
         internal int DialogTitleHeight => ControlHeight + ControlGap;
         private int NavigationTop => DialogTitleHeight + ControlGap;

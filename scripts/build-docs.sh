@@ -26,11 +26,15 @@ if [[ "$mode" == "check" ]]; then
   bash scripts/check-runtime-parity.sh
 fi
 
-projects=(Forma Forma.Accessibility Forma.DynamicText Forma.Media Forma.Svg Forma.Svg.ThorVG Forma.Xaml.HotReload)
+projects=(Forma Forma.Accessibility Forma.DynamicText Forma.Media Forma.Stories Forma.Svg Forma.Svg.ThorVG Forma.Xaml.HotReload)
+assemblies=()
 for project in "${projects[@]}"; do
   dotnet build "src/$project/$project.csproj" \
     --configuration Release -p:FormaRuntime=MonoGame -p:SourceRevisionId="$docs_revision" \
     -m:1 --no-incremental --nologo
+  assembly="$project"
+  if [[ "$project" == Forma.Svg ]]; then assembly=Forma.Svg.Skia; fi
+  assemblies+=("src/$project/bin/MonoGame/Release/net10.0/$assembly.dll")
 done
 
 rm -rf "$generated_root" "$api_root" "$site_root"
@@ -75,7 +79,7 @@ dotnet docfx build "$docfx_config" --warningsAsErrors
 
 dotnet run --project tools/Forma.AssemblyInspector/Forma.AssemblyInspector.csproj -- \
   docs-coverage "$api_root" "$site_root" samples/Forma.Catalog/Stories/Controls \
-  27.65 11.57 docs/reference/documentation-baseline.json "$site_root/control-coverage.json"
+  27.65 11.57 docs/reference/documentation-baseline.json "$site_root/control-coverage.json" "${assemblies[@]}"
 dotnet run --project tools/Forma.AssemblyInspector/Forma.AssemblyInspector.csproj -- \
   control-families "$api_root" "$site_root" docs/reference/control-families.json
 

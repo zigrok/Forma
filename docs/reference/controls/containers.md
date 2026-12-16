@@ -19,6 +19,7 @@ logical versus visual parentage.
 | Scrolling | [ScrollContainer](xref:Forma.ScrollContainer), [ScrollPresenter](xref:Forma.ScrollPresenter), [ScrollBar](xref:Forma.ScrollBar), [HScrollBar](xref:Forma.HScrollBar), [VScrollBar](xref:Forma.VScrollBar) |
 | Splitting | [SplitContainer](xref:Forma.SplitContainer), [HSplitContainer](xref:Forma.HSplitContainer), [VSplitContainer](xref:Forma.VSplitContainer), [SplitContainerDragger](xref:Forma.SplitContainerDragger), [SplitContainerMultiDragger](xref:Forma.SplitContainerMultiDragger) |
 | Disclosure/pages | [FoldableContainer](xref:Forma.FoldableContainer), [TabContainer](xref:Forma.TabContainer) |
+| Component previews | [StoryBrowserView](xref:Forma.Stories.StoryBrowserView) in the optional [Forma Stories package](../../stories.md) |
 
 `GridContainer.Columns` clamps to at least one. `BoxContainer` defaults to vertical orientation and
 theme-derived separation. `ContentControl` accepts one content value. Presenter and dragger types are

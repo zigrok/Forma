@@ -27,8 +27,11 @@ namespace Forma
         // integer-snapping default of 1 - so setting a fractional Value like 0.37 isn't silently rounded.
         public ProgressBar() { Step = 0.01f; }
         public bool ShowPercentage { get; set; } = true;
+        /// <summary>The progress fill color. Null uses the active theme.</summary>
         public Color? FillColor { get; set; }
+        /// <summary>The unfilled track color. Null uses the active theme.</summary>
         public Color? TrackColor { get; set; }
+        /// <summary>The track outline color. Null uses the active theme.</summary>
         public Color? TrackBorderColor { get; set; }
 
         /// <summary>Minimum track height in logical pixels. Defaults to 20.</summary>

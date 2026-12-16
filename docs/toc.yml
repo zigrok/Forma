@@ -4,6 +4,8 @@
   items:
     - name: First UI in C#
       href: getting-started/csharp-first-ui.md
+    - name: First UI in HTML and CSS
+      href: getting-started/html-first-ui.md
     - name: First UI in XAML
       href: getting-started/xaml-first-ui.md
 - name: Concepts
@@ -18,8 +20,14 @@
       href: styling-and-themes.md
     - name: Designing screens with an agent
       href: agent-design-guide.md
-    - name: HTML and CSS dialect
+    - name: HTML and CSS authoring
       href: html-css-dialect.md
+    - name: HTML and CSS reference
+      href: html-css-reference.md
+    - name: HTML and CSS support matrix
+      href: html-css-support-matrix.md
+    - name: HTML and CSS cookbook
+      href: html-css-cookbook.md
     - name: A design system in CSS
       href: design-system-fcss.md
     - name: Data binding
@@ -28,6 +36,8 @@
       href: resource-lifetime.md
     - name: Forma Stories
       href: stories.md
+    - name: File dialog in HTML and CSS
+      href: file-dialog.md
 - name: Troubleshooting
   items:
     - name: Start here
@@ -40,6 +50,10 @@
       href: troubleshooting/rendering-and-assets.md
     - name: UI frame spikes
       href: troubleshooting/ui-performance.md
+    - name: UI testing
+      href: reference/testing.md
+    - name: Accessibility
+      href: reference/accessibility.md
 - name: Control reference
   items:
     - name: Family overview

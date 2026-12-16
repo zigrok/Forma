@@ -10,6 +10,8 @@ using System.Threading;
 namespace Forma
 {
     /// <summary>Cold atlas requests that used the supplied mask or used the outline fallback.</summary>
+    /// <param name="Hits">Requests served by a matching precomputed mask.</param>
+    /// <param name="Fallbacks">Requests that required the ordinary outline rasterizer.</param>
     public readonly record struct DynamicGlyphMaskDiagnostics(long Hits, long Fallbacks);
 
     /// <summary>An optional, immutable, versioned source of precomputed single-channel glyph coverage.</summary>
@@ -17,6 +19,7 @@ namespace Forma
     /// paint only. Forma continues to shape text and draw and recover atlas textures through the normal path.</remarks>
     public sealed class DynamicGlyphMaskSource
     {
+        /// <summary>The largest accepted encoded glyph mask pack, in bytes.</summary>
         public const int MaximumPackBytes = 8 * 1024 * 1024;
         private const int HeaderBytes = 64;
         private const int AxisBytes = 8;
@@ -25,7 +28,9 @@ namespace Forma
         private const int MaximumRows = 16_384;
         private const int MaximumMaskDimension = 512;
         private const int MaximumMaskPixels = 65_536;
+        /// <summary>The maximum number of packs in one combined mask source.</summary>
         public const int MaximumCombinedPacks = 16;
+        /// <summary>The maximum total encoded size of the packs in one combined mask source, in bytes.</summary>
         public const int MaximumCombinedBytes = 32 * 1024 * 1024;
         private static long _lastSourceId;
 

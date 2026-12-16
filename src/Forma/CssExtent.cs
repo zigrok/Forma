@@ -45,6 +45,7 @@ public readonly record struct CssExtent
     // CSS clamp resolves in favor of the lower bound when it exceeds the upper bound.
     private float Bound(float value) => MathF.Max(_minimum, MathF.Min(_maximum, value));
 
+    /// <summary>Parses auto, logical pixel lengths, viewport lengths, and the supported clamp and calc forms.</summary>
     public static bool TryParse(string text, out CssExtent extent)
     {
         extent = default;

@@ -36,6 +36,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
     private Action<int>? _applyLocale;
     private readonly int[] _widths = [0, 640, 960, 1280];
 
+    /// <summary>Loads the browser's compiled layout with default English labels.</summary>
     public StoryBrowserView()
     {
         FormaXamlLoader.Load(this);
@@ -91,8 +92,10 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         SetLabels("Forma Stories", "Search stories", "Reset story", "Fit preview");
     }
 
+    /// <summary>The selected story ID, or null when the browser has no stories.</summary>
     public string? SelectedStoryId => _selected?.Id;
 
+    /// <summary>Updates the visible and accessible labels without changing the selected story.</summary>
     public void SetLabels(string title, string search, string reset, string fit,
         string width = "Preview width", string scale = "UI scale", string locale = "Language")
     {
@@ -110,12 +113,14 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         _width.Select(widthIndex);
     }
 
+    /// <summary>Shows the supplied UI scale choices and passes changes to the host by index.</summary>
     public void ConfigureScale(IReadOnlyList<string> options, int selected, Action<int> apply)
     {
         Configure(_scale, options, selected);
         _applyScale = apply;
     }
 
+    /// <summary>Shows the supplied language choices and passes changes to the host by index.</summary>
     public void ConfigureLocale(IReadOnlyList<string> options, int selected, Action<int> apply)
     {
         Configure(_locale, options, selected);
@@ -131,6 +136,8 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         button.Select(button.Visible ? selected : -1);
     }
 
+    /// <summary>Replaces the story list and mounts the preferred, previously selected, or first available story.</summary>
+    /// <exception cref="ArgumentException">A story ID is empty or occurs more than once.</exception>
     public void SetStories(IEnumerable<Story> stories, string? preferredId = null)
     {
         var entries = stories.ToArray();
@@ -155,6 +162,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         RefreshNavigation();
     }
 
+    /// <summary>Selects a story by ID. Returns false and keeps the current selection if the ID is unknown.</summary>
     public bool Select(string id)
     {
         var next = _stories.FirstOrDefault(story => story.Id == id);
@@ -165,6 +173,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         return true;
     }
 
+    /// <summary>Recreates the selected preview and its fixture state.</summary>
     public void Reset()
     {
         if (_selected is not null)
@@ -183,6 +192,7 @@ public sealed class StoryBrowserView : Container, IXamlUpdateParticipant
         _preview?.Update?.Invoke(time);
     }
 
+    /// <summary>Fits the browser layout to the available area.</summary>
     protected override void ArrangeChildren() => FitChildInRect(_layout, Vector2.Zero, Size, rtl: false);
 
     private void RefreshNavigation()
