@@ -490,6 +490,16 @@ namespace Forma.Xaml
 
         internal bool HasPseudoStateDependencies { get; }
 
+        internal bool CanMatchSubjectType(Type controlType)
+        {
+            for (var index = 0; index < Arms.Count; index++)
+            {
+                var typeName = Arms[index].Subject.TypeName;
+                if (typeName == null || MatchesType(controlType, typeName)) return true;
+            }
+            return false;
+        }
+
         internal bool CouldDependOnAncestor(Control control)
         {
             for (var index = 0; index < Arms.Count; index++)
@@ -924,6 +934,9 @@ namespace Forma.Xaml
 
         private sealed class ControlRegistration
         {
+            public ControlRegistration(int[] subjectTypeCandidates) => SubjectTypeCandidates = subjectTypeCandidates;
+
+            public readonly int[] SubjectTypeCandidates;
             public readonly Dictionary<int, AppliedStyle> Applied = new Dictionary<int, AppliedStyle>();
             public EventHandler ClassesChanged;
             public bool IsAttached = true;
@@ -954,6 +967,7 @@ namespace Forma.Xaml
         private readonly EventHandler<ControlParentChangedEventArgs> _parentChanged;
         private readonly EventHandler _rootContextChanged;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
+        private readonly Dictionary<Type, int[]> _candidatesBySubjectType = new();
         private UIContext _context;
         private List<Control> _childSnapshots;
         private Queue<(Control Control, ControlRegistration Registration)> _pendingEvaluations;
@@ -995,7 +1009,7 @@ namespace Forma.Xaml
         private void AttachTree(Control control)
         {
             if (_disposed || _controls.ContainsKey(control)) return;
-            var registration = new ControlRegistration();
+            var registration = new ControlRegistration(GetStylesForSubjectType(control.GetType()));
             _controls.Add(control, registration);
             Subscribe(control, registration);
             Evaluate(control, registration);
@@ -1006,6 +1020,19 @@ namespace Forma.Xaml
                 var child = children[index];
                 if (ReferenceEquals(child.VisualParent, control)) AttachTree(child);
             }
+        }
+
+        internal int[] GetStylesForSubjectType(Type controlType)
+        {
+            // A control's CLR type and each selector's subject types stay fixed.
+            // Keep declaration order and any rule with an arm that could match.
+            if (_candidatesBySubjectType.TryGetValue(controlType, out var cached)) return cached;
+            var candidates = new List<int>();
+            for (var index = 0; index < _styles.Length; index++)
+                if (_styles[index].Selector.CanMatchSubjectType(controlType)) candidates.Add(index);
+            var filtered = candidates.Count == _styles.Length ? null : candidates.ToArray();
+            _candidatesBySubjectType.Add(controlType, filtered);
+            return filtered;
         }
 
         private void DetachTree(Control control)
@@ -1223,6 +1250,7 @@ namespace Forma.Xaml
             Control changedAncestor, int[] candidateStyles)
         {
             using var timing = control.Context?.FrameRecorder?.Measure(UIWorkKind.StyleEvaluation) ?? default;
+            candidateStyles ??= registration.SubjectTypeCandidates;
             var count = candidateStyles?.Length ?? _styles.Length;
             for (var indexInSet = 0; registration.IsAttached && indexInSet < count; indexInSet++)
             {
