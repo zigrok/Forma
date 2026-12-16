@@ -20,13 +20,12 @@ namespace Forma.Xaml
             if (string.IsNullOrWhiteSpace(selector)) throw new ArgumentException("A selector is required.", nameof(selector));
             var parsed = StyleSelector.Parse(selector);
             var matches = new List<Control>();
-            var state = new StyleControlState();
             Walk(root);
             return matches;
 
             void Walk(Control control)
             {
-                if (parsed.TryMatch(control, root, _ => state, out _)) matches.Add(control);
+                if (parsed.TryMatch(control, root, out _)) matches.Add(control);
                 foreach (var child in control.VisualChildren) Walk(child);
             }
         }
