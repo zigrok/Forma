@@ -3,10 +3,14 @@
 
 using System.Diagnostics;
 using System.Text.Json;
+#if FORMA_HTML_TOOL
+using Forma.Html.Compiler;
+namespace Forma.Html.Tool;
+#else
+using Forma.Authoring;
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
-
 namespace Forma.Xaml.Tool;
+#endif
 
 internal static class Program
 {
@@ -30,14 +34,15 @@ internal static class Program
 #if !FORMA_HTML_TOOL
                 "schema" => Schema(args.Skip(1).ToArray()),
                 "lsp" => Lsp(args.Skip(1).ToArray()),
-#endif
+#else
                 "format" => RetiredFormat(args.Skip(1).ToArray()),
                 "docs" => Docs(args.Skip(1).ToArray()),
-                "preview" => Preview(args.Skip(1).ToArray()),
                 "inspect" => InspectCommand.Run(args.Skip(1).ToArray()),
                 "agent" => AgentCommands.Run(args.Skip(1).ToArray()),
                 "mcp" => McpServer.Run(),
                 "new" => NewCommand.Run(args.Skip(1).ToArray()),
+#endif
+                "preview" => Preview(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(0),
                 _ => Usage(),
             };
@@ -51,27 +56,29 @@ internal static class Program
 
     private static int Validate(string[] args)
     {
-        var options = ToolOptions.Parse(args, allowProjectWebViews: true);
-        if (options.Paths.Count == 0) return Usage();
-        var projectViews = options.ProjectWebViews ? DiscoverProjectWebViews(options.Paths, options.Configuration).Distinct().ToArray() : [];
-        var projectViewPaths = projectViews.Select(view => view.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
 #if FORMA_HTML_TOOL
-        var explicitFiles = options.ProjectWebViews ? [] : DiscoverFiles(options.Paths);
+        var options = ToolOptions.Parse(args, allowProjectWebViews: true);
 #else
-        var explicitFiles = DiscoverFiles(options.Paths);
+        var options = ToolOptions.Parse(args);
 #endif
-        var sources = explicitFiles
-            .Where(path => !projectViewPaths.Contains(path))
-            .Select(path => new ValidationSource(path))
-            .Concat(projectViews)
-            .ToArray();
+        if (options.Paths.Count == 0) return Usage();
+#if FORMA_HTML_TOOL
+        var sources = options.ProjectWebViews
+            ? DiscoverProjectWebViews(options.Paths, options.Configuration).Distinct().ToArray()
+            : DiscoverFiles(options.Paths).Select(path => new ValidationSource(path)).ToArray();
+#else
+        var sources = DiscoverFiles(options.Paths).Select(path => new ValidationSource(path)).ToArray();
+#endif
         var diagnostics = ValidateSources(sources, options.RequireCompiledBindings);
         WriteDiagnostics(diagnostics, options.Format);
         var failed = diagnostics.Any(diagnostic => diagnostic.Severity == FormaDiagnosticSeverity.Error);
-        if (!options.Layout) return failed ? 1 : 0;
-        return failed ? 1 : LayoutCheck(options, sources.Select(source => source.Path).Distinct(StringComparer.OrdinalIgnoreCase));
+#if FORMA_HTML_TOOL
+        if (options.Layout && !failed) return LayoutCheck(options, sources.Select(source => source.Path).Distinct(StringComparer.OrdinalIgnoreCase));
+#endif
+        return failed ? 1 : 0;
     }
 
+#if FORMA_HTML_TOOL
     // forma-xaml validate --layout <View.html> [--lang l] [--scale n] [--size WxH]: after the markup validates, the project's layout host lays the
     // view out with the application's types and prints what is clipped or overflowing (Forma's UIContext.FindLayoutProblems). The host is the
     // "layoutHost" script in forma-preview.json, run as: <script> <view> [--lang l] [--scale n] [--size WxH]; exit 0 means no problems.
@@ -96,6 +103,8 @@ internal static class Program
         process.WaitForExit();
         return process.ExitCode;
     }
+
+#endif
 
     private static int Watch(string[] args)
     {
@@ -133,11 +142,16 @@ internal static class Program
     {
         var rest = args.ToList();
         var outputIndex = rest.FindIndex(a => a is "-o" or "--output");
-        if (rest.Count == 0 || outputIndex < 0 || outputIndex + 1 >= rest.Count) { Console.Error.WriteLine($"usage: {Command} preview <View.html> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n] [--overlay]"); return 2; }
+        if (rest.Count == 0 || outputIndex < 0 || outputIndex + 1 >= rest.Count) { Console.Error.WriteLine($"usage: {Command} preview <view> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n] [--overlay]"); return 2; }
         var output = Path.GetFullPath(rest[outputIndex + 1]);
         rest.RemoveRange(outputIndex, 2);
         var view = Path.GetFullPath(rest[0]);
         rest.RemoveAt(0);
+        if (!IsPreviewFile(view))
+        {
+            Console.Error.WriteLine($"Expected a {FormatName} view.");
+            return 2;
+        }
         if (!File.Exists(view)) { Console.Error.WriteLine($"{view}: file not found."); return 2; }
         var diagnostics = ValidateFiles(new[] { view }, requireCompiledBindings: false);
         if (diagnostics.Any(d => d.Severity == FormaDiagnosticSeverity.Error))
@@ -165,7 +179,8 @@ internal static class Program
         return process.ExitCode;
     }
 
-    // forma-xaml docs --out <dir> [--check]: writes (or checks) the generated dialect reference, support matrix, cookbook and editor custom data.
+#if FORMA_HTML_TOOL
+    // forma-html docs --out <dir> [--check]: writes (or checks) the generated dialect reference, support matrix, cookbook and editor custom data.
     private static int Docs(string[] args)
     {
         var check = args.Contains("--check");
@@ -200,6 +215,7 @@ internal static class Program
         return 1;
     }
 
+#else
     private static int Schema(string[] args)
     {
         if (args.Length != 0 && args is not ["--json"]) return Usage();
@@ -259,7 +275,6 @@ internal static class Program
         return 0;
     }
 
-#if !FORMA_HTML_TOOL
     private static int Lsp(string[] args)
     {
         if (args is not ["--stdio"]) return Usage();
@@ -284,16 +299,19 @@ internal static class Program
         foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
         {
             var file = source.Path;
+#if FORMA_HTML_TOOL
             if (FormaHtmlSources.IsLegacy(file))
             {
                 diagnostics.Add(FormaHtmlSources.LegacyDiagnostic(file));
                 continue;
             }
+#endif
             if (!File.Exists(file))
             {
-                diagnostics.Add(new FormaDiagnostic(FormaDiagnosticCodes.XmlSyntax, FormaDiagnosticSeverity.Error, "File does not exist.", new FormaSourceLocation(file, 1, 1)));
+                diagnostics.Add(new FormaDiagnostic("FORMA1001", FormaDiagnosticSeverity.Error, "File does not exist.", new FormaSourceLocation(file, 1, 1)));
                 continue;
             }
+#if FORMA_HTML_TOOL
             var extension = Path.GetExtension(file);
             if (IsWebSource(extension))
             {
@@ -302,16 +320,21 @@ internal static class Program
                 continue;
             }
 
-#if FORMA_HTML_TOOL
             diagnostics.Add(new FormaDiagnostic("FHTML1008", FormaDiagnosticSeverity.Error,
                 "Expected a Forma HTML view or CSS stylesheet.", new FormaSourceLocation(file, 1, 1)));
 #else
+            if (!IsPreviewFile(file))
+            {
+                diagnostics.Add(new FormaDiagnostic("FORMA1002", FormaDiagnosticSeverity.Error, "Expected a Forma XAML view.", new FormaSourceLocation(file, 1, 1)));
+                continue;
+            }
             diagnostics.AddRange(parser.Parse(File.ReadAllText(file), file, new FormaXamlParseOptions { RequireCompiledBindings = requireCompiledBindings }).Diagnostics);
 #endif
         }
         return diagnostics;
     }
 
+#if FORMA_HTML_TOOL
     // Evaluated web views use their declaring project. Explicit paths use the nearest project.
     internal static (FormaHtmlResult Result, string RelativePath) ConvertWebSource(string file, string? projectRoot = null)
     {
@@ -328,13 +351,15 @@ internal static class Program
         return (result, relative);
     }
 
+#endif
+
     internal static IEnumerable<string> DiscoverFiles(IEnumerable<string> paths)
     {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var input in paths)
         {
             var path = Path.GetFullPath(input);
-            if (File.Exists(path) && IsValidationFile(path)) files.Add(path);
+            if (File.Exists(path) && !path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)) files.Add(path);
             else
             {
                 var directory = Directory.Exists(path) ? path : File.Exists(path) && Path.GetExtension(path).Equals(".csproj", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path)! : null;
@@ -348,6 +373,7 @@ internal static class Program
         return files;
     }
 
+#if FORMA_HTML_TOOL
     private static IEnumerable<ValidationSource> DiscoverProjectWebViews(IEnumerable<string> paths, string? configuration)
     {
         var projects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -400,18 +426,21 @@ internal static class Program
         }
     }
 
-    private static bool IsDirectorySource(string path) =>
-#if FORMA_HTML_TOOL
-        IsWebSource(Path.GetExtension(path)) || FormaHtmlSources.IsLegacy(path);
-#else
-        path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || FormaHtmlSources.IsLegacy(path);
-#endif
-
-    private static bool IsValidationFile(string path) =>
-        path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || IsWebSource(Path.GetExtension(path)) || FormaHtmlSources.IsLegacy(path);
-
     private static bool IsWebSource(string extension) =>
         extension.Equals(".html", StringComparison.OrdinalIgnoreCase) || extension.Equals(".css", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDirectorySource(string path) => FormaHtmlSources.IsLegacy(path);
+
+    private static bool IsValidationFile(string path) =>
+        IsWebSource(Path.GetExtension(path)) || IsDirectorySource(path);
+
+    private static bool IsPreviewFile(string path) =>
+        path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || FormaHtmlSources.IsLegacy(path);
+#else
+    private static bool IsDirectorySource(string path) => IsPreviewFile(path);
+    private static bool IsValidationFile(string path) => IsPreviewFile(path);
+    private static bool IsPreviewFile(string path) => path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase);
+#endif
 
     private static void WriteDiagnostics(IReadOnlyList<FormaDiagnostic> diagnostics, string format)
     {
@@ -440,19 +469,21 @@ internal static class Program
     private static int Usage(int exitCode = 2)
     {
         Console.Error.WriteLine($"Usage: {Command} validate [--format human|json|sarif] [--require-compiled-bindings] <project|directory|file...>");
+        Console.Error.WriteLine($"       {Command} watch [--once] [--format human|json|sarif] <project|directory|file...>");
+#if FORMA_HTML_TOOL
         Console.Error.WriteLine($"       {Command} validate --project-web-views [--configuration <name>] <project|directory>");
         Console.Error.WriteLine($"       {Command} validate --layout [--lang l] [--scale n] [--size WxH] <View.html>");
-        Console.Error.WriteLine($"       {Command} watch [--once] [--format human|json|sarif] <project|directory|file...>");
-#if !FORMA_HTML_TOOL
-        Console.Error.WriteLine($"       {Command} schema [--json]");
-        Console.Error.WriteLine($"       {Command} lsp --stdio");
-#endif
         Console.Error.WriteLine($"       {Command} preview <View.html> -o <out.png> [--state s] [--lang l] [--size WxH] [--scale n]");
         Console.Error.WriteLine(InspectCommand.Usage);
         Console.Error.WriteLine($"       {Command} docs --out <dir> [--check]");
         Console.Error.WriteLine($"       {Command} agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user]");
         Console.Error.WriteLine($"       {Command} mcp");
         Console.Error.WriteLine($"       {Command} new screen <Name> [--dir <directory>] [--namespace <Namespace>]");
+#else
+        Console.Error.WriteLine($"       {Command} preview <View.xaml> -o <out.png>");
+        Console.Error.WriteLine($"       {Command} schema [--json]");
+        Console.Error.WriteLine($"       {Command} lsp --stdio");
+#endif
         return exitCode;
     }
 

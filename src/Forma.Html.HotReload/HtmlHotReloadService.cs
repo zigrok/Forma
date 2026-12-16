@@ -4,7 +4,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 
 namespace Forma.Html.HotReload;
 

@@ -6,63 +6,13 @@ using System.Text.RegularExpressions;
 using System.Text;
 using AngleSharp.Css.Parser;
 
-namespace Forma.Xaml.Compiler.Html;
+using Forma.Authoring;
 
-/// <summary>Maps lines of the generated XAML back to the HTML or CSS location that produced them.</summary>
-public sealed class FormaHtmlSourceMap
-{
-    private readonly SortedDictionary<int, (string? Path, int Line, int Column)> _lines = new();
-
-    /// <summary>Project-relative paths of the stylesheets the view links; a change to one of them reconverts the view.</summary>
-    public List<string> Dependencies { get; } = new();
-
-    internal void Add(int generatedLine, int line, int column, string? path = null) => _lines[generatedLine] = (path, line, column);
-
-    public FormaSourceLocation? Map(string htmlPath, int generatedLine)
-    {
-        (string? Path, int Line, int Column)? best = null;
-        foreach (var pair in _lines)
-        {
-            if (pair.Key > generatedLine) break;
-            best = pair.Value;
-        }
-
-        return best is { } found ? new FormaSourceLocation(found.Path ?? htmlPath, found.Line, found.Column) : null;
-    }
-
-    public string Serialize(string htmlPath) =>
-        "source=" + htmlPath + "\n" + string.Concat(Dependencies.Select(d => "dep=" + d + "\n")) +
-        string.Join('\n', _lines.Select(p => $"{p.Key}\t{p.Value.Line}\t{p.Value.Column}\t{p.Value.Path}"));
-
-    /// <summary>Reads a sidecar written by <see cref="Serialize"/>; returns null when the text is not a map.</summary>
-    public static (string HtmlPath, FormaHtmlSourceMap Map)? Parse(string text)
-    {
-        var lines = text.Split('\n');
-        if (lines.Length == 0 || !lines[0].StartsWith("source=", StringComparison.Ordinal)) return null;
-        var map = new FormaHtmlSourceMap();
-        foreach (var line in lines.Skip(1))
-        {
-            if (line.StartsWith("dep=", StringComparison.Ordinal)) { map.Dependencies.Add(line.Substring(4)); continue; }
-            var parts = line.Split('\t');
-            if (parts.Length >= 3 && int.TryParse(parts[0], out var gen) && int.TryParse(parts[1], out var src) && int.TryParse(parts[2], out var col))
-                map.Add(gen, src, col, parts.Length > 3 && parts[3].Length > 0 ? parts[3] : null);
-        }
-
-        return (lines[0].Substring("source=".Length), map);
-    }
-
-    /// <summary>Points a diagnostic from the generated XAML back at the HTML or CSS that produced it, when a sidecar map exists.</summary>
-    public static FormaSourceLocation Remap(FormaSourceLocation location)
-    {
-        var sidecar = location.FilePath + ".fhtmlmap";
-        if (!System.IO.File.Exists(sidecar) || Parse(System.IO.File.ReadAllText(sidecar)) is not { } parsed) return location;
-        return parsed.Map.Map(parsed.HtmlPath, location.Line) ?? new FormaSourceLocation(parsed.HtmlPath, 1, 1);
-    }
-}
+namespace Forma.Html.Compiler;
 
 public sealed class FormaHtmlResult
 {
-    public FormaHtmlResult(string xaml, IReadOnlyList<FormaDiagnostic> diagnostics, FormaHtmlSourceMap map)
+    public FormaHtmlResult(string xaml, IReadOnlyList<FormaDiagnostic> diagnostics, ViewSourceMap map)
     {
         Xaml = xaml;
         Diagnostics = diagnostics;
@@ -71,7 +21,7 @@ public sealed class FormaHtmlResult
 
     public string Xaml { get; }
     public IReadOnlyList<FormaDiagnostic> Diagnostics { get; }
-    public FormaHtmlSourceMap Map { get; }
+    public ViewSourceMap Map { get; }
     public bool Succeeded => Diagnostics.All(d => d.Severity != FormaDiagnosticSeverity.Error);
 }
 
@@ -234,7 +184,7 @@ public sealed class FormaHtmlConverter
         : new FormaHtmlConverter(path, project).Run(html);
 
     internal static FormaHtmlResult RejectLegacy(string path) =>
-        new(string.Empty, [FormaHtmlSources.LegacyDiagnostic(path)], new FormaHtmlSourceMap());
+        new(string.Empty, [FormaHtmlSources.LegacyDiagnostic(path)], new ViewSourceMap());
 
     /// <summary>
     /// Lowers an HTML-flavored CSS selector (<c>button.trace-button:hover</c>, <c>ul.list li:selected</c>, <c>[data-state=open]</c>) to the
@@ -272,10 +222,10 @@ public sealed class FormaHtmlConverter
         if (root == null)
         {
             if (_diagnostics.Count == 0) _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.Structure, FormaDiagnosticSeverity.Error, "The file has no root element.", new FormaSourceLocation(_path, 1, 1)));
-            return new FormaHtmlResult(string.Empty, WithHelp(_diagnostics), new FormaHtmlSourceMap());
+            return new FormaHtmlResult(string.Empty, WithHelp(_diagnostics), new ViewSourceMap());
         }
 
-        var map = new FormaHtmlSourceMap();
+        var map = new ViewSourceMap();
         foreach (var sheet in _sheets) map.Dependencies.Add(sheet.Path);
         var resources = BuildResources(_rules, _tokens.Values);
         var writer = new Writer(map, _namespaces);
@@ -346,12 +296,12 @@ public sealed class FormaHtmlConverter
         if (!sheet.Exists)
         {
             _diagnostics.Add(new FormaDiagnostic(FormaHtmlDiagnosticCodes.LinkTarget, FormaDiagnosticSeverity.Error, $"Stylesheet '{sheet.Path}' was not found.", new FormaSourceLocation(sheet.Path, 1, 1)));
-            return new FormaHtmlResult(string.Empty, WithHelp(_diagnostics), new FormaHtmlSourceMap());
+            return new FormaHtmlResult(string.Empty, WithHelp(_diagnostics), new ViewSourceMap());
         }
 
         var rules = ExpandImports(sheet.Rules, new HashSet<string>(StringComparer.Ordinal) { sheet.Path }).ToList();
         CollectTokens(rules);
-        var map = new FormaHtmlSourceMap();
+        var map = new ViewSourceMap();
         foreach (var dependency in _sheets) map.Dependencies.Add(dependency.Path);
         var entries = BuildResources(rules, _tokens.Values);
         var xaml = new Writer(map, _namespaces).WriteDictionary(entries, sheet.Path);
@@ -3020,12 +2970,12 @@ public sealed class FormaHtmlConverter
 
     private sealed class Writer
     {
-        private readonly FormaHtmlSourceMap _map;
+        private readonly ViewSourceMap _map;
         private readonly Dictionary<string, string> _namespaces;
         private readonly StringBuilder _out = new();
         private int _line = 1;
 
-        public Writer(FormaHtmlSourceMap map, Dictionary<string, string> namespaces)
+        public Writer(ViewSourceMap map, Dictionary<string, string> namespaces)
         {
             _map = map;
             _namespaces = namespaces;

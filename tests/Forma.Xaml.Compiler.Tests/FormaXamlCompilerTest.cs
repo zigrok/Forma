@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using Forma.Authoring;
 using Forma.Xaml.Compiler;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;

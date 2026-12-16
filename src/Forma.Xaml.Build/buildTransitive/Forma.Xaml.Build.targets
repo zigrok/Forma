@@ -5,5 +5,4 @@
     <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$(FormaXamlBuildAssembly)</_FormaViewBuildAssembly>
   </PropertyGroup>
   <Import Project="internal/Forma.View.Build.targets" Condition="'$(_FormaViewTargetsLoaded)' != 'true'" />
-  <Import Project="internal/Forma.Html.Sources.targets" Condition="'$(FormaXamlEnableHtmlBridge)' == 'true' and '$(_FormaHtmlSourcesLoaded)' != 'true'" />
 </Project>

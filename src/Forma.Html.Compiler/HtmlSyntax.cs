@@ -4,7 +4,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Forma.Xaml.Compiler.Html;
+namespace Forma.Html.Compiler;
 
 /// <summary>Stable diagnostic codes of the HTML and CSS authoring front end.</summary>
 public static class FormaHtmlDiagnosticCodes

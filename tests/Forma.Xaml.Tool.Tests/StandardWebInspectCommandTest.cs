@@ -110,7 +110,7 @@ public sealed class StandardWebInspectCommandTest
         {
             Console.SetOut(output);
             Console.SetError(error);
-            Assert.That(Program.Main(args), Is.EqualTo(expectedExitCode), $"{error}\n{output}");
+            Assert.That(Forma.Html.Tool.Program.Main(args), Is.EqualTo(expectedExitCode), $"{error}\n{output}");
             Assert.That(error.ToString(), Is.Empty);
             return JsonDocument.Parse(output.ToString());
         }

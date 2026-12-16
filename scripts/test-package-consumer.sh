@@ -188,6 +188,7 @@ inspect_xaml_build_package() {
     tools/net10.0/Forma.dll \
     tools/net10.0/Forma.Xaml.Build.dll \
     tools/net10.0/Forma.Xaml.Compiler.dll \
+    tools/net10.0/Forma.ViewCompiler.dll \
     tools/net10.0/XamlX.dll \
     tools/net10.0/XamlX.IL.Cecil.dll \
     tools/net10.0/Mono.Cecil.dll \
@@ -195,7 +196,7 @@ inspect_xaml_build_package() {
     LICENSE NOTICE.md README.md THIRD-PARTY-NOTICES.md; do
     grep -Fxq "$required_entry" <<<"$entries"
   done
-  if grep -Eq '^(lib|ref)/|\.xaml$' <<<"$entries"; then
+  if grep -Eq '^(lib|ref)/|\.xaml$|AngleSharp|Forma\.Html\.' <<<"$entries"; then
     printf 'Forma.Xaml.Build for %s contains runtime or source-XAML assets.\n' "$runtime" >&2
     exit 1
   fi

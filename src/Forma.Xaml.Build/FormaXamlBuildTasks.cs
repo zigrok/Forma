@@ -10,6 +10,8 @@ using Mono.Cecil.Cil;
 using Mono.Cecil.Pdb;
 using XamlX.TypeSystem;
 
+using Forma.Authoring;
+
 namespace Forma.Xaml.Build;
 
 public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
@@ -20,7 +22,7 @@ public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
         foreach (var diagnostic in diagnostics)
         {
             var location = diagnostic.Location.FilePath.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)
-                ? Forma.Xaml.Compiler.Html.FormaHtmlSourceMap.Remap(diagnostic.Location)
+                ? Forma.Authoring.ViewSourceMap.Remap(diagnostic.Location)
                 : diagnostic.Location;
             var category = diagnostic.Code.StartsWith("FHTML", StringComparison.Ordinal) ||
                 location.FilePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
@@ -42,54 +44,6 @@ public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
     protected static string ReadSource(ITaskItem item, bool authoring = false) => authoring
         ? AuthoringSourceText.Decode(File.ReadAllBytes(item.GetMetadata("FullPath")))
         : File.ReadAllText(item.GetMetadata("FullPath"));
-}
-
-/// <summary>
-/// Converts declared .html views and their linked .css to canonical XAML in the intermediate directory.
-/// Shared stylesheets are parsed once per build and expanded in the context of each linking view.
-/// </summary>
-public sealed class ConvertFormaHtml : FormaXamlTask
-{
-    [Required] public ITaskItem[] HtmlFiles { get; set; } = [];
-    [Required] public string OutputDirectory { get; set; } = string.Empty;
-    [Required] public string ProjectDirectory { get; set; } = string.Empty;
-    public bool EmitOrigins { get; set; } = true;
-    [Output] public ITaskItem[] XamlFiles { get; private set; } = [];
-    [Output] public ITaskItem[] LinkedStylesheets { get; private set; } = [];
-
-    public override bool Execute()
-    {
-        Directory.CreateDirectory(OutputDirectory);
-        var project = new Forma.Xaml.Compiler.Html.FormaHtmlProject(ProjectDirectory) { EmitOrigins = EmitOrigins };
-        var generated = new List<ITaskItem>();
-        var success = true;
-        var reported = new HashSet<string>(StringComparer.Ordinal);
-        IEnumerable<FormaDiagnostic> Fresh(IEnumerable<FormaDiagnostic> diagnostics) => diagnostics.Where(d => reported.Add(d.ToString()));
-        foreach (var file in HtmlFiles)
-        {
-            var path = file.GetMetadata("FullPath");
-            var relative = Path.GetRelativePath(ProjectDirectory, path).Replace(Path.DirectorySeparatorChar, '/');
-            var result = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert(File.ReadAllText(path), relative, project);
-            success &= LogDiagnostics(Fresh(result.Diagnostics));
-            if (!result.Succeeded) continue;
-            var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(relative)));
-            var output = Path.Combine(OutputDirectory, id + ".xaml");
-            WriteIfChanged(output, result.Xaml);
-            WriteIfChanged(output + ".fhtmlmap", result.Map.Serialize(relative));
-            generated.Add(new TaskItem(output));
-        }
-
-        XamlFiles = generated.ToArray();
-        LinkedStylesheets = project.Sheets.Where(sheet => sheet.Exists &&
-            sheet.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)).Select(sheet => new TaskItem(sheet.Path)).ToArray();
-        return success;
-    }
-
-    private static void WriteIfChanged(string path, string content)
-    {
-        if (File.Exists(path) && File.ReadAllText(path) == content) return;
-        File.WriteAllText(path, content);
-    }
 }
 
 public sealed class DiscoverFormaXaml : FormaXamlTask

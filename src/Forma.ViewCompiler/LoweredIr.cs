@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections.ObjectModel;
+using Forma.Xaml;
 
-namespace Forma.Xaml.Compiler;
+namespace Forma.Authoring;
 
 public readonly record struct FormaNodeId(int Value);
 

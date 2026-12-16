@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <FormaHtmlBuildAssembly Condition="'$(CanvasReplayPackageSource)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Html.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
+    <FormaHtmlBuildAssembly Condition="'$(CanvasReplayPackageSource)' == ''">$(MSBuildThisFileDirectory)../../src/Forma.Html.Build/bin/$(FormaRuntime)/$(Configuration)/$(TargetFramework)/Forma.Html.Build.dll</FormaHtmlBuildAssembly>
     <RestoreSources Condition="'$(CanvasReplayPackageSource)' != ''">$(CanvasReplayPackageSource);https://api.nuget.org/v3/index.json</RestoreSources>
   </PropertyGroup>
   <ItemGroup Condition="'$(CanvasReplayPackageSource)' == ''">

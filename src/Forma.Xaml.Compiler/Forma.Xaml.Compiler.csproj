@@ -4,7 +4,6 @@
     <AssemblyName>Forma.Xaml.Compiler</AssemblyName>
     <RootNamespace>Forma.Xaml.Compiler</RootNamespace>
     <IsPackable>false</IsPackable>
-    <DefineConstants Condition="'$(FormaRuntime)' == 'FNA'">$(DefineConstants);FORMA_FNA</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,7 +11,7 @@
     <ProjectReference Include="../../external/XamlX/src/XamlX/XamlX.csproj" />
     <ProjectReference Include="../../external/XamlX/src/XamlX.IL.Cecil/XamlX.IL.Cecil.csproj" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
-    <PackageReference Include="AngleSharp" Version="1.11.1" />
+    <ProjectReference Include="../Forma.ViewCompiler/Forma.ViewCompiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
   </ItemGroup>
 
 </Project>

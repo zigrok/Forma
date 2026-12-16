@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 
-namespace Forma.Xaml.Tool;
+namespace Forma.Html.Tool;
 
 /// <summary>
 /// What an AI coding agent needs to author Forma UI in HTML and CSS: a skill in the common SKILL.md format with reference

@@ -1,11 +1,9 @@
 <Project>
   <PropertyGroup>
     <_FormaHtmlSourcesLoaded>true</_FormaHtmlSourcesLoaded>
-    <FormaHtmlDevelopmentOutputDirectory Condition="'$(FormaHtmlDevelopmentOutputDirectory)' == '' and '$(FormaXamlEnableHtmlBridge)' == 'true'">$(FormaXamlDevelopmentOutputDirectory)</FormaHtmlDevelopmentOutputDirectory>
     <FormaHtmlDevelopmentOutputDirectory Condition="'$(FormaHtmlDevelopmentOutputDirectory)' == ''">$(BaseOutputPath)$(Configuration)/$(TargetFramework)/html</FormaHtmlDevelopmentOutputDirectory>
-    <FormaHtmlHotReload Condition="'$(FormaHtmlHotReload)' == '' and '$(FormaXamlEnableHtmlBridge)' == 'true'">$(FormaXamlHotReload)</FormaHtmlHotReload>
   </PropertyGroup>
-  <UsingTask TaskName="Forma.Xaml.Build.ConvertFormaHtml" AssemblyFile="$(_FormaViewBuildAssembly)" />
+  <UsingTask TaskName="Forma.Html.Build.ConvertFormaHtml" AssemblyFile="$(FormaHtmlBuildAssembly)" />
   <!-- Declared HTML/CSS views compile through the same canonical XAML pipeline. -->
   <PropertyGroup>
     <!-- Style source locations (theme.css:12) feed the inspector; they stay out of release artifacts. -->
@@ -50,7 +48,7 @@
   </PropertyGroup>
   <Target Name="FormaAgentHint" AfterTargets="FormaHtmlConvert"
           Condition="'$(FormaAgentHint)' != 'false' and '@(FormaWebView)' != '' and !Exists('$(_FormaAgentHintMarker)') and !Exists('$(MSBuildProjectDirectory)/../../.opencode/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/../../.claude/skills/forma-ui/SKILL.md') and !Exists('$(MSBuildProjectDirectory)/.opencode/skills/forma-ui/SKILL.md')">
-    <Message Importance="high" Text="Forma: this project authors UI in HTML and CSS. AI coding agents work best with the forma-ui skill: run `forma-xaml agent install`. Set FormaAgentHint=false to silence this message." />
+    <Message Importance="high" Text="Forma: this project authors UI in HTML and CSS. AI coding agents work best with the forma-ui skill: run `forma-html agent install`. Set FormaAgentHint=false to silence this message." />
     <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
     <WriteLinesToFile File="$(_FormaAgentHintMarker)" Lines="shown" Overwrite="true" />
   </Target>

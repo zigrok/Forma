@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Xaml.Compiler;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
+using Forma.Authoring;
 using NUnit.Framework;
 
 namespace Forma.Xaml.Compiler.Tests;
@@ -265,7 +266,7 @@ public sealed class FormaHtmlConverterTest
             File.WriteAllText(xamlPath + ".fhtmlmap", result.Map.Serialize("src/view.html"));
             var badLine = result.Xaml.Split('\n').ToList().FindIndex(l => l.Contains("Bad=")) + 1;
 
-            var remapped = FormaHtmlSourceMap.Remap(new FormaSourceLocation(xamlPath, badLine, 1));
+            var remapped = ViewSourceMap.Remap(new FormaSourceLocation(xamlPath, badLine, 1));
 
             Assert.That(remapped.FilePath, Is.EqualTo("src/view.html"));
             Assert.That(remapped.Line, Is.EqualTo(2));

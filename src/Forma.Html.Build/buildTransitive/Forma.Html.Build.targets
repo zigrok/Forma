@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <FormaHtmlBuildAssembly Condition="'$(FormaHtmlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
-    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$(FormaHtmlBuildAssembly)</_FormaViewBuildAssembly>
+    <FormaHtmlBuildAssembly Condition="'$(FormaHtmlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/Forma.Html.Build.dll</FormaHtmlBuildAssembly>
+    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$([System.IO.Path]::GetDirectoryName('$(FormaHtmlBuildAssembly)'))/Forma.Xaml.Build.dll</_FormaViewBuildAssembly>
   </PropertyGroup>
   <!-- Packaged targets sit beside their private build infrastructure. Source imports use the sibling project. -->
   <PropertyGroup>

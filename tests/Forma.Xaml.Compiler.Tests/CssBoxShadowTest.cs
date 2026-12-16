@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.ComponentModel;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Xaml.Compiler.Tests;

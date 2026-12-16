@@ -28,6 +28,7 @@
                       AdditionalProperties="FormaRuntime=$(FormaRuntime);FnaProjectPath=$(FnaProjectPath)"
                       Condition="'$(FormaRuntime)' == 'FNA'"
                       PrivateAssets="All" />
+    <ProjectReference Include="../Forma.Html.Compiler/Forma.Html.Compiler.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" PrivateAssets="All" />
     <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
@@ -39,6 +40,8 @@
     <None Include="../../RELEASE_NOTES.md" Pack="true" PackagePath="" />
     <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
     <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
+    <None Include="$(TargetDir)Forma.ViewCompiler.dll" Pack="true" PackagePath="lib/net10.0/" />
+    <None Include="$(TargetDir)Forma.Html.Compiler.dll" Pack="true" PackagePath="lib/net10.0/" />
     <None Include="$(TargetDir)Forma.Xaml.Compiler.dll" Pack="true" PackagePath="lib/net10.0/" />
     <None Include="$(TargetDir)XamlX.dll" Pack="true" PackagePath="lib/net10.0/" />
     <None Include="$(TargetDir)XamlX.IL.Cecil.dll" Pack="true" PackagePath="lib/net10.0/" />

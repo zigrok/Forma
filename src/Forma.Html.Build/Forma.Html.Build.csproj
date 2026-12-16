@@ -8,9 +8,19 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Framework" Version="18.3.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.3.3" PrivateAssets="All" />
+    <PackageReference Include="$(MonoGamePackageId)" Version="$(MonoGameVersion)" PrivateAssets="All"
+                      Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+    <PackageReference Include="$(FnaPackageId)" Version="$(FnaVersion)" PrivateAssets="All"
+                      Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
+    <ProjectReference Include="../Forma.Html.Compiler/Forma.Html.Compiler.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)"
+                      PrivateAssets="All" />
     <ProjectReference Include="../Forma.Xaml.Build/Forma.Xaml.Build.csproj"
                       AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)"
                       PrivateAssets="All" />
@@ -21,12 +31,21 @@
     <None Include="../Forma.Xaml.Build/buildTransitive/internal/*.targets" Pack="true" PackagePath="buildTransitive/internal/" />
   </ItemGroup>
 
-  <Target Name="PackFormaHtmlBuildTools" BeforeTargets="_GetPackageFiles" DependsOnTargets="ResolveReferences">
-    <ItemGroup>
-      <None Include="@(ReferenceCopyLocalPaths)"
-            Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'Forma.Html.Build'"
-            Pack="true" PackagePath="tools/net10.0/" />
-    </ItemGroup>
-  </Target>
+  <ItemGroup>
+    <None Include="$(TargetDir)Forma.Html.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.Html.Compiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.ViewCompiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.Xaml.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.Xaml.Compiler.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)XamlX.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)XamlX.IL.Cecil.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Mono.Cecil.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Mono.Cecil.Rocks.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)AngleSharp.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)Forma.dll" Pack="true" PackagePath="tools/net10.0/" />
+    <None Include="$(TargetDir)MonoGame.Framework.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <None Include="$(TargetDir)FNA.NET.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'FNA'" />
+  </ItemGroup>
+
 
 </Project>

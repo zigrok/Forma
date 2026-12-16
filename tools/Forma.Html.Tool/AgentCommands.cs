@@ -4,9 +4,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 
-namespace Forma.Xaml.Tool;
+namespace Forma.Html.Tool;
 
 // forma-html agent install|update|doctor [--target codex|opencode|claude|agents-md|all] [--scope project|user] [--dir <project root>]
 internal static class AgentCommands

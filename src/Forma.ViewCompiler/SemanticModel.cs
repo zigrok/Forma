@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-namespace Forma.Xaml.Compiler;
+namespace Forma.Authoring;
 
 public enum FormaXamlTemplateKind
 {

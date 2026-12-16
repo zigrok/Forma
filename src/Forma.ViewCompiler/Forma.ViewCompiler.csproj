@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Description>Shared intermediate representation and source utilities for Forma authoring tools.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Forma/Forma.csproj" AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
+    <InternalsVisibleTo Include="Forma.Xaml.Compiler" />
+    <InternalsVisibleTo Include="Forma.Html.Compiler" />
+  </ItemGroup>
+</Project>

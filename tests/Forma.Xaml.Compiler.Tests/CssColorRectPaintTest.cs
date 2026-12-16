@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
-using Forma.Xaml.Compiler.Html;
+using Forma.Html.Compiler;
 using Microsoft.Xna.Framework;
 
 namespace Forma.Xaml.Compiler.Tests;
