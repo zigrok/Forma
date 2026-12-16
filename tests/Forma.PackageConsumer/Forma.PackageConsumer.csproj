@@ -35,6 +35,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(ExerciseWebRenderer)' == 'true'">
+    <PackageReference Include="Forma.Html.Build.$(FormaRuntime)" Version="$(FormaPackageVersion)" PrivateAssets="All" />
     <FormaWebView Include="Web/Instrument.html" />
   </ItemGroup>
 

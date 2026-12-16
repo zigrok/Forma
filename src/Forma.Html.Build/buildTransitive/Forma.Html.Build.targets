@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <FormaHtmlBuildAssembly Condition="'$(FormaHtmlBuildAssembly)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
+    <_FormaViewBuildAssembly Condition="'$(_FormaViewBuildAssembly)' == ''">$(FormaHtmlBuildAssembly)</_FormaViewBuildAssembly>
+  </PropertyGroup>
+  <!-- Packaged targets sit beside their private build infrastructure. Source imports use the sibling project. -->
+  <PropertyGroup>
+    <_FormaHtmlTargetsDirectory>$(MSBuildThisFileDirectory)internal/</_FormaHtmlTargetsDirectory>
+    <_FormaHtmlTargetsDirectory Condition="!Exists('$(_FormaHtmlTargetsDirectory)Forma.View.Build.targets')">$(MSBuildThisFileDirectory)../../Forma.Xaml.Build/buildTransitive/internal/</_FormaHtmlTargetsDirectory>
+  </PropertyGroup>
+  <Import Project="$(_FormaHtmlTargetsDirectory)Forma.View.Build.targets" Condition="'$(_FormaViewTargetsLoaded)' != 'true'" />
+  <Import Project="$(_FormaHtmlTargetsDirectory)Forma.Html.Sources.targets" Condition="'$(_FormaHtmlSourcesLoaded)' != 'true'" />
+</Project>

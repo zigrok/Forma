@@ -45,6 +45,7 @@
     <None Include="../../RELEASE_NOTES.md" Pack="true" PackagePath="" />
     <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
     <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
+    <None Include="buildTransitive/internal/*.targets" Pack="true" PackagePath="buildTransitive/internal/" />
     <None Include="buildTransitive/Forma.Xaml.Build.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
     <None Include="$(TargetDir)Forma.dll" Pack="true" PackagePath="tools/net10.0/" />
     <None Include="$(TargetDir)Forma.Xaml.Build.dll" Pack="true" PackagePath="tools/net10.0/" />
