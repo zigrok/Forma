@@ -471,7 +471,9 @@ static IEnumerable<TypeDefinition> FlattenTypes(TypeDefinition type)
     foreach (var nested in type.NestedTypes.SelectMany(FlattenTypes)) yield return nested;
 }
 
-static bool IsPublicType(TypeDefinition type) => type.IsPublic || type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamilyOrAssembly;
+static bool IsPublicType(TypeDefinition type) => type.IsNested
+    ? (type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamilyOrAssembly) && IsPublicType(type.DeclaringType!)
+    : type.IsPublic;
 static bool IsVisibleField(FieldDefinition field) => field.IsPublic || field.IsFamily || field.IsFamilyOrAssembly;
 static bool IsVisibleMethod(MethodDefinition? method) => method != null && (method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly);
 static string FieldVisibility(FieldDefinition field) => field.IsPublic ? "public" : field.IsFamily ? "protected" : "protected-internal";

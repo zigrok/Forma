@@ -9422,13 +9422,9 @@
     {
       "Name": "Forma.Stories",
       "Signatures": [
-        "field public System.Object Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601::IntermediateRoot",
-        "field public TTarget Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601::RootObject",
         "interface Forma.Stories.Story System.IEquatable\u00601\u003CForma.Stories.Story\u003E",
         "interface Forma.Stories.StoryBrowserView Forma.Xaml.IXamlUpdateParticipant",
         "interface Forma.Stories.StoryPreview System.IEquatable\u00601\u003CForma.Stories.StoryPreview\u003E",
-        "interface Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601 System.ComponentModel.ITypeDescriptorContext",
-        "interface Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601 System.IServiceProvider",
         "method protected System.Void Forma.Stories.StoryBrowserView::ArrangeChildren\u00600()",
         "method public Forma.Control Forma.Stories.StoryPreview::get_Controls\u00600()",
         "method public Forma.Control Forma.Stories.StoryPreview::get_View\u00600()",
@@ -9446,7 +9442,6 @@
         "method public System.Func\u00601\u003CForma.Stories.StoryPreview\u003E Forma.Stories.Story::get_Create\u00600()",
         "method public System.Int32 Forma.Stories.Story::GetHashCode\u00600()",
         "method public System.Int32 Forma.Stories.StoryPreview::GetHashCode\u00600()",
-        "method public System.Object Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601::GetService\u00600(System.Type )",
         "method public System.String Forma.Stories.Story::ToString\u00600()",
         "method public System.String Forma.Stories.Story::get_Group\u00600()",
         "method public System.String Forma.Stories.Story::get_Id\u00600()",
@@ -9463,7 +9458,6 @@
         "method public System.Void Forma.Stories.StoryBrowserView::SetStories\u00600(System.Collections.Generic.IEnumerable\u00601\u003CForma.Stories.Story\u003E stories,System.String preferredId)",
         "method public System.Void Forma.Stories.StoryPreview::.ctor\u00600(Forma.Control View,Forma.Control Controls,System.Action OnMount,System.Action OnUnmount,System.Action\u00601\u003CMicrosoft.Xna.Framework.GameTime\u003E Update,System.Boolean FillHeight)",
         "method public System.Void Forma.Stories.StoryPreview::Deconstruct\u00600(Forma.Control\u0026 View,Forma.Control\u0026 Controls,System.Action\u0026 OnMount,System.Action\u0026 OnUnmount,System.Action\u00601\u003CMicrosoft.Xna.Framework.GameTime\u003E\u0026 Update,System.Boolean\u0026 FillHeight)",
-        "method public System.Void Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601::.ctor\u00600(System.IServiceProvider ,System.Object[] ,System.String )",
         "method public System.Void modreq(System.Runtime.CompilerServices.IsExternalInit) Forma.Stories.Story::set_Create\u00600(System.Func\u00601\u003CForma.Stories.StoryPreview\u003E value)",
         "method public System.Void modreq(System.Runtime.CompilerServices.IsExternalInit) Forma.Stories.Story::set_Group\u00600(System.String value)",
         "method public System.Void modreq(System.Runtime.CompilerServices.IsExternalInit) Forma.Stories.Story::set_Id\u00600(System.String value)",
@@ -9491,9 +9485,7 @@
         "property System.String Forma.Stories.StoryBrowserView::SelectedStoryId[] get:public set:none",
         "type class Forma.Stories.Story : System.Object",
         "type class Forma.Stories.StoryBrowserView : Forma.Container",
-        "type class Forma.Stories.StoryPreview : System.Object",
-        "type class Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601 : System.Object",
-        "type-generic Forma.Xaml.Generated.View_DAE198BEF3869A9FContext/Context\u00601 0:TTarget:NonVariant:"
+        "type class Forma.Stories.StoryPreview : System.Object"
       ]
     },
     {
