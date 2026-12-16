@@ -244,6 +244,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
           SDL_VIDEODRIVER: x11
+          FORMA_PACKAGE_RID_JOBS: "3"
           # The committed XNB bytes require the original font toolchain. Consumer and text tests still run.
           FORMA_SKIP_FONT_XNB_CMP: "1"
         run: bash scripts/retry.sh env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' bash scripts/test-package-consumer.sh
