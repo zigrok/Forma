@@ -20,24 +20,20 @@ dotnet tool restore
 dotnet build "$repository_root/tools/Forma.AssemblyInspector/Forma.AssemblyInspector.csproj" --configuration Release --nologo
 assembly_inspector="$repository_root/tools/Forma.AssemblyInspector/bin/MonoGame/Release/net10.0/Forma.AssemblyInspector.dll"
 
-for runtime in MonoGame FNA; do
-  if [[ "$runtime" == "MonoGame" ]]; then
-    catalog_project="$repository_root/samples/Forma.Catalog.MonoGame/Forma.Catalog.MonoGame.csproj"
-  else
-    catalog_project="$repository_root/samples/Forma.Catalog.FNA/Forma.Catalog.FNA.csproj"
-  fi
-  dotnet build "$catalog_project" --configuration Release -p:FormaRuntime="$runtime" --nologo
-  # The committed font binaries are byte-exact only on the GitHub-hosted image. Measured on the native x64 Linux server of the
-  # local fleet, the built Catalog.xnb already differs at byte 6 (the size field): the glyphs come out different, so the bytes
-  # follow the machine's font stack, not the architecture. The fleet skips this comparison; hosted CI keeps it.
-  if [[ -z "${FORMA_SKIP_FONT_XNB_CMP:-}" ]]; then
+# The committed font binaries require the original font toolchain. The
+# consumers use checked-in fonts. Build the comparison inputs only when
+# comparing them. The parity job independently builds both Catalog peers.
+if [[ -z "${FORMA_SKIP_FONT_XNB_CMP:-}" ]]; then
+  for runtime in MonoGame FNA; do
+    catalog_project="$repository_root/samples/Forma.Catalog.$runtime/Forma.Catalog.$runtime.csproj"
+    dotnet build "$catalog_project" --configuration Release -m:1 -p:FormaRuntime="$runtime" --nologo
     for font_name in Catalog CatalogCode; do
       cmp \
         "$repository_root/tests/Assets/Fonts/$font_name.xnb" \
         "$repository_root/samples/Forma.Catalog.$runtime/bin/$runtime/Release/net10.0/Content/Fonts/$font_name.xnb"
     done
-  fi
-done
+  done
+fi
 
 pack_consumer_packages() {
   local runtime="$1"
