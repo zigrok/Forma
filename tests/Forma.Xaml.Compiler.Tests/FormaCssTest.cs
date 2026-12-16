@@ -43,6 +43,29 @@ public sealed class FormaCssTest
     private const string TintedView = "<link rel=\"stylesheet\" href=\"theme.css\">\n<div><span id=\"L\" class=\"tint\">x</span><f-border id=\"C\" class=\"card\"><span>y</span></f-border></div>";
 
     [Test]
+    public void RetiredExtensionsReportTheMigrationAtEachSourceReference()
+    {
+        var project = new FormaHtmlProject(_directory);
+        Write("theme.css", "@import 'retired.fcss';");
+        var results = new[]
+        {
+            FormaHtmlConverter.Convert("<div></div>", "Retired.FHTML", project),
+            project.ConvertSheet("retired.fcss"),
+            project.ConvertSheet("theme.css"),
+            FormaHtmlConverter.Convert("<link rel='stylesheet' href='retired.fcss'><div></div>", "View.html", project),
+            FormaHtmlConverter.Convert("<ul bind:items='Rows'><template data-type='Row' src='retired.fhtml'></template></ul>",
+                "View.html", project),
+        };
+
+        foreach (var result in results)
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Diagnostics, Has.Some.Matches<FormaDiagnostic>(diagnostic =>
+                diagnostic.Code == FormaHtmlDiagnosticCodes.LegacyFormat && diagnostic.Message.Contains("FormaWebView")));
+        }
+    }
+
+    [Test]
     public void ALinkedSheet_AppliesInEveryViewThatLinksIt_AndIsConvertedOnce()
     {
         Write("theme.css", Theme);
@@ -314,21 +337,6 @@ public sealed class FormaCssTest
         Assert.That(inspection.Rules.Single(r => r.Matched).Origin, Is.EqualTo("theme.css:3"));
     }
 
-    [Test]
-    public void TheStylesheetFormatter_IsDeterministicIdempotentAndKeepsComments()
-    {
-        const string messy = "/* theme */\n:root{--a:#112233}\nbutton.x{min-width:10px;min-height:20px}\n@media (input-modality: pointer){button.x:hover{opacity:.5}}";
-
-        var once = FormaHtmlFormatter.FormatStylesheet(messy, "t.css", out var diagnostics);
-        var twice = FormaHtmlFormatter.FormatStylesheet(once, "t.css", out _);
-
-        Assert.That(diagnostics, Is.Empty);
-        Assert.That(twice, Is.EqualTo(once));
-        Assert.That(once, Does.StartWith("/* theme */\n\n:root {\n  --a: #112233;\n}\n\nbutton.x {\n  min-width: 10px;"));
-        Assert.That(once, Does.Contain("@media (input-modality: pointer) {\n  button.x:hover {\n    opacity: .5;\n  }\n}"));
-        Assert.That(FormaHtmlFormatter.FormatStylesheet("button {", "t.css", out var broken), Is.EqualTo("button {"));
-        Assert.That(broken, Is.Not.Empty);
-    }
 }
 
 public sealed class FormaCssBuildTaskTest
@@ -345,7 +353,6 @@ public sealed class FormaCssBuildTaskTest
         {
             BuildEngine = engine,
             HtmlFiles = Directory.GetFiles(_directory, "*.html").Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
-            StylesheetFiles = Directory.GetFiles(_directory, "*.css").Select(f => (Microsoft.Build.Framework.ITaskItem)new Microsoft.Build.Utilities.TaskItem(f)).ToArray(),
             OutputDirectory = Path.Combine(_directory, "obj"),
             ProjectDirectory = _directory,
         };
@@ -399,17 +406,4 @@ public sealed class FormaCssBuildTaskTest
         public bool BuildProjectFile(string projectFileName, string[] targetNames, System.Collections.IDictionary globalProperties, System.Collections.IDictionary targetOutputs) => false;
     }
 
-    [Test]
-    public void TheFormatter_KeepsKeyframesBlocksAndIsIdempotent()
-    {
-        var source = "@keyframes fade {\nfrom {opacity:0.5}\nto {opacity:1}\n}\n#a { animation: fade 1s; }\n";
-        var once = FormaHtmlFormatter.FormatStylesheet(source, "t.css", out var diagnostics);
-        var twice = FormaHtmlFormatter.FormatStylesheet(once, "t.css", out _);
-
-        Assert.That(diagnostics, Is.Empty);
-        Assert.That(once, Does.Contain("@keyframes fade {"));
-        Assert.That(once, Does.Contain("  from {"));
-        Assert.That(once, Does.Not.Contain("\nfrom {"));
-        Assert.That(twice, Is.EqualTo(once));
-    }
 }

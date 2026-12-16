@@ -444,5 +444,6 @@ Lowers to `Container`.
 - `transition`: `transition: opacity 150ms` (property and duration)
 - `box-sizing`: `box-sizing: border-box` (border-box only)
 - `grid-template-columns`: `display: grid; grid-template-columns: 1fr 2fr` (px and fr tracks)
+- `outline`: `outline: 1px solid #000000` (use a solid outline with a CSS color)
 - `line-height`: `line-height: 1.4` (labels accept a positive multiplier or length)
 - `letter-spacing`: `letter-spacing: 1px` (grapheme tracking on labels; bidirectional lines retain natural spacing)

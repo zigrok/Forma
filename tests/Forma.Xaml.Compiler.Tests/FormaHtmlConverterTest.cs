@@ -352,33 +352,6 @@ public sealed class FormaHtmlConverterTest
     }
 
     [Test]
-    public void Formatter_IsDeterministic_Idempotent_AndKeepsCommentsAndTheConvertedMeaning()
-    {
-        const string messy = "<!-- keep me -->\n<style>\nbutton.a{min-width:10px;min-height:20px}\n</style>\n<div   id='Root'   style=\"padding:4px 8px;border-width:1px\">\n<button class=\"a\"   onclick=\"OnGo\">Go</button>\n</div>";
-
-        var once = FormaHtmlFormatter.Format(messy, "v.html", out var diagnostics);
-        var twice = FormaHtmlFormatter.Format(once, "v.html", out _);
-
-        Assert.That(diagnostics, Is.Empty);
-        Assert.That(twice, Is.EqualTo(once));
-        Assert.That(once, Does.Contain("<!-- keep me -->"));
-        Assert.That(once, Does.Contain("style=\"padding: 4px 8px; border-width: 1px\""));
-        Assert.That(once, Does.Contain("button.a {\n    min-width: 10px;\n    min-height: 20px;\n  }"));
-        Assert.That(Convert(once).Xaml, Is.EqualTo(Convert(messy.Replace("'Root'", "\"Root\"")).Xaml));
-    }
-
-    [Test]
-    public void Formatter_LeavesInvalidInputAlone()
-    {
-        const string broken = "<div><span></div>";
-
-        var result = FormaHtmlFormatter.Format(broken, "v.html", out var diagnostics);
-
-        Assert.That(result, Is.EqualTo(broken));
-        Assert.That(diagnostics, Is.Not.Empty);
-    }
-
-    [Test]
     public void EveryCatalogEntry_ConvertsToItsFormaTypeAndCompilesAsAView()
     {
         Assert.That(FormaHtmlDialect.Catalog, Is.Not.Empty);
@@ -389,19 +362,6 @@ public sealed class FormaHtmlConverterTest
             Assert.That(System.Xml.Linq.XDocument.Parse(result.Xaml).Root!.Name.LocalName, Is.EqualTo(entry.FormaType), entry.Name);
             Assert.DoesNotThrow(() => FormaXamlCompiler.CreateSre("Forma.Xaml.Compiler.Tests").CompileSre(result.Xaml, "catalog.html.xaml").Build(null), entry.Name);
         }
-    }
-
-    [Test]
-    public void Formatter_KeepsRawXamlResourcesVerbatim()
-    {
-        const string source = "<div>\n<f-resources>\n      <Style x:Key=\"A\" Selector=\"Button.a &gt;&gt; Border.b\">\n        <Setter Property=\"Opacity\" Value=\"1\" />\n      </Style>\n</f-resources>\n</div>";
-
-        var once = FormaHtmlFormatter.Format(source, "v.html", out _);
-        var twice = FormaHtmlFormatter.Format(once, "v.html", out _);
-
-        Assert.That(twice, Is.EqualTo(once));
-        Assert.That(once, Does.Contain("Selector=\"Button.a &gt;&gt; Border.b\""));
-        Assert.That(once, Does.Contain("<Setter Property=\"Opacity\" Value=\"1\" />"));
     }
 
     [Test]

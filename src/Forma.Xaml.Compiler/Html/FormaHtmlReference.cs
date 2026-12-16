@@ -269,7 +269,7 @@ public static class FormaHtmlReference
     {
         "# Forma",
         "",
-        "> Forma is a game UI framework. UI is authored as .fhtml (HTML) and .fcss (CSS), converted to XAML at build time and validated by `forma-xaml`.",
+        "> Forma is a game UI framework. Forma compiles .html views with linked .css and XAML views. Use `forma-xaml` to validate them.",
         "",
         "## Author UI",
         "- [Dialect guide](html-css-dialect.md): how a view, stylesheet, token, binding and template are written.",
@@ -279,7 +279,7 @@ public static class FormaHtmlReference
         "- [Agent design guide](agent-design-guide.md): design language, known engine limits and the change-verify loop.",
         "",
         "## Tools",
-        "- [Agents and tooling](agents.md): the validate, format, preview, query and inspect loop; the skill, installer and MCP server.",
+        "- [Agents and tooling](agents.md): the validate, preview, query and inspect loop; the skill, installer and MCP server.",
         "- [Editor data](editor/html.customData.json) and [CSS data](editor/css.customData.json): completion and hover for editors.",
         "",
         "## Optional",

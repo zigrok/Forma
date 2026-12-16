@@ -1,17 +1,21 @@
-# The HTML and CSS authoring dialect
+# HTML and CSS authoring
 
-Forma views can be written in a strict subset of HTML and CSS (`.fhtml` files and `.fcss` stylesheets) instead of XAML; an application can be written entirely in the dialect (Trace Arena has no XAML source). A build-time converter turns
-each file into canonical XAML, and the existing XAML pipeline does everything else, so the runtime, generated code, trimming and
-NativeAOT guarantees are exactly the XAML ones. XAML stays the reference format and a project can mix both.
-
-This is a Forma dialect that borrows HTML and CSS notation. It is not a browser: no JavaScript, no DOM at runtime, no web view,
-and **a construct outside the dialect fails the build with a diagnostic, it is never approximated.**
+Forma compiles standard `.html` views and their linked `.css` files into the same controls as its XAML pipeline. A project
+can mix XAML and HTML. Forma layout, input and rendering run in the game. The authoring subset includes native controls,
+typed bindings and events, and generates build-time diagnostics for unsupported constructs.
 
 ## Using it
 
-Put `.fhtml` files in a project that references `Forma.Xaml.Build`. Every `**/*.fhtml` item converts into the intermediate
-directory (`*.fhtml.xaml` plus a `*.fhtmlmap` source map) and joins the `FormaXaml` items. A view declares its code-behind class and
-data type on the root element:
+Reference `Forma.Xaml.Build` and declare the project's HTML views in its project file.
+
+```xml
+<ItemGroup>
+  <FormaWebView Include="UI/Views/*.html" />
+</ItemGroup>
+```
+
+The build generates intermediate XAML and source maps. Declare the code-behind class and view-model type on the root
+element. A full HTML document can put styles and namespace declarations in the head.
 
 ```html
 <meta name="f-namespace" content="local=clr-namespace:MyApp.ViewModels">
@@ -22,7 +26,7 @@ data type on the root element:
 <div data-class="MyApp.MenuView" data-type="local:MenuViewModel">
   <div style="border-width: 1px; padding: 16px 18px; border-radius: 3px">
     <div style="display: flex; flex-direction: column; gap: 10px">
-      <button id="PlayButton" class="primary" tabindex="-1" bind:text="PlayText" onclick="OnPlayPressed"></button>
+      <button id="PlayButton" class="primary" tabindex="-1" data-bind-text="PlayText" data-on-click="OnPlayPressed"></button>
     </div>
   </div>
 </div>
@@ -77,62 +81,49 @@ spelling when an `f:` attribute has one. Keep `f:` for properties of an applicat
 - Units: `px`, unitless, and `rem` (16 px). Colors: `#RRGGBB` and `#RRGGBBAA`.
 - Inline `style` lowers to attributes on that element; rules in a `<style>` block lower to styles.
 
-## Shared stylesheets (`.fcss`)
+## Shared stylesheets
 
-A stylesheet shared by many views is a `.fcss` file, linked before the root element:
+Link a packaged stylesheet in the document head or before the root element.
 
 ```html
-<link rel="stylesheet" href="theme.fcss">
+<link rel="stylesheet" href="theme.css">
 ```
 
-- `href` is relative to the linking file (a leading `/` is the project root). It must end in `.fcss` and stay inside the project;
-  URLs, plain `.css` files and any `rel` other than `stylesheet` fail with `FHTML1004`, and a missing file with `FHTML1006`.
-- A `.fcss` holds the same strict CSS a `<style>` block does (rules, `:root` tokens, `@media`, `transition`) and gets the same
-  diagnostics, located at the `.fcss` line. Each sheet is read, parsed and converted once per build; the converted entries are placed
-  in the root resources of every linking view, ahead of the view's own `<style>`, so a view overrides the theme like a page overrides a
-  CSS file. A theme linked from the application root view reaches every screen through the style engine's default reach.
-- Tokens: `:root { --accent: #47E4FF; --gap: 12px }` lowers to typed resources. A color is both a `SolidColorBrush` (`accent`)
-  and a `Color` (`accent.color`); a number or single length is a `Single` (`gap`). `var(--accent)` lowers to a live
-  `{DynamicResource}` for `color`, `background-color`, `border-color`, `font-size`, `opacity` and `gap`, so changing the resource at
-  runtime updates styled controls. Elsewhere (for example `padding`, `min-width`) the value is substituted at build time.
-  A token in the view's own `<style>` shadows the shared one for that view.
-- Bridges to XAML: `resource(Trace.Color.Text)` references a resource defined elsewhere (live), `-f-Property: value` sets any Forma
-  property verbatim (`-f-Template: {StaticResource MyTemplate}`), and `<f-resources>` embeds raw XAML (templates, storyboards,
-  `>>` selector styles) in a view. The dialect has no template-child combinator and no selector types for every control yet, so a theme
-  is typically a hybrid: class styles and tokens in `.fcss`, templates and template-part styles in `<f-resources>`.
-- Tooling: `forma-xaml format` formats `.fcss`; Debug hot reload of a changed `.fcss` reconverts every view that links it;
-  `StyleInspector` reports a winning value's source as `Button.primary @ theme.fcss:12` in Debug builds (release artifacts omit
-  the location); a changed sheet regenerates only the views that link it.
-- See [a design system in CSS](design-system-fcss.md) for a small component set.
+- Resolve the link relative to the view. A leading slash starts at the project root. Each linked sheet is parsed once per
+  build and applied in the linking view. Local CSS `@import` can share rules across sheets.
+- Put theme tokens in `:root` custom properties. `var(--accent)` supplies typed theme values to supported native
+  properties. Rule origins reported by the Debug inspector point back to the stylesheet and line.
+- Define native control templates with `<template for="…">`, `<slot>`, and `part`. Style named parts with `::part()`.
+  Use `resource(Key)` for an external runtime resource and `-f-Property` when Forma has no CSS spelling.
+- See [a design system in CSS](design-system-fcss.md) for a shared component theme.
 
-## Differences from browsers
+## Migrating from FHTML and FCSS
 
-- `padding` is `Padding` on a decorated element and `Margins` on a flex container. `margin` has no single Forma counterpart and
-  is rejected; use `gap`, `padding` or `f:Margins`.
-- Normal flow, margin collapsing and intrinsic sizing do not exist. Only the flex and grid forms with a defined mapping are accepted.
-- A decorated `div` becomes a `Border`, which holds one child; wrap several children in a flex container.
-- Custom properties lower to typed resources and live `{DynamicResource}` values for color, font size, opacity and gap (see shared
-  stylesheets); in other properties they are substituted when the file is converted.
-- Styles and attribute order follow Forma's rules: a rule applies to a control that matches at that moment, and local attributes win.
-- Rejected with a stable code: `<script>`, inline event expressions, `position`, `float`, `calc()`, `em`/`%` units, gradients,
-  `box-shadow`, `filter`, `backdrop-filter`, `!important`, unknown elements, attributes and properties.
+1. Rename each `.fhtml` view to `.html`, including views referenced by `template src`. Declare the views as
+   `FormaWebView` items in the project file and remove old `FormaHtml` or `FormaFcss` items.
+2. Rename shared sheets to `.css` and change the links to match. Keep CSS colors in `#RRGGBBAA` order. Review
+   size and spacing rules at each application scale since CSS lengths can follow different layout rules in the standard path.
+3. Prefer `data-bind-*` and `data-on-*` with typed view models and named handlers. Move native resource dictionaries
+   to XAML and use HTML templates for control chrome.
+4. Run `forma-xaml validate --project-web-views <project>`, rebuild to check compiled bindings, and preview
+   representative interaction states. Use the project's HTML/CSS formatter. Build and validation report `FHTML1007` for
+   legacy inputs and links.
 
 ## Diagnostics
 
 Codes `FHTML1xxx` (HTML) and `FHTML2xxx` (CSS) carry a project-relative path, line and column in the original file. Errors raised
-by later stages (names, bindings, resources) are remapped through the source map to the `.fhtml` line.
+by later stages (names, bindings, resources) are remapped through the source map to the original HTML or CSS line.
 
 ## Tooling
 
-- Formatter: `forma-xaml format [--check] <dir|file.fhtml>`; deterministic and idempotent, comments preserved.
-- Hot reload (Debug): `FormaXamlHotReloadService.RequestHtmlReloadAsync` converts the changed `.fhtml`, rewrites the generated XAML
+- Hot reload (Debug): `FormaXamlHotReloadService.RequestHtmlReloadAsync` converts the changed `.html`, rewrites the generated XAML
   and reloads the view, preserving presenter and data context. Invalid input reports diagnostics at the HTML location and leaves
-  the live tree intact. The Debug development output carries `.fhtml` sources and maps; release and NativeAOT artifacts never do.
+  the live tree intact. The Debug development output carries HTML/CSS sources and maps; release and NativeAOT artifacts never do.
 - Release and NativeAOT: the converter lives in `Forma.Xaml.Compiler`, a build-host assembly. Published artifacts contain no
-  parser, converter, `.fhtml` or `.fhtmlmap` file; the artifact verifier fails if they appear.
+  parser, converter, markup sources or source maps; the artifact verifier fails if they appear.
 - Accessibility and testing: a converted view has the same tree, names and `AutomationId` values as its XAML original.
 
-## The complete dialect
+## Reference
 
 The generated pages are authoritative and always match the converter (a test compares them with the generator):
 
@@ -144,5 +135,5 @@ The generated pages are authoritative and always match the converter (a test com
   and `prefers-color-scheme`, CSS custom properties as the resource keys, theme overrides (`:root[data-theme]`), `data-*` state
   selectors, structural pseudo-classes, `data-i18n`, `dir`, margin/padding with web box semantics, and visual effects the renderer can
   draw (shadows, gradients, transforms).
-- Tools: `forma-xaml validate|format|preview|docs|agent|mcp|new`; see [Forma for AI agents](agents.md) and `llms.txt`.
+- Tools: `forma-xaml validate|preview|docs|agent|mcp|new`; see [Forma for AI agents](agents.md) and `llms.txt`.
 

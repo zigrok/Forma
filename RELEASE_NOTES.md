@@ -1,5 +1,12 @@
 # Release Notes
 
+## Unreleased
+
+- Removed FHTML and FCSS compilation, hot reload, and the legacy formatter. Forma
+  reports `FHTML1007` for legacy files and links. Use standard `.html` views declared
+  as `FormaWebView` with linked `.css`. Compiled XAML remains supported.
+  See the [HTML and CSS migration guide](docs/html-css-dialect.md#migrating-from-fhtml-and-fcss).
+
 ## 0.1.0-alpha.2
 
 - Added opt-in compiled `FormaWebView` HTML with local CSS, responsive grid tracks,
