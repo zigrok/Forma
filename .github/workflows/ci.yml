@@ -81,10 +81,8 @@ jobs:
       - name: Forma XAML tests and sample host
         shell: bash
         run: |
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Tests/Forma.Xaml.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Tool.Tests/Forma.Xaml.Tool.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Game.Tests/Forma.Xaml.Game.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          bash scripts/retry.sh dotnet test tests/Forma.Xaml.Compiler.Tests/Forma.Xaml.Compiler.Tests.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
+          # Resolve the shared compiler, tooling and runtime graph in one MSBuild invocation.
+          bash scripts/retry.sh dotnet test Forma.Xaml.Tests.slnf --configuration Release -m:1 -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           bash scripts/retry.sh dotnet build tests/Forma.Xaml.Build.Integration/Forma.Xaml.Build.Integration.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
           test -f "tests/Forma.Xaml.Build.Integration/obj/$FORMA_RUNTIME/Package/Release/net10.0/FormaXaml/compile.stamp"
           bash scripts/retry.sh dotnet build "samples/Forma.Xaml.Game.$FORMA_RUNTIME/Forma.Xaml.Game.$FORMA_RUNTIME.csproj" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo

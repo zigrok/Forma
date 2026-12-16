@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "Forma.slnx",
+    "projects": [
+      "tests/Forma.Xaml.Compiler.Tests/Forma.Xaml.Compiler.Tests.csproj",
+      "tests/Forma.Xaml.Game.Tests/Forma.Xaml.Game.Tests.csproj",
+      "tests/Forma.Xaml.Tests/Forma.Xaml.Tests.csproj",
+      "tests/Forma.Xaml.Tool.Tests/Forma.Xaml.Tool.Tests.csproj"
+    ]
+  }
+}

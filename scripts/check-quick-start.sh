@@ -31,20 +31,9 @@ example_names=(
   csharp xaml settings-form responsive-hud inventory-list dialog-workflow data-grid theme-control
   dynamic-text runtime-svg
 )
-example_selectors=(
-  "" --xaml --settings-form --responsive-hud --inventory-list --dialog-workflow --data-grid
-  --theme-control --dynamic-text --runtime-svg
-)
-for ((index = 0; index < ${#example_names[@]}; index++)); do
-  image="$screenshot_directory/${example_names[$index]}-$runtime.png"
-  selector="${example_selectors[$index]}"
-  frames=3
-  [[ "$selector" == "--runtime-svg" ]] && frames=6
-  args=(--frames "$frames" --screenshot "$image")
-  if [[ -n "$selector" ]]; then
-    args=("$selector" "${args[@]}")
-  fi
-  dotnet "$release_host" "${args[@]}"
+dotnet "$release_host" --capture-examples "$screenshot_directory"
+for name in "${example_names[@]}"; do
+  image="$screenshot_directory/$name-$runtime.png"
   signature="$(od -An -tx1 -N8 "$image" | tr -d ' \n')"
   [[ "$signature" == "89504e470d0a1a0a" ]] || {
     printf 'Quick-start screenshot is not a valid PNG: %s\n' "$image" >&2
