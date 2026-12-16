@@ -22,6 +22,10 @@ public sealed class HtmlHotReloadService : IDisposable
     private readonly IDisposable _frameCallback;
     private volatile bool _disposed;
 
+    /// <summary>Creates a service that queues view replacements on the supplied UI context.</summary>
+    /// <param name="context">The UI context hosting the registered views.</param>
+    /// <param name="sourceRoot">The directory used to resolve registered source paths.</param>
+    /// <param name="watchFiles">Whether to watch the source directory for edits.</param>
     public HtmlHotReloadService(UIContext context, string sourceRoot, bool watchFiles = true)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -44,6 +48,7 @@ public sealed class HtmlHotReloadService : IDisposable
         _watcher.EnableRaisingEvents = true;
     }
 
+    /// <summary>Reports the diagnostics for a reload attempt, including an empty list after a successful rebuild.</summary>
     public event Action<IReadOnlyList<FormaDiagnostic>>? DiagnosticsChanged;
 
     /// <summary>Registers a view and a factory for code-behind that calls <see cref="ViewLoader.Load{T}(T,IServiceProvider)"/>.</summary>
@@ -218,6 +223,7 @@ public sealed class HtmlHotReloadService : IDisposable
     private static bool HasExtension(string source, string extension) =>
         Path.GetExtension(source).Equals(extension, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Stops watching source files and unregisters the frame callback.</summary>
     public void Dispose()
     {
         lock (_gate)
