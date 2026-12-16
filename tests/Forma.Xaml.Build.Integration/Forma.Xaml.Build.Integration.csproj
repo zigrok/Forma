@@ -18,6 +18,10 @@
                       Condition="'$(FormaBuildTarget)' != 'Browser' and '$(BuildLocalXamlTask)' == 'true'" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <FormaHtmlBuildAssembly>$(FormaXamlBuildAssembly)</FormaHtmlBuildAssembly>
+  </PropertyGroup>
+  <Import Project="../../src/Forma.Html.Build/buildTransitive/Forma.Html.Build.targets" />
   <Import Project="../../src/Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" />
 
 </Project>

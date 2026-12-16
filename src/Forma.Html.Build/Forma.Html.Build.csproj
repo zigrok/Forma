@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Forma.Html.Build.$(FormaRuntime)</PackageId>
+    <VersionPrefix>$(FormaVersion)</VersionPrefix>
+    <Description>Build-time compiler and MSBuild integration for Forma HTML and CSS.</Description>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Forma.Xaml.Build/Forma.Xaml.Build.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)"
+                      PrivateAssets="All" />
+    <None Include="../../LICENSE;../../NOTICE.md;../../README.md;../../RELEASE_NOTES.md;../../THIRD-PARTY-NOTICES.md"
+          Pack="true" PackagePath="" />
+    <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
+    <None Include="buildTransitive/Forma.Html.Build.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
+    <None Include="../Forma.Xaml.Build/buildTransitive/internal/*.targets" Pack="true" PackagePath="buildTransitive/internal/" />
+  </ItemGroup>
+
+  <Target Name="PackFormaHtmlBuildTools" BeforeTargets="_GetPackageFiles" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <None Include="@(ReferenceCopyLocalPaths)"
+            Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'Forma.Html.Build'"
+            Pack="true" PackagePath="tools/net10.0/" />
+    </ItemGroup>
+  </Target>
+
+</Project>

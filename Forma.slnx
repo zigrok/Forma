@@ -18,6 +18,7 @@
     <Project Path="src/Forma.Svg.Compatibility/Forma.Svg.Compatibility.csproj" />
     <Project Path="src/Forma.Svg.ThorVG/Forma.Svg.ThorVG.csproj" />
     <Project Path="src/Forma.Svg/Forma.Svg.csproj" />
+    <Project Path="src/Forma.Html.Build/Forma.Html.Build.csproj" />
     <Project Path="src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" />
     <Project Path="src/Forma.Xaml.Compiler/Forma.Xaml.Compiler.csproj" />
     <Project Path="src/Forma.Xaml.HotReload/Forma.Xaml.HotReload.csproj" />

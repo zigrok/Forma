@@ -1,0 +1,138 @@
+<Project>
+  <PropertyGroup>
+    <_FormaViewTargetsLoaded>true</_FormaViewTargetsLoaded>
+    <FormaViewIntermediateDirectory Condition="'$(FormaViewIntermediateDirectory)' == ''">$(FormaXamlIntermediateDirectory)</FormaViewIntermediateDirectory>
+    <FormaViewValidateOnly Condition="'$(FormaViewValidateOnly)' == ''">$(FormaXamlValidateOnly)</FormaViewValidateOnly>
+    <FormaViewValidateOnly Condition="'$(FormaViewValidateOnly)' == ''">false</FormaViewValidateOnly>
+    <FormaXamlHotReload Condition="'$(FormaXamlHotReload)' == ''">false</FormaXamlHotReload>
+    <FormaXamlAuthoring Condition="'$(FormaXamlAuthoring)' == ''">false</FormaXamlAuthoring>
+    <FormaViewRequireCompiledBindings Condition="'$(FormaViewRequireCompiledBindings)' == ''">$(FormaXamlRequireCompiledBindings)</FormaViewRequireCompiledBindings>
+    <FormaViewRequireCompiledBindings Condition="'$(FormaViewRequireCompiledBindings)' == '' and '$(Configuration)' == 'Release'">true</FormaViewRequireCompiledBindings>
+    <FormaViewRequireCompiledBindings Condition="'$(FormaViewRequireCompiledBindings)' == ''">false</FormaViewRequireCompiledBindings>
+    <FormaViewIntermediateDirectory Condition="'$(FormaViewIntermediateDirectory)' == ''">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/FormaViews</FormaViewIntermediateDirectory>
+    <FormaViewIntermediateDirectory Condition="'$(FormaXamlAuthoring)' == 'true'">$(FormaViewIntermediateDirectory)/authoring</FormaViewIntermediateDirectory>
+    <_FormaViewCompilationInputsFile>$(FormaViewIntermediateDirectory)/compilation-inputs.txt</_FormaViewCompilationInputsFile>
+    <_FormaXamlAuthoringIdentityFile Condition="'$(FormaXamlAuthoring)' == 'true'">$(FormaViewIntermediateDirectory)/source-root.txt</_FormaXamlAuthoringIdentityFile>
+    <FormaXamlDevelopmentOutputDirectory Condition="'$(FormaXamlDevelopmentOutputDirectory)' == ''">$(BaseOutputPath)$(Configuration)/$(TargetFramework)/xaml</FormaXamlDevelopmentOutputDirectory>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Forma.Xaml.Build.DiscoverFormaXaml" AssemblyFile="$(_FormaViewBuildAssembly)" />
+  <UsingTask TaskName="Forma.Xaml.Build.CompileFormaXaml" AssemblyFile="$(_FormaViewBuildAssembly)" />
+  <UsingTask TaskName="Forma.Xaml.Build.ValidateFormaSvg" AssemblyFile="$(_FormaViewBuildAssembly)" />
+
+  <ItemGroup Condition="'$(FormaXamlAuthoring)' == 'true'">
+    <AdditionalFiles Include="$(_FormaXamlAuthoringIdentityFile)" />
+  </ItemGroup>
+  <Target Name="FormaXamlAuthoringIdentity" BeforeTargets="CoreCompile" Condition="'$(FormaXamlAuthoring)' == 'true'">
+    <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
+    <WriteLinesToFile File="$(_FormaXamlAuthoringIdentityFile)" Lines="$(FormaXamlSourceRoot)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <ItemGroup Condition="'$(EnableDefaultItems)' == 'true' and '$(EnableDefaultNoneItems)' == 'true'">
+    <FormaXaml Condition="'$(_FormaSupportsXaml)' == 'true'" Include="**/*.xaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <FormaSvg Include="**/*.svg" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <None Remove="@(FormaXaml)" Condition="'$(_FormaSupportsXaml)' == 'true'" />
+    <None Remove="@(FormaSvg)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Injection must start from a pristine assembly when a view or its compiler changes. -->
+    <_FormaViewsToCompile Include="@(FormaXaml)" Condition="'$(_FormaSupportsXaml)' == 'true'" />
+    <AdditionalFiles Include="@(_FormaViewsToCompile)" />
+    <AdditionalFiles Include="$(_FormaViewCompilationInputsFile)" />
+    <CustomAdditionalCompileInputs Include="$(_FormaViewBuildAssembly);$(MSBuildThisFileFullPath)" />
+  </ItemGroup>
+
+  <Target Name="FormaViewCompilationInputs" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences">
+    <ItemGroup Condition="'@(_FormaViewsToCompile)' != ''">
+      <!-- XAML resolves implementation assemblies, not only Roslyn's API-only reference assemblies. -->
+      <CustomAdditionalCompileInputs Include="@(ReferencePath)" />
+    </ItemGroup>
+    <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
+    <WriteLinesToFile File="$(_FormaViewCompilationInputsFile)"
+                      Lines="Compiler=$(_FormaViewBuildAssembly);@(_FormaViewSourceMaps);Authoring=$(FormaXamlAuthoring);Bindings=$(FormaViewRequireCompiledBindings);ValidateOnly=$(FormaViewValidateOnly);@(_FormaViewsToCompile->'%(FullPath)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="FormaValidateSvgAssets"
+      BeforeTargets="AssignTargetPaths"
+          Condition="'@(FormaSvg)' != ''">
+    <ValidateFormaSvg SvgFiles="@(FormaSvg)"
+                      AssemblyName="$(AssemblyName)"
+                      ProjectDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ValidatedSvgFiles" ItemName="_FormaValidatedSvg" />
+    </ValidateFormaSvg>
+    <ItemGroup>
+      <EmbeddedResource Include="@(_FormaValidatedSvg)" LogicalName="%(_FormaValidatedSvg.LogicalName)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="FormaDiscoverViews"
+          BeforeTargets="CoreCompile"
+          Condition="'@(_FormaViewsToCompile)' != ''"
+          Inputs="@(_FormaViewsToCompile);$(_FormaViewBuildAssembly)"
+          Outputs="$(FormaViewIntermediateDirectory)/discovery.stamp">
+    <MakeDir Directories="$(FormaViewIntermediateDirectory)" />
+    <DiscoverFormaXaml XamlFiles="@(_FormaViewsToCompile)" RequireCompiledBindings="$(FormaViewRequireCompiledBindings)"
+                       Authoring="$(FormaXamlAuthoring)">
+      <Output TaskParameter="Roots" ItemName="_FormaXamlRoots" />
+    </DiscoverFormaXaml>
+    <Touch Files="$(FormaViewIntermediateDirectory)/discovery.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="FormaValidateViewSigning"
+          BeforeTargets="FormaCompileViews"
+          Condition="'@(_FormaViewsToCompile)' != ''">
+    <Error Condition="'$(SignAssembly)' == 'true'"
+           Text="Forma view injection currently cannot modify a compiler-signed assembly. Disable signing or add an approved re-signing stage after FormaCompileViews and before packaging." />
+  </Target>
+
+  <Target Name="FormaCompileViews"
+          AfterTargets="CoreCompile"
+      BeforeTargets="ILLink;ComputeIlcCompileInputs;IlcCompile;LinkNative;PrepareForPublish;CopyFilesToOutputDirectory;Publish"
+          DependsOnTargets="ResolveReferences"
+          Condition="'@(_FormaViewsToCompile)' != ''"
+          Inputs="@(_FormaViewsToCompile);@(_FormaViewSourceMaps);$(_FormaViewCompilationInputsFile);@(IntermediateAssembly);$(_FormaViewBuildAssembly);$(MSBuildThisFileFullPath);@(ReferencePath);$(_FormaXamlAuthoringIdentityFile)"
+          Outputs="$(FormaViewIntermediateDirectory)/compile.stamp">
+    <CompileFormaXaml XamlFiles="@(_FormaViewsToCompile)"
+                  TargetAssembly="@(IntermediateAssembly)"
+                  ProjectDirectory="$(MSBuildProjectDirectory)"
+                  TargetPdb="$(IntermediateOutputPath)$(TargetName).pdb"
+                      References="@(ReferencePath)"
+                      RequireCompiledBindings="$(FormaViewRequireCompiledBindings)"
+                      ValidateOnly="$(FormaViewValidateOnly)"
+                      Authoring="$(FormaXamlAuthoring)"
+                      AuthoringSourceRoot="$(FormaXamlSourceRoot)" />
+              <Touch Files="$(FormaViewIntermediateDirectory)/compile.stamp" AlwaysCreate="true" />
+  </Target>
+
+            <Target Name="FormaVerifyViewInjectionOrder"
+                BeforeTargets="ILLink;ComputeIlcCompileInputs;IlcCompile;LinkNative;PrepareForPublish;CopyFilesToOutputDirectory;Publish"
+               DependsOnTargets="FormaCompileViews"
+               Condition="'@(_FormaViewsToCompile)' != '' and '$(FormaViewValidateOnly)' != 'true'">
+              <Error Condition="!Exists('$(FormaViewIntermediateDirectory)/compile.stamp')"
+                Text="Forma view injection must complete before trimming, AOT compilation, signing, output copy, or publishing." />
+              <Error Condition="'@(IntermediateAssembly)' == '' or !Exists('@(IntermediateAssembly)')"
+                Text="Forma view injection requires the compiled intermediate assembly before platform linking or packaging." />
+            </Target>
+
+  <Target Name="FormaCopyDevelopmentSources"
+          AfterTargets="FormaCompileViews"
+          Condition="'$(FormaXamlHotReload)' == 'true' and '$(Configuration)' == 'Debug' and '@(_FormaViewsToCompile)' != ''">
+    <Copy SourceFiles="@(FormaXaml)"
+          Condition="'$(_FormaSupportsXaml)' == 'true' and '@(FormaXaml)' != ''"
+          DestinationFiles="@(FormaXaml->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(FormaSvg)"
+            DestinationFiles="@(FormaSvg->'$(FormaXamlDevelopmentOutputDirectory)/%(Identity)')"
+            SkipUnchangedFiles="true"
+            Condition="'@(FormaSvg)' != ''" />
+  </Target>
+
+  <Target Name="FormaCleanViews" AfterTargets="Clean">
+    <RemoveDir Directories="$(FormaViewIntermediateDirectory)" />
+    <RemoveDir Directories="$(FormaXamlDevelopmentOutputDirectory)" Condition="'$(_FormaSupportsXaml)' == 'true'" />
+    <RemoveDir Directories="$(FormaHtmlDevelopmentOutputDirectory)" Condition="'$(_FormaHtmlSourcesLoaded)' == 'true'" />
+  </Target>
+</Project>

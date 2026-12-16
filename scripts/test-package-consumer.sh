@@ -44,6 +44,8 @@ pack_consumer_packages() {
   # inherit Release. A solution build can default those projects to Debug.
   dotnet pack "$repository_root/src/Forma.Xaml.Build/Forma.Xaml.Build.csproj" \
     --configuration Release -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
+  dotnet pack "$repository_root/src/Forma.Html.Build/Forma.Html.Build.csproj" \
+    --configuration Release -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output" --nologo
 }
 
 for runtime in MonoGame FNA; do
@@ -239,10 +241,12 @@ for runtime in MonoGame FNA; do
         <(package_fingerprint "$repro_root/$runtime/$package_id.$version.$extension")
     done
   done
-  printf 'Comparing deterministic contents: Forma.Xaml.Build.%s.nupkg\n' "$runtime"
-  diff \
-    <(package_fingerprint "$package_root/$runtime/Forma.Xaml.Build.$runtime.$version.nupkg") \
-    <(package_fingerprint "$repro_root/$runtime/Forma.Xaml.Build.$runtime.$version.nupkg")
+  for format in Xaml Html; do
+    printf 'Comparing deterministic contents: Forma.%s.Build.%s.nupkg\n' "$format" "$runtime"
+    diff \
+      <(package_fingerprint "$package_root/$runtime/Forma.$format.Build.$runtime.$version.nupkg") \
+      <(package_fingerprint "$repro_root/$runtime/Forma.$format.Build.$runtime.$version.nupkg")
+  done
 done
 
 if unzip -p "$package_root/MonoGame/Forma.MonoGame.$version.nupkg" Forma.MonoGame.nuspec |
@@ -272,7 +276,7 @@ assert_no_xaml_development_artifacts() {
     -iname '*.xaml' -o \
     -iname 'XamlX*' -o \
     -iname 'Mono.Cecil*' -o \
-    -iname 'Forma.Xaml.Build*' -o \
+    -iname 'Forma.Xaml.Build*' -o -iname 'Forma.Html.Build*' -o \
     -iname 'Forma.Xaml.Compiler*' -o \
     -iname 'Forma.Xaml.HotReload*' \) -print -quit | grep -q .; then
     printf 'Release output contains a Forma XAML development artifact: %s\n' "$output_dir" >&2

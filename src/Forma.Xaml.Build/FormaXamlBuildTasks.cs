@@ -22,13 +22,17 @@ public abstract class FormaXamlTask : Microsoft.Build.Utilities.Task
             var location = diagnostic.Location.FilePath.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)
                 ? Forma.Xaml.Compiler.Html.FormaHtmlSourceMap.Remap(diagnostic.Location)
                 : diagnostic.Location;
+            var category = diagnostic.Code.StartsWith("FHTML", StringComparison.Ordinal) ||
+                location.FilePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+                location.FilePath.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
+                ? "Forma HTML" : "Forma XAML";
             if (diagnostic.Severity == FormaDiagnosticSeverity.Error)
             {
-                Log.LogError("Forma XAML", diagnostic.Code, null, location.FilePath, location.Line, location.Column, location.EndLine, location.EndColumn, diagnostic.Message);
+                Log.LogError(category, diagnostic.Code, null, location.FilePath, location.Line, location.Column, location.EndLine, location.EndColumn, diagnostic.Message);
                 success = false;
             }
             else if (diagnostic.Severity == FormaDiagnosticSeverity.Warning)
-                Log.LogWarning("Forma XAML", diagnostic.Code, null, location.FilePath, location.Line, location.Column, location.EndLine, location.EndColumn, diagnostic.Message);
+                Log.LogWarning(category, diagnostic.Code, null, location.FilePath, location.Line, location.Column, location.EndLine, location.EndColumn, diagnostic.Message);
             else
                 Log.LogMessage(MessageImportance.Normal, diagnostic.ToString());
         }
@@ -68,7 +72,8 @@ public sealed class ConvertFormaHtml : FormaXamlTask
             var result = Forma.Xaml.Compiler.Html.FormaHtmlConverter.Convert(File.ReadAllText(path), relative, project);
             success &= LogDiagnostics(Fresh(result.Diagnostics));
             if (!result.Succeeded) continue;
-            var output = Path.Combine(OutputDirectory, FlatName(relative) + ".xaml");
+            var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(relative)));
+            var output = Path.Combine(OutputDirectory, id + ".xaml");
             WriteIfChanged(output, result.Xaml);
             WriteIfChanged(output + ".fhtmlmap", result.Map.Serialize(relative));
             generated.Add(new TaskItem(output));
@@ -79,8 +84,6 @@ public sealed class ConvertFormaHtml : FormaXamlTask
             sheet.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase)).Select(sheet => new TaskItem(sheet.Path)).ToArray();
         return success;
     }
-
-    private static string FlatName(string relative) => relative.Replace('/', '_').Replace('\\', '_');
 
     private static void WriteIfChanged(string path, string content)
     {

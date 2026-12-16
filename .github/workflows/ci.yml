@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           bash scripts/retry.sh dotnet build tests/Forma.Xaml.Build.Integration/Forma.Xaml.Build.Integration.csproj --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
-          test -f "tests/Forma.Xaml.Build.Integration/obj/$FORMA_RUNTIME/Package/Release/net10.0/FormaXaml/compile.stamp"
+          test -f "tests/Forma.Xaml.Build.Integration/obj/$FORMA_RUNTIME/Package/Release/net10.0/FormaViews/compile.stamp"
           bash scripts/retry.sh dotnet build "samples/Forma.Xaml.Game.$FORMA_RUNTIME/Forma.Xaml.Game.$FORMA_RUNTIME.csproj" --configuration Release -p:FormaRuntime="$FORMA_RUNTIME" --nologo
       - name: Compile render tests
         if: runner.os != 'Windows' || matrix.runtime != 'MonoGame'

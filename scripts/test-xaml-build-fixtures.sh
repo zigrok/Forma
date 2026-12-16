@@ -29,7 +29,7 @@ for runtime in MonoGame FNA; do
   hash_outputs "$runtime" > "$temporary_directory/$runtime.first"
 
   MSBUILDDISABLENODEREUSE=1 dotnet build "$valid_project" --configuration Debug --nologo --verbosity:diagnostic -p:FormaRuntime="$runtime" > "$temporary_directory/$runtime.noop.log"
-  grep -q 'Skipping target "FormaXamlCompile"' "$temporary_directory/$runtime.noop.log"
+  grep -q 'Skipping target "FormaCompileViews"' "$temporary_directory/$runtime.noop.log"
 
   MSBUILDDISABLENODEREUSE=1 dotnet clean "$valid_project" --configuration Debug --nologo -p:FormaRuntime="$runtime" >/dev/null
   MSBUILDDISABLENODEREUSE=1 dotnet build "$valid_project" --configuration Debug --nologo -p:FormaRuntime="$runtime" >/dev/null

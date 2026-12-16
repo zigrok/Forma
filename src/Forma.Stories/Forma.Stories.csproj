@@ -7,8 +7,8 @@
     <PackageReadmeFile>stories.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <FormaXamlBuildConfiguration Condition="'$(FormaXamlBuildConfiguration)' == ''">Debug</FormaXamlBuildConfiguration>
-    <FormaXamlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Xaml.Build/bin/$(FormaRuntime)/$(FormaXamlBuildConfiguration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaXamlBuildAssembly>
+    <FormaHtmlBuildConfiguration Condition="'$(FormaHtmlBuildConfiguration)' == ''">Debug</FormaHtmlBuildConfiguration>
+    <FormaHtmlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Html.Build/bin/$(FormaRuntime)/$(FormaHtmlBuildConfiguration)/$(TargetFramework)/Forma.Xaml.Build.dll</FormaHtmlBuildAssembly>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.111" PrivateAssets="all" />
@@ -18,13 +18,13 @@
                       Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
     <ProjectReference Include="../Forma/Forma.csproj"
                       AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath)" />
-    <ProjectReference Include="../Forma.Xaml.Build/Forma.Xaml.Build.csproj"
-                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath);Configuration=$(FormaXamlBuildConfiguration)"
+    <ProjectReference Include="../Forma.Html.Build/Forma.Html.Build.csproj"
+                      AdditionalProperties="FormaRuntime=$(FormaRuntime);MonoGameProjectPath=$(MonoGameProjectPath);FnaProjectPath=$(FnaProjectPath);Configuration=$(FormaHtmlBuildConfiguration)"
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
     <FormaWebView Include="StoryBrowserView.html" />
     <None Include="../../docs/stories.md" Pack="true" PackagePath="" />
     <None Include="../../LICENSE" Pack="true" PackagePath="" />
     <None Include="../../NOTICE.md" Pack="true" PackagePath="" />
   </ItemGroup>
-  <Import Project="../Forma.Xaml.Build/buildTransitive/Forma.Xaml.Build.targets" />
+  <Import Project="../Forma.Html.Build/buildTransitive/Forma.Html.Build.targets" />
 </Project>
