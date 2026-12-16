@@ -57,4 +57,38 @@ public sealed class UIFrameDiagnosticsTest
         enabled.FrameDiagnosticsEnabled = true;
         Assert.That(enabled.TakeFrameDiagnostics(), Is.EqualTo(default(UIFrameDiagnostics)));
     }
+
+    [Test]
+    public void TimerAndProgressPaintUpdatesKeepTheArrangedTree()
+    {
+        using var context = new UIContext { ViewportSize = new Vector2(320, 200), FrameDiagnosticsEnabled = true };
+        var root = new VBoxContainer { Foreground = Color.White };
+        var timer = new Label { Text = "0:05" };
+        var progress = new ProgressBar();
+        root.AddChild(timer);
+        root.AddChild(progress);
+        context.Add(root);
+        context.Layout();
+        context.Layout();
+        var timerBounds = timer.Bounds;
+        context.TakeFrameDiagnostics();
+        var foregroundChanges = 0;
+        timer.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(Control.Foreground)) foregroundChanges++; };
+
+        root.Foreground = Color.Orange;
+        timer.Opacity = .8f;
+        progress.FillColor = Color.Cyan;
+        progress.Value = 40;
+        context.Layout();
+
+        Assert.That(timer.Foreground, Is.EqualTo(Color.Orange));
+        Assert.That(foregroundChanges, Is.EqualTo(1));
+        Assert.That(timer.Bounds, Is.EqualTo(timerBounds));
+        Assert.That(progress.Ratio, Is.EqualTo(.4f));
+        Assert.That(context.TakeFrameDiagnostics().ArrangedControls, Is.Zero);
+
+        timer.Text = "10:05";
+        context.Layout();
+        Assert.That(context.TakeFrameDiagnostics().ArrangedControls, Is.GreaterThan(0));
+    }
 }

@@ -393,7 +393,17 @@ namespace Forma
         /// </summary>
         public virtual Cursor GetCursorAt(Point position) => EffectiveCursor;
         public object ToolTip { get => _toolTip; set => SetValue(ref _toolTip, value, nameof(ToolTip)); }
-        public Color? Foreground { get => _foreground ?? InheritanceParent?.Foreground; set { if (_foreground == value) return; var previous = CaptureInheritedValues(control => control.Foreground); _foreground = value; QueueLayout(); NotifyInheritedValueChanges(previous, control => control.Foreground, nameof(Foreground)); } }
+        public Color? Foreground
+        {
+            get => _foreground ?? InheritanceParent?.Foreground;
+            set
+            {
+                if (_foreground == value) return;
+                var previous = CaptureInheritedValues(control => control.Foreground);
+                _foreground = value;
+                NotifyInheritedValueChanges(previous, control => control.Foreground, nameof(Foreground));
+            }
+        }
 
         internal Color? ResolveLabelForeground()
         {

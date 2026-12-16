@@ -843,11 +843,11 @@ namespace Forma
                 var fill = _owner.GetFillRectangle(_owner.Ratio);
                 context.Fill(new Rectangle(Bounds.X + fill.X, Bounds.Y + fill.Y, fill.Width, fill.Height), _owner.FillColor ?? context.Theme.AccentColor);
             }
-            if (!_owner.Indeterminate && _owner.ShowPercentage && _owner.EffectiveUIFont != null)
+            if (!_owner.Indeterminate && _owner.ShowPercentage && _owner.EffectiveUIFont is { } font)
             {
                 var text = $"{(int)(_owner.Ratio * 100)}%";
-                var measure = TextMetrics.Measure(_owner.EffectiveUIFont, text);
-                context.Text(_owner.EffectiveUIFont, text, _owner.GlobalPosition + (_owner.Size - measure) / 2, context.Theme.TextColor);
+                var layout = context.TextLayoutEngine.Layout(font, text);
+                context.Text(layout, _owner.GlobalPosition + (_owner.Size - layout.Size) / 2, context.Theme.TextColor);
             }
             base.Draw(context);
         }
