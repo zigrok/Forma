@@ -408,6 +408,8 @@ namespace Forma.Xaml
         public IReadOnlyList<StyleSelectorPredicate> Predicates { get; }
         public int Specificity { get; }
         internal bool HasStructuralPredicates => Predicates.Any(p => p.Kind != "attribute");
+        internal IEnumerable<string> ReferencedPseudoStates() =>
+            PseudoStates.Concat(Negations.SelectMany(negation => negation.ReferencedPseudoStates()));
     }
 
     public sealed class StyleSelectorArm
@@ -965,6 +967,7 @@ namespace Forma.Xaml
         }
 
         private readonly Style[] _styles;
+        private readonly Dictionary<string, int[]> _stylesByPseudoState;
         private readonly long _firstRuleOrder;
         private readonly Control _root;
         private readonly Dictionary<Control, ControlRegistration> _controls = new Dictionary<Control, ControlRegistration>();
@@ -978,6 +981,12 @@ namespace Forma.Xaml
         {
             _root = root;
             _styles = styles;
+            _stylesByPseudoState = styles
+                .SelectMany((style, index) => style.Selector.Arms
+                    .SelectMany(arm => arm.Compounds.SelectMany(compound => compound.ReferencedPseudoStates()))
+                    .Distinct(StringComparer.Ordinal).Select(state => (state, index)))
+                .GroupBy(entry => entry.state, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Select(entry => entry.index).ToArray(), StringComparer.Ordinal);
             _firstRuleOrder = firstRuleOrder;
             _hasStructural = styles.Any(style => style.Selector.Arms.Any(arm => arm.Compounds.Any(compound => compound.HasStructuralPredicates)));
             Registry.GetOrCreateValue(root).Add(this);
@@ -1044,7 +1053,13 @@ namespace Forma.Xaml
         private void Subscribe(Control control, ControlRegistration registration)
         {
             EventHandler changed = (_, _) => EvaluateChangedControl(control, registration);
-            EventHandler<ControlPseudoStateChangedEventArgs> pseudoStateChanged = (_, _) => EvaluateChangedControl(control, registration);
+            EventHandler<ControlPseudoStateChangedEventArgs> pseudoStateChanged = (_, args) =>
+            {
+                if (args.AllStatesChanged || args.State == null)
+                    EvaluateChangedControl(control, registration);
+                else if (_stylesByPseudoState.TryGetValue(args.State, out var candidateStyles))
+                    EvaluateChangedControl(control, registration, candidateStyles);
+            };
             Action<Control, Control> added = (_, child) => { AttachTree(child); if (_hasStructural) EvaluateChildren(control); };
             Action<Control, Control> removed = (_, child) => { DetachTree(child); if (_hasStructural) EvaluateChildren(control); };
             // Control already notifies every descendant when ancestry changes,
@@ -1083,25 +1098,25 @@ namespace Forma.Xaml
                 if (_controls.TryGetValue(child, out var registration)) Evaluate(child, registration, false);
         }
 
-        private void EvaluateChangedControl(Control control, ControlRegistration registration)
+        private void EvaluateChangedControl(Control control, ControlRegistration registration, int[] candidateStyles = null)
         {
-            Evaluate(control, registration, false);
+            Evaluate(control, registration, candidateStyles: candidateStyles);
             using var children = SnapshotChildren(control);
             for (var index = 0; index < children.Count; index++)
             {
                 var child = children[index];
-                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, control);
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, control, candidateStyles);
             }
         }
 
-        private void EvaluateAncestorDependents(Control control, Control changedAncestor)
+        private void EvaluateAncestorDependents(Control control, Control changedAncestor, int[] candidateStyles)
         {
-            if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, true, changedAncestor);
+            if (_controls.TryGetValue(control, out var registration)) Evaluate(control, registration, true, changedAncestor, candidateStyles);
             using var children = SnapshotChildren(control);
             for (var index = 0; index < children.Count; index++)
             {
                 var child = children[index];
-                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, changedAncestor);
+                if (ReferenceEquals(child.VisualParent, control)) EvaluateAncestorDependents(child, changedAncestor, candidateStyles);
             }
         }
 
@@ -1149,7 +1164,8 @@ namespace Forma.Xaml
             }
         }
 
-        private void Evaluate(Control control, ControlRegistration registration, bool ancestorOnly = false, Control changedAncestor = null)
+        private void Evaluate(Control control, ControlRegistration registration, bool ancestorOnly = false,
+            Control changedAncestor = null, int[] candidateStyles = null)
         {
             if (_disposed || !registration.IsAttached) return;
             if (_evaluating)
@@ -1167,11 +1183,11 @@ namespace Forma.Xaml
             _evaluating = true;
             try
             {
-                EvaluateCore(control, registration, ancestorOnly, changedAncestor);
+                EvaluateCore(control, registration, ancestorOnly, changedAncestor, candidateStyles);
                 while (!_disposed && _pendingEvaluations != null && _pendingEvaluations.TryDequeue(out var pending))
                 {
                     pending.Registration.EvaluationQueued = false;
-                    EvaluateCore(pending.Control, pending.Registration, ancestorOnly: false, changedAncestor: null);
+                    EvaluateCore(pending.Control, pending.Registration, ancestorOnly: false, changedAncestor: null, candidateStyles: null);
                 }
             }
             finally
@@ -1183,11 +1199,14 @@ namespace Forma.Xaml
             }
         }
 
-        private void EvaluateCore(Control control, ControlRegistration registration, bool ancestorOnly, Control changedAncestor)
+        private void EvaluateCore(Control control, ControlRegistration registration, bool ancestorOnly,
+            Control changedAncestor, int[] candidateStyles)
         {
             using var timing = control.Context?.FrameRecorder?.Measure(UIWorkKind.StyleEvaluation) ?? default;
-            for (var styleIndex = 0; registration.IsAttached && styleIndex < _styles.Length; styleIndex++)
+            var count = candidateStyles?.Length ?? _styles.Length;
+            for (var indexInSet = 0; registration.IsAttached && indexInSet < count; indexInSet++)
             {
+                var styleIndex = candidateStyles?[indexInSet] ?? indexInSet;
                 if (ancestorOnly && !_styles[styleIndex].Selector.HasAncestorDependencies) continue;
                 if (ancestorOnly && changedAncestor != null &&
                     !_styles[styleIndex].Selector.CouldDependOnAncestor(changedAncestor) &&
