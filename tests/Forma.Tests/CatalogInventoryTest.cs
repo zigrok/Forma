@@ -10,6 +10,7 @@ using Forma.Catalog;
 using Forma.Xaml;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
 namespace Forma.Tests;
 
@@ -125,6 +126,52 @@ public sealed class CatalogInventoryTest
             var root = story.Factory();
             Assert.DoesNotThrow(() => story.Attached?.Invoke(root), $"{story.Category} / {story.Name}");
             (root as IDisposable)?.Dispose();
+        }
+    }
+
+    [Test]
+    public void StandardHtmlControlStoriesPreserveTheirNativeInputAndDefaults()
+    {
+        var stories = StoryCatalog.Create(null);
+        var button = Load<Button>();
+        var checkBox = Load<CheckBox>();
+        var editor = Load<LineEdit>();
+        using var context = new UIContext { ViewportSize = new Vector2(640, 480) };
+        context.Add(button);
+        context.Add(checkBox);
+        context.Add(editor);
+
+        var presses = 0;
+        button.Pressed += (_, _) => presses++;
+        Assert.That(button.AutomationId, Is.EqualTo("catalog.button"));
+        Press(button, Keys.Enter);
+        Assert.That(presses, Is.EqualTo(1));
+
+        Assert.That(checkBox.ButtonPressed, Is.True);
+        Assert.That(checkBox.Text, Is.EqualTo("CheckBox"));
+        Press(checkBox, Keys.Space);
+        Assert.That(checkBox.ButtonPressed, Is.False);
+
+        Assert.That(editor.Text, Is.EqualTo("Editable component value"));
+        Assert.That(editor.PlaceholderText, Is.EqualTo("Type here"));
+        Assert.That(editor.ClearButtonEnabled, Is.True);
+        editor.GrabFocus();
+        editor.SelectAll();
+        context.InjectText("Catalog edit");
+        Assert.That(editor.Text, Is.EqualTo("Catalog edit"));
+
+        T Load<T>() where T : Control
+        {
+            var story = stories.Single(item => item.Name == typeof(T).Name);
+            Assert.That(story.XamlPath, Does.EndWith(".html"));
+            return (T)story.Factory();
+        }
+
+        void Press(Control control, Keys key)
+        {
+            control.GrabFocus();
+            context.InjectKeyPress(key);
+            context.InjectKeyRelease(key);
         }
     }
 

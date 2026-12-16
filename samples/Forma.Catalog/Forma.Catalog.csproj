@@ -44,6 +44,7 @@
     <FormaWebView Include="CanvasStoryView.html" />
     <FormaWebView Include="CatalogStoryPageView.html" />
     <FormaWebView Include="InstrumentPanelStoryView.html" />
+    <FormaWebView Include="Stories/Controls/*.html" />
     <Content Include="Assets/runtime-catalog.svg" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../docs/reference/control-families.json" LogicalName="Forma.Catalog.control-families.json" />
     <None Include="../../tests/Assets/Fonts/Inter_Regular.ttf" Link="Fonts/Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" />

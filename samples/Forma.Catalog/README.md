@@ -44,6 +44,11 @@ Search the catalog for the `Typography` stories to exercise dynamic sizes, displ
 fallback, OpenType features, bidi ordering, atlas diagnostics, failure recovery, and SpriteFont
 compatibility. The header's `Dynamic text` toggle is the shared rollback switch for both hosts.
 
+The Button, CheckBox, LineEdit, CanvasView, and Responsive Instrument Panel stories
+demonstrate standard HTML and CSS. Use the Selector Styles, Compiled Data Binding, and
+Storyboards and Triggers stories for XAML examples. Both formats compile into the same
+controls and use the same property inspector.
+
 Use `make catalog-monogame-local` for the default sibling clone at `../MonoGame`, or
 `make catalog-fna-local` for `../FNA/FNA.Core.csproj`. Override `MONOGAME_PROJECT` or
 `FNA_PROJECT` when a fork lives elsewhere.
