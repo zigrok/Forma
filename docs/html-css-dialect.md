@@ -53,9 +53,10 @@ Every row below is a catalog entry (`FormaHtmlDialect.Catalog`) that a test conv
 
 `id` → `x:Name`; `class` → `Classes`; `hidden`, `disabled` → `Visible`/`Enabled`; `title` → `TooltipText`; `aria-label` →
 `AccessibilityLabel`; `data-automation-id` → `AutomationId`; `tabindex` (`-1` or `0`) → `FocusMode`; `data-class`, `data-type` →
-`x:Class`, `x:DataType`; `onclick`, `onchange`, `onfocus`, `onblur` name a code-behind handler, never an expression;
-`bind:text="Path; mode=TwoWay"` → `{Binding Path, Mode=TwoWay}`. `bind:<property-in-kebab-case>` binds any Forma property the same way
-(`bind:visible`, `bind:enabled`, `bind:title`, `bind:font-color`, `bind:accessibility-label`, `bind:selected-index`, `bind:data-context`).
+`x:Class`, `x:DataType`. Use `data-on-click`, `data-on-change`, `data-on-focus`, and `data-on-blur` with the name of a code-behind
+handler. `data-bind-text="Path;mode=TwoWay"` resolves to `{Binding Path, Mode=TwoWay}`. Use `data-bind-<property-in-kebab-case>`
+for other Forma properties, such as `data-bind-visible`, `data-bind-enabled`, `data-bind-font-color`, `data-bind-accessibility-label`,
+`data-bind-selected-index`, and `data-bind-data-context`.
 `f-scroll` takes `data-follow-focus`, `data-horizontal`, `data-vertical` and `data-step-buttons`. A bound list or table takes
 `data-activate="click"`, a table `data-selection-unit`, `data-sortable` and `data-resizable`, a button or text field `data-flat`, and any control
 `data-expand="horizontal|vertical|both"` (take the surplus space across a flex parent's main axis), and `data-mouse="stop|pass|ignore"`
@@ -131,7 +132,7 @@ The generated pages are authoritative and always match the converter (a test com
   alternative. [Reference](html-css-reference.md): each construct with an example and the Forma type it becomes.
   [Cookbook](html-css-cookbook.md): tested recipes.
 - Beyond the basics above, the dialect has: control templates (`<template for>`, `<slot>`, `part`, `::part()`), data templates for
-  lists and grids (`<ul bind:items>`, `<table bind:items>`), ARIA tabs, `<dialog>`, `@keyframes`/`animation`, `prefers-reduced-motion`
+  lists and grids (`<ul data-bind-items>`, `<table data-bind-items>`), ARIA tabs, `<dialog>`, `@keyframes`/`animation`, `prefers-reduced-motion`
   and `prefers-color-scheme`, CSS custom properties as the resource keys, theme overrides (`:root[data-theme]`), `data-*` state
   selectors, structural pseudo-classes, `data-i18n`, `dir`, margin/padding with web box semantics, and visual effects the renderer can
   draw (shadows, gradients, transforms).

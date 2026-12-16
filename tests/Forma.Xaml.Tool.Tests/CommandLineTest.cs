@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Forma.Xaml.Tool;
 
 namespace Forma.Xaml.Tool.Tests;
@@ -202,6 +203,22 @@ public sealed class CommandLineTest
         Assert.That(Quiet("agent", "doctor", "--dir", _directory), Is.EqualTo(0));
         Assert.That(Quiet("agent", "install", "--dir", _directory), Is.EqualTo(0));
         Assert.That(File.ReadAllText(Path.Combine(_directory, "AGENTS.md")).Split("forma-agent:begin").Length, Is.EqualTo(2), "the block is replaced, not duplicated");
+    }
+
+    [Test]
+    public void AgentAuthoring_InstallsAValidStandardHtmlExample()
+    {
+        Assert.That(Quiet("agent", "install", "--target", "codex", "--dir", _directory), Is.EqualTo(0));
+        var authoringPath = Path.Combine(_directory, ".agents", "skills", "forma-ui", "references", "authoring.md");
+        var example = Regex.Match(File.ReadAllText(authoringPath), @"```html\s+(?<html>[\s\S]*?)```");
+        Assert.That(example.Success, Is.True);
+        var html = example.Groups["html"].Value;
+        Assert.That(html, Does.StartWith("<!doctype html>").And.Contain("data-bind-text=").And.Contain("data-on-click="));
+
+        var viewPath = Path.Combine(_directory, "PauseView.html");
+        File.WriteAllText(viewPath, html);
+        File.WriteAllText(Path.Combine(_directory, "pause.css"), ".pause-menu { display: flex; }");
+        Assert.That(Quiet("validate", viewPath), Is.EqualTo(0));
     }
 
     private static string DocsDirectory()

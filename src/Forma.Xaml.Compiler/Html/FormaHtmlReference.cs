@@ -55,7 +55,7 @@ public static class FormaHtmlReference
         new("background", true, "background: linear-gradient(180deg, #000000, #FFFFFF)", "linear-gradient and radial-gradient"),
         new("color", true, "color: #E0F8FF", "text color; standard labels, text blocks, buttons, and single-line text inputs use premultiplied alpha"),
         new("font-size", true, "font-size: 24px", "px or rem"),
-        new("font-weight", true, "font-weight: bold", "normal and bold; standard CSS also supports 25-unit steps from 100 to 900, while legacy accepts 400 and 700"),
+        new("font-weight", true, "font-weight: bold", "normal, bold, or 25-unit steps from 100 to 900"),
         new("font-variant-numeric", true, "font-variant-numeric: tabular-nums", "labels request OpenType tabular figures when available"),
         new("font-style", true, "font-style: italic", "normal, italic, oblique"),
         new("opacity", true, "opacity: 0.5", "0 to 1"),
@@ -95,24 +95,24 @@ public static class FormaHtmlReference
     /// matrix prints it, and a test converts every row.</summary>
     public static IReadOnlyList<FormaHtmlReplacement> Replacements { get; } =
     [
-        new("FontColor", "bind:font-color=\"Path\"", "<span bind:font-color=\"NameColor\"></span>", "FontColor=\"{Binding NameColor}\"", "A color from the view model. A fixed color is the CSS `color` property."),
+        new("FontColor", "data-bind-font-color=\"Path\"", "<span data-bind-font-color=\"NameColor\"></span>", "FontColor=\"{Binding NameColor}\"", "A color from the view model. A fixed color is the CSS `color` property."),
         new("AccessibilityLabel", "aria-label=\"Text\"", "<span aria-label=\"Volume\"></span>", "AccessibilityLabel=\"Volume\"", "A fixed accessible name."),
-        new("AccessibilityLabel", "bind:accessibility-label=\"Path\"", "<span bind:accessibility-label=\"Label\"></span>", "AccessibilityLabel=\"{Binding Label}\"", "An accessible name from the view model."),
-        new("SelectedIndex", "bind:selected-index=\"Path;mode=TwoWay\"", "<ul selectable bind:items=\"Rows\" bind:selected-index=\"Picked;mode=TwoWay\"><template data-type=\"local:RowModel\"><span bind:text=\"Name\"></span></template></ul>", "SelectedIndex=\"{Binding Picked, Mode=TwoWay}\"", "Any Forma property can be bound with bind:<property-in-kebab-case>."),
-        new("DataContext", "bind:data-context=\"Path\"", "<f-control type=\"local:Panel\" bind:data-context=\"Standings\"></f-control>", "DataContext=\"{Binding Standings}\"", "Hands a child view its own view model."),
+        new("AccessibilityLabel", "data-bind-accessibility-label=\"Path\"", "<span data-bind-accessibility-label=\"Label\"></span>", "AccessibilityLabel=\"{Binding Label}\"", "An accessible name from the view model."),
+        new("SelectedIndex", "data-bind-selected-index=\"Path;mode=TwoWay\"", "<ul selectable data-bind-items=\"Rows\" data-bind-selected-index=\"Picked;mode=TwoWay\"><template data-type=\"local:RowModel\"><span data-bind-text=\"Name\"></span></template></ul>", "SelectedIndex=\"{Binding Picked, Mode=TwoWay}\"", "Use data-bind-<property-in-kebab-case> to bind a Forma property."),
+        new("DataContext", "data-bind-data-context=\"Path\"", "<f-control type=\"local:Panel\" data-bind-data-context=\"Standings\"></f-control>", "DataContext=\"{Binding Standings}\"", "Hands a child view its own view model."),
         new("MouseFilter", "data-mouse=\"pass\"", "<div data-mouse=\"pass\"></div>", "MouseFilter=\"Pass\"", "The control receives the mouse event and also hands it to its parent, as the children of a list row do. `stop` and `ignore` are also accepted; `pointer-events: auto | none` is the CSS spelling of those two.", "Pass"),
         new("MouseFilter", "pointer-events: none | auto", "<div style=\"pointer-events: auto\"></div>", "MouseFilter=\"Stop\"", "none ignores the mouse, auto stops it (a modal backdrop)."),
         new("Margins", "margin", "<span style=\"margin: 0 12px 0 0\"></span>", "Margins=\"0,0,12,0\"", "One to four lengths, or margin-left, margin-top and so on."),
-        new("CustomMinimumSize", "min-width, min-height", "<span style=\"min-width: 120px; min-height: 40px\"></span>", "CssMinWidth=\"120px\" CssMinHeight=\"40px\"", "A size from the view model stays `f:CustomMinimumSize=\"{Binding Size}\"`."),
+        new("CustomMinimumSize", "min-width, min-height", "<span style=\"min-width: 120px; min-height: 40px\"></span>", "CssMinWidth=\"120px\" CssMinHeight=\"40px\"", "Use `data-bind-custom-minimum-size=\"Size\"` for a size from the view model."),
         new("HorizontalAlignment", "text-align or align-self", "<span style=\"text-align: right\"></span>", "HorizontalAlignment=\"Right\"", "text-align aligns a label's text; align-self places a control in its parent."),
         new("HorizontalScrollMode / VerticalScrollMode / ShowVerticalStepButtons", "data-horizontal, data-vertical, data-step-buttons on f-scroll", "<f-scroll data-horizontal=\"Never\" data-vertical=\"Always\" data-step-buttons=\"False\"><span>x</span></f-scroll>", "HorizontalScrollMode=\"Never\"", "Values are the ScrollBarVisibility names."),
         new("HorizontalSizeFlags / VerticalSizeFlags (main axis)", "flex-grow: 1", "<div style=\"display: flex; flex-direction: column\"><span style=\"flex-grow: 1\"></span></div>", "VerticalSizeFlags=\"Expand\"", "Shares the surplus space of a flex parent."),
         new("HorizontalSizeFlags / VerticalSizeFlags (across the main axis)", "data-expand=\"horizontal | vertical | both\"", "<div style=\"display: flex; flex-direction: column\"><button data-expand=\"horizontal\"></button></div>", "HorizontalSizeFlags=\"Expand,Fill\"", "Takes the surplus space across the parent's main axis, as a stack of full-width buttons does."),
         new("ZIndex", "z-index", "<div style=\"z-index: 10\"></div>", "ZIndex=\"10\"", "An integer."),
-        new("ActivateOnSingleClick", "data-activate=\"click | double-click\"", "<ul selectable bind:items=\"Rows\" data-activate=\"click\"><template data-type=\"local:RowModel\"><span bind:text=\"Name\"></span></template></ul>", "ActivateOnSingleClick=\"True\"", "A bound list or table activates a row on one click instead of two."),
-        new("SelectionUnit", "data-selection-unit=\"row | cell\"", "<table bind:items=\"Rows\" data-selection-unit=\"row\"><thead><tr><th width=\"1*\"></th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span bind:text=\"Name\"></span></td></tr></template></tbody></table>", "SelectionUnit=\"Row\"", "What a data grid selects."),
-        new("CanUserSortColumns", "data-sortable=\"true | false\"", "<table bind:items=\"Rows\" data-sortable=\"false\"><thead><tr><th width=\"1*\"></th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span bind:text=\"Name\"></span></td></tr></template></tbody></table>", "CanUserSortColumns=\"False\"", "Whether column headers sort."),
-        new("CanUserResizeColumns", "data-resizable=\"true | false\"", "<table bind:items=\"Rows\" data-resizable=\"false\"><thead><tr><th width=\"1*\"></th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span bind:text=\"Name\"></span></td></tr></template></tbody></table>", "CanUserResizeColumns=\"False\"", "Whether column edges drag."),
+        new("ActivateOnSingleClick", "data-activate=\"click | double-click\"", "<ul selectable data-bind-items=\"Rows\" data-activate=\"click\"><template data-type=\"local:RowModel\"><span data-bind-text=\"Name\"></span></template></ul>", "ActivateOnSingleClick=\"True\"", "A bound list or table activates a row on one click instead of two."),
+        new("SelectionUnit", "data-selection-unit=\"row | cell\"", "<table data-bind-items=\"Rows\" data-selection-unit=\"row\"><thead><tr><th>Name</th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span data-bind-text=\"Name\"></span></td></tr></template></tbody></table>", "SelectionUnit=\"Row\"", "What a data grid selects."),
+        new("CanUserSortColumns", "data-sortable=\"true | false\"", "<table data-bind-items=\"Rows\" data-sortable=\"false\"><thead><tr><th>Name</th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span data-bind-text=\"Name\"></span></td></tr></template></tbody></table>", "CanUserSortColumns=\"False\"", "Whether column headers sort."),
+        new("CanUserResizeColumns", "data-resizable=\"true | false\"", "<table data-bind-items=\"Rows\" data-resizable=\"false\"><thead><tr><th>Name</th></tr></thead><tbody><template data-type=\"local:RowModel\"><tr><td><span data-bind-text=\"Name\"></span></td></tr></template></tbody></table>", "CanUserResizeColumns=\"False\"", "Whether column edges drag."),
         new("Flat", "data-flat", "<input type=\"text\" data-flat>", "Flat=\"True\"", "Draws a button or text field without its frame."),
         new("MinValue / MaxValue / Step", "min, max, step on <input type=\"range\">", "<input type=\"range\" min=\"1\" max=\"9\" step=\"1\">", "MinValue=\"1\"", "On a custom control that declares them, such as `<f-control type=\"views:SpinBox\">`, `f:MinValue` stays the spelling."),
     ];
@@ -150,10 +150,10 @@ public static class FormaHtmlReference
         text.AppendLine().AppendLine("## CSS properties").AppendLine().AppendLine("| Property | Status | Example or alternative |").AppendLine("| --- | --- | --- |");
         foreach (var property in Properties) text.AppendLine($"| `{property.Name}` | {(property.Supported ? "supported" : "rejected")} | `{property.Example}` — {Escape(property.Note)} |");
         text.AppendLine().AppendLine("## Replacing f: properties").AppendLine();
-        text.AppendLine("`f:Property=\"value\"` sets any Forma property verbatim, but most have an HTML or CSS spelling. Use it first; `bind:<property-in-kebab-case>` binds any Forma property to a view-model path. `forma-xaml validate` prints an `FHTML3001` hint when an `f:` attribute has a spelling listed here.").AppendLine();
+        text.AppendLine("Prefer the HTML or CSS spelling when one exists. Use `data-bind-<property-in-kebab-case>` to bind a Forma property to a view-model path. `f:Property=\"value\"` sets a Forma property directly. `forma-xaml validate` prints an `FHTML3001` hint when an `f:` attribute has a spelling listed here.").AppendLine();
         text.AppendLine("| f: property | Use instead | Example | Note |").AppendLine("| --- | --- | --- | --- |");
         foreach (var replacement in Replacements) text.AppendLine($"| `f:{Escape(replacement.FProperty)}` | `{replacement.Spelling}` | `{replacement.Html.Replace("|", "\\|")}` | {Escape(replacement.Note)} |");
-        text.AppendLine().AppendLine("These stay `f:` properties because they have no HTML or CSS counterpart: properties of a custom control (`f:MinValue` on an application spin box), a property bound to a color or size computed in code, and any property the dialect does not name.");
+        text.AppendLine().AppendLine("Use `f:` for a literal value on a custom property with no HTML or CSS spelling, such as `f:MinValue` on an application spin box.");
         text.AppendLine().AppendLine("## Selectors").AppendLine();
         foreach (var line in new[]
         {
@@ -229,9 +229,9 @@ public static class FormaHtmlReference
         var attributes = new (string Name, string Description)[]
         {
             ("id", "Names the control (x:Name)."), ("class", "Style classes."), ("part", "Marks a template part for ::part()."),
-            ("bind:text", "Binds text to a view-model path; ';mode=TwoWay' for two-way."), ("bind:visible", "Binds visibility."), ("bind:enabled", "Binds enabled."),
-            ("bind:items", "Binds an items source to a list or table."), ("onclick", "Code-behind handler for Pressed."), ("onchange", "Code-behind handler for Changed or TextChanged."),
-            ("onitemactivated", "Code-behind handler for ItemActivated."), ("data-class", "The code-behind class of the root element."), ("data-type", "The view-model type (x:DataType)."),
+            ("data-bind-text", "Binds text to a view-model path; ';mode=TwoWay' for two-way."), ("data-bind-visible", "Binds visibility."), ("data-bind-enabled", "Binds enabled."),
+            ("data-bind-items", "Binds an items source to a list or table."), ("data-on-click", "Code-behind handler for Pressed."), ("data-on-change", "Code-behind handler for Changed or TextChanged."),
+            ("data-on-item-activated", "Code-behind handler for ItemActivated."), ("data-class", "The code-behind class of the root element."), ("data-type", "The view-model type (x:DataType)."),
             ("data-i18n", "Localization key applied by Localization.Apply."), ("data-automation-id", "Stable automation id."), ("tabindex", "0 focusable, -1 not focusable."),
             ("aria-label", "Accessible name."), ("role", "tablist or tabpanel for tabs."), ("dir", "ltr, rtl or auto."), ("lang", "Language tag, stored as data."),
             ("template", "Applies a <template for> control template by id."), ("selectable", "Makes a bound list a ListBox."), ("backdrop", "A dialog's scrim class."),
