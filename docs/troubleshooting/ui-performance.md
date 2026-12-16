@@ -83,6 +83,4 @@ final departure from the menu stays responsive. Replay the same sequence after
 the change. Component stories can confirm that hover, focus, disabled states,
 and rounded edges still render the same way.
 
-For developer UI work, install the upstream `forma-ui` skill with
-`forma-xaml agent install` and use the
-[agent design guide](../agent-design-guide.md) for visual verification.
+Use the [UI design guide](../ui-design-guide.md) for visual verification.

@@ -230,18 +230,15 @@ public sealed class CommandLineTest
     }
 
     [Test]
-    public void TheCommittedGeneratedDocs_MatchTheGenerator_AndEveryLinkInLlmsTxtResolves()
+    public void TheCommittedGeneratedDocs_MatchTheGenerator()
     {
         var docs = DocsDirectory();
         foreach (var (relative, content) in AgentKit.DocFiles())
         {
             var path = Path.Combine(docs, relative.Replace('/', Path.DirectorySeparatorChar));
-            Assert.That(File.Exists(path), Is.True, $"{relative} is missing; run: forma-xaml docs --out docs");
-            Assert.That(File.ReadAllText(path).ReplaceLineEndings("\n"), Is.EqualTo(content.ReplaceLineEndings("\n")), $"{relative} is out of date; run: forma-xaml docs --out docs");
+            Assert.That(File.Exists(path), Is.True, $"{relative} is missing; run: forma-html docs --out docs");
+            Assert.That(File.ReadAllText(path).ReplaceLineEndings("\n"), Is.EqualTo(content.ReplaceLineEndings("\n")), $"{relative} is out of date; run: forma-html docs --out docs");
         }
-
-        foreach (System.Text.RegularExpressions.Match link in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(docs, "llms.txt")), @"\]\(([^)]+)\)"))
-            Assert.That(File.Exists(Path.Combine(docs, link.Groups[1].Value)), Is.True, $"llms.txt links to {link.Groups[1].Value}, which does not exist.");
     }
 
     [Test]

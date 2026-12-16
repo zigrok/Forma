@@ -136,5 +136,5 @@ The generated pages are authoritative and always match the converter (a test com
   and `prefers-color-scheme`, CSS custom properties as the resource keys, theme overrides (`:root[data-theme]`), `data-*` state
   selectors, structural pseudo-classes, `data-i18n`, `dir`, margin/padding with web box semantics, and visual effects the renderer can
   draw (shadows, gradients, transforms).
-- Tools: `forma-html validate|preview|docs|agent|mcp|new`; see [Forma for AI agents](agents.md) and `llms.txt`.
+- Tools: `forma-html validate|preview|docs|inspect|new`. See the [UI design guide](ui-design-guide.md) for verification.
 

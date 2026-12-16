@@ -48,7 +48,7 @@ Use `stack` for a vertical flex container or `row` for a horizontal one, then ch
 - Declare templates with `<template for="button" id="...">` and style named parts with `::part(name)`. Refer to shared
   XAML resources with `resource(Key)` where a component needs a typed resource.
 - Check the result with the gallery, the style inspector and the design lints described in the
-  [agent design guide](agent-design-guide.md).
+  [UI design guide](ui-design-guide.md).
 
 ## Responsive instruments and variants
 
