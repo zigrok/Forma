@@ -26,6 +26,8 @@ public readonly record struct UIFrameDiagnostics(
     public int DynamicTextBatchBreaks { get; init; }
     /// <summary>Path fill requests that needed tessellation during drawing.</summary>
     public int PathFillTessellations { get; init; }
+    /// <summary>Path stroke requests that needed tessellation during drawing.</summary>
+    public int PathStrokeTessellations { get; init; }
     /// <summary>Geometry meshes built for composited paths.</summary>
     public int ClipMeshesBuilt { get; init; }
     /// <summary>Solid triangle draw submissions issued by the Forma renderer.</summary>
@@ -67,6 +69,7 @@ internal sealed class UIWorkRecorder
     internal int OffscreenTargetsReused { get; set; }
     internal int DynamicTextBatchBreaks { get; set; }
     internal int PathFillTessellations { get; set; }
+    internal int PathStrokeTessellations { get; set; }
     internal int ClipMeshesBuilt { get; set; }
     internal int SolidTriangleSubmissions { get; set; }
 
@@ -82,6 +85,7 @@ internal sealed class UIWorkRecorder
             OffscreenTargetsReused = OffscreenTargetsReused,
             DynamicTextBatchBreaks = DynamicTextBatchBreaks,
             PathFillTessellations = PathFillTessellations,
+            PathStrokeTessellations = PathStrokeTessellations,
             ClipMeshesBuilt = ClipMeshesBuilt,
             SolidTriangleSubmissions = SolidTriangleSubmissions,
         };
@@ -91,6 +95,7 @@ internal sealed class UIWorkRecorder
         OffscreenTargetsReused = 0;
         DynamicTextBatchBreaks = 0;
         PathFillTessellations = 0;
+        PathStrokeTessellations = 0;
         ClipMeshesBuilt = 0;
         SolidTriangleSubmissions = 0;
         return snapshot;

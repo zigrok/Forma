@@ -41,6 +41,13 @@ counts and timings to identify the largest changes at an event. Adding the
 columns together would count some work twice. Path-clip timings include
 capturing and submitting the clipped subtree on the CPU.
 
+For custom vector drawing, compare `PathFillTessellations` and
+`PathStrokeTessellations` between the first and later frames. Call
+`DrawingPath.Freeze()` when the path commands are finished and reuse that
+path. Forma can retain small meshes for repeated transforms and stroke
+styles. Brush and clip changes use the current paint state. Keep paths
+mutable when their commands need to change between draws.
+
 Run an example and open and close its dialog a few times.
 
 ```sh
