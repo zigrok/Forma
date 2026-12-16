@@ -91,7 +91,7 @@ main menu and Settings > Controls page are authored this way and render identica
 
 Shared design values can live in a `.fcss` stylesheet linked from the root view: tokens as `:root` custom properties (live through
 `var()`), classes as rules, with templates and template-part styles kept as XAML in `<f-resources>`. See
-[the dialect guide](html-css-dialect.md#shared-stylesheets-fcss) and [a design system in `.fcss`](design-system-fcss.md). The inspector
+[the dialect guide](html-css-dialect.md#shared-stylesheets-fcss) and [a design system in CSS](design-system-fcss.md). The inspector
 reports a winning value's source as `rule @ theme.fcss:line` in Debug builds, and the `.fhtml` lints reject raw color and spacing
 literals and undefined classes.
 

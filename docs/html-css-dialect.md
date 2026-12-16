@@ -103,7 +103,7 @@ A stylesheet shared by many views is a `.fcss` file, linked before the root elem
 - Tooling: `forma-xaml format` formats `.fcss`; Debug hot reload of a changed `.fcss` reconverts every view that links it;
   `StyleInspector` reports a winning value's source as `Button.primary @ theme.fcss:12` in Debug builds (release artifacts omit
   the location); a changed sheet regenerates only the views that link it.
-- See [a design system in `.fcss`](design-system-fcss.md) for a small component set.
+- See [a design system in CSS](design-system-fcss.md) for a small component set.
 
 ## Differences from browsers
 
