@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 manifest_path="$repository_root/scripts/release-packages.json"
 output_root="${FORMA_RELEASE_PACKAGE_DIR:-$repository_root/Artifacts/release-packages}"
 configuration="${CONFIGURATION:-Release}"
@@ -59,7 +59,7 @@ while IFS=$'\t' read -r project runtime package_id; do
   }
 
   if [[ "$validate_only" != "true" ]]; then
-    dotnet pack "$repository_root/$project" --configuration "$configuration" \
+    dotnet pack "$repository_root/$project" -m:1 --configuration "$configuration" \
       -p:FormaRuntime="$runtime" -p:PackageOutputPath="$output_root" --nologo
   fi
 
