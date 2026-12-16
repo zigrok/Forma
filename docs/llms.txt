@@ -1,6 +1,6 @@
 # Forma
 
-> Forma is a game UI framework. Forma compiles .html views with linked .css and XAML views. Use `forma-xaml` to validate them.
+> Forma is a game UI framework. Forma compiles .html views with linked .css and XAML views. Use `forma-html` to validate them.
 
 ## Author UI
 - [Dialect guide](html-css-dialect.md): how a view, stylesheet, token, binding and template are written.
