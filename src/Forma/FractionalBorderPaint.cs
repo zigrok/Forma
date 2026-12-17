@@ -20,13 +20,18 @@ namespace Forma
             internal const int MaximumVertices = 32_768;
             private readonly Dictionary<PaintKey, VertexPositionColor[]> _meshes = new();
             private readonly Queue<PaintKey> _insertionOrder = new();
+            // Only the result array belongs to a paint. Reuse staging capacity across
+            // different controls as they scroll, without retaining unusually large buffers.
+            private List<VertexPositionColor> _scratch = new();
             private int _vertices;
 
             internal VertexPositionColor[] GetOrCreate(PaintKey key)
             {
                 if (_meshes.TryGetValue(key, out var cached)) return cached;
 
-                var mesh = CreateMesh(key);
+                _scratch.Clear();
+                var mesh = CreateMesh(key, _scratch);
+                if (_scratch.Capacity > MaximumVertices) _scratch = new();
                 var vertexCount = mesh?.Length ?? 0;
                 if (vertexCount > MaximumVertices) return mesh;
 
@@ -64,7 +69,7 @@ namespace Forma
             return true;
         }
 
-        private static VertexPositionColor[] CreateMesh(PaintKey key)
+        private static VertexPositionColor[] CreateMesh(PaintKey key, List<VertexPositionColor> vertices)
         {
             var origin = key.Origin;
             var size = key.Size * key.Scale;
@@ -96,7 +101,6 @@ namespace Forma
                 innerOrigin.Y + innerSize.Y - MathF.Max(key.InnerRadius.BottomLeft, key.InnerRadius.BottomRight) * key.Scale));
             var edge = key.Edge.ToVector4();
             var fill = key.Fill.ToVector4();
-            var vertices = new List<VertexPositionColor>();
             for (var y = top; y < bottom;)
             {
                 // Rows between the top and bottom corners share the same horizontal runs.
