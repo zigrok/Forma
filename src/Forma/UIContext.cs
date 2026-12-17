@@ -601,7 +601,9 @@ namespace Forma
                 if (motionTarget != null)
                 {
                     DispatchPointerMoved(motionTarget, point);
-                    RetainedPointerMoved?.Invoke(motionTarget, point, new Vector2(point.X - _previousMouse.X, point.Y - _previousMouse.Y));
+                    // The first contact has no travel from the previous finger or parked cursor.
+                    if (!pressed || !TouchscreenAvailable)
+                        RetainedPointerMoved?.Invoke(motionTarget, point, new Vector2(point.X - _previousMouse.X, point.Y - _previousMouse.Y));
                 }
                 if (_captured != null && mouse.LeftButton == ButtonState.Pressed) UpdateDrag(point);
             }
