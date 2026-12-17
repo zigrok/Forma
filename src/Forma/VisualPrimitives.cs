@@ -86,6 +86,41 @@ namespace Forma
         private FractionalBorderPaint _fractionalPaint;
         private (Vector2 Size, CornerRadius Radius) _outerPathGeometry;
         private DrawingPath _outerPath;
+        private PaintPaths _paintPaths;
+
+        // Cache local contours, never paint or screen coordinates. A new outer path
+        // means size or radii changed. The effective stroke also tracks DPI hairlines.
+        internal sealed class PaintPaths
+        {
+            private DrawingPath _outer;
+            private Thickness _stroke;
+            private DrawingPath _content;
+            private DrawingPath _ring;
+
+            internal (DrawingPath Content, DrawingPath Ring) Get(DrawingPath outer, Thickness stroke,
+                Vector2 innerSize, CornerRadius innerRadius, bool paintBorder)
+            {
+                if (outer != _outer || stroke != _stroke)
+                {
+                    _outer = outer;
+                    _stroke = stroke;
+                    _content = GeometryPaths.Rectangle(innerSize, innerRadius);
+                    _content.Freeze();
+                    _ring = null;
+                }
+                if (paintBorder && _ring == null)
+                {
+                    var contours = new List<IReadOnlyList<Vector2>>();
+                    contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
+                    contours.AddRange(DrawingPathFlattener.Flatten(_content,
+                        Matrix.CreateTranslation(stroke.Left, stroke.Top, 0), .25f));
+                    _ring = GeometryPaths.FromContours(contours);
+                    _ring.Freeze();
+                }
+                return (_content, _ring);
+            }
+        }
+
         public Brush Background { get; set; }
         public Brush BorderBrush { get; set; }
         /// <summary>The brush for the top edge. Null uses the shared border brush.</summary>
@@ -222,13 +257,10 @@ namespace Forma
                 var paintBackground = Background != null && width > 0 && height > 0;
                 if (paintBorder || paintBackground)
                 {
-                    var content = GeometryPaths.Rectangle(new Vector2(width, height), innerRadius);
+                    var (content, ring) = (_paintPaths ??= new PaintPaths()).Get(
+                        outer, stroke, new Vector2(width, height), innerRadius, paintBorder);
                     if (paintBorder)
                     {
-                        var contours = new List<IReadOnlyList<Vector2>>();
-                        contours.AddRange(DrawingPathFlattener.Flatten(outer, Matrix.Identity, .25f));
-                        contours.AddRange(DrawingPathFlattener.Flatten(content, Matrix.CreateTranslation(left, top, 0), .25f));
-                        var ring = GeometryPaths.FromContours(contours);
                         if (hasSideBrushes)
                             DrawBorderSides(context.Drawing, ring, transform, stroke);
                         else
