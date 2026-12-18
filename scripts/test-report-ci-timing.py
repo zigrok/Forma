@@ -88,8 +88,8 @@ class TimingReportTests(unittest.TestCase):
             ("test/Forma", slot("runner-a", "00", "08")),
             ("test/forma", slot("runner-a", "00", "09")),
             ("test/Forma", slot("runner-b", "01", "03")),
-            ("test/TraceArena", slot("runner-b", "04", "08")),
-            ("test/TraceArena", slot("unrelated", "00", "15", label="Linux")),
+            ("test/Peer", slot("runner-b", "04", "08")),
+            ("test/Peer", slot("unrelated", "00", "15", label="Linux")),
         ]
         self.assertEqual(observed_wait(job, "Windows", 2, "test/Forma", observed), (120, 240, 240))
         self.assertEqual(observed_wait(job, "Windows", 1, "test/Forma", observed), (300, 240, 60))
@@ -97,7 +97,7 @@ class TimingReportTests(unittest.TestCase):
     def test_occupancy_clips_running_jobs_to_the_queue_window(self):
         observed_wait = report["observed_queue_wait"]
         peer = dict(JOB, labels=["Windows"], started_at=RUN["created_at"], completed_at=RUN["updated_at"])
-        self.assertEqual(observed_wait(JOB, "Windows", 1, "test/Forma", [("test/TraceArena", peer)]),
+        self.assertEqual(observed_wait(JOB, "Windows", 1, "test/Forma", [("test/Peer", peer)]),
                          (0, 180, 0))
 
 
