@@ -33,7 +33,7 @@ the common stylesheet and renders again using the same host binary.
 
 ## Fixture provenance
 
-The fixtures extract the approved Trace Arena prototype’s map picker, Circuit 08 map, and
+The fixtures extract the approved game UI prototype’s map picker, Circuit 08 map, and
 Speed 2 dial. Both paths share the standard document, style, font, background and sample
 data files. The fixture removes the surrounding review application and uses a single
 instrument card to isolate the rendering behavior. It adds a wrapping map description to
