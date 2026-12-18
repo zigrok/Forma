@@ -1175,7 +1175,7 @@ public sealed class StandardHtmlDocumentTest
 
         AssertWinner(44, ".panel LineEdit.dialog-input");
         view.Classes.Remove("panel");
-        AssertWinner(42, "LineEdit.trace-field");
+        AssertWinner(42, "LineEdit.sample-field");
         view.Classes.Add("panel");
         AssertWinner(44, ".panel LineEdit.dialog-input");
 
