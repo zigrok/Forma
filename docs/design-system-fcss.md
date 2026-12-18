@@ -48,7 +48,7 @@ Note the utility classes are written for the flex containers the converter produ
 - Add a class rule per component state (`:hover`, `:active`, `:disabled`, `:focus`, `:checked`).
 - Put input-dependent rules in `@media (input-modality: pointer|keyboard|gamepad|touch)`.
 - Anything the dialect cannot express (control templates, `>>` template-child selectors) stays XAML next to the sheet, reached with
-  `-f-Template: {StaticResource Key}` and `resource(Key)`; Trace Arena's theme (`theme.fcss` plus the XAML kept in
-  `TraceRootView.fhtml`) is a worked example.
+  `-f-Template: {StaticResource Key}` and `resource(Key)`; a sample application theme (`theme.fcss` plus the XAML kept in
+  `RootView.fhtml`) is a worked example.
 - Check the result with the gallery, the style inspector and the design lints described in the
   [agent design guide](agent-design-guide.md).
