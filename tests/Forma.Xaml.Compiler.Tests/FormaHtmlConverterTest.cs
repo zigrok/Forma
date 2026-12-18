@@ -887,7 +887,7 @@ public sealed class FormaHtmlConverterTest
         Assert.That(result.Xaml, Does.Contain("TextChanged=\"OnEdited\""));
     }
 
-    [TestCase("button.trace-button:hover", "Button.trace-button:hover")]
+    [TestCase("button.sample-button:hover", "Button.sample-button:hover")]
     [TestCase("ul.list li:selected", "ItemsControl.list >> ListBoxItem:selected")]
     [TestCase("[data-state=open]", "[data-state=open]")]
     [TestCase("input[type=checkbox]:checked", "CheckBox:checked")]
