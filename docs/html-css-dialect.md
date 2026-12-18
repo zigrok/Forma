@@ -1,6 +1,6 @@
 # The HTML and CSS authoring dialect
 
-Forma views can be written in a strict subset of HTML and CSS (`.fhtml` files and `.fcss` stylesheets) instead of XAML; an application can be written entirely in the dialect (Trace Arena has no XAML source). A build-time converter turns
+Forma views can be written in a strict subset of HTML and CSS (`.fhtml` files and `.fcss` stylesheets) instead of XAML; an application can be written entirely in the dialect. A build-time converter turns
 each file into canonical XAML, and the existing XAML pipeline does everything else, so the runtime, generated code, trimming and
 NativeAOT guarantees are exactly the XAML ones. XAML stays the reference format and a project can mix both.
 
@@ -96,7 +96,7 @@ A stylesheet shared by many views is a `.fcss` file, linked before the root elem
   `{DynamicResource}` for `color`, `background-color`, `border-color`, `font-size`, `opacity` and `gap`, so changing the resource at
   runtime updates styled controls. Elsewhere (for example `padding`, `min-width`) the value is substituted at build time.
   A token in the view's own `<style>` shadows the shared one for that view.
-- Bridges to XAML: `resource(Trace.Color.Text)` references a resource defined elsewhere (live), `-f-Property: value` sets any Forma
+- Bridges to XAML: `resource(App.Color.Text)` references a resource defined elsewhere (live), `-f-Property: value` sets any Forma
   property verbatim (`-f-Template: {StaticResource MyTemplate}`), and `<f-resources>` embeds raw XAML (templates, storyboards,
   `>>` selector styles) in a view. The dialect has no template-child combinator and no selector types for every control yet, so a theme
   is typically a hybrid: class styles and tokens in `.fcss`, templates and template-part styles in `<f-resources>`.
