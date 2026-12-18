@@ -43,7 +43,7 @@ namespace Forma.Tests
             using var face = Face();
             var label = TextLabel(face, "Auto-place Spawn Points and everything else", new Vector2(10, 10), new Vector2(80, 40));
             label.Name = "Menu";
-            label.Classes.Add("trace-text");
+            label.Classes.Add("sample-text");
             var (context, root) = Host(new Vector2(400, 300), label);
             using var _ = context;
 
@@ -53,7 +53,7 @@ namespace Forma.Tests
             {
                 Assert.That(problem.Control, Is.SameAs(label));
                 Assert.That(problem.Name, Is.EqualTo("Menu"));
-                Assert.That(problem.Classes, Is.EqualTo("trace-text"));
+                Assert.That(problem.Classes, Is.EqualTo("sample-text"));
                 Assert.That(problem.Overflow.X, Is.GreaterThan(0));
                 Assert.That(problem.Message, Does.Contain("Menu").And.Contain("Auto-place"));
             });
