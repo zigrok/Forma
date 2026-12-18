@@ -44,8 +44,7 @@ Existing capture commands still select a demo by its name, such as
 `make catalog-fna CATALOG_ARGS='-- --story "Responsive Instrument Panel" --story-profile controller --screenshot instrument.png --frames 3'`.
 Use `--story-inventory` for the stable IDs, names and source paths. The former
 `--story "Forma Stories"` shortcut now selects the Canvas demo in the main
-browser. Trace Arena uses the same library behind its separate
-`make run-components-presentation` command.
+browser. Applications can use the same library in a separate development host.
 
 Forma’s release workflow builds both runtime peers from
 `scripts/release-packages.json` and runs the standalone packaged Stories
