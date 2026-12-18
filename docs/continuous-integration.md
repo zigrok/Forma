@@ -53,13 +53,13 @@ between jobs on the same physical machine.
 
 To examine shared-runner contention, pass the runner label and its capacity
 during the sampled window. Include peer workflows that could use the same
-pool. This example compares the latest historical Forma baseline with the
-Trace Arena workflow that overlapped it.
+pool. This example compares a Forma baseline with a concurrent workflow.
+Replace the example repository and run ID with your own.
 
 ```sh
 python3 scripts/report-ci-timing.py 49450915563 \
   --runner-capacity yiazmat-linux-x64-native=3 --runner-capacity Windows=1 \
-  --peer-run zigrok/TraceArena:49451055884
+  --peer-run example/client:123456789
 ```
 
 The occupancy table counts distinct observed runners during each wait. It
