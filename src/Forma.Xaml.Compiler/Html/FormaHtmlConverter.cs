@@ -237,7 +237,7 @@ public sealed class FormaHtmlConverter
         new(string.Empty, [FormaHtmlSources.LegacyDiagnostic(path)], new FormaHtmlSourceMap());
 
     /// <summary>
-    /// Lowers an HTML-flavored CSS selector (<c>button.trace-button:hover</c>, <c>ul.list li:selected</c>, <c>[data-state=open]</c>) to the
+    /// Lowers an HTML-flavored CSS selector (<c>button.sample-button:hover</c>, <c>ul.list li:selected</c>, <c>[data-state=open]</c>) to the
     /// selector Forma's style engine and <c>StyleQuery</c> understand. Returns false with a message and help line when the selector is
     /// outside the dialect.
     /// </summary>
