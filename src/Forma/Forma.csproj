@@ -74,10 +74,10 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(FormaRuntime)' == 'MonoGame'">
-    <EmbeddedResource Include="Resources/Alpha8Coverage.OpenGL.mgfxo.b64" LogicalName="Forma.Alpha8Coverage.OpenGL.mgfxo.b64" />
-    <EmbeddedResource Include="Resources/Alpha8Coverage.DirectX11.mgfxo.b64" LogicalName="Forma.Alpha8Coverage.DirectX11.mgfxo.b64" />
-    <EmbeddedResource Include="Resources/Alpha8Coverage.DirectX12.mgfxo.b64" LogicalName="Forma.Alpha8Coverage.DirectX12.mgfxo.b64" />
-    <EmbeddedResource Include="Resources/Alpha8Coverage.Vulkan.mgfxo.b64" LogicalName="Forma.Alpha8Coverage.Vulkan.mgfxo.b64" />
+    <EmbeddedResource Include="Resources/Alpha8Coverage.OpenGL.mgfxo" LogicalName="Forma.Alpha8Coverage.OpenGL.mgfxo" />
+    <EmbeddedResource Include="Resources/Alpha8Coverage.DirectX11.mgfxo" LogicalName="Forma.Alpha8Coverage.DirectX11.mgfxo" />
+    <EmbeddedResource Include="Resources/Alpha8Coverage.DirectX12.mgfxo" LogicalName="Forma.Alpha8Coverage.DirectX12.mgfxo" />
+    <EmbeddedResource Include="Resources/Alpha8Coverage.Vulkan.mgfxo" LogicalName="Forma.Alpha8Coverage.Vulkan.mgfxo" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(FormaRuntime)' == 'FNA'">
