@@ -23,4 +23,4 @@ The first finger owns the pointer through release. Native buttons can handle
 other fingers independently. Press and release are queued even between
 updates. Motion is coalesced. Set MovementThreshold in drawable pixels for
 finger jitter. A scrolling ancestor cancels button activation when its
-deadzone is crossed. Sliders, scroll bars and text edits retain their drag.
+drag threshold is crossed. Sliders, scroll bars and text edits retain their drag.

@@ -18,6 +18,8 @@
       href: controls-and-containers.md
     - name: Input and focus
       href: input-and-focus.md
+    - name: Touch input
+      href: touch-input.md
     - name: Styling and themes
       href: styling-and-themes.md
     - name: Designing and verifying UI
