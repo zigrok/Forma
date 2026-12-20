@@ -282,11 +282,23 @@ namespace Forma
         }
         private void OnTouchPointerPressed(Control target, Point point)
         {
-            if (Context?.TouchscreenAvailable == true && IsTouchScrollTarget(target)) BeginTouchDragScroll();
+            if (Context?.TouchscreenAvailable == true && IsTouchScrollTarget(target) && MaxScrollOffset != Vector2.Zero)
+                BeginTouchDragScroll();
         }
         private void OnTouchPointerMoved(Control target, Point point, Vector2 relativeMotion)
         {
-            if (IsTouchScrollTarget(target)) TouchDragScrollBy(relativeMotion);
+            if (!IsTouchDragging || !IsTouchScrollTarget(target)) return;
+            var limit = _viewportController.MaxOffset;
+            if (limit.X <= 0) relativeMotion.X = 0;
+            if (limit.Y <= 0) relativeMotion.Y = 0;
+            bool dragging = IsBeyondScrollDeadzone;
+            TouchDragScrollBy(relativeMotion);
+            if (!dragging && IsBeyondScrollDeadzone && target != this)
+            {
+                // The scroll gesture owns the release, even if the finger returns to the button.
+                for (var child = target; child != null && child != this; child = child.VisualParent)
+                    child.CancelInput();
+            }
         }
         private void OnTouchPointerReleased(Control target, Point point)
         {
@@ -296,8 +308,9 @@ namespace Forma
         {
             for (var control = target; control != null; control = control.VisualParent)
             {
-                if (control == _horizontalScrollBar || control == _verticalScrollBar) return false;
+                if (control is Slider or ScrollBar or LineEdit) return false;
                 if (control == this) return true;
+                if (control is ScrollContainer nested && nested.MaxScrollOffset != Vector2.Zero) return false;
             }
             return false;
         }
