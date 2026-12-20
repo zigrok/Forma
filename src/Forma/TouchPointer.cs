@@ -18,6 +18,9 @@ public sealed class TouchPointer
     private bool _secondary;
     private bool _moving;
 
+    /// <summary>Creates an idle pointer with no captured contact or pending input.</summary>
+    public TouchPointer() { }
+
     /// <summary>Ignore small finger movements around the initial press, in drawable pixels.</summary>
     public float MovementThreshold { get; set; }
 
