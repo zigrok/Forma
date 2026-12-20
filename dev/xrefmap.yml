@@ -67224,6 +67224,126 @@ references:
   fullName.vb: Forma.Timeline(Of T).TargetName
   nameWithType: Timeline<T>.TargetName
   nameWithType.vb: Timeline(Of T).TargetName
+- uid: Forma.TouchPointer
+  name: TouchPointer
+  href: api/Forma.TouchPointer.html
+  commentId: T:Forma.TouchPointer
+  fullName: Forma.TouchPointer
+  nameWithType: TouchPointer
+- uid: Forma.TouchPointer.#ctor
+  name: TouchPointer()
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer__ctor
+  commentId: M:Forma.TouchPointer.#ctor
+  name.vb: New()
+  fullName: Forma.TouchPointer.TouchPointer()
+  fullName.vb: Forma.TouchPointer.New()
+  nameWithType: TouchPointer.TouchPointer()
+  nameWithType.vb: TouchPointer.New()
+- uid: Forma.TouchPointer.#ctor*
+  name: TouchPointer
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer__ctor_
+  commentId: Overload:Forma.TouchPointer.#ctor
+  name.vb: New
+  fullName: Forma.TouchPointer.TouchPointer
+  fullName.vb: Forma.TouchPointer.New
+  nameWithType: TouchPointer.TouchPointer
+  nameWithType.vb: TouchPointer.New
+- uid: Forma.TouchPointer.Begin(System.Int64,Microsoft.Xna.Framework.Point,System.Boolean)
+  name: Begin(long, Point, bool)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Begin_System_Int64_Microsoft_Xna_Framework_Point_System_Boolean_
+  commentId: M:Forma.TouchPointer.Begin(System.Int64,Microsoft.Xna.Framework.Point,System.Boolean)
+  name.vb: Begin(Long, Point, Boolean)
+  fullName: Forma.TouchPointer.Begin(long, Microsoft.Xna.Framework.Point, bool)
+  fullName.vb: Forma.TouchPointer.Begin(Long, Microsoft.Xna.Framework.Point, Boolean)
+  nameWithType: TouchPointer.Begin(long, Point, bool)
+  nameWithType.vb: TouchPointer.Begin(Long, Point, Boolean)
+- uid: Forma.TouchPointer.Begin*
+  name: Begin
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Begin_
+  commentId: Overload:Forma.TouchPointer.Begin
+  fullName: Forma.TouchPointer.Begin
+  nameWithType: TouchPointer.Begin
+- uid: Forma.TouchPointer.Cancel(System.Nullable{System.Int64})
+  name: Cancel(long?)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Cancel_System_Nullable_System_Int64__
+  commentId: M:Forma.TouchPointer.Cancel(System.Nullable{System.Int64})
+  name.vb: Cancel(Long?)
+  fullName: Forma.TouchPointer.Cancel(long?)
+  fullName.vb: Forma.TouchPointer.Cancel(Long?)
+  nameWithType: TouchPointer.Cancel(long?)
+  nameWithType.vb: TouchPointer.Cancel(Long?)
+- uid: Forma.TouchPointer.Cancel*
+  name: Cancel
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Cancel_
+  commentId: Overload:Forma.TouchPointer.Cancel
+  fullName: Forma.TouchPointer.Cancel
+  nameWithType: TouchPointer.Cancel
+- uid: Forma.TouchPointer.End(System.Int64)
+  name: End(long)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_End_System_Int64_
+  commentId: M:Forma.TouchPointer.End(System.Int64)
+  name.vb: End(Long)
+  fullName: Forma.TouchPointer.End(long)
+  fullName.vb: Forma.TouchPointer.End(Long)
+  nameWithType: TouchPointer.End(long)
+  nameWithType.vb: TouchPointer.End(Long)
+- uid: Forma.TouchPointer.End*
+  name: End
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_End_
+  commentId: Overload:Forma.TouchPointer.End
+  fullName: Forma.TouchPointer.End
+  nameWithType: TouchPointer.End
+- uid: Forma.TouchPointer.Move(System.Int64,Microsoft.Xna.Framework.Point)
+  name: Move(long, Point)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Move_System_Int64_Microsoft_Xna_Framework_Point_
+  commentId: M:Forma.TouchPointer.Move(System.Int64,Microsoft.Xna.Framework.Point)
+  name.vb: Move(Long, Point)
+  fullName: Forma.TouchPointer.Move(long, Microsoft.Xna.Framework.Point)
+  fullName.vb: Forma.TouchPointer.Move(Long, Microsoft.Xna.Framework.Point)
+  nameWithType: TouchPointer.Move(long, Point)
+  nameWithType.vb: TouchPointer.Move(Long, Point)
+- uid: Forma.TouchPointer.Move*
+  name: Move
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Move_
+  commentId: Overload:Forma.TouchPointer.Move
+  fullName: Forma.TouchPointer.Move
+  nameWithType: TouchPointer.Move
+- uid: Forma.TouchPointer.MovementThreshold
+  name: MovementThreshold
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_MovementThreshold
+  commentId: P:Forma.TouchPointer.MovementThreshold
+  fullName: Forma.TouchPointer.MovementThreshold
+  nameWithType: TouchPointer.MovementThreshold
+- uid: Forma.TouchPointer.MovementThreshold*
+  name: MovementThreshold
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_MovementThreshold_
+  commentId: Overload:Forma.TouchPointer.MovementThreshold
+  fullName: Forma.TouchPointer.MovementThreshold
+  nameWithType: TouchPointer.MovementThreshold
+- uid: Forma.TouchPointer.Sample(Forma.UIContext)
+  name: Sample(UIContext)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Sample_Forma_UIContext_
+  commentId: M:Forma.TouchPointer.Sample(Forma.UIContext)
+  fullName: Forma.TouchPointer.Sample(Forma.UIContext)
+  nameWithType: TouchPointer.Sample(UIContext)
+- uid: Forma.TouchPointer.Sample*
+  name: Sample
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_Sample_
+  commentId: Overload:Forma.TouchPointer.Sample
+  fullName: Forma.TouchPointer.Sample
+  nameWithType: TouchPointer.Sample
+- uid: Forma.TouchPointer.ToPixels(Microsoft.Xna.Framework.Vector2,Microsoft.Xna.Framework.Vector2,Microsoft.Xna.Framework.Point)
+  name: ToPixels(Vector2, Vector2, Point)
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_ToPixels_Microsoft_Xna_Framework_Vector2_Microsoft_Xna_Framework_Vector2_Microsoft_Xna_Framework_Point_
+  commentId: M:Forma.TouchPointer.ToPixels(Microsoft.Xna.Framework.Vector2,Microsoft.Xna.Framework.Vector2,Microsoft.Xna.Framework.Point)
+  fullName: Forma.TouchPointer.ToPixels(Microsoft.Xna.Framework.Vector2, Microsoft.Xna.Framework.Vector2, Microsoft.Xna.Framework.Point)
+  nameWithType: TouchPointer.ToPixels(Vector2, Vector2, Point)
+- uid: Forma.TouchPointer.ToPixels*
+  name: ToPixels
+  href: api/Forma.TouchPointer.html#Forma_TouchPointer_ToPixels_
+  commentId: Overload:Forma.TouchPointer.ToPixels
+  fullName: Forma.TouchPointer.ToPixels
+  nameWithType: TouchPointer.ToPixels
 - uid: Forma.Transform
   name: Transform
   href: api/Forma.Transform.html

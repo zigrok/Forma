@@ -7139,6 +7139,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.TouchPointer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.TouchPointer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.TouchPointer",
+      "Summary": "<p sourcefile=\"api/Forma.TouchPointer.yml\" sourcestartlinenumber=\"1\">Bridges native contacts to a retained UI pointer. Feed events on the UI thread,\nthen pass one Sample per frame to UIContext.Update instead of a synthesized mouse.\nThe first finger owns capture. Other fingers cannot release or inherit it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Transform.yml",
       "output": {
         ".html": {
@@ -9273,6 +9287,16 @@
         },
         ".json": {
           "relative_path": "toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "touch-input.md",
+      "output": {
+        ".html": {
+          "relative_path": "touch-input.html"
         }
       },
       "version": ""

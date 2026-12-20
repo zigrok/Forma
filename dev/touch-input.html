@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <title>Touch input | Forma Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Touch input | Forma Documentation ">
+      
+      
+      <link rel="icon" href="images/forma-mark.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/touch-input.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'light'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
+          <a class="navbar-brand" href="index.html">
+            <span class="docs-mark" aria-hidden="true"></span>
+            Forma
+          </a>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div class="docs-top-links">
+              <a href="getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="stories.html" data-section="stories">Stories</a>
+              <a href="api/Forma.html" data-section="api">API</a>
+            </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="touch-input">Touch input</h1>
+
+<p>Use one <code>TouchPointer</code> per UI context on its update thread. In native touch
+callbacks pass a stable numeric finger ID to <code>Begin</code>, <code>Move</code> and <code>End</code>.
+Call <code>Move</code> with the final coordinates immediately before <code>End</code>. Pass
+<code>Cancel(id)</code> for an interrupted contact. Call <code>Cancel()</code> on focus loss,
+rotation or a scene change to clear pending taps before the next frame.</p>
+<pre><code class="lang-csharp">var pixels = TouchPointer.ToPixels(localPoint, surfaceSize, drawableSize);
+pointer.Begin(contactId, pixels);
+// On every game update, including frames without input
+context.Update(gameTime, pointer.Sample(context), keyboard);
+</code></pre>
+<p>Use the local input surface size in the same units as the contact position.
+The drawable size is the physical back buffer in pixels. For a full-screen
+surface include safe areas in both dimensions. For an inset viewport, map
+into that viewport and add its pixel origin once. UIContext applies its own
+DisplayScale. Do not supply a synthesized mouse for the same tap.</p>
+<p>The first finger owns the pointer through release. Native buttons can handle
+other fingers independently. Press and release are queued even between
+updates. Motion is coalesced. Set MovementThreshold in drawable pixels for
+finger jitter. A scrolling ancestor cancels button activation when its
+drag threshold is crossed. Sliders, scroll bars and text edits retain their drag.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/touch-input.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix" aria-label="On this page"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Forma 0.1.0-alpha.2 · Development preview · 4e474c6a71ec · <a href="/Forma/versions/">All versions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
