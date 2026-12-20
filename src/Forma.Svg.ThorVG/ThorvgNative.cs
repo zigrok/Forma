@@ -19,7 +19,11 @@ namespace Forma
 
     internal static partial class ThorvgNative
     {
+#if IOS && FORMA_THORVG_STATIC
+        internal const string LibraryName = "__Internal";
+#else
         internal const string LibraryName = "forma_thorvg";
+#endif
         internal const uint ExpectedAbiVersion = 1;
 
         [LibraryImport(LibraryName, EntryPoint = "forma_thorvg_abi_version")]

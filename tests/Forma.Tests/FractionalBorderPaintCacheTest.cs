@@ -27,6 +27,23 @@ internal sealed class FractionalBorderPaintCacheTest
     }
 
     [Test]
+    public void ChangingPaintAllocatesOnlyTheFinishedVertexArrayAfterWarmup()
+    {
+        var cache = new FractionalBorderPaint.MeshCache();
+        var first = cache.GetOrCreate(Countdown);
+        var snapshot = first.Clone();
+        var moved = Countdown with { Size = Countdown.Size + new Vector2(4, 0) };
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var mesh = cache.GetOrCreate(moved);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.That(allocated, Is.LessThan(mesh.Length * 16L + 1024));
+        Assert.That(mesh, Is.Not.SameAs(first));
+        Assert.That(first, Is.EqualTo(snapshot));
+        Assert.That(mesh, Is.EqualTo(new FractionalBorderPaint.MeshCache().GetOrCreate(moved)));
+    }
+
+    [Test]
     public void SubpixelPhaseScaleAndPaintChangesUseDifferentMeshes()
     {
         var cache = new FractionalBorderPaint.MeshCache();
