@@ -57,3 +57,25 @@ Use the Catalog's
 [selector styles](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/StylesStoryView.xaml)
 and [icon customization](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/IconCustomizationStoryView.xaml)
 stories to inspect these rules interactively.
+
+### Populating a named template part
+
+A style can assign a template after a control is constructed. Subscribe to
+`TemplateApplied` to populate parts on a sealed control whenever a new template
+is installed. Initialize once for an already applied template as well.
+
+```csharp
+var button = new Button();
+void RefreshCaption()
+{
+    if (button.GetTemplateChild("Caption") is Label caption)
+        caption.Text = button.Text;
+}
+button.TemplateApplied += (_, _) => RefreshCaption();
+RefreshCaption();
+```
+
+The event runs after activation and replacement of the previous tree. Failed
+builds and repeated calls to `ApplyTemplate()` without invalidation do not
+notify listeners. Reacquire parts in the handler and allow for themes that
+omit optional parts. Use ordinary bindings for subsequent data changes.

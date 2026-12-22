@@ -811,6 +811,10 @@ namespace Forma
             }
         }
 
+        /// <summary>Raised after a new template has been activated and its named parts are available.</summary>
+        /// <remarks>Use GetTemplateChild on each notification. Reusing an existing template does not raise this event.</remarks>
+        public event EventHandler TemplateApplied;
+
         public Control TemplateRoot => _templateInstance?.Root;
         internal ControlTemplate AppliedTemplate => _templateInstance?.Template as ControlTemplate;
 
@@ -859,6 +863,7 @@ namespace Forma
             }
             _templateInvalid = false;
             previousInstance?.Dispose();
+            TemplateApplied?.Invoke(this, EventArgs.Empty);
             return true;
         }
 
@@ -925,6 +930,7 @@ namespace Forma
         {
             if (_disposed) return;
             _disposed = true;
+            TemplateApplied = null;
             var instance = _templateInstance;
             _templateInstance = null;
             _template = null;
