@@ -87,6 +87,14 @@ namespace Forma
         private readonly HashSet<string> _pseudoStates = new HashSet<string>(StringComparer.Ordinal);
         private string _name;
         private Visibility _visibility = Visibility.Visible;
+        private string _shaderEffect = string.Empty;
+        private ShaderClock _shaderClock;
+        /// <summary>Optional registered overlay name. Set with -f-ShaderEffect or a style setter.</summary>
+        public string ShaderEffect
+        {
+            get => _shaderEffect;
+            set => SetValue(ref _shaderEffect, value ?? string.Empty, nameof(ShaderEffect));
+        }
         private string _tooltipText = string.Empty;
         private MouseFilter _mouseFilter;
         private FocusMode _focusMode;
@@ -1865,7 +1873,13 @@ namespace Forma
             context.PushTheme(ThemeOverride);
             try
             {
-                Action draw = () => Draw(context);
+                var shader = ShaderEffect.Length == 0 ? null : Context?.ShaderEffects.Find(ShaderEffect);
+                Action draw = () =>
+                {
+                    Draw(context);
+                    if (shader != null && Context != null)
+                        context.PaintShader(shader, (_shaderClock ??= new ShaderClock()).Sample(this, shader, Context.ShaderDraw));
+                };
                 if (Clip != null)
                 {
                     var content = draw;
@@ -1881,13 +1895,13 @@ namespace Forma
                         finally { context.PopClip(); }
                     };
                 }
-                var outlineOutset = 0;
+                var outlineOutset = shader?.Overflow ?? 0;
                 if (OutlineBrush != null && OutlineWidth > 0 && float.IsFinite(OutlineWidth) && float.IsFinite(OutlineOffset))
                 {
                     var outerExtent = OutlineWidth + OutlineOffset;
                     if (MathF.Abs(outerExtent) <= DrawingContextLimits.MaximumRenderTargetDimension)
                     {
-                        outlineOutset = (int)MathF.Max(0, MathF.Ceiling(outerExtent));
+                        outlineOutset = (int)MathF.Max(outlineOutset, MathF.Ceiling(outerExtent));
                         var content = draw;
                         draw = () => { content(); DrawOutline(context, outerExtent); };
                     }
