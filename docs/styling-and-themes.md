@@ -79,3 +79,22 @@ The event runs after activation and replacement of the previous tree. Failed
 builds and repeated calls to `ApplyTemplate()` without invalidation do not
 notify listeners. Reacquire parts in the handler and allow for themes that
 omit optional parts. Use ordinary bindings for subsequent data changes.
+
+### Data grid spacing
+
+Set spacing on the grid to keep generated headers and virtualized cells
+aligned when columns or items change. For example, a read-only catalog can
+use equal insets on headers and cells.
+
+```csharp
+var catalog = new DataGrid
+{
+    CellPadding = new Thickness(14, 0, 14, 0),
+    ColumnHeaderPadding = new Thickness(14, 0, 14, 0),
+    MinColumnHeaderHeight = 48,
+    MinRowHeight = 52
+};
+```
+
+Heights are minimums in logical pixels. Reserve extra trailing header padding
+when displaying sort icons. Existing grids retain their default sizing.

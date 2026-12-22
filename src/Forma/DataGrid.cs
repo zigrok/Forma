@@ -222,7 +222,8 @@ namespace Forma
             cell.DataContext = item;
             cell.HorizontalAlignment = HorizontalCellAlignment;
             cell.VerticalAlignment = VerticalCellAlignment;
-            cell.CustomMinimumSize = new Vector2(MinimumWidth, 0);
+            cell.CustomMinimumSize = new Vector2(MinimumWidth, cell.Grid?.MinRowHeight ?? 0);
+            if (cell.Grid != null) cell.Padding = cell.Grid.CellPadding;
             cell.CustomMaximumSize = new Vector2(float.IsPositiveInfinity(MaximumWidth) ? -1 : MaximumWidth, -1);
             cell.Classes.Add("data-grid-cell");
             PopulateCell(cell, item);
@@ -768,6 +769,50 @@ namespace Forma
                 OnPropertyChanged(nameof(IsSorting));
             }
         }
+        private Thickness _cellPadding = new Thickness(10, 5, 10, 5);
+        private Thickness _columnHeaderPadding = new Thickness(10, 7, 26, 7);
+        private float _minRowHeight;
+        private float _minColumnHeaderHeight = DefaultColumnHeaderHeight;
+
+        /// <summary>Insets for generated body cells.</summary>
+        public Thickness CellPadding
+        {
+            get => _cellPadding;
+            set => SetMetric(ref _cellPadding, value, nameof(CellPadding));
+        }
+
+        /// <summary>Insets for column headers. Allow space for sort indicators where applicable.</summary>
+        public Thickness ColumnHeaderPadding
+        {
+            get => _columnHeaderPadding;
+            set => SetMetric(ref _columnHeaderPadding, value, nameof(ColumnHeaderPadding));
+        }
+
+        /// <summary>Minimum height of generated cells, in logical pixels. Content can grow taller.</summary>
+        public float MinRowHeight
+        {
+            get => _minRowHeight;
+            set => SetMetric(ref _minRowHeight, ValidHeight(value), nameof(MinRowHeight));
+        }
+
+        /// <summary>Minimum height of generated column headers, in logical pixels.</summary>
+        public float MinColumnHeaderHeight
+        {
+            get => _minColumnHeaderHeight;
+            set => SetMetric(ref _minColumnHeaderHeight, ValidHeight(value), nameof(MinColumnHeaderHeight));
+        }
+
+        private static float ValidHeight(float value) =>
+            value >= 0 && !float.IsInfinity(value) ? value : throw new ArgumentOutOfRangeException(nameof(value));
+
+        private void SetMetric<T>(ref T field, T value, string property) where T : IEquatable<T>
+        {
+            if (field.Equals(value)) return;
+            field = value;
+            if (_columnHeaders != null || RealizedCount > 0) RefreshColumns(rebuildHierarchy: false);
+            OnPropertyChanged(property);
+        }
+
         public bool AlternatingRowBackground
         {
             get => _alternatingRowBackground;
@@ -1550,7 +1595,8 @@ namespace Forma
                     Content = column.Header,
                     ContentTemplate = column.HeaderTemplate,
                     ClipToBounds = UseFixedColumnLayout,
-                    CustomMinimumSize = new Vector2(column.MinimumWidth, DefaultColumnHeaderHeight),
+                    Padding = ColumnHeaderPadding,
+                    CustomMinimumSize = new Vector2(column.MinimumWidth, MinColumnHeaderHeight),
                     CustomMaximumSize = new Vector2(float.IsPositiveInfinity(column.MaximumWidth) ? -1 : column.MaximumWidth, -1),
                 };
                 header.Classes.Add("data-grid-column-header");
