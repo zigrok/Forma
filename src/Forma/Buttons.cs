@@ -463,7 +463,7 @@ namespace Forma
         public override Vector2 GetMinimumSize()
         {
             var icon = GetStateIcon();
-            var result = base.GetMinimumSize();
+            var result = GetButtonMinimumSizeWithoutCustomMinimum();
             if (icon.HasValue)
             {
                 result.X += icon.Value.LogicalSize.X + IconSeparation;

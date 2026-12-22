@@ -75,6 +75,16 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void CheckBoxMinimumIncludesItsStateIconExactlyOnce()
+        {
+            var box = new CheckBox { CustomMinimumSize = new Vector2(140, 44) };
+            box.AddThemeIconOverride("unchecked", new ThemeIcon(new DrawingImage(), new Point(40, 20)));
+            Assert.That(box.GetMinimumSize(), Is.EqualTo(new Vector2(140, 44)));
+            box.CustomMinimumSize = Vector2.Zero;
+            Assert.That(box.GetMinimumSize().X, Is.GreaterThanOrEqualTo(40 + box.IconSeparation));
+        }
+
+        [Test]
         public void PointerClick_ActivatesTopmostButtonAndGivesItFocus()
         {
             var context = new UIContext();

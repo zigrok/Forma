@@ -98,3 +98,10 @@ var catalog = new DataGrid
 
 Heights are minimums in logical pixels. Reserve extra trailing header padding
 when displaying sort icons. Existing grids retain their default sizing.
+
+### Sizing a checkbox with a custom icon
+
+The minimum width covers both the caption and the state icon. For example,
+a checkbox with `CustomMinimumSize = new Vector2(140, 44)` and a 40 by 20
+state icon stays 140 units wide when the caption, spacing and padding fit.
+Longer captions can still expand the control.
