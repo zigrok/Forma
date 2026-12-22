@@ -2618,7 +2618,7 @@ public sealed class FormaHtmlConverter
         else if (inner is ["min-height", var minHeight]) adaptive.Attrs.Add(new Attr("MinViewportHeight", Px(minHeight, new CssDeclaration("min-height", minHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (inner is ["max-height", var maxHeight]) adaptive.Attrs.Add(new Attr("MaxViewportHeight", Px(maxHeight, new CssDeclaration("max-height", maxHeight, rule.Line, rule.Column) { Path = rule.Path }), rule.Line, rule.Column));
         else if (!TryAddViewportConjunction(adaptive, media, rule))
-            Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or min/max viewport width and height in px. Standard CSS can join distinct viewport limits with and.", rule);
+            Error(FormaHtmlDiagnosticCodes.UnsupportedSelector, $"@media {media} is not supported; Help: use (input-modality: pointer|keyboard|gamepad|touch), (prefers-reduced-motion: reduce), (prefers-color-scheme: light|dark), or min/max viewport width and height in px. Use and to join distinct viewport limits and an optional input-modality.", rule);
         condition.Children.Add(adaptive);
         style.PropertyElements.Add(("Style.Condition", adaptive));
     }
@@ -2644,11 +2644,19 @@ public sealed class FormaHtmlConverter
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (terms.Length < 2) return false;
 
+        string? input = null;
         var limits = new Dictionary<string, float>(StringComparer.Ordinal);
         foreach (var term in terms)
         {
             var pair = term.Split(':', 2, StringSplitOptions.TrimEntries);
             if (pair.Length != 2) return false;
+            if (pair[0].Equals("input-modality", StringComparison.OrdinalIgnoreCase))
+            {
+                var mode = NormalizeMedia(pair[1]);
+                if (input != null || mode is not ("pointer" or "keyboard" or "gamepad" or "touch")) return false;
+                input = char.ToUpperInvariant(mode[0]) + mode[1..];
+                continue;
+            }
             var property = pair[0].ToLowerInvariant() switch
             {
                 "min-width" => "MinViewportWidth",
@@ -2665,6 +2673,8 @@ public sealed class FormaHtmlConverter
                 return false;
         }
 
+        if (input != null)
+            adaptive.Attrs.Add(new Attr("InputModality", input, rule.Line, rule.Column, rule.Path));
         foreach (var (property, pixels) in limits)
             adaptive.Attrs.Add(new Attr(property, pixels.ToString("R", CultureInfo.InvariantCulture), rule.Line, rule.Column, rule.Path));
         return true;

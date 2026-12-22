@@ -163,7 +163,7 @@ public static class FormaHtmlReference
             "- Template parts: `::part(name)`. `ul.x li` and `table.x tr` select realized items. Standard CSS also supports `input::selection` for `background-color`. Other pseudo-elements are rejected.",
         }) text.AppendLine(line);
         text.AppendLine().AppendLine("## At-rules").AppendLine();
-        text.AppendLine("- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and` and matches supported media keywords and units without regard to ASCII case.");
+        text.AppendLine("- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and` and matches supported media keywords and units without regard to ASCII case. A viewport query can also include one input mode, for example `@media (max-width: 640px) and (input-modality: gamepad)`.");
         text.AppendLine("- `@import`, `@font-face`, `@supports`, `@container` and `!important` are rejected.");
         text.AppendLine().AppendLine("## Behaviors worth knowing").AppendLine();
         foreach (var line in new[]

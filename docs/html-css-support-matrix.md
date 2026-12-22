@@ -163,7 +163,7 @@ Use `f:` for a literal value on a custom property with no HTML or CSS spelling, 
 
 ## At-rules
 
-- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and` and matches supported media keywords and units without regard to ASCII case.
+- `@media (input-modality: …)`, `(prefers-reduced-motion: reduce)`, `(prefers-color-scheme: light|dark)`, `(min-width|max-width|min-height|max-height: Npx)`; `@keyframes`. Standard CSS can join distinct viewport limits in pixels with `and` and matches supported media keywords and units without regard to ASCII case. A viewport query can also include one input mode, for example `@media (max-width: 640px) and (input-modality: gamepad)`.
 - `@import`, `@font-face`, `@supports`, `@container` and `!important` are rejected.
 
 ## Behaviors worth knowing
