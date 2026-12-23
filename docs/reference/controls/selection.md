@@ -28,3 +28,23 @@ Catalog: [OptionButton](https://github.com/zigrok/Forma/blob/main/samples/Forma.
 Every public type in the table has a Catalog story with the exact unqualified type name. Its stable
 identifier is `catalog-` plus the kebab-case type name, such as `catalog-option-button`; the
 Catalog's **Open reference** link returns to this page.
+
+## Vertical tabs
+
+Set `Orientation` to stack upright labels. Up and Down skip unavailable tabs.
+Horizontal bars keep Left and Right navigation. The default vertical row
+height is 32 logical pixels. Use `Justify` to divide all available height
+between visible tabs, or use fixed rows with overflow scrolling.
+
+```csharp
+var sections = new TabBar
+{
+    Orientation = Orientation.Vertical,
+    VerticalTabHeight = 44,
+    ClipTabs = true,
+    Size = new Vector2(180, 132)
+};
+sections.AddTab("Files");
+sections.AddTab("History");
+sections.AddTab("Details");
+```
