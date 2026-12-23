@@ -856,6 +856,7 @@ namespace Forma
     internal sealed class ScrollBarPresenter : Control
     {
         private readonly ScrollBar _owner;
+        private FractionalBorderPaint _thumbPaint;
 
         internal ScrollBarPresenter(ScrollBar owner)
         {
@@ -880,7 +881,12 @@ namespace Forma
                 var verticalInset = Math.Clamp((grabber.Height - 1) / 2, 0, 3);
                 grabber.Inflate(-horizontalInset, -verticalInset);
                 var thumbColor = _owner.IsDraggingGrabber || _owner.IsRangeHighlighted ? Color.Lerp(thumb, Color.White, .12f) : thumb;
-                context.FillRounded(grabber, thumbColor, 4);
+                var radius = Math.Min(4, Math.Min(grabber.Width, grabber.Height) / 2);
+                var corners = new CornerRadius(radius);
+                if (!context.Theme.AntialiasRoundedBorders || radius <= 0 ||
+                    !(_thumbPaint ??= new FractionalBorderPaint()).TryDraw(context, grabber.Location.ToVector2(),
+                        new Vector2(grabber.Width, grabber.Height), Thickness.Zero, corners, corners, Color.Transparent, thumbColor))
+                    context.FillRounded(grabber, thumbColor, radius);
                 if (Context?.FocusedControl == _owner) context.Border(grabber, context.Theme.FocusColor);
             }
             else

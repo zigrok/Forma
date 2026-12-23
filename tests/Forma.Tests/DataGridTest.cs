@@ -89,6 +89,34 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void GridMetricsApplyToExistingAndNewRowsWithoutChangingSelection()
+        {
+            var rows = new ObservableCollection<RowModel> { new RowModel("First", true) };
+            var grid = new DataGrid { ItemsSource = rows, Size = new Vector2(360, 240),
+                MinColumnHeaderHeight = 48, ColumnHeaderPadding = new Thickness(12, 0, 12, 0) };
+            grid.Columns.Add(new DataGridTextColumn { Header = "Name",
+                Binding = DataGridBinding<string>.Create<RowModel>(row => row.Name) });
+            using var context = new UIContext { ViewportSize = grid.Size };
+            context.Add(grid);
+            context.Layout();
+            grid.Select(0);
+            grid.CellPadding = new Thickness(14, 2, 14, 2);
+            grid.MinRowHeight = 52;
+            rows.Add(new RowModel("Second", false));
+            context.Layout();
+            Assert.Multiple(() =>
+            {
+                Assert.That(grid.SelectedIndex, Is.EqualTo(0));
+                Assert.That(grid.GetColumnHeader(0).Padding, Is.EqualTo(grid.ColumnHeaderPadding));
+                Assert.That(grid.GetColumnHeader(0).Size.Y, Is.GreaterThanOrEqualTo(48));
+                Assert.That(grid.GetCell(0, 0).Padding, Is.EqualTo(grid.CellPadding));
+                Assert.That(grid.GetCell(1, 0).Size.Y, Is.GreaterThanOrEqualTo(52));
+                Assert.That(() => grid.MinRowHeight = float.NaN, Throws.TypeOf<System.ArgumentOutOfRangeException>());
+                Assert.That(() => grid.MinColumnHeaderHeight = -1, Throws.TypeOf<System.ArgumentOutOfRangeException>());
+            });
+        }
+
+        [Test]
         public void DataGrid_DefaultTemplateProvidesProfessionalDensityAndCellGutters()
         {
             var grid = new DataGrid

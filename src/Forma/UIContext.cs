@@ -818,6 +818,7 @@ namespace Forma
             _renderer.ThemeIconSvgFallback = _iconResources.RecordSvgFallback;
             foreach (var request in _svgPrewarmRequests) _renderer.PrewarmSvg(request.Source, request.LogicalSize);
             _svgPrewarmRequests.Clear();
+            ShaderDraw++;
             _renderer.Begin();
             try
             {

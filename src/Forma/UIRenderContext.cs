@@ -10,7 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Forma
 {
     /// <summary>SpriteBatch-backed drawing surface used by controls. Applications can subclass controls to draw custom content.</summary>
-    public sealed class UIRenderContext : IDisposable
+    public sealed partial class UIRenderContext : IDisposable
     {
         private const int MaximumCachedCanvasTargets = 2;
         private const int CanvasBatchVertices = 6144;
@@ -1107,7 +1107,7 @@ namespace Forma
             _spriteBatch.End();
             BeginBatch();
         }
-        private void BeginBatch(Effect effect = null)
+        private void BeginBatch(Effect effect = null, BlendState blend = null)
         {
             var transform = GetBatchTransform();
             if (effect != null)
@@ -1122,9 +1122,9 @@ namespace Forma
                 var clip = ToPhysicalRectangle(_currentClip.Value);
                 if (clip.Width <= 0 || clip.Height <= 0) clip = new Rectangle(viewport.X, viewport.Y, 1, 1);
                 GraphicsDevice.ScissorRectangle = clip;
-                _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, _scissorRasterizer, effect, transform);
+                _spriteBatch.Begin(SpriteSortMode.Deferred, blend ?? BlendState.AlphaBlend, null, null, _scissorRasterizer, effect, transform);
             }
-            else _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, effect, transform);
+            else _spriteBatch.Begin(SpriteSortMode.Deferred, blend ?? BlendState.AlphaBlend, null, null, null, effect, transform);
             _begun = true;
         }
         private Matrix GetBatchTransform() =>
@@ -1325,6 +1325,7 @@ namespace Forma
         }
         private void OnDeviceReset(object sender, EventArgs args)
         {
+            ReleaseShaders();
             ClearReusableCaptureTargets();
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
@@ -1500,6 +1501,7 @@ namespace Forma
         }
         public void Dispose()
         {
+            ReleaseShaders();
             _shadowKnockouts?.Clear();
             ClearOuterShadowTiles();
             _textShadowMasks?.Dispose();

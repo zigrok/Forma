@@ -1130,6 +1130,49 @@ namespace Forma
         public UIFont UIFont { get => _fontSelection.UIFont; set { if (_fontSelection.SetUIFont(value)) QueueLayout(); } }
         internal UIFont EffectiveUIFont => ResolveFont(_fontSelection);
         public TabCloseDisplayPolicy CloseDisplayPolicy { get; set; }
+        private Orientation _orientation = Orientation.Horizontal;
+        private int _verticalTabHeight = 32;
+
+        /// <summary>Stack upright captions vertically and navigate with Up/Down, or use the default horizontal strip.</summary>
+        public Orientation Orientation
+        {
+            get => _orientation;
+            set
+            {
+                if (!Enum.IsDefined(typeof(Orientation), value)) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_orientation == value) return;
+                _orientation = value;
+                _tabOffset = 0;
+                RefreshStrip();
+            }
+        }
+
+        /// <summary>Row height before vertical justification or expansion.</summary>
+        public int VerticalTabHeight
+        {
+            get => _verticalTabHeight;
+            set
+            {
+                if (value < 1) throw new ArgumentOutOfRangeException(nameof(value));
+                if (_verticalTabHeight == value) return;
+                _verticalTabHeight = value;
+                if (Vertical) RefreshStrip();
+            }
+        }
+
+        private void RefreshStrip()
+        {
+            if (ScrollToSelected && CurrentTab >= 0) EnsureTabVisible(CurrentTab);
+            QueueLayout();
+        }
+
+        private bool Vertical => Orientation == Orientation.Vertical;
+        private int Start => Vertical ? Bounds.Y : Bounds.X;
+        private int LengthOf(Rectangle rect) => Vertical ? rect.Height : rect.Width;
+        private Rectangle Slice(int position, int length) => Vertical
+            ? new Rectangle(Bounds.X, position, Bounds.Width, length)
+            : new Rectangle(position, Bounds.Y, length, Bounds.Height);
+
         public TabBarAlignment TabAlignment { get; set; }
         public TabBarSizingMode TabSizing { get; set; } = TabBarSizingMode.FitContent;
         /// <summary>Clips overflowed fit-content tabs to the strip bounds, matching Godot's clip_tabs behavior.</summary>
@@ -1149,8 +1192,8 @@ namespace Forma
                 QueueLayout();
             }
         }
-        /// <summary>Whether the tab content currently exceeds the available strip width.</summary>
-        public bool OffsetButtonsVisible => ClipTabs && ScrollingEnabled && GetUnclippedTabWidth() > Bounds.Width;
+        /// <summary>Whether the tab content currently exceeds the available strip length.</summary>
+        public bool OffsetButtonsVisible => ClipTabs && ScrollingEnabled && GetUnclippedLength() > LengthOf(Bounds);
         /// <summary>Optional maximum width for an individual tab; zero leaves titles unconstrained.</summary>
         public int MaxTabWidth { get; set; }
         /// <summary>Enables pointer drag reordering, matching Godot's drag_to_rearrange_enabled property.</summary>
@@ -1341,12 +1384,12 @@ namespace Forma
             if (target < 0) return;
             var offset = visible.IndexOf(_tabOffset);
             if (offset < 0) offset = 0;
-            var widths = GetLayoutWidths(visible, out _);
+            var lengths = GetLayoutLengths(visible, out _);
             if (target < offset) { _tabOffset = tab; QueueLayout(); return; }
             var viewport = GetTabViewport();
             var used = 0;
-            for (var index = offset; index <= target; index++) used += widths[index];
-            while (used > viewport.Width && offset < target) used -= widths[offset++];
+            for (var index = offset; index <= target; index++) used += lengths[index];
+            while (used > LengthOf(viewport) && offset < target) used -= lengths[offset++];
             var desiredOffset = visible[offset];
             if (_tabOffset != desiredOffset) { _tabOffset = desiredOffset; QueueLayout(); }
         }
@@ -1431,11 +1474,13 @@ namespace Forma
         }
         internal override void KeyPressed(Keys key)
         {
-            if (key == Keys.Right)
+            if (Vertical && key == Keys.Down) SelectNextAvailable();
+            else if (Vertical && key == Keys.Up) SelectPreviousAvailable();
+            else if (!Vertical && key == Keys.Right)
             {
                 if (IsLayoutRtl()) SelectPreviousAvailable(); else SelectNextAvailable();
             }
-            else if (key == Keys.Left)
+            else if (!Vertical && key == Keys.Left)
             {
                 if (IsLayoutRtl()) SelectNextAvailable(); else SelectPreviousAvailable();
             }
@@ -1479,41 +1524,69 @@ namespace Forma
         private List<KeyValuePair<int, Rectangle>> GetTabLayouts()
         {
             var visible = GetVisibleTabs(); var layouts = new List<KeyValuePair<int, Rectangle>>(); if (visible.Count == 0) return layouts;
-            var widths = GetLayoutWidths(visible, out var total);
+            var lengths = GetLayoutLengths(visible, out var total);
             var viewport = GetTabViewport();
-            var x = viewport.X;
-            if (total < Bounds.Width && TabSizing != TabBarSizingMode.Justify) x += TabAlignment == TabBarAlignment.Center ? (Bounds.Width - total) / 2 : TabAlignment == TabBarAlignment.Right ? Bounds.Width - total : 0;
-            else if (ClipTabs && total > Bounds.Width)
+            var cursor = Vertical ? viewport.Y : viewport.X;
+            var available = LengthOf(Bounds);
+            if (total < available && TabSizing != TabBarSizingMode.Justify)
+            {
+                if (TabAlignment == TabBarAlignment.Center) cursor += (available - total) / 2;
+                else if (TabAlignment == TabBarAlignment.Right) cursor += available - total;
+            }
+            else if (ClipTabs && total > available)
             {
                 var offset = visible.IndexOf(_tabOffset);
-                if (offset < 0) offset = 0;
-                for (var i = 0; i < offset; i++) x -= widths[i];
+                for (var i = 0; i < offset; i++) cursor -= lengths[i];
             }
-            for (var i = 0; i < visible.Count; i++) { var width = widths[i]; layouts.Add(new KeyValuePair<int, Rectangle>(visible[i], new Rectangle(x, Bounds.Y, width, Bounds.Height))); x += width; }
+            for (var i = 0; i < visible.Count; i++)
+            {
+                layouts.Add(new KeyValuePair<int, Rectangle>(visible[i], Slice(cursor, lengths[i])));
+                cursor += lengths[i];
+            }
             return layouts;
         }
-        private List<int> GetLayoutWidths(List<int> visible, out int total)
+
+        private List<int> GetLayoutLengths(List<int> visible, out int total)
         {
-            var widths = new List<int>(); var uniform = 0; total = 0;
-            foreach (var tab in visible) { var width = GetDesiredTabWidth(tab); widths.Add(width); total += width; uniform = Math.Max(uniform, width); }
-            if (TabSizing == TabBarSizingMode.Uniform) { total = uniform * widths.Count; for (var i = 0; i < widths.Count; i++) widths[i] = uniform; }
-            if (TabSizing == TabBarSizingMode.Justify) { var width = Math.Max(1, Bounds.Width / widths.Count); total = width * widths.Count; for (var i = 0; i < widths.Count; i++) widths[i] = width; }
-            else if (TabSizing == TabBarSizingMode.Expand && total < Bounds.Width) { var extra = (Bounds.Width - total) / widths.Count; total = 0; for (var i = 0; i < widths.Count; i++) { widths[i] += extra; total += widths[i]; } }
-            return widths;
+            var lengths = new List<int>(visible.Count);
+            var uniform = 0;
+            total = 0;
+            if (visible.Count == 0) return lengths;
+            foreach (var tab in visible)
+            {
+                var length = Vertical ? VerticalTabHeight : GetDesiredTabWidth(tab);
+                lengths.Add(length);
+                total += length;
+                uniform = Math.Max(uniform, length);
+            }
+            var available = LengthOf(Bounds);
+            if (TabSizing == TabBarSizingMode.Uniform || TabSizing == TabBarSizingMode.Justify)
+            {
+                if (TabSizing == TabBarSizingMode.Justify) uniform = Math.Max(1, available / lengths.Count);
+                total = uniform * lengths.Count;
+                for (var i = 0; i < lengths.Count; i++) lengths[i] = uniform;
+            }
+            else if (TabSizing == TabBarSizingMode.Expand && total < available)
+            {
+                var extra = (available - total) / lengths.Count;
+                for (var i = 0; i < lengths.Count; i++) lengths[i] += extra;
+                total += extra * lengths.Count;
+            }
+            return lengths;
         }
-        private int GetUnclippedTabWidth()
+        private int GetUnclippedLength()
         {
             var visible = GetVisibleTabs();
-            GetLayoutWidths(visible, out var total);
+            GetLayoutLengths(visible, out var total);
             return total;
         }
         private Rectangle GetTabViewport()
         {
             if (!OffsetButtonsVisible) return Bounds;
-            return new Rectangle(Bounds.X + OffsetButtonWidth, Bounds.Y, Math.Max(0, Bounds.Width - OffsetButtonWidth * 2), Bounds.Height);
+            return Slice(Start + OffsetButtonWidth, Math.Max(0, LengthOf(Bounds) - OffsetButtonWidth * 2));
         }
-        private Rectangle GetDecrementButtonRect() => new Rectangle(Bounds.X, Bounds.Y, OffsetButtonWidth, Bounds.Height);
-        private Rectangle GetIncrementButtonRect() => new Rectangle(Bounds.Right - OffsetButtonWidth, Bounds.Y, OffsetButtonWidth, Bounds.Height);
+        private Rectangle GetDecrementButtonRect() => Slice(Start, OffsetButtonWidth);
+        private Rectangle GetIncrementButtonRect() => Slice(Start + LengthOf(Bounds) - OffsetButtonWidth, OffsetButtonWidth);
         private bool HasPreviousVisibleTab()
         {
             var visible = GetVisibleTabs();
@@ -1523,8 +1596,8 @@ namespace Forma
         {
             var visible = GetVisibleTabs(); var offset = visible.IndexOf(_tabOffset);
             if (offset < 0) offset = 0;
-            var widths = GetLayoutWidths(visible, out _); var used = 0;
-            for (var index = offset; index < visible.Count; index++) { used += widths[index]; if (used > GetTabViewport().Width) return true; }
+            var lengths = GetLayoutLengths(visible, out _); var used = 0;
+            for (var index = offset; index < visible.Count; index++) { used += lengths[index]; if (used > LengthOf(GetTabViewport())) return true; }
             return false;
         }
         private void MoveTabOffset(int direction)
@@ -1541,7 +1614,8 @@ namespace Forma
             var color = enabled ? context.Theme.TextColor : context.Theme.DisabledTextColor;
             var hovered = enabled && rectangle.Contains(Context?.PointerPosition ?? Point.Zero);
             var iconName = increment ? "increment" : "decrement";
-            if (IsLayoutRtl()) iconName = increment ? "decrement" : "increment";
+            if (Vertical) iconName = increment ? "down" : "up";
+            else if (IsLayoutRtl()) iconName = increment ? "decrement" : "increment";
             var icon = GetThemeIcon(iconName + (hovered ? "_highlight" : string.Empty));
             if (icon.HasValue)
             {
@@ -1549,6 +1623,13 @@ namespace Forma
                 return;
             }
             var centerX = rectangle.X + rectangle.Width / 2; var centerY = rectangle.Y + rectangle.Height / 2;
+            if (Vertical)
+            {
+                var sign = increment ? 1 : -1;
+                for (var i = -2; i <= 2; i += 2)
+                    context.Fill(new Rectangle(centerX + i - 1, centerY + sign * (1 - Math.Abs(i)) - 1, 2, 2), color);
+                return;
+            }
             if (increment)
             {
                 context.Fill(new Rectangle(centerX - 2, centerY - 3, 2, 2), color);

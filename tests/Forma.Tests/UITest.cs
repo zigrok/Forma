@@ -75,6 +75,16 @@ namespace Forma.Tests
         }
 
         [Test]
+        public void CheckBoxMinimumIncludesItsStateIconExactlyOnce()
+        {
+            var box = new CheckBox { CustomMinimumSize = new Vector2(140, 44) };
+            box.AddThemeIconOverride("unchecked", new ThemeIcon(new DrawingImage(), new Point(40, 20)));
+            Assert.That(box.GetMinimumSize(), Is.EqualTo(new Vector2(140, 44)));
+            box.CustomMinimumSize = Vector2.Zero;
+            Assert.That(box.GetMinimumSize().X, Is.GreaterThanOrEqualTo(40 + box.IconSeparation));
+        }
+
+        [Test]
         public void PointerClick_ActivatesTopmostButtonAndGivesItFocus()
         {
             var context = new UIContext();
@@ -7887,6 +7897,39 @@ namespace Forma.Tests
             Assert.That(list.GetItemText(0), Is.EqualTo("Alpha"));
             Assert.That(list.Current, Is.EqualTo(2), "Current must follow the selected item to its new sorted position, matching Godot's sort_items_by_text re-anchor.");
             Assert.That(list.IsSelected(2), Is.True);
+        }
+
+        [Test]
+        public void TabBar_VerticalUsesRowsForHitTestingAndNavigation()
+        {
+            var tabs = new TabBar { Size = new Vector2(180, 120), Orientation = Orientation.Vertical, TabSizing = TabBarSizingMode.Justify };
+            tabs.AddTab("Files"); tabs.AddTab("History"); tabs.AddTab("Details");
+            using var context = new UIContext();
+            context.Add(tabs);
+            context.Update(Time, Mouse(100, 50), new KeyboardState());
+            context.Update(Time, Mouse(100, 50, ButtonState.Pressed), new KeyboardState());
+            Assert.That(tabs.CurrentTab, Is.EqualTo(1));
+            Assert.That(tabs.GetTabRect(1), Is.EqualTo(new Rectangle(0, 40, 180, 40)));
+            tabs.KeyPressed(Keys.Down);
+            Assert.That(tabs.CurrentTab, Is.EqualTo(2));
+            tabs.SetTabDisabled(1, true);
+            tabs.KeyPressed(Keys.Up);
+            Assert.That(tabs.CurrentTab, Is.Zero);
+            tabs.Orientation = Orientation.Horizontal;
+            Assert.That(tabs.GetTabRect(1), Is.EqualTo(new Rectangle(60, 0, 60, 120)));
+        }
+
+        [Test]
+        public void TabBar_VerticalScrollUsesHeightAndKeepsSelectionVisible()
+        {
+            var tabs = new TabBar { Size = new Vector2(240, 100), Orientation = Orientation.Vertical, VerticalTabHeight = 34, ClipTabs = true };
+            tabs.AddTab("One"); tabs.AddTab("Two"); tabs.AddTab("Three");
+            tabs.CurrentTab = 2;
+            Assert.That(tabs.OffsetButtonsVisible, Is.True);
+            Assert.That(tabs.GetTabRect(2), Is.EqualTo(new Rectangle(0, 50, 240, 34)));
+            tabs.SetTabHidden(0, true);
+            Assert.That(tabs.OffsetButtonsVisible, Is.False);
+            Assert.That(tabs.GetTabRect(2).Top, Is.EqualTo(34));
         }
 
         [Test]

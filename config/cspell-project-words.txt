@@ -8,6 +8,7 @@ backgrounding
 Bidi
 callsite
 cbindgen
+cbuffer
 combinators
 DBUILD
 DCMAKE

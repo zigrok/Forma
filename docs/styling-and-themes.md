@@ -57,3 +57,51 @@ Use the Catalog's
 [selector styles](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/StylesStoryView.xaml)
 and [icon customization](https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/IconCustomizationStoryView.xaml)
 stories to inspect these rules interactively.
+
+### Populating a named template part
+
+A style can assign a template after a control is constructed. Subscribe to
+`TemplateApplied` to populate parts on a sealed control whenever a new template
+is installed. Initialize once for an already applied template as well.
+
+```csharp
+var button = new Button();
+void RefreshCaption()
+{
+    if (button.GetTemplateChild("Caption") is Label caption)
+        caption.Text = button.Text;
+}
+button.TemplateApplied += (_, _) => RefreshCaption();
+RefreshCaption();
+```
+
+The event runs after activation and replacement of the previous tree. Failed
+builds and repeated calls to `ApplyTemplate()` without invalidation do not
+notify listeners. Reacquire parts in the handler and allow for themes that
+omit optional parts. Use ordinary bindings for subsequent data changes.
+
+### Data grid spacing
+
+Set spacing on the grid to keep generated headers and virtualized cells
+aligned when columns or items change. For example, a read-only catalog can
+use equal insets on headers and cells.
+
+```csharp
+var catalog = new DataGrid
+{
+    CellPadding = new Thickness(14, 0, 14, 0),
+    ColumnHeaderPadding = new Thickness(14, 0, 14, 0),
+    MinColumnHeaderHeight = 48,
+    MinRowHeight = 52
+};
+```
+
+Heights are minimums in logical pixels. Reserve extra trailing header padding
+when displaying sort icons. Existing grids retain their default sizing.
+
+### Sizing a checkbox with a custom icon
+
+The minimum width covers both the caption and the state icon. For example,
+a checkbox with `CustomMinimumSize = new Vector2(140, 44)` and a 40 by 20
+state icon stays 140 units wide when the caption, spacing and padding fit.
+Longer captions can still expand the control.

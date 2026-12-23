@@ -32,6 +32,17 @@ public sealed class FormaHtmlConverterTest
 
     private static string Squash(string xaml) => System.Text.RegularExpressions.Regex.Replace(xaml, @"\s+", " ").Replace("\" />", "\"/>").Replace("\">", "\" >").Trim();
 
+    [TestCase("(max-width: 640px) and (input-modality: gamepad)")]
+    [TestCase("(input-modality: Gamepad) and (max-width: 640px)")]
+    public void ViewportAndInputShareOneAdaptiveCondition(string query)
+    {
+        var result = Convert($"<style>@media {query} {{ button {{ display: none; }} }}</style><button>Open</button>");
+        Assert.That(result.Succeeded, Is.True, string.Join("\n", result.Diagnostics));
+        Assert.That(result.Xaml, Does.Contain("InputModality=\"Gamepad\"").And.Contain("MaxViewportWidth=\"640\""));
+        var duplicate = Convert($"<style>@media {query} and (input-modality: touch) {{ button {{ display: none; }} }}</style><button>Open</button>");
+        Assert.That(duplicate.Succeeded, Is.False);
+    }
+
     [Test]
     public void Typography_ConvertsLabelSpacingAndTabularNumbers()
     {

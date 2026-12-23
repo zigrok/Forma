@@ -8,6 +8,33 @@ namespace Forma.Tests
     public class ContentControlTest
     {
         [Test]
+        public void TemplateApplied_ExposesCommittedPartsOncePerReplacement()
+        {
+            using var button = new Button();
+            var calls = 0;
+            Control observed = null;
+            button.TemplateApplied += (sender, _) =>
+            {
+                Assert.That(sender, Is.SameAs(button));
+                observed = button.GetTemplateChild("Caption");
+                Assert.That(observed, Is.SameAs(button.TemplateRoot));
+                calls++;
+            };
+            var first = ControlTemplate.Create<Button>((_, _) => new Label { Name = "Caption" });
+            button.Template = first;
+            var previous = observed;
+            button.Template = first;
+            button.ApplyTemplate();
+            Assert.That(calls, Is.EqualTo(1));
+            Assert.Throws<System.InvalidOperationException>(() => button.Template =
+                ControlTemplate.Create<Button>((_, _) => throw new System.InvalidOperationException()));
+            Assert.That(calls, Is.EqualTo(1));
+            button.Template = ControlTemplate.Create<Button>((_, _) => new Label { Name = "Caption" });
+            Assert.That(calls, Is.EqualTo(2));
+            Assert.That(observed, Is.Not.SameAs(previous));
+        }
+
+        [Test]
         public void ContentControl_OwnsAndProjectsControlContent()
         {
             var first = new Control();
