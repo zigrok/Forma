@@ -885,7 +885,7 @@ namespace Forma
                 var corners = new CornerRadius(radius);
                 if (!context.Theme.AntialiasRoundedBorders || radius <= 0 ||
                     !(_thumbPaint ??= new FractionalBorderPaint()).TryDraw(context, grabber.Location.ToVector2(),
-                        grabber.Size.ToVector2(), Thickness.Zero, corners, corners, Color.Transparent, thumbColor))
+                        new Vector2(grabber.Width, grabber.Height), Thickness.Zero, corners, corners, Color.Transparent, thumbColor))
                     context.FillRounded(grabber, thumbColor, radius);
                 if (Context?.FocusedControl == _owner) context.Border(grabber, context.Theme.FocusColor);
             }
