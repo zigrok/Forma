@@ -90,7 +90,6 @@ internal static class IconPipeline
                     placement.Icon.LogicalWidth,
                     placement.Icon.LogicalHeight,
                     placement.Icon.Import.Source,
-                    placement.Icon.Import.Sha256,
                     placement.Icon.Import.Bindings,
                     placement.Icon.Import.States,
                     placement.Icon.Import.Directionality)));
@@ -101,9 +100,13 @@ internal static class IconPipeline
             }
         }
 
+        // The import inventory retains each verified SVG hash. Fingerprint the normalized
+        // inventory once so stale inputs are detected without repeating hashes per density.
+        var inventory = JsonSerializer.SerializeToUtf8Bytes(config, ManifestJsonOptions);
         var manifest = new GeneratedManifest(
-            1,
+            2,
             config.SourceRevision,
+            Convert.ToHexString(SHA256.HashData(inventory)).ToLowerInvariant(),
             "Svg.Skia",
             "5.2.0",
             "PNG RGBA8888 sRGB premultiplied alpha",
@@ -284,8 +287,8 @@ internal static class IconPipeline
         public string Directionality { get; set; } = string.Empty;
     }
     private sealed record AtlasFile(int Density, string FileName, int Width, int Height, string Sha256);
-    private sealed record GeneratedIcon(string Name, int Density, int X, int Y, int Width, int Height, int LogicalWidth, int LogicalHeight, string Source, string SourceSha256, IReadOnlyList<string> Bindings, IReadOnlyList<string> States, string Directionality);
-    private sealed record GeneratedManifest(int SchemaVersion, string SourceRevision, string Renderer, string RendererVersion, string PixelFormat, int LogicalPadding, IReadOnlyList<AtlasFile> Atlases, IReadOnlyList<GeneratedIcon> Icons);
+    private sealed record GeneratedIcon(string Name, int Density, int X, int Y, int Width, int Height, int LogicalWidth, int LogicalHeight, string Source, IReadOnlyList<string> Bindings, IReadOnlyList<string> States, string Directionality);
+    private sealed record GeneratedManifest(int SchemaVersion, string SourceRevision, string ImportsSha256, string Renderer, string RendererVersion, string PixelFormat, int LogicalPadding, IReadOnlyList<AtlasFile> Atlases, IReadOnlyList<GeneratedIcon> Icons);
     private sealed record Placement(RenderedIcon Icon, int X, int Y);
     private sealed record RenderedIcon(ImportIcon Import, SKSvg Svg, SKPicture Picture, SKRect Bounds, int LogicalWidth, int LogicalHeight, int Width, int Height) : IDisposable
     {

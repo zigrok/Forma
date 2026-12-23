@@ -40,6 +40,8 @@ public sealed class IconPipelineTest
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(first, "theme-icons.json")));
         var atlases = manifest.RootElement.GetProperty("Atlases").EnumerateArray().ToArray();
         var icons = manifest.RootElement.GetProperty("Icons").EnumerateArray().ToArray();
+        Assert.That(manifest.RootElement.GetProperty("ImportsSha256").GetString(), Has.Length.EqualTo(64));
+        Assert.That(icons.Any(entry => entry.TryGetProperty("SourceSha256", out _)), Is.False);
         Assert.That(atlases, Has.Length.EqualTo(2));
         Assert.That(icons, Has.Length.EqualTo(2));
         Assert.That(icons.Select(icon => icon.GetProperty("LogicalWidth").GetInt32()), Is.All.EqualTo(8));
