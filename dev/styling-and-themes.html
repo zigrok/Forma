@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/styling-and-themes.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/styling-and-themes.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -193,11 +193,47 @@ portable across theme changes.</p>
 <a href="https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/StylesStoryView.xaml">selector styles</a>
 and <a href="https://github.com/zigrok/Forma/blob/main/samples/Forma.Catalog/IconCustomizationStoryView.xaml">icon customization</a>
 stories to inspect these rules interactively.</p>
+<h3 id="populating-a-named-template-part">Populating a named template part</h3>
+<p>A style can assign a template after a control is constructed. Subscribe to
+<code>TemplateApplied</code> to populate parts on a sealed control whenever a new template
+is installed. Initialize once for an already applied template as well.</p>
+<pre><code class="lang-csharp">var button = new Button();
+void RefreshCaption()
+{
+    if (button.GetTemplateChild(&quot;Caption&quot;) is Label caption)
+        caption.Text = button.Text;
+}
+button.TemplateApplied += (_, _) =&gt; RefreshCaption();
+RefreshCaption();
+</code></pre>
+<p>The event runs after activation and replacement of the previous tree. Failed
+builds and repeated calls to <code>ApplyTemplate()</code> without invalidation do not
+notify listeners. Reacquire parts in the handler and allow for themes that
+omit optional parts. Use ordinary bindings for subsequent data changes.</p>
+<h3 id="data-grid-spacing">Data grid spacing</h3>
+<p>Set spacing on the grid to keep generated headers and virtualized cells
+aligned when columns or items change. For example, a read-only catalog can
+use equal insets on headers and cells.</p>
+<pre><code class="lang-csharp">var catalog = new DataGrid
+{
+    CellPadding = new Thickness(14, 0, 14, 0),
+    ColumnHeaderPadding = new Thickness(14, 0, 14, 0),
+    MinColumnHeaderHeight = 48,
+    MinRowHeight = 52
+};
+</code></pre>
+<p>Heights are minimums in logical pixels. Reserve extra trailing header padding
+when displaying sort icons. Existing grids retain their default sizing.</p>
+<h3 id="sizing-a-checkbox-with-a-custom-icon">Sizing a checkbox with a custom icon</h3>
+<p>The minimum width covers both the caption and the state icon. For example,
+a checkbox with <code>CustomMinimumSize = new Vector2(140, 44)</code> and a 40 by 20
+state icon stays 140 units wide when the caption, spacing and padding fit.
+Longer captions can still expand the control.</p>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/styling-and-themes.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/styling-and-themes.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -214,7 +250,7 @@ stories to inspect these rules interactively.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 4e474c6a71ec · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9f432b7b947b · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

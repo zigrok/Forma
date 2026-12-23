@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="../../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/reference/controls/selection.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/reference/controls/selection.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -141,11 +141,27 @@ their accessibility roles and state; do not replace them with unlabeled generic 
 <p>Every public type in the table has a Catalog story with the exact unqualified type name. Its stable
 identifier is <code>catalog-</code> plus the kebab-case type name, such as <code>catalog-option-button</code>; the
 Catalog's <strong>Open reference</strong> link returns to this page.</p>
+<h2 id="vertical-tabs">Vertical tabs</h2>
+<p>Set <code>Orientation</code> to stack upright labels. Up and Down skip unavailable tabs.
+Horizontal bars keep Left and Right navigation. The default vertical row
+height is 32 logical pixels. Use <code>Justify</code> to divide all available height
+between visible tabs, or use fixed rows with overflow scrolling.</p>
+<pre><code class="lang-csharp">var sections = new TabBar
+{
+    Orientation = Orientation.Vertical,
+    VerticalTabHeight = 44,
+    ClipTabs = true,
+    Size = new Vector2(180, 132)
+};
+sections.AddTab(&quot;Files&quot;);
+sections.AddTab(&quot;History&quot;);
+sections.AddTab(&quot;Details&quot;);
+</code></pre>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/4e474c6a71ec782c25a8b4e98429d00a08da6e26/docs/reference/controls/selection.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/reference/controls/selection.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -162,7 +178,7 @@ Catalog's <strong>Open reference</strong> link returns to this page.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 4e474c6a71ec · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 9f432b7b947b · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

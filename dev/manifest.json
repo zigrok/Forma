@@ -5319,6 +5319,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ShaderBlend.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ShaderBlend.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ShaderBlend",
+      "Summary": "<p sourcefile=\"api/Forma.ShaderBlend.yml\" sourcestartlinenumber=\"1\">How a procedural overlay combines with the already painted control.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ShaderEffects.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ShaderEffects.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ShaderEffects",
+      "Summary": "<p sourcefile=\"api/Forma.ShaderEffects.yml\" sourcestartlinenumber=\"1\">Application resources scoped to a single UI context. Register before drawing.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Forma.ShaderFrame.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.ShaderFrame.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.ShaderFrame",
+      "Summary": "<p sourcefile=\"api/Forma.ShaderFrame.yml\" sourcestartlinenumber=\"1\">Per-control inputs in logical units and seconds. The adapter applies display scaling.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.Shape.yml",
       "output": {
         ".html": {
@@ -8404,6 +8446,16 @@
       "output": {
         ".html": {
           "relative_path": "contributor-architecture.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "control-shaders.md",
+      "output": {
+        ".html": {
+          "relative_path": "control-shaders.html"
         }
       },
       "version": ""

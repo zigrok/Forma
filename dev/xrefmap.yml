@@ -12948,6 +12948,18 @@ references:
   commentId: Overload:Forma.Control.SetPseudoState
   fullName: Forma.Control.SetPseudoState
   nameWithType: Control.SetPseudoState
+- uid: Forma.Control.ShaderEffect
+  name: ShaderEffect
+  href: api/Forma.Control.html#Forma_Control_ShaderEffect
+  commentId: P:Forma.Control.ShaderEffect
+  fullName: Forma.Control.ShaderEffect
+  nameWithType: Control.ShaderEffect
+- uid: Forma.Control.ShaderEffect*
+  name: ShaderEffect
+  href: api/Forma.Control.html#Forma_Control_ShaderEffect_
+  commentId: Overload:Forma.Control.ShaderEffect
+  fullName: Forma.Control.ShaderEffect
+  nameWithType: Control.ShaderEffect
 - uid: Forma.Control.Size
   name: Size
   href: api/Forma.Control.html#Forma_Control_Size
@@ -14260,6 +14272,18 @@ references:
   commentId: Overload:Forma.DataGrid.CanUserSortColumns
   fullName: Forma.DataGrid.CanUserSortColumns
   nameWithType: DataGrid.CanUserSortColumns
+- uid: Forma.DataGrid.CellPadding
+  name: CellPadding
+  href: api/Forma.DataGrid.html#Forma_DataGrid_CellPadding
+  commentId: P:Forma.DataGrid.CellPadding
+  fullName: Forma.DataGrid.CellPadding
+  nameWithType: DataGrid.CellPadding
+- uid: Forma.DataGrid.CellPadding*
+  name: CellPadding
+  href: api/Forma.DataGrid.html#Forma_DataGrid_CellPadding_
+  commentId: Overload:Forma.DataGrid.CellPadding
+  fullName: Forma.DataGrid.CellPadding
+  nameWithType: DataGrid.CellPadding
 - uid: Forma.DataGrid.CellSelectionChanged
   name: CellSelectionChanged
   href: api/Forma.DataGrid.html#Forma_DataGrid_CellSelectionChanged
@@ -14320,6 +14344,18 @@ references:
   commentId: Overload:Forma.DataGrid.CollapseAll
   fullName: Forma.DataGrid.CollapseAll
   nameWithType: DataGrid.CollapseAll
+- uid: Forma.DataGrid.ColumnHeaderPadding
+  name: ColumnHeaderPadding
+  href: api/Forma.DataGrid.html#Forma_DataGrid_ColumnHeaderPadding
+  commentId: P:Forma.DataGrid.ColumnHeaderPadding
+  fullName: Forma.DataGrid.ColumnHeaderPadding
+  nameWithType: DataGrid.ColumnHeaderPadding
+- uid: Forma.DataGrid.ColumnHeaderPadding*
+  name: ColumnHeaderPadding
+  href: api/Forma.DataGrid.html#Forma_DataGrid_ColumnHeaderPadding_
+  commentId: Overload:Forma.DataGrid.ColumnHeaderPadding
+  fullName: Forma.DataGrid.ColumnHeaderPadding
+  nameWithType: DataGrid.ColumnHeaderPadding
 - uid: Forma.DataGrid.ColumnHeadersPartName
   name: ColumnHeadersPartName
   href: api/Forma.DataGrid.html#Forma_DataGrid_ColumnHeadersPartName
@@ -14614,6 +14650,30 @@ references:
   commentId: F:Forma.DataGrid.MaximumSupportedVisibleColumns
   fullName: Forma.DataGrid.MaximumSupportedVisibleColumns
   nameWithType: DataGrid.MaximumSupportedVisibleColumns
+- uid: Forma.DataGrid.MinColumnHeaderHeight
+  name: MinColumnHeaderHeight
+  href: api/Forma.DataGrid.html#Forma_DataGrid_MinColumnHeaderHeight
+  commentId: P:Forma.DataGrid.MinColumnHeaderHeight
+  fullName: Forma.DataGrid.MinColumnHeaderHeight
+  nameWithType: DataGrid.MinColumnHeaderHeight
+- uid: Forma.DataGrid.MinColumnHeaderHeight*
+  name: MinColumnHeaderHeight
+  href: api/Forma.DataGrid.html#Forma_DataGrid_MinColumnHeaderHeight_
+  commentId: Overload:Forma.DataGrid.MinColumnHeaderHeight
+  fullName: Forma.DataGrid.MinColumnHeaderHeight
+  nameWithType: DataGrid.MinColumnHeaderHeight
+- uid: Forma.DataGrid.MinRowHeight
+  name: MinRowHeight
+  href: api/Forma.DataGrid.html#Forma_DataGrid_MinRowHeight
+  commentId: P:Forma.DataGrid.MinRowHeight
+  fullName: Forma.DataGrid.MinRowHeight
+  nameWithType: DataGrid.MinRowHeight
+- uid: Forma.DataGrid.MinRowHeight*
+  name: MinRowHeight
+  href: api/Forma.DataGrid.html#Forma_DataGrid_MinRowHeight_
+  commentId: Overload:Forma.DataGrid.MinRowHeight
+  fullName: Forma.DataGrid.MinRowHeight
+  nameWithType: DataGrid.MinRowHeight
 - uid: Forma.DataGrid.Mode
   name: Mode
   href: api/Forma.DataGrid.html#Forma_DataGrid_Mode
@@ -50759,6 +50819,195 @@ references:
   commentId: Overload:Forma.Separator.Orientation
   fullName: Forma.Separator.Orientation
   nameWithType: Separator.Orientation
+- uid: Forma.ShaderBlend
+  name: ShaderBlend
+  href: api/Forma.ShaderBlend.html
+  commentId: T:Forma.ShaderBlend
+  fullName: Forma.ShaderBlend
+  nameWithType: ShaderBlend
+- uid: Forma.ShaderBlend.Additive
+  name: Additive
+  href: api/Forma.ShaderBlend.html#Forma_ShaderBlend_Additive
+  commentId: F:Forma.ShaderBlend.Additive
+  fullName: Forma.ShaderBlend.Additive
+  nameWithType: ShaderBlend.Additive
+- uid: Forma.ShaderBlend.Alpha
+  name: Alpha
+  href: api/Forma.ShaderBlend.html#Forma_ShaderBlend_Alpha
+  commentId: F:Forma.ShaderBlend.Alpha
+  fullName: Forma.ShaderBlend.Alpha
+  nameWithType: ShaderBlend.Alpha
+- uid: Forma.ShaderBlend.Screen
+  name: Screen
+  href: api/Forma.ShaderBlend.html#Forma_ShaderBlend_Screen
+  commentId: F:Forma.ShaderBlend.Screen
+  fullName: Forma.ShaderBlend.Screen
+  nameWithType: ShaderBlend.Screen
+- uid: Forma.ShaderEffects
+  name: ShaderEffects
+  href: api/Forma.ShaderEffects.html
+  commentId: T:Forma.ShaderEffects
+  fullName: Forma.ShaderEffects
+  nameWithType: ShaderEffects
+- uid: Forma.ShaderEffects.#ctor
+  name: ShaderEffects()
+  href: api/Forma.ShaderEffects.html#Forma_ShaderEffects__ctor
+  commentId: M:Forma.ShaderEffects.#ctor
+  name.vb: New()
+  fullName: Forma.ShaderEffects.ShaderEffects()
+  fullName.vb: Forma.ShaderEffects.New()
+  nameWithType: ShaderEffects.ShaderEffects()
+  nameWithType.vb: ShaderEffects.New()
+- uid: Forma.ShaderEffects.#ctor*
+  name: ShaderEffects
+  href: api/Forma.ShaderEffects.html#Forma_ShaderEffects__ctor_
+  commentId: Overload:Forma.ShaderEffects.#ctor
+  name.vb: New
+  fullName: Forma.ShaderEffects.ShaderEffects
+  fullName.vb: Forma.ShaderEffects.New
+  nameWithType: ShaderEffects.ShaderEffects
+  nameWithType.vb: ShaderEffects.New
+- uid: Forma.ShaderEffects.Register(System.String,System.Func{Microsoft.Xna.Framework.Graphics.GraphicsDevice,Microsoft.Xna.Framework.Graphics.Effect},System.Action{Microsoft.Xna.Framework.Graphics.Effect,Forma.ShaderFrame},System.Int32,Forma.ShaderBlend)
+  name: Register(string, Func<GraphicsDevice, Effect>, Action<Effect, ShaderFrame>, int, ShaderBlend)
+  href: api/Forma.ShaderEffects.html#Forma_ShaderEffects_Register_System_String_System_Func_Microsoft_Xna_Framework_Graphics_GraphicsDevice_Microsoft_Xna_Framework_Graphics_Effect__System_Action_Microsoft_Xna_Framework_Graphics_Effect_Forma_ShaderFrame__System_Int32_Forma_ShaderBlend_
+  commentId: M:Forma.ShaderEffects.Register(System.String,System.Func{Microsoft.Xna.Framework.Graphics.GraphicsDevice,Microsoft.Xna.Framework.Graphics.Effect},System.Action{Microsoft.Xna.Framework.Graphics.Effect,Forma.ShaderFrame},System.Int32,Forma.ShaderBlend)
+  name.vb: Register(String, Func(Of GraphicsDevice, Effect), Action(Of Effect, ShaderFrame), Integer, ShaderBlend)
+  fullName: Forma.ShaderEffects.Register(string, System.Func<Microsoft.Xna.Framework.Graphics.GraphicsDevice, Microsoft.Xna.Framework.Graphics.Effect>, System.Action<Microsoft.Xna.Framework.Graphics.Effect, Forma.ShaderFrame>, int, Forma.ShaderBlend)
+  fullName.vb: Forma.ShaderEffects.Register(String, System.Func(Of Microsoft.Xna.Framework.Graphics.GraphicsDevice, Microsoft.Xna.Framework.Graphics.Effect), System.Action(Of Microsoft.Xna.Framework.Graphics.Effect, Forma.ShaderFrame), Integer, Forma.ShaderBlend)
+  nameWithType: ShaderEffects.Register(string, Func<GraphicsDevice, Effect>, Action<Effect, ShaderFrame>, int, ShaderBlend)
+  nameWithType.vb: ShaderEffects.Register(String, Func(Of GraphicsDevice, Effect), Action(Of Effect, ShaderFrame), Integer, ShaderBlend)
+- uid: Forma.ShaderEffects.Register*
+  name: Register
+  href: api/Forma.ShaderEffects.html#Forma_ShaderEffects_Register_
+  commentId: Overload:Forma.ShaderEffects.Register
+  fullName: Forma.ShaderEffects.Register
+  nameWithType: ShaderEffects.Register
+- uid: Forma.ShaderFrame
+  name: ShaderFrame
+  href: api/Forma.ShaderFrame.html
+  commentId: T:Forma.ShaderFrame
+  fullName: Forma.ShaderFrame
+  nameWithType: ShaderFrame
+- uid: Forma.ShaderFrame.Age
+  name: Age
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Age
+  commentId: P:Forma.ShaderFrame.Age
+  fullName: Forma.ShaderFrame.Age
+  nameWithType: ShaderFrame.Age
+- uid: Forma.ShaderFrame.Age*
+  name: Age
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Age_
+  commentId: Overload:Forma.ShaderFrame.Age
+  fullName: Forma.ShaderFrame.Age
+  nameWithType: ShaderFrame.Age
+- uid: Forma.ShaderFrame.Bounds
+  name: Bounds
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Bounds
+  commentId: P:Forma.ShaderFrame.Bounds
+  fullName: Forma.ShaderFrame.Bounds
+  nameWithType: ShaderFrame.Bounds
+- uid: Forma.ShaderFrame.Bounds*
+  name: Bounds
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Bounds_
+  commentId: Overload:Forma.ShaderFrame.Bounds
+  fullName: Forma.ShaderFrame.Bounds
+  nameWithType: ShaderFrame.Bounds
+- uid: Forma.ShaderFrame.Focused
+  name: Focused
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Focused
+  commentId: P:Forma.ShaderFrame.Focused
+  fullName: Forma.ShaderFrame.Focused
+  nameWithType: ShaderFrame.Focused
+- uid: Forma.ShaderFrame.Focused*
+  name: Focused
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Focused_
+  commentId: Overload:Forma.ShaderFrame.Focused
+  fullName: Forma.ShaderFrame.Focused
+  nameWithType: ShaderFrame.Focused
+- uid: Forma.ShaderFrame.Hovered
+  name: Hovered
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Hovered
+  commentId: P:Forma.ShaderFrame.Hovered
+  fullName: Forma.ShaderFrame.Hovered
+  nameWithType: ShaderFrame.Hovered
+- uid: Forma.ShaderFrame.Hovered*
+  name: Hovered
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Hovered_
+  commentId: Overload:Forma.ShaderFrame.Hovered
+  fullName: Forma.ShaderFrame.Hovered
+  nameWithType: ShaderFrame.Hovered
+- uid: Forma.ShaderFrame.PaintBounds
+  name: PaintBounds
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_PaintBounds
+  commentId: P:Forma.ShaderFrame.PaintBounds
+  fullName: Forma.ShaderFrame.PaintBounds
+  nameWithType: ShaderFrame.PaintBounds
+- uid: Forma.ShaderFrame.PaintBounds*
+  name: PaintBounds
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_PaintBounds_
+  commentId: Overload:Forma.ShaderFrame.PaintBounds
+  fullName: Forma.ShaderFrame.PaintBounds
+  nameWithType: ShaderFrame.PaintBounds
+- uid: Forma.ShaderFrame.PressAge
+  name: PressAge
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_PressAge
+  commentId: P:Forma.ShaderFrame.PressAge
+  fullName: Forma.ShaderFrame.PressAge
+  nameWithType: ShaderFrame.PressAge
+- uid: Forma.ShaderFrame.PressAge*
+  name: PressAge
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_PressAge_
+  commentId: Overload:Forma.ShaderFrame.PressAge
+  fullName: Forma.ShaderFrame.PressAge
+  nameWithType: ShaderFrame.PressAge
+- uid: Forma.ShaderFrame.Pressed
+  name: Pressed
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Pressed
+  commentId: P:Forma.ShaderFrame.Pressed
+  fullName: Forma.ShaderFrame.Pressed
+  nameWithType: ShaderFrame.Pressed
+- uid: Forma.ShaderFrame.Pressed*
+  name: Pressed
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Pressed_
+  commentId: Overload:Forma.ShaderFrame.Pressed
+  fullName: Forma.ShaderFrame.Pressed
+  nameWithType: ShaderFrame.Pressed
+- uid: Forma.ShaderFrame.ReducedMotion
+  name: ReducedMotion
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_ReducedMotion
+  commentId: P:Forma.ShaderFrame.ReducedMotion
+  fullName: Forma.ShaderFrame.ReducedMotion
+  nameWithType: ShaderFrame.ReducedMotion
+- uid: Forma.ShaderFrame.ReducedMotion*
+  name: ReducedMotion
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_ReducedMotion_
+  commentId: Overload:Forma.ShaderFrame.ReducedMotion
+  fullName: Forma.ShaderFrame.ReducedMotion
+  nameWithType: ShaderFrame.ReducedMotion
+- uid: Forma.ShaderFrame.Scale
+  name: Scale
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Scale
+  commentId: P:Forma.ShaderFrame.Scale
+  fullName: Forma.ShaderFrame.Scale
+  nameWithType: ShaderFrame.Scale
+- uid: Forma.ShaderFrame.Scale*
+  name: Scale
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Scale_
+  commentId: Overload:Forma.ShaderFrame.Scale
+  fullName: Forma.ShaderFrame.Scale
+  nameWithType: ShaderFrame.Scale
+- uid: Forma.ShaderFrame.Time
+  name: Time
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Time
+  commentId: P:Forma.ShaderFrame.Time
+  fullName: Forma.ShaderFrame.Time
+  nameWithType: ShaderFrame.Time
+- uid: Forma.ShaderFrame.Time*
+  name: Time
+  href: api/Forma.ShaderFrame.html#Forma_ShaderFrame_Time_
+  commentId: Overload:Forma.ShaderFrame.Time
+  fullName: Forma.ShaderFrame.Time
+  nameWithType: ShaderFrame.Time
 - uid: Forma.Shape
   name: Shape
   href: api/Forma.Shape.html
@@ -57483,6 +57732,18 @@ references:
   commentId: Overload:Forma.TabBar.OffsetButtonsVisible
   fullName: Forma.TabBar.OffsetButtonsVisible
   nameWithType: TabBar.OffsetButtonsVisible
+- uid: Forma.TabBar.Orientation
+  name: Orientation
+  href: api/Forma.TabBar.html#Forma_TabBar_Orientation
+  commentId: P:Forma.TabBar.Orientation
+  fullName: Forma.TabBar.Orientation
+  nameWithType: TabBar.Orientation
+- uid: Forma.TabBar.Orientation*
+  name: Orientation
+  href: api/Forma.TabBar.html#Forma_TabBar_Orientation_
+  commentId: Overload:Forma.TabBar.Orientation
+  fullName: Forma.TabBar.Orientation
+  nameWithType: TabBar.Orientation
 - uid: Forma.TabBar.PointerMoved(Microsoft.Xna.Framework.Point)
   name: PointerMoved(Point)
   href: api/Forma.TabBar.html#Forma_TabBar_PointerMoved_Microsoft_Xna_Framework_Point_
@@ -58110,6 +58371,18 @@ references:
   commentId: Overload:Forma.TabBar.UIFont
   fullName: Forma.TabBar.UIFont
   nameWithType: TabBar.UIFont
+- uid: Forma.TabBar.VerticalTabHeight
+  name: VerticalTabHeight
+  href: api/Forma.TabBar.html#Forma_TabBar_VerticalTabHeight
+  commentId: P:Forma.TabBar.VerticalTabHeight
+  fullName: Forma.TabBar.VerticalTabHeight
+  nameWithType: TabBar.VerticalTabHeight
+- uid: Forma.TabBar.VerticalTabHeight*
+  name: VerticalTabHeight
+  href: api/Forma.TabBar.html#Forma_TabBar_VerticalTabHeight_
+  commentId: Overload:Forma.TabBar.VerticalTabHeight
+  fullName: Forma.TabBar.VerticalTabHeight
+  nameWithType: TabBar.VerticalTabHeight
 - uid: Forma.TabBarAlignment
   name: TabBarAlignment
   href: api/Forma.TabBarAlignment.html
@@ -59709,6 +59982,12 @@ references:
   commentId: Overload:Forma.TemplatedControl.Template
   fullName: Forma.TemplatedControl.Template
   nameWithType: TemplatedControl.Template
+- uid: Forma.TemplatedControl.TemplateApplied
+  name: TemplateApplied
+  href: api/Forma.TemplatedControl.html#Forma_TemplatedControl_TemplateApplied
+  commentId: E:Forma.TemplatedControl.TemplateApplied
+  fullName: Forma.TemplatedControl.TemplateApplied
+  nameWithType: TemplatedControl.TemplateApplied
 - uid: Forma.TemplatedControl.TemplateRoot
   name: TemplateRoot
   href: api/Forma.TemplatedControl.html#Forma_TemplatedControl_TemplateRoot
@@ -72516,6 +72795,18 @@ references:
   commentId: Overload:Forma.UIContext.SetFocus
   fullName: Forma.UIContext.SetFocus
   nameWithType: UIContext.SetFocus
+- uid: Forma.UIContext.ShaderEffects
+  name: ShaderEffects
+  href: api/Forma.UIContext.html#Forma_UIContext_ShaderEffects
+  commentId: P:Forma.UIContext.ShaderEffects
+  fullName: Forma.UIContext.ShaderEffects
+  nameWithType: UIContext.ShaderEffects
+- uid: Forma.UIContext.ShaderEffects*
+  name: ShaderEffects
+  href: api/Forma.UIContext.html#Forma_UIContext_ShaderEffects_
+  commentId: Overload:Forma.UIContext.ShaderEffects
+  fullName: Forma.UIContext.ShaderEffects
+  nameWithType: UIContext.ShaderEffects
 - uid: Forma.UIContext.SuppressPolledInput
   name: SuppressPolledInput
   href: api/Forma.UIContext.html#Forma_UIContext_SuppressPolledInput

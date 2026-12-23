@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <title>Procedural control overlays | Forma Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Procedural control overlays | Forma Documentation ">
+      
+      
+      <link rel="icon" href="images/forma-mark.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/control-shaders.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'light'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <a href="#docs-content" class="docs-skip">Skip to content</a>
+    <header class="docs-header">
+      <nav class="navbar navbar-expand-md" aria-label="Main navigation">
+        <div class="container-xxl">
+          <a class="navbar-brand" href="index.html">
+            <span class="docs-mark" aria-hidden="true"></span>
+            Forma
+          </a>
+          <button class="btn docs-header-toggle d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div class="docs-top-links">
+              <a href="getting-started/csharp-first-ui.html" data-section="guide">Guides</a>
+              <a href="stories.html" data-section="stories">Stories</a>
+              <a href="api/Forma.html" data-section="api">API</a>
+            </div>
+            <form class="search" role="search" id="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input class="form-control" id="search-query" type="search" disabled placeholder="Search docs" autocomplete="off" aria-label="Search documentation">
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+            <a class="docs-github" aria-label="Forma on GitHub" href="https://github.com/zigrok/Forma"><i class="bi bi-github" aria-hidden="true"></i> <span>GitHub</span></a>
+            <div id="navbar"></div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="docs-content" class="container-xxl" tabindex="-1">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h2 class="offcanvas-title" id="tocOffcanvasLabel">Documentation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close documentation navigation"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc" aria-label="Documentation navigation"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn docs-toc-toggle d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas">
+            <i class="bi bi-list" aria-hidden="true"></i> Browse docs
+          </button>
+          <nav id="breadcrumb" aria-label="Breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="procedural-control-overlays">Procedural control overlays</h1>
+
+<p>A MonoGame host can register a procedural shader once on its UI context
+and select it from ordinary control styles. The control still paints its
+normal background, content and focus indication. The shader paints a
+rectangle over that content before the next sibling. It receives UVs from
+0 to 1 across the expanded rectangle and does not sample the control.</p>
+<p>For example, give a button the class <code>signal</code> and include these rules.</p>
+<pre><code class="lang-css">button.signal:hover, button.signal:focus, button.signal:active {
+  -f-ShaderEffect: halo;
+}
+</code></pre>
+<p>Register before the first draw. Compile the effect for your graphics
+profile and supply its bytes, or return null from the factory on a device
+without a matching effect. Factories must create a fresh instance owned by
+Forma. Do not return a shared ContentManager instance.</p>
+<pre><code class="lang-csharp">ui.ShaderEffects.Register(&quot;halo&quot;,
+    device =&gt; bytes == null ? null : new Effect(device, bytes),
+    (fx, frame) =&gt;
+    {
+        fx.Parameters[&quot;Extent&quot;].SetValue(frame.Bounds.Size.ToVector2());
+        fx.Parameters[&quot;Pulse&quot;].SetValue(frame.Pressed ? 1f :
+            .5f + .2f * MathF.Sin(frame.Time * 3));
+    }, overflow: 8, blend: ShaderBlend.Screen);
+</code></pre>
+<p>A minimal shader for shader model 6 uses the SpriteBatch vertex convention.</p>
+<pre><code class="lang-hlsl">cbuffer Parameters : register(b0) {
+    float4x4 MatrixTransform;
+    float2 Extent;
+    float Pulse;
+};
+struct Vertex {
+    float4 position : SV_Position;
+    float2 uv : TEXCOORD0;
+};
+Vertex VS(float4 position : POSITION0, float4 color : COLOR0, float2 uv : TEXCOORD0) {
+    Vertex output;
+    output.position = mul(position, MatrixTransform);
+    output.uv = uv;
+    return output;
+}
+float4 PS(Vertex v) : SV_Target0 {
+    float2 d = abs(v.uv - .5) * (Extent + 16) - Extent * .5;
+    float edge = exp(-abs(max(d.x, d.y)) * .55);
+    return float4(float3(.8, .4, .15) * edge * Pulse, 1);
+}
+technique Halo {
+    pass P0 {
+        VertexShader = compile vs_6_0 VS();
+        PixelShader = compile ps_6_0 PS();
+    }
+}
+</code></pre>
+<p>The renderer sets MatrixTransform, applies display scale, preserves
+ancestor scissor rectangles and honors clip, transform and opacity
+composition. Overflow is measured in logical pixels on each side, from
+0 through 256. It does not change layout or hit testing. Use zero overflow
+for an inset effect. Screen blending preserves destination alpha. Alpha
+uses premultiplied colors and Additive uses the runtime additive state.</p>
+<p>Time, Age and PressAge are seconds. Age resets on effect changes and
+reappearance. PressAge is float.MaxValue before the first press.
+Reduced motion freezes Time at zero and reports settled ages of
+float.MaxValue. Clamp ages before using them in unbounded shader math.
+Pressed, Hovered and Focused remain live. A shader selected exclusively
+during a press disappears when that state ends. Include hover or focus in
+the rule for a release animation.</p>
+<p>Both runtimes accept the same registrations. The MonoGame adapter draws
+the overlay. FNA keeps the normal control paint without invoking the
+factory or binder. Unknown names also preserve normal control paint.
+Effects are cached per renderer and registration, and released on device
+reset, device replacement or disposal. Register unique names and avoid
+unbounded per-control registrations. Each active effect breaks batching.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/control-shaders.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix" aria-label="On this page"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Forma 0.1.0-alpha.2 · Development preview · 9f432b7b947b · <a href="/Forma/versions/">All versions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
