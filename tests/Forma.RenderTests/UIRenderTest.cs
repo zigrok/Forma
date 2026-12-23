@@ -407,15 +407,16 @@ namespace Forma.RenderTests
             }
         }
 
-        [Test]
-        public void ScrollbarColorsDrawTransparentTrackAndMoveTheThumb()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ScrollbarColorsDrawTransparentTrackAndMoveTheThumb(bool smooth)
         {
             const int width = 80;
             const int height = 60;
             var track = new Color(18, 31, 43);
             var thumb = new Color(107, 107, 107);
             using var target = new RenderTarget2D(gd, width, height);
-            using var context = new UIContext { ViewportSize = new Vector2(width, height) };
+            using var context = new UIContext { ViewportSize = new Vector2(width, height), Theme = new Theme { AntialiasRoundedBorders = smooth } };
             var scroll = new ScrollContainer
             {
                 Size = context.ViewportSize,
@@ -431,6 +432,19 @@ namespace Forma.RenderTests
             var pixels = new Color[width * height];
             Render();
             const int gutterCenter = width - 7;
+            var bounds = scroll.VerticalScrollBar.GetGrabberRectangle();
+            bounds.Offset(scroll.VerticalScrollBar.Bounds.Location);
+            bounds.Inflate(-3, -3);
+            foreach (var y in new[] { bounds.Top, bounds.Bottom - 1 })
+            {
+                var blended = false;
+                for (int x = bounds.Left; x < bounds.Right; x++)
+                {
+                    var color = pixels[y * width + x];
+                    blended |= color.R > track.R && color.R < thumb.R;
+                }
+                Assert.That(blended, Is.EqualTo(smooth), $"Partial coverage at row {y}");
+            }
             Assert.Multiple(() =>
             {
                 Assert.That(pixels[10 * width + gutterCenter], Is.EqualTo(thumb));
