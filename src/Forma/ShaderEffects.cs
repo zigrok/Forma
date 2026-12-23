@@ -4,24 +4,43 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
     /// <summary>How a procedural overlay combines with the already painted control.</summary>
-    public enum ShaderBlend { Alpha, Additive, Screen }
+    public enum ShaderBlend
+    {
+        /// <summary>Composite premultiplied color over the control.</summary>
+        Alpha,
+        /// <summary>Add the overlay color weighted by source alpha.</summary>
+        Additive,
+        /// <summary>Brighten the destination using inverse destination color.</summary>
+        Screen
+    }
 
     /// <summary>Per-control inputs in logical units and seconds. The adapter applies display scaling.</summary>
     public readonly struct ShaderFrame
     {
+        /// <summary>Control rectangle in logical coordinates.</summary>
         public Rectangle Bounds { get; }
+        /// <summary>Control rectangle expanded by the registered overflow on all sides.</summary>
         public Rectangle PaintBounds { get; }
+        /// <summary>Display pixels per logical unit.</summary>
         public float Scale { get; }
+        /// <summary>Context time in seconds, frozen at zero for reduced motion.</summary>
         public float Time { get; }
+        /// <summary>Seconds since this overlay became active, or float.MaxValue for reduced motion.</summary>
         public float Age { get; }
+        /// <summary>Seconds since the last press, or float.MaxValue before a press or for reduced motion.</summary>
         public float PressAge { get; }
+        /// <summary>Whether the control is pressed.</summary>
         public bool Pressed { get; }
+        /// <summary>Whether the pointer is over the control.</summary>
         public bool Hovered { get; }
+        /// <summary>Whether the control has focus.</summary>
         public bool Focused { get; }
+        /// <summary>Whether the host requests a static effect.</summary>
         public bool ReducedMotion { get; }
 
         internal ShaderFrame(Control control, int overflow, double now, double start, double press, bool reduced)
@@ -42,13 +61,36 @@ namespace Forma
     }
 
     /// <summary>Application resources scoped to a single UI context. Register before drawing.</summary>
-    public sealed partial class ShaderEffects
+    public sealed class ShaderEffects
     {
+        /// <summary>Creates an empty registry. Use UIContext.ShaderEffects to register overlays for a view.</summary>
+        public ShaderEffects() { }
+
         private readonly Dictionary<string, Definition> _definitions = new(StringComparer.Ordinal);
-        internal sealed partial class Definition
+        internal sealed class Definition
         {
+            internal Func<GraphicsDevice, Effect> Create { get; init; }
+            internal Action<Effect, ShaderFrame> Bind { get; init; }
             internal int Overflow { get; init; }
             internal ShaderBlend Blend { get; init; }
+        }
+
+        /// <summary>
+        /// Register a SpriteBatch effect with a MatrixTransform parameter.
+        /// The factory transfers ownership of a new instance to the renderer.
+        /// A null result requests the control's regular styling on this device.
+        /// Adapters without procedural overlays retain the base style and never call the delegates.
+        /// </summary>
+        public void Register(string name, Func<GraphicsDevice, Effect> create, Action<Effect, ShaderFrame> bind,
+            int overflow = 0, ShaderBlend blend = ShaderBlend.Alpha)
+        {
+            Add(name, new Definition
+            {
+                Create = create ?? throw new ArgumentNullException(nameof(create)),
+                Bind = bind ?? throw new ArgumentNullException(nameof(bind)),
+                Overflow = overflow,
+                Blend = blend
+            });
         }
 
         internal void Add(string name, Definition definition)

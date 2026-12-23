@@ -76,7 +76,9 @@ Pressed, Hovered and Focused remain live. A shader selected exclusively
 during a press disappears when that state ends. Include hover or focus in
 the rule for a release animation.
 
-Unknown names and unsupported adapters preserve normal control paint.
+Both runtimes accept the same registrations. The MonoGame adapter draws
+the overlay. FNA keeps the normal control paint without invoking the
+factory or binder. Unknown names also preserve normal control paint.
 Effects are cached per renderer and registration, and released on device
 reset, device replacement or disposal. Register unique names and avoid
 unbounded per-control registrations. Each active effect breaks batching.

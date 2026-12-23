@@ -8,32 +8,6 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Forma
 {
-    public sealed partial class ShaderEffects
-    {
-        internal sealed partial class Definition
-        {
-            internal Func<GraphicsDevice, Effect> Create;
-            internal Action<Effect, ShaderFrame> Bind;
-        }
-
-        /// <summary>
-        /// Register a MonoGame SpriteBatch effect with a MatrixTransform parameter.
-        /// The factory transfers ownership of a new instance to the renderer.
-        /// A null result requests the control's regular styling on this device.
-        /// </summary>
-        public void Register(string name, Func<GraphicsDevice, Effect> create, Action<Effect, ShaderFrame> bind,
-            int overflow = 0, ShaderBlend blend = ShaderBlend.Alpha)
-        {
-            Add(name, new Definition
-            {
-                Create = create ?? throw new ArgumentNullException(nameof(create)),
-                Bind = bind ?? throw new ArgumentNullException(nameof(bind)),
-                Overflow = overflow,
-                Blend = blend
-            });
-        }
-    }
-
     public sealed partial class UIRenderContext
     {
         private Dictionary<ShaderEffects.Definition, Effect> _shaders;

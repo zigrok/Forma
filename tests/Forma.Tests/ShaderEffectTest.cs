@@ -47,8 +47,11 @@ namespace Forma.Tests
         {
             using var first = new UIContext();
             using var second = new UIContext();
-            var definition = new ShaderEffects.Definition { Overflow = 8 };
-            first.ShaderEffects.Add("signal", definition);
+            first.ShaderEffects.Register("signal", _ => throw new System.InvalidOperationException("Registration must be lazy."),
+                (_, _) => { }, overflow: 8, blend: ShaderBlend.Screen);
+            var definition = first.ShaderEffects.Find("signal");
+            Assert.That(definition.Overflow, Is.EqualTo(8));
+            Assert.That(definition.Blend, Is.EqualTo(ShaderBlend.Screen));
             Assert.That(first.ShaderEffects.Find("signal"), Is.SameAs(definition));
             Assert.That(second.ShaderEffects.Find("signal"), Is.Null);
             Assert.Throws<System.ArgumentException>(() => first.ShaderEffects.Add("signal", definition));
