@@ -16,7 +16,7 @@ public sealed class FocusNavigationTest
         using var context = new UIContext { ViewportSize = new Vector2(500, 500) };
         var start = At(50, 250);
         var far = At(350, 30);
-        var up = At(50, 150);
+        var up = At(53, 150);
         var diagonal = At(170, 120);
         var right = At(150, 250);
         foreach (var item in new[] { start, far, up, diagonal, right }) context.Add(item);

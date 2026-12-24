@@ -93,6 +93,10 @@ namespace Forma
                 // Require progress on both axes for a diagonal. A small overlap between
                 // cardinal cones keeps staggered rows reachable with four directions.
                 if (forward <= 0 || (diagonal ? lateral >= forward : lateral > forward * 1.25f)) continue;
+                // Different widths or padding can move the center of a row by a few
+                // pixels. Such an aligned neighbor is not a diagonal destination.
+                if (diagonal && (MathF.Abs(delta.X) < Math.Min(from.Width, to.Width) * .5f ||
+                                 MathF.Abs(delta.Y) < Math.Min(from.Height, to.Height) * .5f)) continue;
                 float score = delta.LengthSquared() + lateral * lateral;
                 if (score < bestScore) { bestScore = score; best = candidate; }
             }

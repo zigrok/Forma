@@ -108,7 +108,8 @@ together move once diagonally. Tab and Shift+Tab keep their sequential order.
 Explicit cardinal neighbors still win. Without a link, Forma ranks eligible controls
 by squared center distance plus squared distance off the requested axis. Cardinal
 directions allow a sideways offset up to 1.25 times the forward distance. Diagonals
-require progress on both axes. At an edge, focus stays put.
+require progress on both axes by at least half the smaller control dimension,
+so slightly misaligned rows still behave as rows. At an edge, focus stays put.
 
 For a gamepad, pass the active player's current and previous samples once per
 update. Supply only the pad here if `UIContext.Update` already handles the keyboard.
