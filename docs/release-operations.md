@@ -11,6 +11,16 @@ separate migration. The release manifest lists 20 libraries, two tools and six e
 Review new IDs for availability, ownership, dependency compatibility and licensing before enabling
 either publishing path.
 
+Both publishing paths require every package ID to be in `REGISTERED_IDS` in `scripts/release.py`.
+The eight first registrations remain on hold. These are both runtime variants of HTML Build,
+HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
+a separate first registration process is approved, ownership is verified and the list is reviewed.
+A public version index confirms registration only. Verify the Zigrok owner separately.
+
+When a version is missing, the publisher checks the ID's NuGet version index before any uploads.
+An unknown ID, an unreadable index or a listed version with an unavailable archive stops the batch.
+Never remove a held package from the manifest to publish a smaller set.
+
 ## Merge previews
 
 1. Protect `main` with required reviews and passing CI. Review changes to release scripts,

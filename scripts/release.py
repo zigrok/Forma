@@ -14,6 +14,16 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "Artifacts/release-packages"
 SOURCE = "https://api.nuget.org/v3/index.json"
+# Separate from the build manifest. Changes require ownership and release review.
+REGISTERED_IDS = frozenset({
+    "Forma.MonoGame", "Forma.FNA",
+    "Forma.DynamicText.MonoGame", "Forma.DynamicText.FNA",
+    "Forma.Media.MonoGame", "Forma.Media.FNA",
+    "Forma.Svg.Skia.MonoGame", "Forma.Svg.Skia.FNA",
+    "Forma.Svg.ThorVG.MonoGame", "Forma.Svg.ThorVG.FNA",
+    "Forma.Xaml.Build.MonoGame", "Forma.Xaml.Build.FNA",
+    "Forma.Xaml.HotReload.MonoGame", "Forma.Xaml.HotReload.FNA",
+})
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = rf"({NUMBER}\.{NUMBER}\.{NUMBER})(?:-(alpha|beta|rc)\.({NUMBER}))?"
 
@@ -107,6 +117,23 @@ def contents(path):
                 for key in names if key != ".signature.p7s"}
 
 
+def verify_registration(name, version):
+    url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json"
+    response = subprocess.check_output(
+        ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", url], text=True)
+    body, _, status = response.rpartition("\n")
+    if status != "200":
+        raise ValueError(f"Cannot verify registration for {name} ({status})")
+    index = json.loads(body)
+    versions = index.get("versions") if isinstance(index, dict) else None
+    if (not isinstance(versions, list) or not versions
+            or not all(isinstance(v, str) and re.fullmatch(VERSION + r"(?:\.[1-9][0-9]*)?", v)
+                       for v in versions)):
+        raise ValueError(f"Invalid registration index for {name}")
+    if version in versions:
+        raise ValueError(f"Indexed package unavailable for comparison: {name} {version}")
+
+
 def existing(path, name, version):
     url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/{version}/{path.name.lower()}"
     with tempfile.TemporaryDirectory() as directory:
@@ -114,6 +141,8 @@ def existing(path, name, version):
         code = subprocess.check_output(["curl", "-sSL", "--max-time", "120", "-o", remote,
                                         "-w", "%{http_code}", url], text=True)
         if code == "404":
+            # The archive alone cannot distinguish a new version from a new ID.
+            verify_registration(name, version)
             return False
         if code != "200" or contents(remote) != contents(path):
             raise ValueError(f"Cannot confirm identical published package {name} ({code})")
@@ -138,10 +167,14 @@ def publish(version):
     if set(p.name for p in PACKAGES.iterdir()) != set(files) | {"SHA256SUMS"}:
         raise ValueError("Unexpected release file set")
     # Preflight the entire batch before pushing anything. A race fails closed.
+    for filename, name in files.items():
+        check_identity(PACKAGES / filename, name, version, os.environ["GITHUB_SHA"])
+    held = set(files.values()) - REGISTERED_IDS
+    if held:
+        raise ValueError("Registration review required: " + ", ".join(sorted(held)))
     pending = []
     for filename, name in files.items():
         path = PACKAGES / filename
-        check_identity(path, name, version, os.environ["GITHUB_SHA"])
         if path.suffix == ".nupkg" and existing(path, name, version):
             print("Already published and identical:", name)
             continue

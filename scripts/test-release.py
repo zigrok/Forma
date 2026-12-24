@@ -125,17 +125,56 @@ class Policy(unittest.TestCase):
             with patch.dict(os.environ, GITHUB_SHA="wrong"):
                 with self.assertRaises(ValueError):
                     release.publish(version)
-            existing.side_effect = [False, ValueError("different")]
-            with self.assertRaises(ValueError):
+            held = set(files.values()) - release.REGISTERED_IDS
+            self.assertEqual(held, {
+                "Forma.Html.Build.MonoGame", "Forma.Html.Build.FNA",
+                "Forma.Html.HotReload.MonoGame", "Forma.Html.HotReload.FNA",
+                "Forma.Stories.MonoGame", "Forma.Stories.FNA",
+                "Forma.Html.Tool", "Forma.Xaml.Tool",
+            })
+            with self.assertRaisesRegex(ValueError, "Registration review required"):
                 release.publish(version)
+            existing.assert_not_called()
             push.assert_not_called()
-            existing.side_effect = [True] + [False] * 21
+            with patch.object(release, "REGISTERED_IDS", frozenset(files.values())):
+                existing.side_effect = [False, ValueError("different")]
+                with self.assertRaises(ValueError):
+                    release.publish(version)
+                push.assert_not_called()
+                existing.side_effect = [True] + [False] * 21
+                push.return_value.returncode = 0
+                release.publish(version)
+                self.assertEqual(push.call_count, 37)
+                for call in push.call_args_list:
+                    args = call[0][0]
+                    self.assertEqual(args[3].endswith(".snupkg"), "--skip-duplicate" in args)
+
+    @patch("release.subprocess.run")
+    @patch("release.subprocess.check_output")
+    @patch("release.check_identity")
+    def test_new_version_requires_registered_id_before_any_upload(self, identity, fetch, push):
+        version = "1.0.0"
+        files = release.approved(version)
+        registered = '{"versions":["0.1.0-alpha.2"]}\n200'
+        with tempfile.TemporaryDirectory() as directory, patch.object(release, "PACKAGES", Path(directory)), \
+                patch.object(release, "REGISTERED_IDS", frozenset(files.values())), \
+                patch.dict(os.environ, NUGET_API_KEY="fake", GITHUB_SHA="abc"):
+            for filename in [*files, "SHA256SUMS"]:
+                (release.PACKAGES / filename).touch()
+            # The last ID fails after 21 eligible versions. No packages or symbols may escape.
+            for index in ("missing\n404", "error\n503", "bad\n200", '{"versions":[]}\n200',
+                          '{"versions":["invalid"]}\n200', '{"versions":["1.0.0"]}\n200'):
+                with self.subTest(index=index):
+                    fetch.side_effect = ["404", registered] * 21 + ["404", index]
+                    with self.assertRaises(ValueError):
+                        release.publish(version)
+                    self.assertEqual(fetch.call_args.args[0][-1],
+                                     "https://api.nuget.org/v3-flatcontainer/forma.xaml.tool/index.json")
+                    push.assert_not_called()
+            fetch.side_effect = ["404", registered] * 22
             push.return_value.returncode = 0
             release.publish(version)
-            self.assertEqual(push.call_count, 37)
-            for call in push.call_args_list:
-                args = call[0][0]
-                self.assertEqual(args[3].endswith(".snupkg"), "--skip-duplicate" in args)
+            self.assertEqual(push.call_count, len(files))
 
     def test_repository_signature(self):
         with tempfile.TemporaryDirectory() as directory:
