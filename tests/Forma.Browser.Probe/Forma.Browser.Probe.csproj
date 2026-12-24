@@ -10,6 +10,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Forma/Forma.csproj" />
     <ProjectReference Include="../../src/Forma.DynamicText/Forma.DynamicText.csproj" />
     <NativeFileReference Include="longjmp_probe.c" />
   </ItemGroup>
