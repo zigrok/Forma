@@ -54,6 +54,7 @@ public sealed class CompileFormaViews : FormaBuildTask
     [Required] public ITaskItem[] Views { get; set; } = [];
     [Required] public string TargetAssembly { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
+    public bool PortablePdbName { get; set; }
     public string? TargetPdb { get; set; }
     public ITaskItem[] References { get; set; } = [];
     public bool ValidateOnly { get; set; }
@@ -95,11 +96,16 @@ public sealed class CompileFormaViews : FormaBuildTask
             }
             var writeSymbols = !string.IsNullOrWhiteSpace(TargetPdb) && File.Exists(TargetPdb);
             ViewAssemblyWriter.WriteWithRetry(
-                () => assembly.Write(TargetAssembly, new WriterParameters
+                () =>
                 {
-                    WriteSymbols = writeSymbols,
-                    SymbolWriterProvider = writeSymbols ? new PortablePdbWriterProvider() : null,
-                }),
+                    using var symbols = writeSymbols && PortablePdbName ? new PortablePdbStream(TargetPdb!) : null;
+                    assembly.Write(TargetAssembly, new WriterParameters
+                    {
+                        WriteSymbols = writeSymbols,
+                        SymbolStream = symbols,
+                        SymbolWriterProvider = writeSymbols ? new PortablePdbWriterProvider() : null,
+                    });
+                },
                 retrying: (attempt, delay, exception) => Log.LogMessage(
                     MessageImportance.Low,
                     $"Forma output is temporarily unavailable ({exception.Message}); retrying write after {delay.TotalMilliseconds:0} ms (attempt {attempt + 1}/{ViewAssemblyWriter.MaxAttempts})."));
@@ -115,6 +121,13 @@ public sealed class CompileFormaViews : FormaBuildTask
             Log.LogError("Forma", FormaDiagnosticCodes.Emission, null, TargetAssembly, 1, 1, 0, 0, exception.ToString());
             return false;
         }
+    }
+
+    // Cecil uses the stream name for the CodeView path. Keep the PDB beside the DLL
+    // without recording the build machine's intermediate directory.
+    private sealed class PortablePdbStream(string path) : FileStream(path, FileMode.Create, FileAccess.ReadWrite)
+    {
+        public override string Name => Path.GetFileName(base.Name);
     }
 
     private static void CompileDocument(ViewEmitter compiler, CecilTypeSystem typeSystem, ModuleDefinition module, string sourcePath, FormaLoweredDocument lowered, bool authoring)

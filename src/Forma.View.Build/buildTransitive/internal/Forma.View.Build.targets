@@ -82,6 +82,7 @@
     <CompileFormaViews Views="@(_FormaViewsToCompile)"
                   TargetAssembly="@(IntermediateAssembly)"
                   ProjectDirectory="$(MSBuildProjectDirectory)"
+                  PortablePdbName="$(FormaViewPortablePdbName)"
                   TargetPdb="$(IntermediateOutputPath)$(TargetName).pdb"
                       References="@(ReferencePath)"
                       ValidateOnly="$(FormaViewValidateOnly)" />

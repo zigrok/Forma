@@ -1,9 +1,17 @@
 // Copyright (c) 2026 Igor Hipólito Vieira
 // SPDX-License-Identifier: MIT
 
+using System.Reflection.PortableExecutable;
 using Forma;
 using Forma.Stories;
 using Microsoft.Xna.Framework;
+
+using (var image = new PEReader(File.OpenRead(typeof(StoryBrowserView).Assembly.Location)))
+{
+    var entry = image.ReadDebugDirectory().Single(item => item.Type == DebugDirectoryEntryType.CodeView);
+    if (image.ReadCodeViewDebugDirectoryData(entry).Path != "Forma.Stories.pdb")
+        throw new InvalidOperationException("The packaged browser must reference its PDB by file name only.");
+}
 
 using var ui = new UIContext { ViewportSize = new Vector2(1000, 640), FrameDiagnosticsEnabled = true };
 var browser = new StoryBrowserView { Size = ui.ViewportSize };
