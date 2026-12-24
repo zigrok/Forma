@@ -24,6 +24,36 @@ A new version must be absent from both the index and archive storage. A retry re
 version with identical package contents. Missing or invalid indexes and conflicting results stop
 the entire batch. Wait for indexing before retrying.
 
+## One-time alpha.3 registration review
+
+No workflow invokes `scripts/first_registration.py`. The normal publisher still blocks the
+entire batch. Test the separate entry point offline with
+`python3 -B scripts/test-first-registration.py`.
+
+1. Validate the exact reviewed main commit at `0.1.0-alpha.3` by manual Release dispatch.
+   Keep all 22 packages, 16 symbols and the original Linux-generated `SHA256SUMS` together.
+   Freeze the bundle. Independent QA must confirm clean installs, runtime selection and native
+   checks. Do not rebuild for a retry.
+2. Verify Zigrok ownership, creator authorization, prefix rights and the public indexes.
+   Igor must approve the version, commit, checksum manifest digest, exact remaining first IDs
+   and possible partial visibility. A missing index alone never grants ownership.
+3. Only after separate authorization, review a protected, manual, main-only
+   `first-registration.yml` with a required reviewer and no concurrent publishers.
+   Supply `APPROVED_COMMIT`, `APPROVED_CHECKSUM_SHA256` and space-separated
+   `APPROVED_ABSENT_IDS` from independent protected approval data, never from the bundle.
+   Mount only the approved files in `Artifacts/release-packages`. Use short-lived credentials
+   scoped to the eight literal IDs in `FIRST` for new registrations (`NUGET_FIRST_KEY`),
+   versions only on the 14 established IDs (`NUGET_VERSIONS_KEY`) and symbols on the
+   16 symbol IDs (`NUGET_SYMBOLS_KEY`). Confirm policy separation before activation.
+   If these scopes cannot be enforced, stop. Do not broaden permissions.
+4. The script checks all files and indexes before the first push. Only approved absent IDs
+   may return two 404s. Core packages must be indexed before dependents. Indexing lag or a
+   failure stops publication. Reconcile ownership, indexes and archive contents, obtain fresh
+   approval for the remaining absent set and retry the same bundle. Never add a conflicting ID.
+   Duplicate handling is limited to symbols after all package contents verify.
+5. Verify public restores and symbols, revoke temporary permissions and retire the entry point.
+   Review the normal registration list separately before enabling ongoing releases.
+
 ## Merge previews
 
 1. Protect `main` with required reviews and passing CI. Review changes to release scripts,

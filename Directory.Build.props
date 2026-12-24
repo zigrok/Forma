@@ -25,7 +25,7 @@
     <FormaRuntimeWasDefaulted Condition="'$(FormaRuntime)' == ''">true</FormaRuntimeWasDefaulted>
     <FormaRuntime Condition="'$(FormaRuntime)' == ''">MonoGame</FormaRuntime>
     <FormaBuildTarget Condition="'$(FormaBuildTarget)' == ''">Desktop</FormaBuildTarget>
-    <FormaVersion>0.1.0-alpha.2</FormaVersion>
+    <FormaVersion>0.1.0-alpha.3</FormaVersion>
     <!-- A consumer that supplies its own MonoGame/FNA *project* resolves the runtime differently
          from a standalone build, which takes the package. Both used to share obj/$(FormaRuntime),
          so whichever restored last won and the other inherited its project.assets.json - producing
