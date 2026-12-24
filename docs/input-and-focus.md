@@ -101,6 +101,34 @@ traversal.
 state. Keyboard commands go to that stateful tree; character composition arrives separately through
 `UIContext.TextInput` and `TextComposition`. Do not derive typed text from key codes.
 
+### Spatial navigation
+
+Focused buttons handle arrow keys automatically. Two perpendicular arrows pressed
+together move once diagonally. Tab and Shift+Tab keep their sequential order.
+Explicit cardinal neighbors still win. Without a link, Forma ranks eligible controls
+by squared center distance plus squared distance off the requested axis. Cardinal
+directions allow a sideways offset up to 1.25 times the forward distance. Diagonals
+require progress on both axes by at least half the smaller control dimension,
+so slightly misaligned rows still behave as rows. At an edge, focus stays put.
+
+For a gamepad, pass the active player's current and previous samples once per
+update. Supply only the pad here if `UIContext.Update` already handles the keyboard.
+
+```csharp
+var direction = FocusNavigation.PressedDirection(default, default, pad, previousPad);
+if (direction != Vector2.Zero)
+    context.MoveFocusDirectionally(direction);
+previousPad = pad;
+```
+
+The input helper uses screen coordinates (positive Y points down), a 0.5 radial
+stick threshold and eight sectors. A held direction produces one step. Hosts can
+schedule repeats separately. For custom selection, call
+`context.FindFocusTarget(current, direction, actions)` with an ordered list of
+controls. This query leaves focus unchanged, respects modal and focus group
+boundaries, and uses list order only to break equal scores. Omit the list to
+search the active tree. Give sliders and editors first use of keys they own.
+
 ## Text input and clipboard
 
 Adding `UIComponent` subscribes the correct MonoGame or FNA `RuntimeTextInputAdapter`; disposing the

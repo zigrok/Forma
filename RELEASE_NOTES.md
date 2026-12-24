@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added [eight-way focus navigation](docs/input-and-focus.md#spatial-navigation)
+  for arrow keys, D-pads and analog sticks. Button navigation uses live layout
+  bounds and keeps Tab traversal separate.
+
 - Split HTML/CSS and XAML build packages, commands, and Debug hot reload. Both
   authoring formats use the same typed view emitter. The HTML/CSS package no longer
   requires the XAML compiler. Rebuild previously compiled views when migrating
