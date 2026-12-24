@@ -5,6 +5,14 @@ description: Resolve Forma XAML diagnostics, build integration, and replacement 
 
 # Troubleshoot XAML build and hot reload
 
+## Select a MonoGame backend
+
+The HTML and XAML hot reload packages use the application's MonoGame backend.
+If you relied on XAML hot reload to install DesktopGL, add a direct package reference to
+`MonoGame.Framework.DesktopGL` version `3.8.5`. If your application already selects a compatible
+backend, keep that single reference. Check the output for a single `MonoGame.Framework.dll`
+from the selected package.
+
 ## Start with the first `FXAML` diagnostic
 
 Forma reports stable `FXAML` codes with a project-relative path and one-based line and column.
