@@ -2645,6 +2645,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Forma.FocusNavigation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Forma.FocusNavigation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Forma.FocusNavigation",
+      "Summary": "<p sourcefile=\"api/Forma.FocusNavigation.yml\" sourcestartlinenumber=\"1\">Combines directional input into one eight-way step in screen coordinates.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Forma.FoldableContainer.yml",
       "output": {
         ".html": {

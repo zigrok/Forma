@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/input-and-focus.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/input-and-focus.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -202,6 +202,28 @@ traversal.</p>
 <p><code>UIContext.FocusedControl</code>, <code>SetFocus</code>, <code>GrabFocus</code>, and <code>ReleaseFocus</code> expose the retained focus
 state. Keyboard commands go to that stateful tree; character composition arrives separately through
 <code>UIContext.TextInput</code> and <code>TextComposition</code>. Do not derive typed text from key codes.</p>
+<h3 id="spatial-navigation">Spatial navigation</h3>
+<p>Focused buttons handle arrow keys automatically. Two perpendicular arrows pressed
+together move once diagonally. Tab and Shift+Tab keep their sequential order.
+Explicit cardinal neighbors still win. Without a link, Forma ranks eligible controls
+by squared center distance plus squared distance off the requested axis. Cardinal
+directions allow a sideways offset up to 1.25 times the forward distance. Diagonals
+require progress on both axes by at least half the smaller control dimension,
+so slightly misaligned rows still behave as rows. At an edge, focus stays put.</p>
+<p>For a gamepad, pass the active player's current and previous samples once per
+update. Supply only the pad here if <code>UIContext.Update</code> already handles the keyboard.</p>
+<pre><code class="lang-csharp">var direction = FocusNavigation.PressedDirection(default, default, pad, previousPad);
+if (direction != Vector2.Zero)
+    context.MoveFocusDirectionally(direction);
+previousPad = pad;
+</code></pre>
+<p>The input helper uses screen coordinates (positive Y points down), a 0.5 radial
+stick threshold and eight sectors. A held direction produces one step. Hosts can
+schedule repeats separately. For custom selection, call
+<code>context.FindFocusTarget(current, direction, actions)</code> with an ordered list of
+controls. This query leaves focus unchanged, respects modal and focus group
+boundaries, and uses list order only to break equal scores. Omit the list to
+search the active tree. Give sliders and editors first use of keys they own.</p>
 <h2 id="text-input-and-clipboard">Text input and clipboard</h2>
 <p>Adding <code>UIComponent</code> subscribes the correct MonoGame or FNA <code>RuntimeTextInputAdapter</code>; disposing the
 component unsubscribes it. <code>UIContext.Clipboard</code> supplies <code>IClipboard</code> to <code>LineEdit</code>, <code>TextEdit</code>, and
@@ -265,7 +287,7 @@ place, and modal popups retain the existing focus restoration behavior.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/9f432b7b947bd1148508c710225a941bb955c638/docs/input-and-focus.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/input-and-focus.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -282,7 +304,7 @@ place, and modal popups retain the existing focus restoration behavior.</p>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 9f432b7b947b · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.2 · Development preview · 3f5e74bb33e7 · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

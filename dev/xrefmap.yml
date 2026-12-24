@@ -22542,6 +22542,24 @@ references:
   commentId: F:Forma.FocusMode.None
   fullName: Forma.FocusMode.None
   nameWithType: FocusMode.None
+- uid: Forma.FocusNavigation
+  name: FocusNavigation
+  href: api/Forma.FocusNavigation.html
+  commentId: T:Forma.FocusNavigation
+  fullName: Forma.FocusNavigation
+  nameWithType: FocusNavigation
+- uid: Forma.FocusNavigation.PressedDirection(Microsoft.Xna.Framework.Input.KeyboardState,Microsoft.Xna.Framework.Input.KeyboardState,Microsoft.Xna.Framework.Input.GamePadState,Microsoft.Xna.Framework.Input.GamePadState)
+  name: PressedDirection(KeyboardState, KeyboardState, GamePadState, GamePadState)
+  href: api/Forma.FocusNavigation.html#Forma_FocusNavigation_PressedDirection_Microsoft_Xna_Framework_Input_KeyboardState_Microsoft_Xna_Framework_Input_KeyboardState_Microsoft_Xna_Framework_Input_GamePadState_Microsoft_Xna_Framework_Input_GamePadState_
+  commentId: M:Forma.FocusNavigation.PressedDirection(Microsoft.Xna.Framework.Input.KeyboardState,Microsoft.Xna.Framework.Input.KeyboardState,Microsoft.Xna.Framework.Input.GamePadState,Microsoft.Xna.Framework.Input.GamePadState)
+  fullName: Forma.FocusNavigation.PressedDirection(Microsoft.Xna.Framework.Input.KeyboardState, Microsoft.Xna.Framework.Input.KeyboardState, Microsoft.Xna.Framework.Input.GamePadState, Microsoft.Xna.Framework.Input.GamePadState)
+  nameWithType: FocusNavigation.PressedDirection(KeyboardState, KeyboardState, GamePadState, GamePadState)
+- uid: Forma.FocusNavigation.PressedDirection*
+  name: PressedDirection
+  href: api/Forma.FocusNavigation.html#Forma_FocusNavigation_PressedDirection_
+  commentId: Overload:Forma.FocusNavigation.PressedDirection
+  fullName: Forma.FocusNavigation.PressedDirection
+  nameWithType: FocusNavigation.PressedDirection
 - uid: Forma.FoldableContainer
   name: FoldableContainer
   href: api/Forma.FoldableContainer.html
@@ -72444,6 +72462,21 @@ references:
   commentId: Overload:Forma.UIContext.EffectiveCursor
   fullName: Forma.UIContext.EffectiveCursor
   nameWithType: UIContext.EffectiveCursor
+- uid: Forma.UIContext.FindFocusTarget(Forma.Control,Microsoft.Xna.Framework.Vector2,System.Collections.Generic.IReadOnlyList{Forma.Control})
+  name: FindFocusTarget(Control, Vector2, IReadOnlyList<Control>)
+  href: api/Forma.UIContext.html#Forma_UIContext_FindFocusTarget_Forma_Control_Microsoft_Xna_Framework_Vector2_System_Collections_Generic_IReadOnlyList_Forma_Control__
+  commentId: M:Forma.UIContext.FindFocusTarget(Forma.Control,Microsoft.Xna.Framework.Vector2,System.Collections.Generic.IReadOnlyList{Forma.Control})
+  name.vb: FindFocusTarget(Control, Vector2, IReadOnlyList(Of Control))
+  fullName: Forma.UIContext.FindFocusTarget(Forma.Control, Microsoft.Xna.Framework.Vector2, System.Collections.Generic.IReadOnlyList<Forma.Control>)
+  fullName.vb: Forma.UIContext.FindFocusTarget(Forma.Control, Microsoft.Xna.Framework.Vector2, System.Collections.Generic.IReadOnlyList(Of Forma.Control))
+  nameWithType: UIContext.FindFocusTarget(Control, Vector2, IReadOnlyList<Control>)
+  nameWithType.vb: UIContext.FindFocusTarget(Control, Vector2, IReadOnlyList(Of Control))
+- uid: Forma.UIContext.FindFocusTarget*
+  name: FindFocusTarget
+  href: api/Forma.UIContext.html#Forma_UIContext_FindFocusTarget_
+  commentId: Overload:Forma.UIContext.FindFocusTarget
+  fullName: Forma.UIContext.FindFocusTarget
+  nameWithType: UIContext.FindFocusTarget
 - uid: Forma.UIContext.FindLayoutProblems(Forma.Control,Forma.LayoutProblemOptions)
   name: FindLayoutProblems(Control, LayoutProblemOptions)
   href: api/Forma.UIContext.html#Forma_UIContext_FindLayoutProblems_Forma_Control_Forma_LayoutProblemOptions_
@@ -72669,6 +72702,18 @@ references:
   commentId: Overload:Forma.UIContext.Layout
   fullName: Forma.UIContext.Layout
   nameWithType: UIContext.Layout
+- uid: Forma.UIContext.MoveFocusDirectionally(Microsoft.Xna.Framework.Vector2)
+  name: MoveFocusDirectionally(Vector2)
+  href: api/Forma.UIContext.html#Forma_UIContext_MoveFocusDirectionally_Microsoft_Xna_Framework_Vector2_
+  commentId: M:Forma.UIContext.MoveFocusDirectionally(Microsoft.Xna.Framework.Vector2)
+  fullName: Forma.UIContext.MoveFocusDirectionally(Microsoft.Xna.Framework.Vector2)
+  nameWithType: UIContext.MoveFocusDirectionally(Vector2)
+- uid: Forma.UIContext.MoveFocusDirectionally*
+  name: MoveFocusDirectionally
+  href: api/Forma.UIContext.html#Forma_UIContext_MoveFocusDirectionally_
+  commentId: Overload:Forma.UIContext.MoveFocusDirectionally
+  fullName: Forma.UIContext.MoveFocusDirectionally
+  nameWithType: UIContext.MoveFocusDirectionally
 - uid: Forma.UIContext.MoveFocusGroup(Forma.Control,System.Boolean)
   name: MoveFocusGroup(Control, bool)
   href: api/Forma.UIContext.html#Forma_UIContext_MoveFocusGroup_Forma_Control_System_Boolean_

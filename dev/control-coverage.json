@@ -1,10 +1,10 @@
 {
-  "PublicTypes": 586,
-  "DocumentedTypes": 293,
-  "TypeCoveragePercent": 50,
-  "PublicMembers": 6086,
-  "DocumentedMembers": 1307,
-  "MemberCoveragePercent": 21.47551758133421,
+  "PublicTypes": 587,
+  "DocumentedTypes": 294,
+  "TypeCoveragePercent": 50.08517887563884,
+  "PublicMembers": 6089,
+  "DocumentedMembers": 1310,
+  "MemberCoveragePercent": 21.514205945146987,
   "MinimumTypeCoveragePercent": 27.65,
   "MinimumMemberCoveragePercent": 11.57,
   "Controls": [
