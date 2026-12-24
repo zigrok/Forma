@@ -176,6 +176,107 @@ class Policy(unittest.TestCase):
             release.publish(version)
             self.assertEqual(push.call_count, len(files))
 
+    @patch("release.subprocess.run")
+    @patch("release.existing", return_value=False)
+    @patch("release.check_identity")
+    def test_matching_manifest_and_bundle_cannot_redefine_inventory(self, identity, existing, push):
+        original = (release.ROOT / "scripts/release-packages.json").read_text()
+        push.return_value.returncode = 0
+        for mode, version in (("preview", "0.1.0-alpha.3.12"), ("production", "1.0.0")):
+            for case in ("registered-only", "missing-symbol", "swapped-symbol", "renamed"):
+                with self.subTest(mode=mode, case=case), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    manifest = json.loads(original)
+                    entries = manifest["packages"]
+                    if case == "registered-only":
+                        manifest["packages"] = [e for e in entries if e["id"] in release.REGISTERED_IDS]
+                        manifest["tools"] = []
+                    elif case == "renamed":
+                        entries[0]["id"] = "Forma.Other"
+                    else:
+                        entries[0]["symbols"] = False
+                        if case == "swapped-symbol":
+                            manifest["tools"][0]["symbols"] = True
+                    (root / "scripts").mkdir()
+                    (root / "scripts/release-packages.json").write_text(json.dumps(manifest))
+                    bundle = root / "bundle"
+                    bundle.mkdir()
+                    (bundle / "SHA256SUMS").touch()
+                    ids = set()
+                    for entry in manifest["packages"] + manifest["tools"]:
+                        name = entry["id"]
+                        ids.add(name)
+                        (bundle / f"{name}.{version}.nupkg").touch()
+                        if entry.get("symbols", True):
+                            (bundle / f"{name}.{version}.snupkg").touch()
+                    with patch.object(release, "ROOT", root), patch.object(release, "PACKAGES", bundle), \
+                            patch.object(release, "REGISTERED_IDS", ids), \
+                            patch.dict(os.environ, GITHUB_SHA="abc", NUGET_API_KEY="fake"):
+                        with self.assertRaisesRegex(ValueError, "inventory"):
+                            release.publish(version)
+                        existing.assert_not_called()
+                        push.assert_not_called()
+
+    @patch("release.subprocess.run")
+    @patch("release.subprocess.check_output")
+    @patch("release.print", create=True)
+    def test_symbol_retries_require_matching_indexes(self, log, fetch, push):
+        for mode, version in (("preview", "0.1.0-alpha.3.12"), ("production", "1.0.0")):
+            files = release.approved(version)
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(release, "PACKAGES", Path(directory)), \
+                    patch.object(release, "REGISTERED_IDS", frozenset(files.values())), \
+                    patch.dict(os.environ, GITHUB_SHA="abc", NUGET_API_KEY="fake"):
+                (release.PACKAGES / "SHA256SUMS").touch()
+                for filename, name in files.items():
+                    with zipfile.ZipFile(release.PACKAGES / filename, "w") as archive:
+                        archive.writestr(name + ".nuspec", (
+                            f"<package><metadata><id>{name}</id><version>{version}</version>"
+                            '<repository url="https://github.com/zigrok/Forma" commit="abc"/>'
+                            "</metadata></package>"))
+                valid = json.dumps({"versions": [version]}) + "\n200"
+                indexes = []
+                new_id = None
+
+                def download(args, text):
+                    url = args[-1]
+                    if url.endswith("/index.json"):
+                        indexes.append(url)
+                        if new_id and new_id in url:
+                            return '{"versions":["0.0.1"]}\n200'
+                        return last if len(indexes) == 22 else valid
+                    if new_id and new_id in url:
+                        return "404"
+                    filename = next(f for f in files if url.endswith("/" + f.lower()))
+                    remote = args[args.index("-o") + 1]
+                    remote.write_bytes((release.PACKAGES / filename).read_bytes())
+                    with zipfile.ZipFile(remote, "a") as archive:
+                        archive.writestr(".signature.p7s", "signature")
+                    return "200"
+
+                fetch.side_effect = download
+                push.return_value.returncode = 0
+                for last in ("missing\n404", "bad\n200", '{"versions":["0.0.1"]}\n200'):
+                    indexes.clear()
+                    with self.assertRaises(ValueError):
+                        release.publish(version)
+                    push.assert_not_called()
+                last = valid
+                indexes.clear()
+                release.publish(version)
+                self.assertEqual(len(set(indexes)), 22)
+                self.assertEqual(push.call_count, 16)
+                self.assertTrue(all(c.args[0][3].endswith(".snupkg") for c in push.call_args_list))
+                push.reset_mock()
+
+                new_id = "/forma.monogame/"
+                indexes.clear()
+                release.publish(version)
+                self.assertEqual(len(set(indexes)), 22)
+                expected = {f for f in files if f.endswith(".snupkg")} | {f"Forma.MonoGame.{version}.nupkg"}
+                self.assertCountEqual([Path(c.args[0][3]).name for c in push.call_args_list], expected)
+                push.reset_mock()
+
     def test_repository_signature(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = [Path(directory) / name for name in ("original", "signed", "altered")]

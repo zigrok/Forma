@@ -17,9 +17,12 @@ HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays
 a separate first registration process is approved, ownership is verified and the list is reviewed.
 A public version index confirms registration only. Verify the Zigrok owner separately.
 
-When a version is missing, the publisher checks the ID's NuGet version index before any uploads.
-An unknown ID, an unreadable index or a listed version with an unavailable archive stops the batch.
-Never remove a held package from the manifest to publish a smaller set.
+The publisher checks the manifest and bundle against an independent list of 22 packages and
+16 symbol packages. Registration approval cannot change that list. Before uploading anything,
+including symbols on a retry, the publisher checks every package against its NuGet version index.
+A new version must be absent from both the index and archive storage. A retry requires an indexed
+version with identical package contents. Missing or invalid indexes and conflicting results stop
+the entire batch. Wait for indexing before retrying.
 
 ## Merge previews
 

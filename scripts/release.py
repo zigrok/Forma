@@ -14,7 +14,20 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "Artifacts/release-packages"
 SOURCE = "https://api.nuget.org/v3/index.json"
-# Separate from the build manifest. Changes require ownership and release review.
+# Pin the complete batch independently of the build manifest and registration approvals.
+SYMBOL_IDS = frozenset(
+    f"{family}.{runtime}"
+    for family in ("Forma", "Forma.DynamicText", "Forma.Media", "Forma.Svg.Skia",
+                   "Forma.Svg.ThorVG", "Forma.Html.HotReload", "Forma.Xaml.HotReload", "Forma.Stories")
+    for runtime in ("MonoGame", "FNA")
+)
+PACKAGE_IDS = SYMBOL_IDS | {
+    "Forma.Html.Build.MonoGame", "Forma.Html.Build.FNA",
+    "Forma.Xaml.Build.MonoGame", "Forma.Xaml.Build.FNA",
+    "Forma.Html.Tool", "Forma.Xaml.Tool",
+}
+
+# Changes require ownership and release review.
 REGISTERED_IDS = frozenset({
     "Forma.MonoGame", "Forma.FNA",
     "Forma.DynamicText.MonoGame", "Forma.DynamicText.FNA",
@@ -104,6 +117,10 @@ def approved(version):
             if filename in files:
                 raise ValueError(filename)
             files[filename] = name
+    expected = {f"{name}.{version}.nupkg" for name in PACKAGE_IDS}
+    expected.update(f"{name}.{version}.snupkg" for name in SYMBOL_IDS)
+    if set(files) != expected:
+        raise ValueError("Release manifest does not match the required package and symbol inventory")
     return files
 
 
@@ -117,7 +134,7 @@ def contents(path):
                 for key in names if key != ".signature.p7s"}
 
 
-def verify_registration(name, version):
+def verify_registration(name, version, *, published):
     url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/index.json"
     response = subprocess.check_output(
         ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", url], text=True)
@@ -130,8 +147,8 @@ def verify_registration(name, version):
             or not all(isinstance(v, str) and re.fullmatch(VERSION + r"(?:\.[1-9][0-9]*)?", v)
                        for v in versions)):
         raise ValueError(f"Invalid registration index for {name}")
-    if version in versions:
-        raise ValueError(f"Indexed package unavailable for comparison: {name} {version}")
+    if (version in versions) != published:
+        raise ValueError(f"Registration index and archive disagree for {name} {version}")
 
 
 def existing(path, name, version):
@@ -142,10 +159,11 @@ def existing(path, name, version):
                                         "-w", "%{http_code}", url], text=True)
         if code == "404":
             # The archive alone cannot distinguish a new version from a new ID.
-            verify_registration(name, version)
+            verify_registration(name, version, published=False)
             return False
         if code != "200" or contents(remote) != contents(path):
             raise ValueError(f"Cannot confirm identical published package {name} ({code})")
+        verify_registration(name, version, published=True)
         return True
 
 
