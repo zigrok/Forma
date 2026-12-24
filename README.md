@@ -5,10 +5,9 @@ the same `Forma` namespace, controls, layout behavior, styling model, and catalo
 artifact is compiled against exactly one runtime because the framework assemblies are source
 compatible in many places but are not binary substitutes.
 
-The first NuGet preview is being prepared. CI produces auditable package artifacts, and `v*` tagged
-releases are configured to publish the exact validated artifact automatically through the protected
-trusted-publishing environment. Until that first release is indexed, use the source build route
-below.
+NuGet previews are available under the [Zigrok owner](https://www.nuget.org/profiles/Zigrok).
+Choose matching runtime peers at the same version. Use a source build for changes that have
+not yet reached the feed.
 
 Run `make help` for the common build, test, catalog, validation, packaging, and plan-tracking
 commands.
@@ -52,7 +51,7 @@ Package-owned build guards reject mixed variants with an actionable error.
 
 Add exactly one matching explicit `Forma.Svg.Skia` or `Forma.Svg.ThorVG` companion for bounded
 runtime SVG rendering. The unused `Forma.Svg.MonoGame` and `Forma.Svg.FNA` compatibility identities
-are excluded from the first public release. Core packages remain free of both backends. See the
+are excluded from the release manifest. Core packages remain free of both backends. See the
 [runtime SVG guide](https://zigrok.github.io/Forma/latest/runtime-svg.html) for
 source loading, compiled XAML assets, scaling, cache diagnostics, security limits, theme policy,
 deployment, and rollback.
@@ -212,7 +211,7 @@ bash scripts/check-fna-video-smoke.sh
 # Core package consumers, compiled-XAML empty-cache consumers, determinism, and conflict guards
 bash scripts/test-package-consumer.sh
 
-# Complete fourteen-package release manifest, package inspection, and hot-reload consumers
+# Complete release manifest, package inspection, and hot-reload consumers
 bash scripts/pack-release-packages.sh
 
 # macOS arm64 trim and NativeAOT compiled-XAML consumers (includes SVG companion cells)
@@ -252,16 +251,15 @@ Security reports use GitHub's private vulnerability-reporting flow described in
 
 ## Release and Migration
 
-The `Release` workflow validates the fourteen-package manifest and NativeAOT evidence before its
-protected publish job can obtain a short-lived NuGet credential through GitHub OIDC. It downloads
-and revalidates the auditable artifact instead of rebuilding, publishes without accepting duplicate
-versions, verifies NuGet.org indexing and clean restores, and only then creates the GitHub release.
-The `nuget-production` environment accepts only `v*` tags; creating a release tag authorizes
-automatic publication after every required job passes. See the
+The `Release` workflow validates the approved package manifest and NativeAOT matrix.
+After preview publication is enabled, eligible merges to `main` publish numbered prereleases
+through `nuget-preview`. Matching version tags use the separate `nuget-production` environment.
+Pull requests and manual runs cannot publish. Both publishing paths use short-lived credentials,
+validated artifacts and clean restores. Only tags produce GitHub releases. See the
 [release operations runbook](https://zigrok.github.io/Forma/latest/release-operations.html) for preflight, correction, symbols,
 ownership, and credential recovery.
 
-Before the first public peer release, replace unqualified `Forma` and `Forma.Media` package
+Replace unqualified `Forma` and `Forma.Media` package
 references with one matching peer pair. The unqualified IDs are not aliases and must not select a
 canonical runtime. Detailed steps are in the [runtime support guide](https://zigrok.github.io/Forma/latest/runtime-support.html).
 
