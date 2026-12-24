@@ -57,6 +57,10 @@ def prepare():
     mode, version = plan(event, ref, base, env["GITHUB_RUN_NUMBER"], merged,
                          env.get("ENABLE_PREVIEWS") == "true")
     if mode == "production":
+        payload = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+        if (payload.get("ref") != ref or payload.get("created") is not True
+                or payload.get("forced") is not False or payload.get("deleted") is not False):
+            raise ValueError("Production requires an unforced tag creation")
         tags = subprocess.check_output(
             ["gh", "api", "--paginate", "repos/zigrok/Forma/releases",
              "--jq", ".[] | select(.draft == false) | .tag_name"], text=True)

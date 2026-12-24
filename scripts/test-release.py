@@ -63,6 +63,44 @@ class Policy(unittest.TestCase):
                 release.prepare()
                 self.assertEqual(api.call_count, 3)
 
+    @patch("release.subprocess.check_output")
+    def test_tag_creation_and_retry(self, api):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            event = root / "push.json"
+            output = root / "output"
+            (root / "Directory.Build.props").write_text(
+                "<Project><FormaVersion>1.0.0</FormaVersion></Project>")
+            tag = "refs/tags/v1.0.0"
+            creation = dict(ref=tag, created=True, deleted=False, forced=False)
+            api.return_value = ""
+            with patch.object(release, "ROOT", root), patch.dict(
+                os.environ, GITHUB_REPOSITORY="zigrok/Forma", GITHUB_EVENT_NAME="push",
+                GITHUB_REF=tag, GITHUB_RUN_NUMBER="12", GITHUB_OUTPUT=str(output),
+                GITHUB_EVENT_PATH=str(event)
+            ):
+                for change in (dict(created=False, forced=True), dict(created=False, deleted=True),
+                               dict(forced=True), dict(deleted=True), dict(created=False),
+                               dict(ref="refs/tags/v2.0.0"), dict(forced=None)):
+                    with self.subTest(change=change):
+                        event.write_text(json.dumps({**creation, **change}))
+                        with self.assertRaisesRegex(ValueError, "tag creation"):
+                            release.prepare()
+                        self.assertFalse(output.exists())
+                        api.assert_not_called()
+
+                event.write_text(json.dumps(creation))
+                for attempt in ("1", "2"):
+                    os.environ["GITHUB_RUN_ATTEMPT"] = attempt
+                    release.prepare()
+                expected = "mode=production\nversion=1.0.0\n" * 2
+                self.assertEqual(output.read_text(), expected)
+                api.return_value = "v1.0.0\n"
+                with self.assertRaisesRegex(ValueError, "already published"):
+                    release.prepare()
+                self.assertEqual(output.read_text(), expected)
+                self.assertEqual(api.call_count, 3)
+
     @patch("release.subprocess.run")
     @patch("release.existing")
     def test_manifest_and_resume(self, existing, push):
