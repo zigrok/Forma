@@ -636,9 +636,21 @@ namespace Forma
                 for (var control = target; control != null; control = control.VisualParent)
                     if (control.PointerWheel(wheelDelta)) break;
 
+            var arrows = FocusNavigation.ArrowDirection(keyboard);
+            bool diagonal = FocusedControl is BaseButton && arrows.X != 0 && arrows.Y != 0;
+            bool handled = false;
             foreach (var key in keyboard.GetPressedKeys())
-                if (!_previousKeyboard.IsKeyDown(key))
-                    DispatchKey(key, keyboard);
+            {
+                if (_previousKeyboard.IsKeyDown(key)) continue;
+                if (diagonal && key is Keys.Left or Keys.Right or Keys.Up or Keys.Down)
+                {
+                    if (!handled && !DispatchShortcutInput(key, keyboard, GetActiveModalPopup()))
+                        MoveFocusDirectionally(arrows);
+                    handled = true;
+                    continue;
+                }
+                DispatchKey(key, keyboard);
+            }
             foreach (var key in _previousKeyboard.GetPressedKeys())
                 if (!keyboard.IsKeyDown(key))
                     FocusedControl?.KeyReleased(key);
@@ -1068,56 +1080,13 @@ namespace Forma
         /// </summary>
         internal bool MoveFocusDirectionally(Keys key)
         {
-            var target = FindDirectionalNeighbor(key);
-            if (!CanFocus(target)) return false;
-            SetFocus(target);
-            return true;
+            return MoveFocusDirectionally(FocusNavigation.ArrowDirection(new KeyboardState(key)));
         }
 
         private static bool WithinDirectionalGroup(Control from, Control target)
         {
             var group = FocusGroup.Find(from);
             return group == null || !group.ContainDirectionalFocus || group == FocusGroup.Find(target);
-        }
-
-        private Control FindDirectionalNeighbor(Keys key)
-        {
-            var current = FocusedControl;
-            if (current == null) return null;
-            var focusable = new List<Control>();
-            var modalPopup = GetActiveModalPopup();
-            if (modalPopup != null) CollectFocusable(modalPopup, focusable);
-            else foreach (var root in _roots) CollectFocusable(root, focusable);
-            if (focusable.Count == 0) return null;
-
-            var from = current.Bounds;
-            var originX = from.X + from.Width / 2f;
-            var originY = from.Y + from.Height / 2f;
-            Control best = null;
-            var bestScore = float.MaxValue;
-            foreach (var candidate in focusable)
-            {
-                if (ReferenceEquals(candidate, current) || !WithinDirectionalGroup(current, candidate)) continue;
-                var to = candidate.Bounds;
-                var dx = to.X + to.Width / 2f - originX;
-                var dy = to.Y + to.Height / 2f - originY;
-                float primary;
-                float secondary;
-                switch (key)
-                {
-                    case Keys.Up when dy < 0: primary = -dy; secondary = MathF.Abs(dx); break;
-                    case Keys.Down when dy > 0: primary = dy; secondary = MathF.Abs(dx); break;
-                    case Keys.Left when dx < 0: primary = -dx; secondary = MathF.Abs(dy); break;
-                    case Keys.Right when dx > 0: primary = dx; secondary = MathF.Abs(dy); break;
-                    default: continue;
-                }
-                // A control far off the axis must not pull focus from one directly ahead: only accept
-                // candidates whose primary lead is at least their sideways offset, then prefer the nearest.
-                if (secondary > primary) continue;
-                var score = primary + secondary;
-                if (score < bestScore) { bestScore = score; best = candidate; }
-            }
-            return best;
         }
 
         private bool DispatchShortcutInput(Keys key, KeyboardState keyboard, Control modalRoot)
