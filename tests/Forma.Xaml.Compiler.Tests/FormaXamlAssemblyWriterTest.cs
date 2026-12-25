@@ -2,11 +2,27 @@
 // SPDX-License-Identifier: MIT
 
 using Forma.Authoring.Build;
+using System.Reflection;
+using System.Reflection.PortableExecutable;
 
 namespace Forma.Xaml.Compiler.Tests;
 
 public class ViewAssemblyWriterTest
 {
+    [Test]
+    public void RewrittenViewsKeepMatchingSymbolsWithoutBuildPaths()
+    {
+        var path = typeof(ViewAssemblyWriterTest).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(attribute => attribute.Key == "FormaXamlIntegrationAssembly").Value!;
+        using var assembly = new PEReader(File.OpenRead(path));
+        var entry = assembly.ReadDebugDirectory().Single(item => item.Type == DebugDirectoryEntryType.CodeView);
+        var codeView = assembly.ReadCodeViewDebugDirectoryData(entry);
+        Assert.That(codeView.Path, Is.EqualTo(Path.GetFileNameWithoutExtension(path) + ".pdb"));
+        Assert.That(assembly.TryOpenAssociatedPortablePdb(path, File.OpenRead, out var symbols, out _), Is.True);
+        using (symbols)
+            Assert.That(symbols!.GetMetadataReader().MethodDebugInformation.Count, Is.Positive);
+    }
+
     [Test]
     public void ExclusiveFileLockIsRetriedAndRecoversAfterRelease()
     {

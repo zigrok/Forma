@@ -98,12 +98,11 @@ public sealed class CompileFormaViews : FormaBuildTask
             ViewAssemblyWriter.WriteWithRetry(
                 () =>
                 {
-                    using var symbols = writeSymbols && PortablePdbName ? new PortablePdbStream(TargetPdb!) : null;
+                    using var symbols = writeSymbols && PortablePdbName ? new PortableSymbols(TargetPdb!) : null;
                     assembly.Write(TargetAssembly, new WriterParameters
                     {
                         WriteSymbols = writeSymbols,
-                        SymbolStream = symbols,
-                        SymbolWriterProvider = writeSymbols ? new PortablePdbWriterProvider() : null,
+                        SymbolWriterProvider = symbols ?? (writeSymbols ? (ISymbolWriterProvider)new PortablePdbWriterProvider() : null),
                     });
                 },
                 retrying: (attempt, delay, exception) => Log.LogMessage(
@@ -121,6 +120,25 @@ public sealed class CompileFormaViews : FormaBuildTask
             Log.LogError("Forma", FormaDiagnosticCodes.Emission, null, TargetAssembly, 1, 1, 0, 0, exception.ToString());
             return false;
         }
+    }
+
+    // Cecil closes its input PDB inside Write, just before requesting the writer.
+    // Opening the same path earlier conflicts with that reader on Windows.
+    private sealed class PortableSymbols(string path) : ISymbolWriterProvider, IDisposable
+    {
+        private readonly PortablePdbWriterProvider provider = new();
+        private PortablePdbStream? output;
+
+        public ISymbolWriter GetSymbolWriter(ModuleDefinition module, string fileName)
+        {
+            output = new PortablePdbStream(path);
+            return provider.GetSymbolWriter(module, output);
+        }
+
+        public ISymbolWriter GetSymbolWriter(ModuleDefinition module, Stream stream) =>
+            provider.GetSymbolWriter(module, stream);
+
+        public void Dispose() => output?.Dispose();
     }
 
     // Cecil uses the stream name for the CodeView path. Keep the PDB beside the DLL
