@@ -155,7 +155,7 @@ regular 22-package release unchanged. Publish it after Forma.MonoGame 0.1.0-alph
 | Forma.Svg.ThorVG.MonoGame.iOS | iOS static SVG backend in place of Forma.Svg.ThorVG.MonoGame |
 
 Use the same version for all packages. The iOS executable must import the package build targets,
-target .NET 10 for iOS 16 or later and select ios-arm64 or iossimulator-arm64. The targets link the
+target .NET 10 for iOS 16 or later and select `ios-arm64` or `iossimulator-arm64`. The targets link the
 matching static libraries. Retain the bundled notices and third-party licenses in distributed apps.
 Keep only one compatible MonoGame framework in the application.
 

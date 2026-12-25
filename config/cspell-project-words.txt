@@ -39,6 +39,7 @@ headlessly
 HLSL
 idempotently
 inlines
+iossimulator
 letterboxing
 libaccesskit
 libforma
