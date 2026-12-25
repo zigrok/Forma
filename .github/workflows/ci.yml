@@ -44,7 +44,7 @@ jobs:
       - name: Test release eligibility and retry safety
         run: |
           python3 -B scripts/test-release.py
-          python3 -B scripts/test-first-registration.py
+          python3 -B scripts/test-companions.py RegistrationTests
       - name: Test CI timing report
         run: python3 scripts/test-report-ci-timing.py
       - name: Verify deterministic default theme icons

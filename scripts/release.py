@@ -34,8 +34,12 @@ REGISTERED_IDS = frozenset({
     "Forma.Media.MonoGame", "Forma.Media.FNA",
     "Forma.Svg.Skia.MonoGame", "Forma.Svg.Skia.FNA",
     "Forma.Svg.ThorVG.MonoGame", "Forma.Svg.ThorVG.FNA",
+    "Forma.Html.Build.MonoGame", "Forma.Html.Build.FNA",
+    "Forma.Html.HotReload.MonoGame", "Forma.Html.HotReload.FNA",
     "Forma.Xaml.Build.MonoGame", "Forma.Xaml.Build.FNA",
     "Forma.Xaml.HotReload.MonoGame", "Forma.Xaml.HotReload.FNA",
+    "Forma.Stories.MonoGame", "Forma.Stories.FNA",
+    "Forma.Html.Tool", "Forma.Xaml.Tool",
 })
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = rf"({NUMBER}\.{NUMBER}\.{NUMBER})(?:-(alpha|beta|rc)\.({NUMBER}))?"

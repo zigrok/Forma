@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: MIT
 """Validate a separate, fixed batch of MonoGame development and iOS packages."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 
 import release
-import first_registration as registration
 
 VERSION = "0.1.0-alpha.3"
 NATIVE = {
@@ -82,6 +83,25 @@ def absent(name):
             raise ValueError(f"Expected absent package {name}, received {status}")
 
 
+def wait_for_index(name):
+    # Only poll reads after an acknowledged push. Never retry a write here.
+    base = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}"
+    # Indexing can exceed five minutes. Allow ten minutes of polling per package.
+    for attempt in range(41):
+        if attempt:
+            time.sleep(15)
+        response = subprocess.check_output(
+            ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", f"{base}/index.json"],
+            text=True)
+        body, _, status = response.rpartition("\n")
+        if status == "200":
+            if VERSION in json.loads(body)["versions"]:
+                return
+        elif status != "404":
+            raise ValueError(f"Error checking {name} ({status})")
+    raise ValueError(f"Not yet indexed: {name}")
+
+
 def publish(folder, env, send):
     commit = env["GITHUB_SHA"]
     if (env["GITHUB_REPOSITORY"] != "zigrok/Forma" or env["GITHUB_EVENT_NAME"] != "workflow_dispatch"
@@ -89,13 +109,21 @@ def publish(folder, env, send):
             or env["GITHUB_WORKFLOW_REF"] != "zigrok/Forma/.github/workflows/companions.yml@refs/heads/main"):
         raise ValueError("Unapproved source")
     checks = inventory(folder, commit)
-    if ((folder / "SHA256SUMS").read_bytes() != checks
+    manifest = folder / "SHA256SUMS"
+    if (manifest.is_symlink() or not manifest.is_file() or manifest.read_bytes() != checks
             or hashlib.sha256(checks).hexdigest() != env["APPROVED_CHECKSUM_SHA256"]):
         raise ValueError("Checksum mismatch")
     pending = set(env["APPROVED_ABSENT_IDS"].split())
     if not pending <= IDS:
         raise ValueError("Invalid scope")
     release.verify_registration("Forma.MonoGame", VERSION, published=True)
+
+    hashes = {name: digest for digest, name in (line.split() for line in checks.decode("ascii").splitlines())}
+
+    def upload(path, flag):
+        if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != hashes[path.name]:
+            raise ValueError(f"Changed artifact {path.name}")
+        send(path, flag)
 
     def archive(name):
         return folder / f"{name}.{VERSION}.nupkg"
@@ -111,13 +139,13 @@ def publish(folder, env, send):
             verify(name)
     for name in sorted(pending):
         absent(name)
-        send(archive(name), "--no-symbols")
+        upload(archive(name), "--no-symbols")
     for name in sorted(IDS):
         if name in pending:
-            registration.wait_for_index(name)
+            wait_for_index(name)
         verify(name)
     for name in sorted(IDS):
-        send(folder / f"{name}.{VERSION}.snupkg", "--skip-duplicate")
+        upload(folder / f"{name}.{VERSION}.snupkg", "--skip-duplicate")
 
 
 if __name__ == "__main__":

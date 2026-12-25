@@ -12,9 +12,8 @@ Review new IDs for availability, ownership, dependency compatibility and licensi
 either publishing path.
 
 Routine publishing paths require every package ID to be in `REGISTERED_IDS` in `scripts/release.py`.
-The eight first registrations remain on hold. These are both runtime variants of HTML Build,
-HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
-a separate first registration process is approved, ownership is verified and the list is reviewed.
+Both routine policies must be restricted to new versions of the 22 reviewed IDs. Adding IDs
+requires separate review of the registration list, release manifest and publishing policies.
 A public version index confirms registration only. Verify the Zigrok owner separately.
 
 The publisher checks the manifest and bundle against an independent list of 22 packages and
@@ -24,29 +23,6 @@ A new version must be absent from both the index and archive storage. A retry re
 version with identical package contents. Missing or invalid indexes and conflicting results stop
 the entire batch. Wait for indexing before retrying.
 
-## One-time alpha.3 registration review
-
-1. Run Release manually on protected `main` with the validation run ID blank. Freeze the
-   successful run’s `packages-<attempt>` artifact for `0.1.0-alpha.3`. Independent QA checks
-   the 22 packages, 16 symbols, clean installs, runtime selection and native libraries.
-2. Verify the Zigrok owner, creator permissions, naming rights and version indexes. Obtain
-   approval for the commit, SHA256SUMS digest, exact remaining new IDs and possible partial
-   visibility. Configure the main-only `nuget-preview` environment with a required reviewer.
-   Set its `APPROVED_COMMIT`, `APPROVED_CHECKSUM_SHA256` and space-separated
-   `APPROVED_ABSENT_IDS` from the review. Keep routine preview publication disabled.
-3. Temporarily allow new packages and versions on the existing Zigrok preview policy for
-   these exact 22 names. Never use a wildcard. Only the eight names in `FIRST` may be new.
-   Run Release on the same main commit with the reviewed validation run ID. Review the
-   deployment before granting access. The job downloads the frozen files, obtains a
-   short-lived NuGet credential and checks the manifest, identities and hashes before writing.
-4. The publisher waits for both cores before uploading dependents and checks all indexed
-   payloads before sending symbols. On failure, reconcile indexes, ownership and payloads.
-   Retry only the same artifact after reviewing remaining absent IDs. Run
-   `python3 -B scripts/test-first-registration.py` to exercise offline safeguards.
-5. Restore versions-only scope and clear the approval variables after the attempt. Verify
-   public restores and symbols. Review the normal registration list separately before
-   enabling ongoing releases.
-
 ## Merge previews
 
 1. Protect `main` with required reviews and passing CI. Review changes to release scripts,
@@ -55,10 +31,9 @@ the entire batch. Wait for indexing before retrying.
 2. Configure separate [NuGet trusted publishing policies](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
    owned by Zigrok for `zigrok/Forma`, workflow `release.yml`, each bound to its own environment.
    Set `NUGET_USER` to the NuGet profile name of the authorized policy creator.
-   Limit package scope to the approved IDs. Allow new IDs only for a reviewed first publication,
-   then limit scope to new versions. Check permission to publish symbols.
-3. Leave the repository variable `FORMA_NUGET_PREVIEWS` unset during review. Run Release manually with the validation run ID blank
-   for validation only, including on tags. Check artifact transfer between the self-hosted
+   Grant versions-only access for the approved IDs and check permission to publish symbols.
+3. Leave the repository variable `FORMA_NUGET_PREVIEWS` unset during review. Manual Release runs
+   validate only, including on tags. Check artifact transfer between the self-hosted
    native runners and GitHub-hosted publication jobs. Pull requests use CI only.
 4. After review set `FORMA_NUGET_PREVIEWS` to `true`. Only a normal push to `main` whose exact
    commit GitHub identifies as a merged pull request into `main` qualifies. Direct pushes,
@@ -66,10 +41,10 @@ the entire batch. Wait for indexing before retrying.
    eligible merges still validate. Disable the switch and cancel outstanding runs to pause previews.
 
 A numbered alpha, beta or rc base advances its last number and appends the Release workflow run
-number. For example, `0.1.0-alpha.2` on run 12 yields `0.1.0-alpha.3.12`. Rerunning the same run
+number. For example, `0.1.0-alpha.3` on run 12 yields `0.1.0-alpha.4.12`. Rerunning the same run
 keeps the version. The workflow updates only the build checkout. Keep the workflow identity
 and run counter intact. Select a higher version for the next deliberate tag, for example
-`0.1.0-alpha.4` or, after stable release review, `0.1.0`. After a stable release, set a new
+`0.1.0-alpha.5` or, after stable release review, `0.1.0`. After a stable release, set a new
 numbered prerelease base for the next development cycle.
 
 ## Validation and retry
@@ -197,10 +172,13 @@ when upgrading either library.
    matching PDBs, Source Link, license files and native architectures. Test clean package consumers.
 3. Configure a dedicated Zigrok Trusted Publishing policy for exactly the four IDs above, repository
    zigrok/Forma, workflow companions.yml and main-only reviewed environment nuget-companions-preview.
-   Use the same three approval variables as the main first registration. Record the full main SHA,
-   SHA-256 of SHA256SUMS and space-separated IDs verified absent. Allow new IDs only during registration.
+   Set `NUGET_USER` to the policy creator and require a reviewer. Set `APPROVED_COMMIT` to the
+   full main SHA, `APPROVED_CHECKSUM_SHA256` to the SHA-256 digest of SHA256SUMS and
+   `APPROVED_ABSENT_IDS` to the space-separated IDs verified absent. Allow new IDs only during
+   registration in this separate policy.
 4. Dispatch again with the successful validation run ID. Review the deployment. On interruption,
    wait for indexing and verify existing payloads before updating the absent list. Reuse the same
    artifact and commit. Verify public installs and symbol downloads, clear the approval variables
-   and restore versions-only permission. This workflow is limited to 0.1.0-alpha.3. Update its fixed
-   version and repeat review before any subsequent release.
+   and restore versions-only permission. This workflow handles registration and recovery for
+   0.1.0-alpha.3 only. Subsequent companion versions require a reviewed versions-only publishing
+   path for these four IDs.
