@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/release-operations.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/release-operations.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -160,6 +160,12 @@ numbered prerelease base for the next development cycle.</p>
 After building both native libraries, run <code>bash scripts/pack-release-packages.sh</code> and
 <code>bash scripts/verify-published-packages.sh VERSION &quot;$PWD/Artifacts/release-packages&quot;</code> with the
 actual package version. The latter uses a separate empty cache for each library and tool.</p>
+<p>The release pack checks the two tools and four build task packages with
+<code>scripts/check-authoring-notices.py</code>. When dependencies change, review the bundled assemblies,
+localized resources, MSBuild hosts and license texts against their upstream sources. Update
+<code>assets/authoring/Sources.md</code> and the matching package entries before reviewing new fingerprints
+in <code>scripts/authoring-notices.json</code>. The tool smoke tests use an isolated install and validate a
+sample view without SDL or OpenAL.</p>
 <p>Publication downloads the validated bundle, checks its hashes and exact manifest file set, and
 compares any existing primary packages by archive contents excluding the repository signature.
 A mismatch stops the batch. After an interrupted push, wait for indexing, then rerun failed jobs
@@ -234,7 +240,7 @@ disclosure level.</li>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -251,7 +257,7 @@ disclosure level.</li>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.3 · Development preview · 6db6246e033a · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.3 · Development preview · 009af7ca0f8d · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>
