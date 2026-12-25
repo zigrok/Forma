@@ -7,6 +7,7 @@ mkdir -p "$out"
 for rid in ios-arm64 iossimulator-arm64; do
   RID="$rid" bash native/ios/build.sh
 done
+python3 -B native/ios/font-notices.py Artifacts/ios
 for project in Testing Accessibility DynamicText Svg.ThorVG; do
   args=(-m:1 -c Release -p:FormaRuntime=MonoGame -o "$out")
   case "$project" in

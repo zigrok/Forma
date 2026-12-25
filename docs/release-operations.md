@@ -184,6 +184,12 @@ target .NET 10 for iOS 16 or later and select ios-arm64 or iossimulator-arm64. T
 matching static libraries. Retain the bundled notices and third-party licenses in distributed apps.
 Keep only one compatible MonoGame framework in the application.
 
+The iOS text package includes FreeType 2.14.3 and HarfBuzz 14.4.0 statically.
+This software is based in part on the work of the FreeType Team. The pack script collects
+embedded grants and component notices in `licenses/Font-components.txt` from both pinned
+source trees. Review the license files and update the notice digest in `scripts/companions.py`
+when upgrading either library.
+
 1. Use a clean macOS checkout with both pinned submodules, Xcode, .NET 10 with the iOS workload,
    Meson, CMake and Ninja. Run `bash scripts/pack-companions.sh`. It builds and links both Apple
    targets, validates all eight archives and exercises offline failure and recovery checks.

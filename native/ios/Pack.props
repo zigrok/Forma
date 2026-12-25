@@ -16,6 +16,7 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.DynamicText'">
     <None Include="$(_NativeRoot)/iphoneos/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/ios-arm64/" />
     <None Include="$(_NativeRoot)/iphonesimulator/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/iossimulator-arm64/" />
+    <None Include="$(_NativeRoot)/Font-components.txt" Pack="true" PackagePath="licenses/" />
     <None Include="$(_NativeRoot)/iphoneos/text/_deps/freetype-src/docs/FTL.TXT" Pack="true" PackagePath="licenses/FreeType.txt" />
     <None Include="$(_NativeRoot)/iphoneos/text/_deps/harfbuzz-src/COPYING" Pack="true" PackagePath="licenses/harfbuzz/" />
   </ItemGroup>

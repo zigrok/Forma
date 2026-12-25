@@ -55,6 +55,11 @@ class CompanionTests(unittest.TestCase):
                 self.publish()
         self.assertFalse(self.sent)
 
+    def test_changed_font_notices(self):
+        with patch("companions.FONT_NOTICES_SHA256", "0" * 64), self.assertRaisesRegex(ValueError, "font component"):
+            self.publish()
+        self.assertFalse(self.sent)
+
     def test_unexpected_archive(self):
         (self.folder / "extra.nupkg").touch()
         with self.assertRaises(ValueError):

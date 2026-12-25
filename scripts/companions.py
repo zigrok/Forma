@@ -18,10 +18,12 @@ NATIVE = {
 }
 ACCESS = "Forma.Accessibility.MonoGame"
 IDS = frozenset({ACCESS, "Forma.Testing.MonoGame", *NATIVE})
+FONT_NOTICES = "licenses/Font-components.txt"
+FONT_NOTICES_SHA256 = "18245a96c47b30ab888dab44b8715afac511e589301f0c1415043f8e46967867"
 LICENSES = {
     ACCESS: {"third-party/accesskit/LICENSE-" + key for key in ("APACHE", "MIT")} |
             {"third-party/accesskit/LICENSE.chromium", "runtimes/osx/native/libaccesskit.dylib"},
-    "Forma.DynamicText.MonoGame.iOS": {"licenses/FreeType.txt", "licenses/harfbuzz/COPYING",
+    "Forma.DynamicText.MonoGame.iOS": {FONT_NOTICES, "licenses/FreeType.txt", "licenses/harfbuzz/COPYING",
                                        "licenses/fonts/LICENSE.Inter.txt"},
     "Forma.Svg.ThorVG.MonoGame.iOS": {"licenses/thorvg/ThorVG.LICENSE/LICENSE"},
 }
@@ -37,7 +39,8 @@ def inventory(folder, commit):
         if not path.is_file() or path.is_symlink():
             raise ValueError(filename)
         release.check_identity(path, name, VERSION, commit)
-        members = set(release.contents(path))
+        contents = release.contents(path)
+        members = set(contents)
         symbols = filename.endswith(".snupkg")
         ext = ".pdb" if symbols else ".dll"
         tfm = "net10.0-ios26.0" if name in NATIVE else "net10.0"
@@ -57,6 +60,8 @@ def inventory(folder, commit):
             with zipfile.ZipFile(path) as package:
                 if not needed <= members or not all(package.getinfo(p).file_size for p in needed | static):
                     raise ValueError(f"Missing required files in {path}")
+                if FONT_NOTICES in needed and contents[FONT_NOTICES].hex() != FONT_NOTICES_SHA256:
+                    raise ValueError("Review iOS font component notices against the pinned sources")
                 spec = ET.fromstring(package.read(name + ".nuspec"))
                 dependencies = [(node.get("id"), node.get("version"))
                                 for node in spec.findall("./{*}metadata/{*}dependencies/{*}group/{*}dependency")]
