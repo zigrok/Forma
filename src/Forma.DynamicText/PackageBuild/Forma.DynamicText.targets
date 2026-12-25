@@ -6,4 +6,5 @@
     <Compile Include="$(MSBuildThisFileDirectory)Forma.DynamicText.PackageInitializer.cs.txt" Link="obj/Forma.DynamicText.PackageInitializer.cs" Visible="false" />
     <Content Include="$(MSBuildThisFileDirectory)assets/Inter_Regular.ttf" Link="Fonts/Forma.Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)ios/Native.targets" Condition="Exists('$(MSBuildThisFileDirectory)ios/Native.targets')" />
 </Project>

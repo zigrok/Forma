@@ -4,6 +4,7 @@
     <AssemblyName>Forma.Svg.ThorVG</AssemblyName>
     <RootNamespace>Forma</RootNamespace>
     <PackageId>Forma.Svg.ThorVG.$(FormaRuntime)</PackageId>
+    <PackageId Condition="'$(FormaIosPackage)' == 'true'">$(PackageId).iOS</PackageId>
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Optional bounded ThorVG runtime SVG backend for Forma.$(FormaRuntime).</Description>
     <PackageTags>forma;$(FormaRuntime);ui;svg;thorvg;graphics</PackageTags>

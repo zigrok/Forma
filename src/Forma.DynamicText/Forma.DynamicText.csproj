@@ -4,6 +4,7 @@
     <AssemblyName>Forma.DynamicText</AssemblyName>
     <RootNamespace>Forma</RootNamespace>
     <PackageId>Forma.DynamicText.$(FormaRuntime)</PackageId>
+    <PackageId Condition="'$(FormaIosPackage)' == 'true'">$(PackageId).iOS</PackageId>
     <VersionPrefix>$(FormaVersion)</VersionPrefix>
     <Description>Optional runtime font loading, shaping, and rasterization dependencies for Forma.$(FormaRuntime).</Description>
     <PackageTags>forma;$(FormaRuntime);ui;fonts;text-shaping</PackageTags>

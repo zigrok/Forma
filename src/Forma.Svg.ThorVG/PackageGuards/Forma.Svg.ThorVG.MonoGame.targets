@@ -13,4 +13,5 @@
     <Error Condition="'$(FormaSvgSkiaPackageReferenced)' == 'true'"
            Text="ThorVG and Skia SVG backend packages cannot be referenced by the same project." />
   </Target>
+  <Import Project="$(MSBuildThisFileDirectory)ios/Native.targets" Condition="Exists('$(MSBuildThisFileDirectory)ios/Native.targets')" />
 </Project>

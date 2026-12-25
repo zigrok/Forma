@@ -159,3 +159,35 @@ or OIDC policy may be compromised:
    `nuget-production` policy, and run a non-publishing Release dry run before re-enabling tags.
 5. Publish any correction under a new version and document the incident at the appropriate public
    disclosure level.
+
+## MonoGame companion packages for alpha.3
+
+The manual **Companion packages** workflow has its own allowlist and environment. It leaves the
+regular 22-package release unchanged. Publish it after Forma.MonoGame 0.1.0-alpha.3 is indexed.
+
+| Package | Intended use |
+| --- | --- |
+| Forma.Testing.MonoGame | Locator-based UI tests |
+| Forma.Accessibility.MonoGame | Desktop development with the macOS AccessKit bridge, without trimming or NativeAOT |
+| Forma.DynamicText.MonoGame.iOS | iOS static font backend in place of Forma.DynamicText.MonoGame |
+| Forma.Svg.ThorVG.MonoGame.iOS | iOS static SVG backend in place of Forma.Svg.ThorVG.MonoGame |
+
+Use the same version for all packages. The iOS executable must import the package build targets,
+target .NET 10 for iOS 16 or later and select ios-arm64 or iossimulator-arm64. The targets link the
+matching static libraries. Retain the bundled notices and third-party licenses in distributed apps.
+Keep only one compatible MonoGame framework in the application.
+
+1. Use a clean macOS checkout with both pinned submodules, Xcode, .NET 10 with the iOS workload,
+   Meson, CMake and Ninja. Run `bash scripts/pack-companions.sh`. It builds and links both Apple
+   targets, validates all eight archives and exercises offline failure and recovery checks.
+2. Dispatch from protected main with a blank run ID. Independently inspect the returned packages,
+   matching PDBs, Source Link, license files and native architectures. Test clean package consumers.
+3. Configure a dedicated Zigrok Trusted Publishing policy for exactly the four IDs above, repository
+   zigrok/Forma, workflow companions.yml and main-only reviewed environment nuget-companions-preview.
+   Use the same three approval variables as the main first registration. Record the full main SHA,
+   SHA-256 of SHA256SUMS and space-separated IDs verified absent. Allow new IDs only during registration.
+4. Dispatch again with the successful validation run ID. Review the deployment. On interruption,
+   wait for indexing and verify existing payloads before updating the absent list. Reuse the same
+   artifact and commit. Verify public installs and symbol downloads, clear the approval variables
+   and restore versions-only permission. This workflow is limited to 0.1.0-alpha.3. Update its fixed
+   version and repeat review before any subsequent release.
