@@ -19,6 +19,7 @@ source_dir="$artifacts_dir/source"
 cxx="${CXX:-c++}"
 sanitize="${THORVG_SANITIZE:-false}"
 if [[ "$host_os" == "Darwin" ]]; then
+    shared_flags+=(-Wl,-install_name,"@rpath/$library_name")
     export_flags=(-Wl,-exported_symbols_list,"$native_dir/exports-macos.txt")
 else
     export_flags=(-Wl,--version-script,"$native_dir/exports-linux.map")
@@ -91,6 +92,14 @@ fi
     -lforma_thorvg \
     -Wl,-rpath,"$rpath" \
     -o "$output_dir/forma_thorvg_smoke"
+
+if [[ "$host_os" == "Darwin" ]]; then
+    install_name="$(otool -D "$output_dir/$library_name" | tail -n 1)"
+    if [[ "$install_name" != "@rpath/$library_name" ]]; then
+        echo "ThorVG must use a relocatable install name." >&2
+        exit 1
+    fi
+fi
 
 "$output_dir/forma_thorvg_smoke"
 

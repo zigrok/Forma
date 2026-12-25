@@ -54,6 +54,7 @@ public sealed class CompileFormaViews : FormaBuildTask
     [Required] public ITaskItem[] Views { get; set; } = [];
     [Required] public string TargetAssembly { get; set; } = string.Empty;
     [Required] public string ProjectDirectory { get; set; } = string.Empty;
+    public bool PortablePdbName { get; set; }
     public string? TargetPdb { get; set; }
     public ITaskItem[] References { get; set; } = [];
     public bool ValidateOnly { get; set; }
@@ -95,11 +96,15 @@ public sealed class CompileFormaViews : FormaBuildTask
             }
             var writeSymbols = !string.IsNullOrWhiteSpace(TargetPdb) && File.Exists(TargetPdb);
             ViewAssemblyWriter.WriteWithRetry(
-                () => assembly.Write(TargetAssembly, new WriterParameters
+                () =>
                 {
-                    WriteSymbols = writeSymbols,
-                    SymbolWriterProvider = writeSymbols ? new PortablePdbWriterProvider() : null,
-                }),
+                    using var symbols = writeSymbols && PortablePdbName ? new PortableSymbols(TargetPdb!) : null;
+                    assembly.Write(TargetAssembly, new WriterParameters
+                    {
+                        WriteSymbols = writeSymbols,
+                        SymbolWriterProvider = symbols ?? (writeSymbols ? (ISymbolWriterProvider)new PortablePdbWriterProvider() : null),
+                    });
+                },
                 retrying: (attempt, delay, exception) => Log.LogMessage(
                     MessageImportance.Low,
                     $"Forma output is temporarily unavailable ({exception.Message}); retrying write after {delay.TotalMilliseconds:0} ms (attempt {attempt + 1}/{ViewAssemblyWriter.MaxAttempts})."));
@@ -115,6 +120,32 @@ public sealed class CompileFormaViews : FormaBuildTask
             Log.LogError("Forma", FormaDiagnosticCodes.Emission, null, TargetAssembly, 1, 1, 0, 0, exception.ToString());
             return false;
         }
+    }
+
+    // Cecil closes its input PDB inside Write, just before requesting the writer.
+    // Opening the same path earlier conflicts with that reader on Windows.
+    private sealed class PortableSymbols(string path) : ISymbolWriterProvider, IDisposable
+    {
+        private readonly PortablePdbWriterProvider provider = new();
+        private PortablePdbStream? output;
+
+        public ISymbolWriter GetSymbolWriter(ModuleDefinition module, string fileName)
+        {
+            output = new PortablePdbStream(path);
+            return provider.GetSymbolWriter(module, output);
+        }
+
+        public ISymbolWriter GetSymbolWriter(ModuleDefinition module, Stream stream) =>
+            provider.GetSymbolWriter(module, stream);
+
+        public void Dispose() => output?.Dispose();
+    }
+
+    // Cecil uses the stream name for the CodeView path. Keep the PDB beside the DLL
+    // without recording the build machine's intermediate directory.
+    private sealed class PortablePdbStream(string path) : FileStream(path, FileMode.Create, FileAccess.ReadWrite)
+    {
+        public override string Name => Path.GetFileName(base.Name);
     }
 
     private static void CompileDocument(ViewEmitter compiler, CecilTypeSystem typeSystem, ModuleDefinition module, string sourcePath, FormaLoweredDocument lowered, bool authoring)

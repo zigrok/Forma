@@ -5,9 +5,86 @@ description: Publish, verify, correct, and recover Forma releases on NuGet.org.
 
 # Release operations
 
-This runbook covers public Forma package releases. NuGet.org versions are immutable, so the release
-workflow treats creation of a `v*` tag as authorization to publish one already validated version.
-Ordinary branch pushes and manual workflow runs cannot publish.
+NuGet.org versions are immutable. Keep the existing `Forma.*` IDs under the Zigrok owner.
+Organization ownership does not establish a reserved prefix. Renaming packages would require a
+separate migration. The release manifest lists 20 libraries, two tools and six exclusions.
+Review new IDs for availability, ownership, dependency compatibility and licensing before enabling
+either publishing path.
+
+Routine publishing paths require every package ID to be in `REGISTERED_IDS` in `scripts/release.py`.
+The eight first registrations remain on hold. These are both runtime variants of HTML Build,
+HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
+a separate first registration process is approved, ownership is verified and the list is reviewed.
+A public version index confirms registration only. Verify the Zigrok owner separately.
+
+The publisher checks the manifest and bundle against an independent list of 22 packages and
+16 symbol packages. Registration approval cannot change that list. Before uploading anything,
+including symbols on a retry, the publisher checks every package against its NuGet version index.
+A new version must be absent from both the index and archive storage. A retry requires an indexed
+version with identical package contents. Missing or invalid indexes and conflicting results stop
+the entire batch. Wait for indexing before retrying.
+
+## One-time alpha.3 registration review
+
+1. Run Release manually on protected `main` with the validation run ID blank. Freeze the
+   successful run’s `packages-<attempt>` artifact for `0.1.0-alpha.3`. Independent QA checks
+   the 22 packages, 16 symbols, clean installs, runtime selection and native libraries.
+2. Verify the Zigrok owner, creator permissions, naming rights and version indexes. Obtain
+   approval for the commit, SHA256SUMS digest, exact remaining new IDs and possible partial
+   visibility. Configure the main-only `nuget-preview` environment with a required reviewer.
+   Set its `APPROVED_COMMIT`, `APPROVED_CHECKSUM_SHA256` and space-separated
+   `APPROVED_ABSENT_IDS` from the review. Keep routine preview publication disabled.
+3. Temporarily allow new packages and versions on the existing Zigrok preview policy for
+   these exact 22 names. Never use a wildcard. Only the eight names in `FIRST` may be new.
+   Run Release on the same main commit with the reviewed validation run ID. Review the
+   deployment before granting access. The job downloads the frozen files, obtains a
+   short-lived NuGet credential and checks the manifest, identities and hashes before writing.
+4. The publisher waits for both cores before uploading dependents and checks all indexed
+   payloads before sending symbols. On failure, reconcile indexes, ownership and payloads.
+   Retry only the same artifact after reviewing remaining absent IDs. Run
+   `python3 -B scripts/test-first-registration.py` to exercise offline safeguards.
+5. Restore versions-only scope and clear the approval variables after the attempt. Verify
+   public restores and symbols. Review the normal registration list separately before
+   enabling ongoing releases.
+
+## Merge previews
+
+1. Protect `main` with required reviews and passing CI. Review changes to release scripts,
+   workflows and the package manifest. Restrict the GitHub environment `nuget-preview` to the
+   branch `main` only. Keep `nuget-production` restricted to `v*` tags and protect tag creation.
+2. Configure separate [NuGet trusted publishing policies](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+   owned by Zigrok for `zigrok/Forma`, workflow `release.yml`, each bound to its own environment.
+   Set `NUGET_USER` to the NuGet profile name of the authorized policy creator.
+   Limit package scope to the approved IDs. Allow new IDs only for a reviewed first publication,
+   then limit scope to new versions. Check permission to publish symbols.
+3. Leave the repository variable `FORMA_NUGET_PREVIEWS` unset during review. Run Release manually with the validation run ID blank
+   for validation only, including on tags. Check artifact transfer between the self-hosted
+   native runners and GitHub-hosted publication jobs. Pull requests use CI only.
+4. After review set `FORMA_NUGET_PREVIEWS` to `true`. Only a normal push to `main` whose exact
+   commit GitHub identifies as a merged pull request into `main` qualifies. Direct pushes,
+   branch creation, force pushes and stable base versions skip previews. With the switch off,
+   eligible merges still validate. Disable the switch and cancel outstanding runs to pause previews.
+
+A numbered alpha, beta or rc base advances its last number and appends the Release workflow run
+number. For example, `0.1.0-alpha.2` on run 12 yields `0.1.0-alpha.3.12`. Rerunning the same run
+keeps the version. The workflow updates only the build checkout. Keep the workflow identity
+and run counter intact. Select a higher version for the next deliberate tag, for example
+`0.1.0-alpha.4` or, after stable release review, `0.1.0`. After a stable release, set a new
+numbered prerelease base for the next development cycle.
+
+## Validation and retry
+
+Run `python3 -B scripts/test-release.py` to exercise eligibility and retries without credentials.
+After building both native libraries, run `bash scripts/pack-release-packages.sh` and
+`bash scripts/verify-published-packages.sh VERSION "$PWD/Artifacts/release-packages"` with the
+actual package version. The latter uses a separate empty cache for each library and tool.
+
+Publication downloads the validated bundle, checks its hashes and exact manifest file set, and
+compares any existing primary packages by archive contents excluding the repository signature.
+A mismatch stops the batch. After an interrupted push, wait for indexing, then rerun failed jobs
+to reuse the original bundle. Only duplicate symbols tolerate conflicts. If the bundle is lost
+or contents differ, investigate and select a fresh version. Never move an existing tag.
+If indexing alone fails, rerun verification. Check symbol acceptance separately.
 
 ## Tagged release
 
@@ -34,7 +111,7 @@ Never overwrite an existing package version. If a published package is incorrect
 1. Stop further release automation and determine whether the defect affects one package or the
    shared peer version.
 2. Unlist every affected package through the Zigrok organization on NuGet.org. Unlist the complete
-   fourteen-package version when runtime pairing or shared-version integrity is uncertain.
+   manifest version when runtime pairing or shared-version integrity is uncertain.
 3. Add a prominent notice to the GitHub Release and release notes describing impact, affected
    package IDs, and the replacement version. Use a security advisory instead when disclosure must
    remain private until a fix is ready.
@@ -45,13 +122,13 @@ Never overwrite an existing package version. If a published package is incorrect
 
 ## Symbol packages
 
-The release manifest controls symbol publication. Tagged releases publish a `.snupkg` beside every
-package except entries that explicitly set `"symbols": false`; currently the two XAML build packages
-are the only exceptions. Symbol packages must come from the same validated artifact and version as
+The release manifest controls symbol publication. Both paths publish a `.snupkg` beside every
+package except entries that explicitly set `"symbols": false`; the HTML and XAML build packages and both
+tools are excluded. Symbol packages must come from the same validated artifact and version as
 their `.nupkg`.
 
 After publication, confirm NuGet.org accepts each expected symbol package and that Source Link points
-to the tagged `zigrok/Forma` revision. If a symbol package alone is rejected, retain the workflow log
+to the released `zigrok/Forma` revision. If a symbol package alone is rejected, retain the workflow log
 and correct its metadata. Push the matching validated `.snupkg` only when NuGet.org permits completing
 that existing version; otherwise publish the correction under a new package version.
 

@@ -101,6 +101,10 @@ for runtime in MonoGame FNA; do
       licenses/XamlX/LICENSE; do
       grep -Fxq "$required_entry" <<<"$entries"
     done
+    if [[ "$runtime" == MonoGame ]] && grep -Eiq 'dependency id="([^"]+\.)?MonoGame\.Framework(\.|")' <<<"$nuspec"; then
+      printf '%s must let the application select its MonoGame backend.\n' "$package_id" >&2
+      exit 1
+    fi
     grep -Fq 'dependency id="Mono.Cecil" version="0.11.6"' <<<"$nuspec"
     if grep -Eq 'dependency id="Forma\.[^"]*Compiler"' <<<"$nuspec"; then
       printf '%s must bundle its private compiler assemblies.\n' "$package_id" >&2

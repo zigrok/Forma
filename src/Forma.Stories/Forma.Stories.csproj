@@ -6,6 +6,7 @@
     <PackageTags>forma;$(FormaRuntime);ui;component-catalog;game-development</PackageTags>
     <PackageReadmeFile>stories.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
+    <FormaViewPortablePdbName>true</FormaViewPortablePdbName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <FormaHtmlBuildConfiguration Condition="'$(FormaHtmlBuildConfiguration)' == ''">Debug</FormaHtmlBuildConfiguration>
     <FormaHtmlBuildAssembly>$(MSBuildThisFileDirectory)../Forma.Html.Build/bin/$(FormaRuntime)/$(FormaHtmlBuildConfiguration)/$(TargetFramework)/Forma.Html.Build.dll</FormaHtmlBuildAssembly>

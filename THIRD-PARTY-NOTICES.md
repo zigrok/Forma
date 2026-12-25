@@ -55,11 +55,11 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 ## YamlDotNet
 
-The build-only `Forma.AssemblyInspector` tool uses YamlDotNet 16.3.0 to parse generated Docfx
+The build-only `Forma.AssemblyInspector` tool uses YamlDotNet 18.1.2 to parse generated Docfx
 metadata for documentation coverage and control-reference validation. It is not linked into Forma
 application or NuGet package output. YamlDotNet is distributed under the MIT License.
 
-Source: https://github.com/aaubry/YamlDotNet at `ae480660f4fb26f3eb0b41c1d1fcf21c0e9d9e73`
+Source: https://github.com/aaubry/YamlDotNet at `96e95091cd4f554fe0e6b5adfdd78032aed87272`
 
 Copyright (c) Antoine Aubry and contributors
 
