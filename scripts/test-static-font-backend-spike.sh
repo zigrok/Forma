@@ -14,7 +14,10 @@ for runtime_name in "${runtimes[@]}"; do
   backend_source="$repository_root/tests/Forma.StaticFontBackendSpike/PlatformDynamicTextBackend.cs"
   rm -rf "$repository_root/src/Forma.DynamicText/obj/$runtime_name" \
     "$repository_root/tests/Forma.StaticFontBackendSpike/obj/$runtime_name"
-  dotnet publish "$project" --configuration Release --runtime osx-arm64 --self-contained true \
+  # DynamicText and the SDK's transitive reference can build Forma with
+  # distinct global properties but the same External output directory.
+  # Serialize this small graph so both nodes never write Forma.deps.json together.
+  dotnet publish "$project" -m:1 -p:BuildInParallel=false --configuration Release --runtime osx-arm64 --self-contained true \
     -p:FormaRuntime="$runtime_name" -p:FormaDynamicTextBackend=External \
     -p:FormaDynamicTextBackendSource="$backend_source" \
     -p:PublishAot=true -p:EnableAotAnalyzer=true \
