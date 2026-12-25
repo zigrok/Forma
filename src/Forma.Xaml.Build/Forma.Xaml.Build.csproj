@@ -45,4 +45,5 @@
     <None Include="$(TargetDir)MonoGame.Framework.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'MonoGame'" />
     <None Include="$(TargetDir)FNA.NET.dll" Pack="true" PackagePath="tools/net10.0/" Condition="'$(FormaRuntime)' == 'FNA'" />
   </ItemGroup>
+  <Import Project="../../assets/authoring/Notices.props" />
 </Project>

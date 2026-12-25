@@ -1,0 +1,26 @@
+{
+  "Forma.Html.Build.FNA": {
+    "assemblies": "7eaa81d66553ec70556030d12aeb51b4344901c7b487eb788b9a682a75a0e750",
+    "licenses": "412b1bfeaf52efd543ef3c2f20dd9ea849fa7c6d10e43f5b51be2128cc26f912"
+  },
+  "Forma.Html.Build.MonoGame": {
+    "assemblies": "b0b2dd42dd70b3a059f23cb92e42553438440f21d4211c5c62187f1a751848df",
+    "licenses": "406d6228c92332334b208b98e09b074b146572db81e9bf14d2fcf56f9eb003e0"
+  },
+  "Forma.Html.Tool": {
+    "assemblies": "0c993c9a95067ab6e0b0d3efc3a00b77584ca12033043faa28852738a000158b",
+    "licenses": "a76fb908ef4b5566b40765733cb3bb12210ca7c3ed331841875e92ba373953b7"
+  },
+  "Forma.Xaml.Build.FNA": {
+    "assemblies": "ae9074fae84916c7a8d9d3f5359c99889e9f73db7cde9e317005f59adf7870c4",
+    "licenses": "af8bb1523c39c9cc21ae6d7ca75ec1484e2ac0e852f280ac794e90ac2be0eee1"
+  },
+  "Forma.Xaml.Build.MonoGame": {
+    "assemblies": "df95679beb427c75521c6373dc0fdd76c96bf16b403d4b3734cf3892d15f5393",
+    "licenses": "cf474d95291bc5e81dcc6b1278b60d50a1409ff79513b2f4a495ed457876f8e9"
+  },
+  "Forma.Xaml.Tool": {
+    "assemblies": "036b495017fc6dd850157b1ad3be223346a57d37f48d34277b80099a84c84926",
+    "licenses": "4fa8e69f2b8768dece3d43e281f86e2679756a35563b9cff1dd961eb346796fc"
+  }
+}

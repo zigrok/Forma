@@ -42,4 +42,5 @@
     <None Include="../../external/XamlX/LICENSE" Pack="true" PackagePath="licenses/XamlX/" />
   </ItemGroup>
 
+  <Import Project="../../assets/authoring/Notices.props" />
 </Project>

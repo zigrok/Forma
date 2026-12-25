@@ -65,6 +65,14 @@ class FirstRegistration(unittest.TestCase):
         with patch("subprocess.check_output", return_value="\n403"), self.assertRaises(ValueError):
             batch.wait_for_index("Forma.FNA")
 
+    @patch("time.sleep")
+    def test_six_minute_index_delay_only_retries_reads(self, sleep):
+        responses = ["\n404"] * 24 + ['{"versions":["0.1.0-alpha.3"]}\n200']
+        with patch("subprocess.check_output", side_effect=responses):
+            batch.wait_for_index("Forma.FNA")
+        self.assertEqual(sleep.call_count, 24)
+        self.send.assert_not_called()
+
     def test_scopes_order_and_retry(self):
         self.run_batch()
         calls = self.send.call_args_list
