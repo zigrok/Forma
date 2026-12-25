@@ -1,0 +1,41 @@
+<Project>
+  <!-- The tools validate files and delegate rendering to the preview host.
+       They never initialize a window or an audio device. -->
+  <ItemGroup Condition="'$(PackAsTool)' == 'true' and '$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''">
+    <PackageReference Include="MonoGame.Library.OpenAL" Version="1.24.3.4" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="MonoGame.Library.SDL" Version="2.32.10.2" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Cecil.txt;$(MSBuildThisFileDirectory)Sources.md"
+          Pack="true" PackagePath="licenses/authoring/" />
+    <None Include="$(MSBuildThisFileDirectory)../theme-icons/LICENSE.Godot.txt" Pack="true" PackagePath="licenses/theme-icons/" />
+    <None Include="$(MSBuildThisFileDirectory)AngleSharp.txt" Pack="true" PackagePath="licenses/authoring/"
+          Condition="'$(MSBuildProjectName)' == 'Forma.Html.Build' or '$(MSBuildProjectName)' == 'Forma.Html.Tool'" />
+    <None Include="$(MSBuildThisFileDirectory)MonoGame.txt;$(MSBuildThisFileDirectory)MonoGame.Notices.txt"
+          Pack="true" PackagePath="licenses/authoring/" Condition="'$(FormaRuntime)' == 'MonoGame'" />
+    <None Include="$(NuGetPackageRoot)/fna.net/$(FnaVersion)/LICENSE" Pack="true" PackagePath="licenses/authoring/FNA/"
+          Condition="'$(FormaRuntime)' == 'FNA' and '$(FnaProjectPath)' == ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PackAsTool)' == 'true'">
+    <None Include="$(NuGetPackageRoot)/clipper2/$(Clipper2Version)/License.txt"
+          Pack="true" PackagePath="licenses/geometry/Clipper2.LICENSE.txt" />
+    <None Include="$(NuGetPackageRoot)/nvorbis/0.10.4/LICENSE" Pack="true" PackagePath="licenses/authoring/NVorbis/"
+          Condition="'$(FormaRuntime)' == 'MonoGame' and '$(MonoGameProjectPath)' == ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.Xaml.Tool'">
+    <None Include="$(MSBuildThisFileDirectory)BuildLocator.txt;$(MSBuildThisFileDirectory)Humanizer.txt;$(MSBuildThisFileDirectory)MSBuild.txt;$(MSBuildThisFileDirectory)Roslyn.txt"
+          Pack="true" PackagePath="licenses/authoring/" />
+    <None Include="$(NuGetPackageRoot)/newtonsoft.json/13.0.3/LICENSE.md" Pack="true" PackagePath="licenses/authoring/Newtonsoft.Json.md" />
+    <None Include="$(NuGetPackageRoot)/microsoft.codeanalysis.common/4.14.0/ThirdPartyNotices.rtf"
+          Pack="true" PackagePath="licenses/authoring/Roslyn.Notices.rtf" />
+    <None Include="$(NuGetPackageRoot)/microsoft.net.stringtools/17.14.28/notices/THIRDPARTYNOTICES.txt"
+          Pack="true" PackagePath="licenses/authoring/MSBuild.Notices.txt" />
+    <None Include="$(NuGetPackageRoot)/microsoft.extensions.logging/9.0.0/LICENSE.TXT"
+          Pack="true" PackagePath="licenses/authoring/DotNet.txt" />
+    <None Include="$(NuGetPackageRoot)/microsoft.extensions.logging/9.0.0/THIRD-PARTY-NOTICES.TXT"
+          Pack="true" PackagePath="licenses/authoring/DotNet9.Notices.txt" />
+    <None Include="$(NuGetPackageRoot)/system.security.cryptography.xml/10.0.16/THIRD-PARTY-NOTICES.TXT"
+          Pack="true" PackagePath="licenses/authoring/DotNet10.Notices.txt" />
+  </ItemGroup>
+</Project>
