@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "channel": "dev",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "maturity": "Development preview",
-  "revision": "3f5e74bb33e7bf38b01848dcf6420980b98fae71"
+  "revision": "6db6246e033a50d32441ae0627b6485001e897d4"
 }

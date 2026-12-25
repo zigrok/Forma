@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/release-operations.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/release-operations.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -92,9 +92,80 @@
         <article data-uid="">
 <h1 id="release-operations">Release operations</h1>
 
-<p>This runbook covers public Forma package releases. NuGet.org versions are immutable, so the release
-workflow treats creation of a <code>v*</code> tag as authorization to publish one already validated version.
-Ordinary branch pushes and manual workflow runs cannot publish.</p>
+<p>NuGet.org versions are immutable. Keep the existing <code>Forma.*</code> IDs under the Zigrok owner.
+Organization ownership does not establish a reserved prefix. Renaming packages would require a
+separate migration. The release manifest lists 20 libraries, two tools and six exclusions.
+Review new IDs for availability, ownership, dependency compatibility and licensing before enabling
+either publishing path.</p>
+<p>Routine publishing paths require every package ID to be in <code>REGISTERED_IDS</code> in <code>scripts/release.py</code>.
+The eight first registrations remain on hold. These are both runtime variants of HTML Build,
+HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
+a separate first registration process is approved, ownership is verified and the list is reviewed.
+A public version index confirms registration only. Verify the Zigrok owner separately.</p>
+<p>The publisher checks the manifest and bundle against an independent list of 22 packages and
+16 symbol packages. Registration approval cannot change that list. Before uploading anything,
+including symbols on a retry, the publisher checks every package against its NuGet version index.
+A new version must be absent from both the index and archive storage. A retry requires an indexed
+version with identical package contents. Missing or invalid indexes and conflicting results stop
+the entire batch. Wait for indexing before retrying.</p>
+<h2 id="one-time-alpha3-registration-review">One-time alpha.3 registration review</h2>
+<ol>
+<li>Run Release manually on protected <code>main</code> with the validation run ID blank. Freeze the
+successful run’s <code>packages-&lt;attempt&gt;</code> artifact for <code>0.1.0-alpha.3</code>. Independent QA checks
+the 22 packages, 16 symbols, clean installs, runtime selection and native libraries.</li>
+<li>Verify the Zigrok owner, creator permissions, naming rights and version indexes. Obtain
+approval for the commit, SHA256SUMS digest, exact remaining new IDs and possible partial
+visibility. Configure the main-only <code>nuget-preview</code> environment with a required reviewer.
+Set its <code>APPROVED_COMMIT</code>, <code>APPROVED_CHECKSUM_SHA256</code> and space-separated
+<code>APPROVED_ABSENT_IDS</code> from the review. Keep routine preview publication disabled.</li>
+<li>Temporarily allow new packages and versions on the existing Zigrok preview policy for
+these exact 22 names. Never use a wildcard. Only the eight names in <code>FIRST</code> may be new.
+Run Release on the same main commit with the reviewed validation run ID. Review the
+deployment before granting access. The job downloads the frozen files, obtains a
+short-lived NuGet credential and checks the manifest, identities and hashes before writing.</li>
+<li>The publisher waits for both cores before uploading dependents and checks all indexed
+payloads before sending symbols. On failure, reconcile indexes, ownership and payloads.
+Retry only the same artifact after reviewing remaining absent IDs. Run
+<code>python3 -B scripts/test-first-registration.py</code> to exercise offline safeguards.</li>
+<li>Restore versions-only scope and clear the approval variables after the attempt. Verify
+public restores and symbols. Review the normal registration list separately before
+enabling ongoing releases.</li>
+</ol>
+<h2 id="merge-previews">Merge previews</h2>
+<ol>
+<li>Protect <code>main</code> with required reviews and passing CI. Review changes to release scripts,
+workflows and the package manifest. Restrict the GitHub environment <code>nuget-preview</code> to the
+branch <code>main</code> only. Keep <code>nuget-production</code> restricted to <code>v*</code> tags and protect tag creation.</li>
+<li>Configure separate <a href="https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing">NuGet trusted publishing policies</a>
+owned by Zigrok for <code>zigrok/Forma</code>, workflow <code>release.yml</code>, each bound to its own environment.
+Set <code>NUGET_USER</code> to the NuGet profile name of the authorized policy creator.
+Limit package scope to the approved IDs. Allow new IDs only for a reviewed first publication,
+then limit scope to new versions. Check permission to publish symbols.</li>
+<li>Leave the repository variable <code>FORMA_NUGET_PREVIEWS</code> unset during review. Run Release manually with the validation run ID blank
+for validation only, including on tags. Check artifact transfer between the self-hosted
+native runners and GitHub-hosted publication jobs. Pull requests use CI only.</li>
+<li>After review set <code>FORMA_NUGET_PREVIEWS</code> to <code>true</code>. Only a normal push to <code>main</code> whose exact
+commit GitHub identifies as a merged pull request into <code>main</code> qualifies. Direct pushes,
+branch creation, force pushes and stable base versions skip previews. With the switch off,
+eligible merges still validate. Disable the switch and cancel outstanding runs to pause previews.</li>
+</ol>
+<p>A numbered alpha, beta or rc base advances its last number and appends the Release workflow run
+number. For example, <code>0.1.0-alpha.2</code> on run 12 yields <code>0.1.0-alpha.3.12</code>. Rerunning the same run
+keeps the version. The workflow updates only the build checkout. Keep the workflow identity
+and run counter intact. Select a higher version for the next deliberate tag, for example
+<code>0.1.0-alpha.4</code> or, after stable release review, <code>0.1.0</code>. After a stable release, set a new
+numbered prerelease base for the next development cycle.</p>
+<h2 id="validation-and-retry">Validation and retry</h2>
+<p>Run <code>python3 -B scripts/test-release.py</code> to exercise eligibility and retries without credentials.
+After building both native libraries, run <code>bash scripts/pack-release-packages.sh</code> and
+<code>bash scripts/verify-published-packages.sh VERSION &quot;$PWD/Artifacts/release-packages&quot;</code> with the
+actual package version. The latter uses a separate empty cache for each library and tool.</p>
+<p>Publication downloads the validated bundle, checks its hashes and exact manifest file set, and
+compares any existing primary packages by archive contents excluding the repository signature.
+A mismatch stops the batch. After an interrupted push, wait for indexing, then rerun failed jobs
+to reuse the original bundle. Only duplicate symbols tolerate conflicts. If the bundle is lost
+or contents differ, investigate and select a fresh version. Never move an existing tag.
+If indexing alone fails, rerun verification. Check symbol acceptance separately.</p>
 <h2 id="tagged-release">Tagged release</h2>
 <p>Before creating a tag:</p>
 <ol>
@@ -117,7 +188,7 @@ GitHub Release. A failed verification must prevent GitHub Release creation.</p>
 <li>Stop further release automation and determine whether the defect affects one package or the
 shared peer version.</li>
 <li>Unlist every affected package through the Zigrok organization on NuGet.org. Unlist the complete
-fourteen-package version when runtime pairing or shared-version integrity is uncertain.</li>
+manifest version when runtime pairing or shared-version integrity is uncertain.</li>
 <li>Add a prominent notice to the GitHub Release and release notes describing impact, affected
 package IDs, and the replacement version. Use a security advisory instead when disclosure must
 remain private until a fix is ready.</li>
@@ -127,12 +198,12 @@ tag. Do not reuse or move the old tag.</li>
 policy or legal requirements.</li>
 </ol>
 <h2 id="symbol-packages">Symbol packages</h2>
-<p>The release manifest controls symbol publication. Tagged releases publish a <code>.snupkg</code> beside every
-package except entries that explicitly set <code>&quot;symbols&quot;: false</code>; currently the two XAML build packages
-are the only exceptions. Symbol packages must come from the same validated artifact and version as
+<p>The release manifest controls symbol publication. Both paths publish a <code>.snupkg</code> beside every
+package except entries that explicitly set <code>&quot;symbols&quot;: false</code>; the HTML and XAML build packages and both
+tools are excluded. Symbol packages must come from the same validated artifact and version as
 their <code>.nupkg</code>.</p>
 <p>After publication, confirm NuGet.org accepts each expected symbol package and that Source Link points
-to the tagged <code>zigrok/Forma</code> revision. If a symbol package alone is rejected, retain the workflow log
+to the released <code>zigrok/Forma</code> revision. If a symbol package alone is rejected, retain the workflow log
 and correct its metadata. Push the matching validated <code>.snupkg</code> only when NuGet.org permits completing
 that existing version; otherwise publish the correction under a new package version.</p>
 <h2 id="ownership-and-account-recovery">Ownership and account recovery</h2>
@@ -163,7 +234,7 @@ disclosure level.</li>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -180,7 +251,7 @@ disclosure level.</li>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 3f5e74bb33e7 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.3 · Development preview · 6db6246e033a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

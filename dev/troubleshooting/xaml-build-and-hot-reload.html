@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/troubleshooting/xaml-build-and-hot-reload.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/troubleshooting/xaml-build-and-hot-reload.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -92,6 +92,12 @@
         <article data-uid="">
 <h1 id="troubleshoot-xaml-build-and-hot-reload">Troubleshoot XAML build and hot reload</h1>
 
+<h2 id="select-a-monogame-backend">Select a MonoGame backend</h2>
+<p>The HTML and XAML hot reload packages use the application's MonoGame backend.
+If you relied on XAML hot reload to install DesktopGL, add a direct package reference to
+<code>MonoGame.Framework.DesktopGL</code> version <code>3.8.5</code>. If your application already selects a compatible
+backend, keep that single reference. Check the output for a single <code>MonoGame.Framework.dll</code>
+from the selected package.</p>
 <h2 id="start-with-the-first-fxaml-diagnostic">Start with the first <code>FXAML</code> diagnostic</h2>
 <p>Forma reports stable <code>FXAML</code> codes with a project-relative path and one-based line and column.
 Later messages can be consequences of the first invalid type, member, resource, binding, selector,
@@ -130,7 +136,7 @@ FORMA_RUNTIME=FNA bash scripts/check-quick-start.sh
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/3f5e74bb33e7bf38b01848dcf6420980b98fae71/docs/troubleshooting/xaml-build-and-hot-reload.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/6db6246e033a50d32441ae0627b6485001e897d4/docs/troubleshooting/xaml-build-and-hot-reload.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -147,7 +153,7 @@ FORMA_RUNTIME=FNA bash scripts/check-quick-start.sh
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.2 · Development preview · 3f5e74bb33e7 · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.3 · Development preview · 6db6246e033a · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>
