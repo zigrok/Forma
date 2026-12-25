@@ -79,6 +79,8 @@ if ! diff -u "$expected_paths" "$actual_paths"; then
   exit 1
 fi
 
+python3 -B "$repository_root/scripts/check-authoring-notices.py" "$output_root" "$version"
+
 while IFS=$'\t' read -r _ _ package_id; do
   package_path="$output_root/$package_id.$version.nupkg"
   nuspec="$(unzip -p "$package_path" "$package_id.nuspec")"
@@ -134,6 +136,13 @@ while IFS=$'\t' read -r package_id command; do
     NUGET_PACKAGES="$tool_root/packages" dotnet tool install "$package_id" \
       --tool-path "$tool_root" --version "$version" --configfile "$tool_root/NuGet.config" --add-source "$output_root"
     "$tool_root/$command" --help >/dev/null
+    if [[ "$command" == forma-html ]]; then
+      printf '<div><button>Confirm</button></div>\n' > "$tool_root/Test.html"
+      "$tool_root/$command" validate "$tool_root/Test.html"
+    else
+      printf '<Container xmlns="https://forma.dev/xaml"><Button Text="Confirm" /></Container>\n' > "$tool_root/Test.xaml"
+      "$tool_root/$command" validate "$tool_root/Test.xaml"
+    fi
   fi
 done < <(jq -r '.tools[] | [.id, .command] | @tsv' "$manifest_path")
 

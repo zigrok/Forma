@@ -79,6 +79,13 @@ After building both native libraries, run `bash scripts/pack-release-packages.sh
 `bash scripts/verify-published-packages.sh VERSION "$PWD/Artifacts/release-packages"` with the
 actual package version. The latter uses a separate empty cache for each library and tool.
 
+The release pack checks the two tools and four build task packages with
+`scripts/check-authoring-notices.py`. When dependencies change, review the bundled assemblies,
+localized resources, MSBuild hosts and license texts against their upstream sources. Update
+`assets/authoring/Sources.md` and the matching package entries before reviewing new fingerprints
+in `scripts/authoring-notices.json`. The tool smoke tests use an isolated install and validate a
+sample view without SDL or OpenAL.
+
 Publication downloads the validated bundle, checks its hashes and exact manifest file set, and
 compares any existing primary packages by archive contents excluding the repository signature.
 A mismatch stops the batch. After an interrupted push, wait for indexing, then rerun failed jobs

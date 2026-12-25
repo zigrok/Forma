@@ -61,7 +61,8 @@ def require_absent(name):
 def wait_for_index(name):
     # Only poll reads after an acknowledged push. Never retry a write here.
     base = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}"
-    for attempt in range(21):
+    # Indexing can exceed five minutes. Allow ten minutes of polling per package.
+    for attempt in range(41):
         if attempt:
             time.sleep(15)
         response = subprocess.check_output(
