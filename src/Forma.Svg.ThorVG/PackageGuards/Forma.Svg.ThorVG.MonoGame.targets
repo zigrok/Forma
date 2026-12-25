@@ -2,7 +2,7 @@
   <PropertyGroup>
     <FormaSvgThorvgMonoGamePackageReferenced>true</FormaSvgThorvgMonoGamePackageReferenced>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)ios/Native.targets') or '$(OutputType)' == 'Exe'">
     <Compile Include="$(MSBuildThisFileDirectory)Forma.Svg.ThorVG.PackageInitializer.cs.txt" Link="obj/Forma.Svg.ThorVG.PackageInitializer.cs" Visible="false" />
   </ItemGroup>
   <Target Name="ValidateFormaSvgThorvgMonoGamePackageGraph" BeforeTargets="ResolveReferences">

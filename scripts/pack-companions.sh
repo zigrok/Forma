@@ -17,3 +17,4 @@ done
 export GITHUB_SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 python3 -B scripts/companions.py validate
 python3 -B scripts/test-companions.py
+bash scripts/test-ios-companions.sh

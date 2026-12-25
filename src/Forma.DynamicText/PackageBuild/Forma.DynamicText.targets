@@ -2,7 +2,7 @@
   <PropertyGroup>
     <FormaDynamicTextDefaultEnabled Condition="'$(FormaDynamicTextDefaultEnabled)' == ''">true</FormaDynamicTextDefaultEnabled>
   </PropertyGroup>
-  <ItemGroup Condition="'$(FormaDynamicTextDefaultEnabled)' == 'true'">
+  <ItemGroup Condition="'$(FormaDynamicTextDefaultEnabled)' == 'true' and (!Exists('$(MSBuildThisFileDirectory)ios/Native.targets') or '$(OutputType)' == 'Exe')">
     <Compile Include="$(MSBuildThisFileDirectory)Forma.DynamicText.PackageInitializer.cs.txt" Link="obj/Forma.DynamicText.PackageInitializer.cs" Visible="false" />
     <Content Include="$(MSBuildThisFileDirectory)assets/Inter_Regular.ttf" Link="Fonts/Forma.Inter_Regular.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
