@@ -2,7 +2,7 @@
   <PropertyGroup>
     <FormaSvgThorvgMonoGamePackageReferenced>true</FormaSvgThorvgMonoGamePackageReferenced>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)ios/Native.targets') or '$(OutputType)' == 'Exe'">
     <Compile Include="$(MSBuildThisFileDirectory)Forma.Svg.ThorVG.PackageInitializer.cs.txt" Link="obj/Forma.Svg.ThorVG.PackageInitializer.cs" Visible="false" />
   </ItemGroup>
   <Target Name="ValidateFormaSvgThorvgMonoGamePackageGraph" BeforeTargets="ResolveReferences">
@@ -13,4 +13,5 @@
     <Error Condition="'$(FormaSvgSkiaPackageReferenced)' == 'true'"
            Text="ThorVG and Skia SVG backend packages cannot be referenced by the same project." />
   </Target>
+  <Import Project="$(MSBuildThisFileDirectory)ios/Native.targets" Condition="Exists('$(MSBuildThisFileDirectory)ios/Native.targets')" />
 </Project>

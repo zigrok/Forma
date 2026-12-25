@@ -4,6 +4,9 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/forma-authoring-consumers.XXXXXX")"
 trap 'result=$?; if [[ "$result" == 0 ]]; then rm -rf "$scratch"; else printf "Authoring test artifacts: %s\n" "$scratch" >&2; fi' EXIT
+# Isolated consumers are outside the checkout. Keep the same SDK selection
+# even on images with multiple major SDK versions installed.
+cp "$repo/global.json" "$scratch/global.json"
 feed="${1:-$scratch/feed}"
 version="$(sed -nE 's/.*<FormaVersion>([^<]+)<\/FormaVersion>.*/\1/p' "$repo/Directory.Build.props")"
 native="${FORMA_AUTHORING_AOT:-false}"
@@ -203,6 +206,17 @@ CODE
     (
         cd "$project"
         export NUGET_PACKAGES="$packages"
+        # Ephemeral runners discard the scratch directory after a failed step.
+        report_failure() {
+            local result=$? log
+            if (( result != 0 )); then
+                for log in debug.log release.log native.log; do
+                    if [[ -f "$log" ]]; then tail -n 60 "$log" >&2; fi
+                done
+            fi
+            exit "$result"
+        }
+        trap report_failure EXIT
         export SDL_VIDEODRIVER=offscreen
         dotnet run -m:1 --configuration Debug >debug.log 2>&1
         grep -q 'compiled views passed' debug.log

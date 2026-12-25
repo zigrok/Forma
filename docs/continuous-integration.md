@@ -1,6 +1,9 @@
 # Continuous integration runners
 
-The `CI` workflow targets the self-hosted fleet directly through `runs-on`.
+The public `CI` workflow runs independent Linux builds on standard GitHub-hosted
+Ubuntu runners. This keeps restores, package builds and Xvfb tests off the disk
+shared by the Windows VM and the Linux Vulkan runner. Required check names
+stay the same across runner changes.
 Run reviewed public fork contributions from a maintainer-owned branch so the
 jobs have an eligible runner.
 
@@ -8,14 +11,14 @@ jobs have an eligible runner.
 
 | Job | Runner labels | Notes |
 | --- | --- | --- |
-| `lint` | `self-hosted, Linux, X64, yiazmat-linux-x64-emulated` | Compliance, timing-report tests, and deterministic icons. |
-| `parity` | `self-hosted, Linux, X64, yiazmat-linux-x64-emulated` | Runtime parity builds and public API review. |
-| `runtime` (`ubuntu-latest` legs) | `self-hosted, Linux, X64, yiazmat-linux-x64-native` | Native x64 Linux server. |
+| `lint` | `ubuntu-24.04` | Compliance, timing-report tests, and deterministic icons. |
+| `parity` | `ubuntu-24.04` | Runtime parity builds and public API review. |
+| `runtime` (`ubuntu-latest` legs) | `ubuntu-24.04` | Separate native x64 VM for each runtime. |
 | `runtime` (`macos-latest` legs) | `self-hosted, macOS, ARM64` | Native arm64 macOS. |
 | `runtime` (`windows-latest` legs) | `self-hosted, Windows, X64` | Windows VM runs MonoGame WindowsDX and FNA. |
 | `thorvg-linux` | `self-hosted, Linux, X64, yiazmat-linux-x64-native` | ThorVG adapter and its software Vulkan tests. |
 | `thorvg-macos`, `nativeaot`, `html-fidelity` | `self-hosted, macOS, ARM64` | Native arm64 macOS. |
-| `package-consumers` | `self-hosted, Linux, X64, yiazmat-linux-x64-native` | Builds and inspects the shipped packages. |
+| `package-consumers` | `ubuntu-24.04` | Builds and inspects the shipped packages. |
 
 The desktop Vulkan smoke needs a compatible display. MonoGame DesktopVK aborts
 on the fleet's llvmpipe/Xvfb setup. The native Linux ThorVG job exercises the

@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup Condition="'$(OutputType)' == 'Exe' and '$(RuntimeIdentifier)' != ''">
+    <NativeReference Include="$(MSBuildThisFileDirectory)$(RuntimeIdentifier)/*.a" Kind="Static" ForceLoad="true" IsCxx="true" />
+  </ItemGroup>
+  <Target Name="CheckFormaIosRuntime" BeforeTargets="PrepareForBuild" Condition="'$(OutputType)' == 'Exe' and '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(RuntimeIdentifier)' != 'ios-arm64' and '$(RuntimeIdentifier)' != 'iossimulator-arm64'"
+           Text="Forma iOS requires ios-arm64 or iossimulator-arm64." />
+  </Target>
+</Project>

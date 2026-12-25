@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Forma.DynamicText' or '$(MSBuildProjectName)' == 'Forma.Svg.ThorVG'">
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
+    <BaseIntermediateOutputPath>obj/MonoGame/iOS/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/MonoGame/iOS/</BaseOutputPath>
+    <FormaDynamicTextBackend>External</FormaDynamicTextBackend>
+    <FormaDynamicTextBackendSource>$(MSBuildProjectDirectory)/Browser/BrowserDynamicTextBackend.cs</FormaDynamicTextBackendSource>
+    <FormaThorvgStaticLink>true</FormaThorvgStaticLink>
+    <FormaIosPackage>true</FormaIosPackage>
+    <_NativeRoot>$(MSBuildThisFileDirectory)../../Artifacts/ios</_NativeRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FormaIosPackage)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)Native.targets" Pack="true" PackagePath="buildTransitive/ios/" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.DynamicText'">
+    <None Include="$(_NativeRoot)/iphoneos/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/ios-arm64/" />
+    <None Include="$(_NativeRoot)/iphonesimulator/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/iossimulator-arm64/" />
+    <None Include="$(_NativeRoot)/Font-components.txt" Pack="true" PackagePath="licenses/" />
+    <None Include="$(_NativeRoot)/iphoneos/text/_deps/freetype-src/docs/FTL.TXT" Pack="true" PackagePath="licenses/FreeType.txt" />
+    <None Include="$(_NativeRoot)/iphoneos/text/_deps/harfbuzz-src/COPYING" Pack="true" PackagePath="licenses/harfbuzz/" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.Svg.ThorVG'">
+    <None Include="$(_NativeRoot)/iphoneos/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/ios/ios-arm64/" />
+    <None Include="$(_NativeRoot)/iphonesimulator/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/ios/iossimulator-arm64/" />
+  </ItemGroup>
+</Project>

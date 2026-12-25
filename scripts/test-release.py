@@ -17,6 +17,7 @@ class Policy(unittest.TestCase):
         tag = "refs/tags/v" + base
         cases = [
             ("pull_request", main, True, True, "skip"),
+            ("workflow_dispatch", main, True, True, "validate"),
             ("workflow_dispatch", tag, True, True, "validate"),
             ("push", main, False, True, "skip"),
             ("push", "refs/heads/topic", True, True, "skip"),
@@ -125,29 +126,23 @@ class Policy(unittest.TestCase):
             with patch.dict(os.environ, GITHUB_SHA="wrong"):
                 with self.assertRaises(ValueError):
                     release.publish(version)
-            held = set(files.values()) - release.REGISTERED_IDS
-            self.assertEqual(held, {
-                "Forma.Html.Build.MonoGame", "Forma.Html.Build.FNA",
-                "Forma.Html.HotReload.MonoGame", "Forma.Html.HotReload.FNA",
-                "Forma.Stories.MonoGame", "Forma.Stories.FNA",
-                "Forma.Html.Tool", "Forma.Xaml.Tool",
-            })
-            with self.assertRaisesRegex(ValueError, "Registration review required"):
+            self.assertEqual(release.REGISTERED_IDS, set(files.values()))
+            with patch.object(release, "REGISTERED_IDS", release.REGISTERED_IDS - {"Forma.Xaml.Tool"}), \
+                    self.assertRaisesRegex(ValueError, "Registration review required: Forma.Xaml.Tool"):
                 release.publish(version)
             existing.assert_not_called()
             push.assert_not_called()
-            with patch.object(release, "REGISTERED_IDS", frozenset(files.values())):
-                existing.side_effect = [False, ValueError("different")]
-                with self.assertRaises(ValueError):
-                    release.publish(version)
-                push.assert_not_called()
-                existing.side_effect = [True] + [False] * 21
-                push.return_value.returncode = 0
+            existing.side_effect = [False, ValueError("different")]
+            with self.assertRaises(ValueError):
                 release.publish(version)
-                self.assertEqual(push.call_count, 37)
-                for call in push.call_args_list:
-                    args = call[0][0]
-                    self.assertEqual(args[3].endswith(".snupkg"), "--skip-duplicate" in args)
+            push.assert_not_called()
+            existing.side_effect = [True] + [False] * 21
+            push.return_value.returncode = 0
+            release.publish(version)
+            self.assertEqual(push.call_count, 37)
+            for call in push.call_args_list:
+                args = call[0][0]
+                self.assertEqual(args[3].endswith(".snupkg"), "--skip-duplicate" in args)
 
     @patch("release.subprocess.run")
     @patch("release.subprocess.check_output")
@@ -157,7 +152,6 @@ class Policy(unittest.TestCase):
         files = release.approved(version)
         registered = '{"versions":["0.1.0-alpha.2"]}\n200'
         with tempfile.TemporaryDirectory() as directory, patch.object(release, "PACKAGES", Path(directory)), \
-                patch.object(release, "REGISTERED_IDS", frozenset(files.values())), \
                 patch.dict(os.environ, NUGET_API_KEY="fake", GITHUB_SHA="abc"):
             for filename in [*files, "SHA256SUMS"]:
                 (release.PACKAGES / filename).touch()
@@ -183,13 +177,12 @@ class Policy(unittest.TestCase):
         original = (release.ROOT / "scripts/release-packages.json").read_text()
         push.return_value.returncode = 0
         for mode, version in (("preview", "0.1.0-alpha.3.12"), ("production", "1.0.0")):
-            for case in ("registered-only", "missing-symbol", "swapped-symbol", "renamed"):
+            for case in ("missing-tools", "missing-symbol", "swapped-symbol", "renamed"):
                 with self.subTest(mode=mode, case=case), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     manifest = json.loads(original)
                     entries = manifest["packages"]
-                    if case == "registered-only":
-                        manifest["packages"] = [e for e in entries if e["id"] in release.REGISTERED_IDS]
+                    if case == "missing-tools":
                         manifest["tools"] = []
                     elif case == "renamed":
                         entries[0]["id"] = "Forma.Other"
@@ -225,7 +218,6 @@ class Policy(unittest.TestCase):
             files = release.approved(version)
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory, \
                     patch.object(release, "PACKAGES", Path(directory)), \
-                    patch.object(release, "REGISTERED_IDS", frozenset(files.values())), \
                     patch.dict(os.environ, GITHUB_SHA="abc", NUGET_API_KEY="fake"):
                 (release.PACKAGES / "SHA256SUMS").touch()
                 for filename, name in files.items():

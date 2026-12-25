@@ -1,0 +1,93 @@
+name: Companion packages
+on:
+  workflow_dispatch:
+    inputs:
+      release_run:
+        description: "Leave blank to validate or supply a reviewed validation run on main"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: inputs.release_run == '' && github.repository == 'zigrok/Forma' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Select the Apple SDK and verify the iOS workload
+        run: |
+          # A launchd session does not load the interactive dotnetup profile.
+          if [[ -x "$HOME/Library/Application Support/dotnetup/dotnet/dotnet" ]]; then
+            export DOTNET_ROOT="$HOME/Library/Application Support/dotnetup/dotnet"
+            export PATH="$DOTNET_ROOT:$PATH"
+          fi
+          test "$(dotnet --version)" = 10.0.405
+          dotnet workload list | grep -E '^ios[[:space:]]'
+          xcodebuild -version
+          bash scripts/pack-companions.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-${{ github.run_attempt }}
+          path: Artifacts/companions/
+          if-no-files-found: error
+
+  register:
+    concurrency: forma-nuget-publish
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release_run != '' &&
+      github.repository == 'zigrok/Forma' && github.ref == 'refs/heads/main' && github.ref_protected
+    environment: nuget-companions-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Require successful manual validation of the approved commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.release_run }}
+          APPROVED_COMMIT: ${{ vars.APPROVED_COMMIT }}
+        run: |
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_SHA" == "$APPROVED_COMMIT" ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg sha "$GITHUB_SHA" '
+            .path == ".github/workflows/companions.yml" and
+            .event == "workflow_dispatch" and .conclusion == "success" and
+            .head_branch == "main" and .head_sha == $sha and
+            .head_repository.full_name == "zigrok/Forma"
+          ' <<< "$run"
+          echo "name=packages-$(jq -r .run_attempt <<< "$run")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.405
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ steps.source.outputs.name }}
+          path: Artifacts/companions
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+      - name: Exchange GitHub OIDC token for NuGet API key
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Register the approved alpha.3 bundle
+        env:
+          APPROVED_COMMIT: ${{ vars.APPROVED_COMMIT }}
+          APPROVED_CHECKSUM_SHA256: ${{ vars.APPROVED_CHECKSUM_SHA256 }}
+          APPROVED_ABSENT_IDS: ${{ vars.APPROVED_ABSENT_IDS }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: python3 -B scripts/companions.py publish
