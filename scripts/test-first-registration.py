@@ -50,7 +50,20 @@ class FirstRegistration(unittest.TestCase):
         return name in self.published
 
     def run_batch(self, absent=batch.FIRST):
-        batch.execute(self.bundle, self.commit, self.digest, absent, self.send)
+        with patch.object(batch, "wait_for_index"):
+            batch.execute(self.bundle, self.commit, self.digest, absent, self.send)
+
+    @patch("time.sleep")
+    def test_index_lag_after_upload(self, sleep):
+        with patch("subprocess.check_output", side_effect=[
+            "\n404", '{"versions":["0.1.0-alpha.2"]}\n200', '{"versions":["0.1.0-alpha.3"]}\n200'
+        ]):
+            batch.wait_for_index("Forma.FNA")
+        self.assertEqual(sleep.call_count, 2)
+        with patch("subprocess.check_output", return_value="\n404"), self.assertRaises(ValueError):
+            batch.wait_for_index("Forma.FNA")
+        with patch("subprocess.check_output", return_value="\n403"), self.assertRaises(ValueError):
+            batch.wait_for_index("Forma.FNA")
 
     def test_scopes_order_and_retry(self):
         self.run_batch()
@@ -110,21 +123,21 @@ class FirstRegistration(unittest.TestCase):
     def test_manual_entry_only(self):
         env = dict(GITHUB_SHA=self.commit, GITHUB_REPOSITORY="zigrok/Forma",
                    GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
-                   GITHUB_WORKFLOW_REF="zigrok/Forma/.github/workflows/first-registration.yml@refs/heads/main",
+                   GITHUB_WORKFLOW_REF="zigrok/Forma/.github/workflows/release.yml@refs/heads/main",
                    APPROVED_COMMIT=self.commit, APPROVED_CHECKSUM_SHA256=self.digest,
                    APPROVED_ABSENT_IDS=" ".join(batch.FIRST),
-                   NUGET_FIRST_KEY="first", NUGET_VERSIONS_KEY="versions", NUGET_SYMBOLS_KEY="symbols")
+                   NUGET_API_KEY="temporary")
         with patch.object(release, "PACKAGES", self.bundle), patch("subprocess.run") as push:
             for setting in ("GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_EVENT_NAME",
-                            "GITHUB_WORKFLOW_REF", "APPROVED_COMMIT", "NUGET_FIRST_KEY"):
-                with patch.dict(os.environ, {**env, setting: "versions"}), self.assertRaises(ValueError):
+                            "GITHUB_WORKFLOW_REF", "APPROVED_COMMIT", "NUGET_API_KEY"):
+                with patch.dict(os.environ, {**env, setting: ""}), self.assertRaises(ValueError):
                     batch.main()
             push.assert_not_called()
             push.return_value.returncode = 1
             with patch.dict(os.environ, env), self.assertRaises(SystemExit):
                 batch.main()
             self.assertEqual(push.call_count, 1)
-            self.assertEqual(push.call_args.args[0][-2:], ["versions", "--no-symbols"])
+            self.assertEqual(push.call_args.args[0][-2:], ["temporary", "--no-symbols"])
 
     def test_lag_and_race(self):
         with patch("subprocess.check_output", side_effect=["404"] * 16 + ["200"]):

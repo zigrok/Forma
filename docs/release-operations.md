@@ -11,7 +11,7 @@ separate migration. The release manifest lists 20 libraries, two tools and six e
 Review new IDs for availability, ownership, dependency compatibility and licensing before enabling
 either publishing path.
 
-Both publishing paths require every package ID to be in `REGISTERED_IDS` in `scripts/release.py`.
+Routine publishing paths require every package ID to be in `REGISTERED_IDS` in `scripts/release.py`.
 The eight first registrations remain on hold. These are both runtime variants of HTML Build,
 HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
 a separate first registration process is approved, ownership is verified and the list is reviewed.
@@ -26,33 +26,26 @@ the entire batch. Wait for indexing before retrying.
 
 ## One-time alpha.3 registration review
 
-No workflow invokes `scripts/first_registration.py`. The normal publisher still blocks the
-entire batch. Test the separate entry point offline with
-`python3 -B scripts/test-first-registration.py`.
-
-1. Validate the exact reviewed main commit at `0.1.0-alpha.3` by manual Release dispatch.
-   Keep all 22 packages, 16 symbols and the original Linux-generated `SHA256SUMS` together.
-   Freeze the bundle. Independent QA must confirm clean installs, runtime selection and native
-   checks. Do not rebuild for a retry.
-2. Verify Zigrok ownership, creator authorization, prefix rights and the public indexes.
-   Igor must approve the version, commit, checksum manifest digest, exact remaining first IDs
-   and possible partial visibility. A missing index alone never grants ownership.
-3. Only after separate authorization, review a protected, manual, main-only
-   `first-registration.yml` with a required reviewer and no concurrent publishers.
-   Supply `APPROVED_COMMIT`, `APPROVED_CHECKSUM_SHA256` and space-separated
-   `APPROVED_ABSENT_IDS` from independent protected approval data, never from the bundle.
-   Mount only the approved files in `Artifacts/release-packages`. Use short-lived credentials
-   scoped to the eight literal IDs in `FIRST` for new registrations (`NUGET_FIRST_KEY`),
-   versions only on the 14 established IDs (`NUGET_VERSIONS_KEY`) and symbols on the
-   16 symbol IDs (`NUGET_SYMBOLS_KEY`). Confirm policy separation before activation.
-   If these scopes cannot be enforced, stop. Do not broaden permissions.
-4. The script checks all files and indexes before the first push. Only approved absent IDs
-   may return two 404s. Core packages must be indexed before dependents. Indexing lag or a
-   failure stops publication. Reconcile ownership, indexes and archive contents, obtain fresh
-   approval for the remaining absent set and retry the same bundle. Never add a conflicting ID.
-   Duplicate handling is limited to symbols after all package contents verify.
-5. Verify public restores and symbols, revoke temporary permissions and retire the entry point.
-   Review the normal registration list separately before enabling ongoing releases.
+1. Run Release manually on protected `main` with the validation run ID blank. Freeze the
+   successful run’s `packages-<attempt>` artifact for `0.1.0-alpha.3`. Independent QA checks
+   the 22 packages, 16 symbols, clean installs, runtime selection and native libraries.
+2. Verify the Zigrok owner, creator permissions, naming rights and version indexes. Obtain
+   approval for the commit, SHA256SUMS digest, exact remaining new IDs and possible partial
+   visibility. Configure the main-only `nuget-preview` environment with a required reviewer.
+   Set its `APPROVED_COMMIT`, `APPROVED_CHECKSUM_SHA256` and space-separated
+   `APPROVED_ABSENT_IDS` from the review. Keep routine preview publication disabled.
+3. Temporarily allow new packages and versions on the existing Zigrok preview policy for
+   these exact 22 names. Never use a wildcard. Only the eight names in `FIRST` may be new.
+   Run Release on the same main commit with the reviewed validation run ID. Review the
+   deployment before granting access. The job downloads the frozen files, obtains a
+   short-lived NuGet credential and checks the manifest, identities and hashes before writing.
+4. The publisher waits for both cores before uploading dependents and checks all indexed
+   payloads before sending symbols. On failure, reconcile indexes, ownership and payloads.
+   Retry only the same artifact after reviewing remaining absent IDs. Run
+   `python3 -B scripts/test-first-registration.py` to exercise offline safeguards.
+5. Restore versions-only scope and clear the approval variables after the attempt. Verify
+   public restores and symbols. Review the normal registration list separately before
+   enabling ongoing releases.
 
 ## Merge previews
 
@@ -64,7 +57,7 @@ entire batch. Test the separate entry point offline with
    Set `NUGET_USER` to the NuGet profile name of the authorized policy creator.
    Limit package scope to the approved IDs. Allow new IDs only for a reviewed first publication,
    then limit scope to new versions. Check permission to publish symbols.
-3. Leave the repository variable `FORMA_NUGET_PREVIEWS` unset during review. Run Release manually
+3. Leave the repository variable `FORMA_NUGET_PREVIEWS` unset during review. Run Release manually with the validation run ID blank
    for validation only, including on tags. Check artifact transfer between the self-hosted
    native runners and GitHub-hosted publication jobs. Pull requests use CI only.
 4. After review set `FORMA_NUGET_PREVIEWS` to `true`. Only a normal push to `main` whose exact

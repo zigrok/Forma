@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Single alpha.3 batch. No workflow invokes this entry point."""
+"""One approved alpha.3 batch from the manual Release workflow."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 import release
 
@@ -56,6 +58,24 @@ def require_absent(name):
             raise ValueError(f"Expected absence of {name}, got {status}")
 
 
+def wait_for_index(name):
+    # Only poll reads after an acknowledged push. Never retry a write here.
+    base = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}"
+    for attempt in range(21):
+        if attempt:
+            time.sleep(15)
+        response = subprocess.check_output(
+            ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", f"{base}/index.json"],
+            text=True)
+        body, _, status = response.rpartition("\n")
+        if status == "200":
+            if VERSION in json.loads(body)["versions"]:
+                return
+        elif status != "404":
+            raise ValueError(f"Error checking {name} ({status})")
+    raise ValueError(f"Not yet indexed: {name}")
+
+
 def execute(bundle, commit, digest, absent, send):
     # A protected reviewer supplies the remaining absent IDs again on each retry.
     if not absent <= FIRST:
@@ -67,6 +87,8 @@ def execute(bundle, commit, digest, absent, send):
         return bundle / f"{name}.{VERSION}.nupkg"
 
     def verify(name):
+        if name in pending:
+            wait_for_index(name)
         if not release.existing(package(name), name, VERSION):
             raise ValueError(f"Not yet indexed: {name}")
 
@@ -93,6 +115,7 @@ def execute(bundle, commit, digest, absent, send):
         upload(package(name), "first" if name in absent else "versions")
         if name in CORES:
             verify(name)
+            pending.remove(name)
     # Stop on indexing lag. A retry needs renewed review of the remaining IDs.
     for name in order:
         verify(name)
@@ -106,18 +129,17 @@ def main():
     if (env["GITHUB_REPOSITORY"] != "zigrok/Forma"
             or env["GITHUB_EVENT_NAME"] != "workflow_dispatch"
             or env["GITHUB_REF"] != "refs/heads/main"
-            or env["GITHUB_WORKFLOW_REF"] != "zigrok/Forma/.github/workflows/first-registration.yml@refs/heads/main"
+            or env["GITHUB_WORKFLOW_REF"] != "zigrok/Forma/.github/workflows/release.yml@refs/heads/main"
             or env["APPROVED_COMMIT"] != commit):
         raise ValueError("Not an approved first-registration run")
-    keys = {scope: env.pop(f"NUGET_{scope.upper()}_KEY")
-            for scope in ("first", "versions", "symbols")}
-    if not all(k.strip() for k in keys.values()) or keys["first"] in (keys["versions"], keys["symbols"]):
-        raise ValueError("Separate first-registration permission required")
+    key = env.pop("NUGET_API_KEY")
+    if not key.strip():
+        raise ValueError("Missing trusted publishing credential")
 
     def send(path, scope):
         flag = "--skip-duplicate" if scope == "symbols" else "--no-symbols"
         result = subprocess.run(["dotnet", "nuget", "push", str(path), "--source", release.SOURCE,
-                                 "--api-key", keys[scope], flag])
+                                 "--api-key", key, flag])
         if result.returncode:
             raise SystemExit(f"Stop and reconcile {path.name}")
 

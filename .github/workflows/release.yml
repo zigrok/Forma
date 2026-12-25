@@ -5,6 +5,11 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release_run:
+        description: "Leave blank to validate. For approved alpha.3 registration only, enter the successful manual validation run ID."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +20,7 @@ concurrency:
 
 jobs:
   plan:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_run == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -147,6 +153,7 @@ jobs:
             Artifacts/release-packages/SHA256SUMS
 
   publish:
+    concurrency: forma-nuget-publish
     needs: [plan, validate]
     if: >-
       github.event_name == 'push' && github.repository == 'zigrok/Forma' &&
@@ -183,6 +190,61 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: python3 scripts/release.py publish "$VERSION"
+
+  register:
+    concurrency: forma-nuget-publish
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release_run != '' &&
+      github.repository == 'zigrok/Forma' && github.ref == 'refs/heads/main' && github.ref_protected
+    environment: nuget-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Require successful manual validation of the approved commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.release_run }}
+          APPROVED_COMMIT: ${{ vars.APPROVED_COMMIT }}
+        run: |
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_SHA" == "$APPROVED_COMMIT" ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg sha "$GITHUB_SHA" '
+            .path == ".github/workflows/release.yml" and
+            .event == "workflow_dispatch" and .conclusion == "success" and
+            .head_branch == "main" and .head_sha == $sha and
+            .head_repository.full_name == "zigrok/Forma"
+          ' <<< "$run"
+          echo "name=packages-$(jq -r .run_attempt <<< "$run")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.405
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ steps.source.outputs.name }}
+          path: Artifacts/release-packages
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+      - name: Exchange GitHub OIDC token for NuGet API key
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Register the approved alpha.3 bundle
+        env:
+          APPROVED_COMMIT: ${{ vars.APPROVED_COMMIT }}
+          APPROVED_CHECKSUM_SHA256: ${{ vars.APPROVED_CHECKSUM_SHA256 }}
+          APPROVED_ABSENT_IDS: ${{ vars.APPROVED_ABSENT_IDS }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: python3 -B scripts/first_registration.py
 
   verify:
     needs: [plan, publish]
