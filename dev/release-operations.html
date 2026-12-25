@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/release-operations.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/00d75516f5fc06739de2aa72b23a969eb0931954/docs/release-operations.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -98,9 +98,8 @@ separate migration. The release manifest lists 20 libraries, two tools and six e
 Review new IDs for availability, ownership, dependency compatibility and licensing before enabling
 either publishing path.</p>
 <p>Routine publishing paths require every package ID to be in <code>REGISTERED_IDS</code> in <code>scripts/release.py</code>.
-The eight first registrations remain on hold. These are both runtime variants of HTML Build,
-HTML Hot Reload and Stories, plus both command-line tools. The whole batch stays blocked until
-a separate first registration process is approved, ownership is verified and the list is reviewed.
+Both routine policies must be restricted to new versions of the 22 reviewed IDs. Adding IDs
+requires separate review of the registration list, release manifest and publishing policies.
 A public version index confirms registration only. Verify the Zigrok owner separately.</p>
 <p>The publisher checks the manifest and bundle against an independent list of 22 packages and
 16 symbol packages. Registration approval cannot change that list. Before uploading anything,
@@ -108,29 +107,6 @@ including symbols on a retry, the publisher checks every package against its NuG
 A new version must be absent from both the index and archive storage. A retry requires an indexed
 version with identical package contents. Missing or invalid indexes and conflicting results stop
 the entire batch. Wait for indexing before retrying.</p>
-<h2 id="one-time-alpha3-registration-review">One-time alpha.3 registration review</h2>
-<ol>
-<li>Run Release manually on protected <code>main</code> with the validation run ID blank. Freeze the
-successful run’s <code>packages-&lt;attempt&gt;</code> artifact for <code>0.1.0-alpha.3</code>. Independent QA checks
-the 22 packages, 16 symbols, clean installs, runtime selection and native libraries.</li>
-<li>Verify the Zigrok owner, creator permissions, naming rights and version indexes. Obtain
-approval for the commit, SHA256SUMS digest, exact remaining new IDs and possible partial
-visibility. Configure the main-only <code>nuget-preview</code> environment with a required reviewer.
-Set its <code>APPROVED_COMMIT</code>, <code>APPROVED_CHECKSUM_SHA256</code> and space-separated
-<code>APPROVED_ABSENT_IDS</code> from the review. Keep routine preview publication disabled.</li>
-<li>Temporarily allow new packages and versions on the existing Zigrok preview policy for
-these exact 22 names. Never use a wildcard. Only the eight names in <code>FIRST</code> may be new.
-Run Release on the same main commit with the reviewed validation run ID. Review the
-deployment before granting access. The job downloads the frozen files, obtains a
-short-lived NuGet credential and checks the manifest, identities and hashes before writing.</li>
-<li>The publisher waits for both cores before uploading dependents and checks all indexed
-payloads before sending symbols. On failure, reconcile indexes, ownership and payloads.
-Retry only the same artifact after reviewing remaining absent IDs. Run
-<code>python3 -B scripts/test-first-registration.py</code> to exercise offline safeguards.</li>
-<li>Restore versions-only scope and clear the approval variables after the attempt. Verify
-public restores and symbols. Review the normal registration list separately before
-enabling ongoing releases.</li>
-</ol>
 <h2 id="merge-previews">Merge previews</h2>
 <ol>
 <li>Protect <code>main</code> with required reviews and passing CI. Review changes to release scripts,
@@ -139,10 +115,9 @@ branch <code>main</code> only. Keep <code>nuget-production</code> restricted to 
 <li>Configure separate <a href="https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing">NuGet trusted publishing policies</a>
 owned by Zigrok for <code>zigrok/Forma</code>, workflow <code>release.yml</code>, each bound to its own environment.
 Set <code>NUGET_USER</code> to the NuGet profile name of the authorized policy creator.
-Limit package scope to the approved IDs. Allow new IDs only for a reviewed first publication,
-then limit scope to new versions. Check permission to publish symbols.</li>
-<li>Leave the repository variable <code>FORMA_NUGET_PREVIEWS</code> unset during review. Run Release manually with the validation run ID blank
-for validation only, including on tags. Check artifact transfer between the self-hosted
+Grant versions-only access for the approved IDs and check permission to publish symbols.</li>
+<li>Leave the repository variable <code>FORMA_NUGET_PREVIEWS</code> unset during review. Manual Release runs
+validate only, including on tags. Check artifact transfer between the self-hosted
 native runners and GitHub-hosted publication jobs. Pull requests use CI only.</li>
 <li>After review set <code>FORMA_NUGET_PREVIEWS</code> to <code>true</code>. Only a normal push to <code>main</code> whose exact
 commit GitHub identifies as a merged pull request into <code>main</code> qualifies. Direct pushes,
@@ -150,10 +125,10 @@ branch creation, force pushes and stable base versions skip previews. With the s
 eligible merges still validate. Disable the switch and cancel outstanding runs to pause previews.</li>
 </ol>
 <p>A numbered alpha, beta or rc base advances its last number and appends the Release workflow run
-number. For example, <code>0.1.0-alpha.2</code> on run 12 yields <code>0.1.0-alpha.3.12</code>. Rerunning the same run
+number. For example, <code>0.1.0-alpha.3</code> on run 12 yields <code>0.1.0-alpha.4.12</code>. Rerunning the same run
 keeps the version. The workflow updates only the build checkout. Keep the workflow identity
 and run counter intact. Select a higher version for the next deliberate tag, for example
-<code>0.1.0-alpha.4</code> or, after stable release review, <code>0.1.0</code>. After a stable release, set a new
+<code>0.1.0-alpha.5</code> or, after stable release review, <code>0.1.0</code>. After a stable release, set a new
 numbered prerelease base for the next development cycle.</p>
 <h2 id="validation-and-retry">Validation and retry</h2>
 <p>Run <code>python3 -B scripts/test-release.py</code> to exercise eligibility and retries without credentials.
@@ -236,11 +211,68 @@ versions; immutable versions cannot be repaired in place.</li>
 <li>Publish any correction under a new version and document the incident at the appropriate public
 disclosure level.</li>
 </ol>
+<h2 id="monogame-companion-packages-for-alpha3">MonoGame companion packages for alpha.3</h2>
+<p>The manual <strong>Companion packages</strong> workflow has its own allowlist and environment. It leaves the
+regular 22-package release unchanged. Publish it after Forma.MonoGame 0.1.0-alpha.3 is indexed.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Intended use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forma.Testing.MonoGame</td>
+<td>Locator-based UI tests</td>
+</tr>
+<tr>
+<td>Forma.Accessibility.MonoGame</td>
+<td>Desktop development with the macOS AccessKit bridge, without trimming or NativeAOT</td>
+</tr>
+<tr>
+<td>Forma.DynamicText.MonoGame.iOS</td>
+<td>iOS static font backend in place of Forma.DynamicText.MonoGame</td>
+</tr>
+<tr>
+<td>Forma.Svg.ThorVG.MonoGame.iOS</td>
+<td>iOS static SVG backend in place of Forma.Svg.ThorVG.MonoGame</td>
+</tr>
+</tbody>
+</table>
+<p>Use the same version for all packages. The iOS executable must import the package build targets,
+target .NET 10 for iOS 16 or later and select <code>ios-arm64</code> or <code>iossimulator-arm64</code>. The targets link the
+matching static libraries. Retain the bundled notices and third-party licenses in distributed apps.
+Keep only one compatible MonoGame framework in the application.</p>
+<p>The iOS text package includes FreeType 2.14.3 and HarfBuzz 14.4.0 statically.
+This software is based in part on the work of the FreeType Team. The pack script collects
+embedded grants and component notices in <code>licenses/Font-components.txt</code> from both pinned
+source trees. Review the license files and update the notice digest in <code>scripts/companions.py</code>
+when upgrading either library.</p>
+<ol>
+<li>Use a clean macOS checkout with both pinned submodules, Xcode, .NET 10 with the iOS workload,
+Meson, CMake and Ninja. Run <code>bash scripts/pack-companions.sh</code>. It builds and links both Apple
+targets, validates all eight archives and exercises offline failure and recovery checks.</li>
+<li>Dispatch from protected main with a blank run ID. Independently inspect the returned packages,
+matching PDBs, Source Link, license files and native architectures. Test clean package consumers.</li>
+<li>Configure a dedicated Zigrok Trusted Publishing policy for exactly the four IDs above, repository
+zigrok/Forma, workflow companions.yml and main-only reviewed environment nuget-companions-preview.
+Set <code>NUGET_USER</code> to the policy creator and require a reviewer. Set <code>APPROVED_COMMIT</code> to the
+full main SHA, <code>APPROVED_CHECKSUM_SHA256</code> to the SHA-256 digest of SHA256SUMS and
+<code>APPROVED_ABSENT_IDS</code> to the space-separated IDs verified absent. Allow new IDs only during
+registration in this separate policy.</li>
+<li>Dispatch again with the successful validation run ID. Review the deployment. On interruption,
+wait for indexing and verify existing payloads before updating the absent list. Reuse the same
+artifact and commit. Verify public installs and symbol downloads, clear the approval variables
+and restore versions-only permission. This workflow handles registration and recovery for
+0.1.0-alpha.3 only. Subsequent companion versions require a reviewed versions-only publishing
+path for these four IDs.</li>
+</ol>
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/00d75516f5fc06739de2aa72b23a969eb0931954/docs/release-operations.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -257,7 +289,7 @@ disclosure level.</li>
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.3 · Development preview · 009af7ca0f8d · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.3 · Development preview · 00d75516f5fc · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>

@@ -15,7 +15,7 @@
       <meta name="docfx:rel" content="">
       
       
-      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/continuous-integration.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/zigrok/Forma/blob/00d75516f5fc06739de2aa72b23a969eb0931954/docs/continuous-integration.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -92,7 +92,10 @@
         <article data-uid="">
 <h1 id="continuous-integration-runners">Continuous integration runners</h1>
 
-<p>The <code>CI</code> workflow targets the self-hosted fleet directly through <code>runs-on</code>.
+<p>The public <code>CI</code> workflow runs independent Linux builds on standard GitHub-hosted
+Ubuntu runners. This keeps restores, package builds and Xvfb tests off the disk
+shared by the Windows VM and the Linux Vulkan runner. Required check names
+stay the same across runner changes.
 Run reviewed public fork contributions from a maintainer-owned branch so the
 jobs have an eligible runner.</p>
 <h2 id="where-each-job-runs">Where each job runs</h2>
@@ -107,18 +110,18 @@ jobs have an eligible runner.</p>
 <tbody>
 <tr>
 <td><code>lint</code></td>
-<td><code>self-hosted, Linux, X64, yiazmat-linux-x64-emulated</code></td>
+<td><code>ubuntu-24.04</code></td>
 <td>Compliance, timing-report tests, and deterministic icons.</td>
 </tr>
 <tr>
 <td><code>parity</code></td>
-<td><code>self-hosted, Linux, X64, yiazmat-linux-x64-emulated</code></td>
+<td><code>ubuntu-24.04</code></td>
 <td>Runtime parity builds and public API review.</td>
 </tr>
 <tr>
 <td><code>runtime</code> (<code>ubuntu-latest</code> legs)</td>
-<td><code>self-hosted, Linux, X64, yiazmat-linux-x64-native</code></td>
-<td>Native x64 Linux server.</td>
+<td><code>ubuntu-24.04</code></td>
+<td>Separate native x64 VM for each runtime.</td>
 </tr>
 <tr>
 <td><code>runtime</code> (<code>macos-latest</code> legs)</td>
@@ -142,7 +145,7 @@ jobs have an eligible runner.</p>
 </tr>
 <tr>
 <td><code>package-consumers</code></td>
-<td><code>self-hosted, Linux, X64, yiazmat-linux-x64-native</code></td>
+<td><code>ubuntu-24.04</code></td>
 <td>Builds and inspects the shipped packages.</td>
 </tr>
 </tbody>
@@ -195,7 +198,7 @@ command internally. Check the runner setup and the step log for those details.</
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/zigrok/Forma/blob/009af7ca0f8d1fdb3f1c59f0d805c2ae9d60000b/docs/continuous-integration.md/#L1" class="edit-link">Edit this page</a>
+          <a href="https://github.com/zigrok/Forma/blob/00d75516f5fc06739de2aa72b23a969eb0931954/docs/continuous-integration.md/#L1" class="edit-link">Edit this page</a>
         </div>
 
         <div class="next-article d-print-none border-top" id="nextArticle"></div>
@@ -212,7 +215,7 @@ command internally. Check the runner setup and the step log for those details.</
     <footer class="border-top text-secondary">
       <div class="container-xxl">
         <div class="flex-fill">
-          Forma 0.1.0-alpha.3 · Development preview · 009af7ca0f8d · <a href="/Forma/versions/">All versions</a>
+          Forma 0.1.0-alpha.3 · Development preview · 00d75516f5fc · <a href="/Forma/versions/">All versions</a>
         </div>
       </div>
     </footer>
