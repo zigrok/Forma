@@ -445,5 +445,6 @@ Lowers to `Container`.
 - `box-sizing`: `box-sizing: border-box` (border-box only)
 - `grid-template-columns`: `display: grid; grid-template-columns: 1fr 2fr` (px and fr tracks)
 - `outline`: `outline: 1px solid #000000` (use a solid outline with a CSS color)
+- `clip-path`: `clip-path: polygon(0 0, 100% 0, 50% 100%)` (polygon with px, percentages or zero, or none)
 - `line-height`: `line-height: 1.4` (labels accept a positive multiplier or length)
 - `letter-spacing`: `letter-spacing: 1px` (grapheme tracking on labels; bidirectional lines retain natural spacing)

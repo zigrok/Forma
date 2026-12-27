@@ -79,7 +79,7 @@ public static class FormaHtmlReference
         new("backdrop-filter", false, "backdrop-filter: blur(2px)", "the renderer has no filters"),
         new("outline", true, "outline: 1px solid #000000", "use a solid outline with a CSS color"),
         new("mix-blend-mode", false, "mix-blend-mode: multiply", "no blending; use opacity"),
-        new("clip-path", false, "clip-path: circle(50%)", "use overflow: hidden"),
+        new("clip-path", true, "clip-path: polygon(0 0, 100% 0, 50% 100%)", "polygon with px, percentages or zero, or none"),
         new("line-height", true, "line-height: 1.4", "labels accept a positive multiplier or length"),
         new("letter-spacing", true, "letter-spacing: 1px", "grapheme tracking on labels; bidirectional lines retain natural spacing"),
         new("text-decoration", false, "text-decoration: underline", "the text engine has no decoration"),

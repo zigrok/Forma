@@ -386,7 +386,10 @@ namespace Forma
             if (!cacheable || !_cachedImageClips.TryGetValue(key, out var mesh))
             {
                 var contours = DrawingPathFlattener.Flatten(clipPath, clipTransform, .25f);
-                var clip = DrawingPathClipper.NormalizeContours(contours, FillRule.NonZero);
+                // Mixed pixel/percentage vertices can coincide at a particular
+                // control size. An empty control clip paints nothing.
+                var clip = DrawingPathClipper.NormalizeContours(contours, FillRule.NonZero, allowEmpty: true);
+                if (clip.Count == 0) return;
                 var transform = Matrix.CreateTranslation(bounds.X, bounds.Y, 0);
                 mesh = DrawingPathTessellator.TessellateFill(
                     GeometryPaths.Rectangle(new Vector2(bounds.Z, bounds.W), default), transform, .25f);
@@ -1525,7 +1528,7 @@ namespace Forma
 
     internal static class DrawingPathClipper
     {
-        public static PathsD NormalizeContours(IReadOnlyList<IReadOnlyList<Vector2>> contours, FillRule fillRule)
+        public static PathsD NormalizeContours(IReadOnlyList<IReadOnlyList<Vector2>> contours, FillRule fillRule, bool allowEmpty = false)
         {
             var vertexCount = 0;
             foreach (var contour in contours)
@@ -1535,6 +1538,7 @@ namespace Forma
                     throw new ArgumentException($"A clip cannot exceed {DrawingContextLimits.MaximumClipVertices} vertices.", nameof(contours));
             }
             var paths = GeometryClipper.ToPaths(contours);
+            if (allowEmpty && paths.Count == 0) return paths;
             if (paths.Count == 0) throw new ArgumentException("A clip requires at least one contour with three distinct vertices.", nameof(contours));
             return Clipper.Union(paths, fillRule == FillRule.EvenOdd ? ClipperFillRule.EvenOdd : ClipperFillRule.NonZero);
         }

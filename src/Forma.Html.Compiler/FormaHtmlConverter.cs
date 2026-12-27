@@ -1627,6 +1627,21 @@ public sealed class FormaHtmlConverter
                         yield return (type == "ColorRect" ? "Color" : "Background", CssPaintColor(value, d), d);
                     else Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}: {value}' is not supported. Help: use background-color or linear-gradient()/radial-gradient(); images use <img> or <svg>.", d);
                     break;
+                case "clip-path":
+                    try
+                    {
+                        if (!value.Equals("none", StringComparison.OrdinalIgnoreCase)
+                            && !value.StartsWith("polygon(", StringComparison.OrdinalIgnoreCase))
+                            throw new FormatException("Only polygon() and none are supported.");
+                        ViewValueConverter.ParseGeometry(value);
+                    }
+                    catch (FormatException error)
+                    {
+                        Error(FormaHtmlDiagnosticCodes.InvalidValue, $"Invalid clip-path. {error.Message} Help: use polygon(0 0, 100% 0, 50% 100%) or none.", d);
+                        break;
+                    }
+                    yield return ("Clip", value, d);
+                    break;
                 case "transform": yield return ("RenderTransform.Spec", value, d); break;
                 case "transform-origin": yield return ("TransformOrigin", TransformOrigin(value, d), d); break;
                 case "text-shadow":
@@ -1743,7 +1758,7 @@ public sealed class FormaHtmlConverter
                 case "outline-offset":
                     yield return ("OutlineOffset", OutlineLength(value, d, positive: false), d);
                     break;
-                case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "clip-path" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
+                case "outline" or "outline-offset" or "outline-width" or "outline-color" or "mix-blend-mode" or "mask" or "text-decoration" or "word-spacing" or "cursor" when true:
                     Error(FormaHtmlDiagnosticCodes.RejectedProperty, $"'{d.Name}' is not supported: {UnsupportedEffect(d.Name)}", d);
                     break;
                 case "accent-color" when type is "ProgressBar" or "RadialMeter":
@@ -1866,7 +1881,7 @@ public sealed class FormaHtmlConverter
     private static string UnsupportedEffect(string property) => property switch
     {
         "outline" or "outline-offset" or "outline-width" or "outline-color" => "only the solid outline shorthand and outline-offset are supported in standard .html views. Help: use outline: 2px solid #24d4ff in a .html view.",
-        "mix-blend-mode" or "clip-path" or "mask" => "the renderer has no blending or masking. Help: use opacity, or overflow: hidden to clip to the box.",
+        "mix-blend-mode" or "mask" => "the renderer has no blending or masking. Help: use opacity, or overflow: hidden to clip to the box.",
         "line-height" or "letter-spacing" or "word-spacing" or "text-decoration" => "the text engine has no such control. Help: size the box with min-height and font-size instead.",
         "cursor" => "cursors are set by the control. Help: remove cursor.",
         _ => "not part of the dialect. Help: see the support matrix.",

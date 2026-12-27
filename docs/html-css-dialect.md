@@ -115,6 +115,19 @@ Link a packaged stylesheet in the document head or before the root element.
 Codes `FHTML1xxx` (HTML) and `FHTML2xxx` (CSS) carry a project-relative path, line and column in the original file. Errors raised
 by later stages (names, bindings, resources) are remapped through the source map to the original HTML or CSS line.
 
+## Polygon clips
+
+Use `clip-path` on a box to clip its paint, children and pointer hit area. The layout box keeps its original size.
+Each pair of coordinates measures from the top left. Percentages follow the current width and height.
+Use 3 to 256 vertices with a nonzero winding rule. Use `none` to clear a clip.
+
+```html
+<style>
+  .tag { clip-path: polygon(0 0, 90% 0, 100% 50%, 90% 100%, 0 100%); }
+</style>
+<button class="tag">Next</button>
+```
+
 ## Tooling
 
 - Debug hot reload uses `Forma.Html.HotReload.HtmlHotReloadService` with the source directory. Register the

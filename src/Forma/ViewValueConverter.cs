@@ -224,7 +224,13 @@ namespace Forma
 
         public static Brush ParseBrush(string text) => new SolidColorBrush(ParseColor(text));
 
-        public static Geometry ParseGeometry(string text) => new PathGeometry(DrawingPath.Parse(text));
+        public static Geometry ParseGeometry(string text)
+        {
+            if (string.Equals(text, "none", StringComparison.OrdinalIgnoreCase)) return null;
+            if (text != null && text.StartsWith("polygon(", StringComparison.OrdinalIgnoreCase))
+                return new PolygonClip(text);
+            return new PathGeometry(DrawingPath.Parse(text));
+        }
 
         private static float[] ParseComponents(string text, int count)
         {

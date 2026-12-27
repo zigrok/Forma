@@ -37,6 +37,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateScrollViewportBackground(graphicsDevice);
     ValidateDataGridChrome(graphicsDevice);
     ValidateControlComposition(graphicsDevice);
+    ValidatePolygonClip(graphicsDevice);
     ValidateFrameDiagnostics(graphicsDevice);
     ValidateClippedTraversal(graphicsDevice);
     ValidateRetainedVectorFills(graphicsDevice);
@@ -58,6 +59,7 @@ ValidateDataGridChrome(graphicsDevice);
 ValidateVectorImage(graphicsDevice);
 ValidateViewbox(graphicsDevice);
 ValidateControlComposition(graphicsDevice);
+ValidatePolygonClip(graphicsDevice);
 ValidateFrameDiagnostics(graphicsDevice);
 ValidateClippedTraversal(graphicsDevice);
 ValidateRetainedVectorFills(graphicsDevice);
@@ -1222,6 +1224,39 @@ static void ValidateViewbox(GraphicsDevice graphicsDevice)
     Require(highScalePixels[0 + 20 * highScaleTarget.Width] == Color.Transparent, "A centered high-scale Viewbox must preserve its left physical margin.");
     Require(highScalePixels[1 + 20 * highScaleTarget.Width].R > 200 && highScalePixels[40 + 20 * highScaleTarget.Width].R > 200, "A high-scale Viewbox must fill between its symmetric margins.");
     Require(highScalePixels[41 + 20 * highScaleTarget.Width] == Color.Transparent, "A centered high-scale Viewbox must preserve its right physical margin.");
+}
+
+static void ValidatePolygonClip(GraphicsDevice graphicsDevice)
+{
+    using var target = new RenderTarget2D(graphicsDevice, 100, 56, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+    using var context = new UIRenderContext(graphicsDevice, new Theme());
+    var parent = new Control
+    {
+        Position = new Vector2(4, 4),
+        Clip = ViewValueConverter.ParseGeometry("polygon(6px 0, 100% 0, 50% 100%, 6px 100%)"),
+    };
+    parent.AddChild(new ColorRect { Size = new Vector2(90, 40), Color = Color.Red });
+    foreach (var width in new[] { 40, 80, 40, 6 })
+    {
+        if (width == 6) parent.Clip = ViewValueConverter.ParseGeometry("polygon(6px 0, 100% 0, 6px 100%)");
+        parent.Size = new Vector2(width, 40);
+        graphicsDevice.SetRenderTarget(target);
+        graphicsDevice.Clear(Color.Transparent);
+        context.Begin();
+        parent.DrawTree(context);
+        context.End();
+        graphicsDevice.SetRenderTarget(null);
+        var pixels = ReadPixels(target);
+        Color Pixel(int x, int y) => pixels[x + y * target.Width];
+        if (width == 6)
+        {
+            Require(pixels.All(pixel => pixel == Color.Transparent), "A collapsed polygon should paint nothing.");
+            continue;
+        }
+        Require(Pixel(7, 16) == Color.Transparent && Pixel(13, 16) == Color.Red, "Pixel inset moved during resize.");
+        Require(Pixel(40, 8) == Color.Red && Pixel(40, 38) == (width == 40 ? Color.Transparent : Color.Red),
+            "The diagonal edge must track the parent width and clip its child.");
+    }
 }
 
 static void ValidateControlComposition(GraphicsDevice graphicsDevice)
