@@ -497,6 +497,33 @@ namespace Forma
                 BeginBatch();
             }
         }
+        private static bool ExceedsCaptureSize(int width, int height) =>
+            width > DrawingContextLimits.MaximumRenderTargetDimension ||
+            height > DrawingContextLimits.MaximumRenderTargetDimension ||
+            (long)width * height > DrawingContextLimits.MaximumRenderTargetArea;
+
+        internal void DrawRoundedContents(DrawingPath outline, Matrix transform, Rectangle bounds, Action draw)
+        {
+            var viewport = GraphicsDevice.Viewport;
+            if (ExceedsCaptureSize(viewport.Width, viewport.Height))
+            {
+                var visible = Rectangle.Intersect(GetLogicalTargetBounds(), bounds);
+                if (visible.IsEmpty || IsOutsideActiveClip(visible)) return;
+                var physical = ToPhysicalRectangle(visible);
+                if (ExceedsCaptureSize(physical.Width, physical.Height))
+                {
+                    // A backing-scale change can outgrow the mask while the window
+                    // remains valid. Keep overflow contained without replaying draw.
+                    ReportCompositorDiagnostic("Rounded content clip exceeded capture dimensions and used a rectangular scissor.");
+                    PushClip(visible);
+                    try { draw(); }
+                    finally { PopClip(); }
+                    return;
+                }
+            }
+            DrawClipped(outline, transform, bounds, draw);
+        }
+
         internal void DrawClipped(DrawingPath clipPath, Matrix clipTransform, Rectangle bounds, Action draw)
         {
             if (clipPath == null) throw new ArgumentNullException(nameof(clipPath));
@@ -1061,8 +1088,7 @@ namespace Forma
             if (sampleAt == null) throw new ArgumentNullException(nameof(sampleAt));
             var width = Math.Max(1, (int)MathF.Ceiling(bounds.Width * DisplayScale));
             var height = Math.Max(1, (int)MathF.Ceiling(bounds.Height * DisplayScale));
-            if (width > DrawingContextLimits.MaximumRenderTargetDimension || height > DrawingContextLimits.MaximumRenderTargetDimension ||
-                (long)width * height > DrawingContextLimits.MaximumRenderTargetArea)
+            if (ExceedsCaptureSize(width, height))
                 throw new InvalidOperationException("The sampled brush bounds exceed the bounded compositor limits.");
             EnsureTransientTargetBudget((long)width * height * 4);
             var pixels = new Color[width * height];
@@ -1236,8 +1262,7 @@ namespace Forma
                 diagnostic = $"Effect disabled: offscreen nesting exceeded {DrawingContextLimits.MaximumOffscreenNestingDepth}.";
                 return false;
             }
-            if (physicalBounds.Width > DrawingContextLimits.MaximumRenderTargetDimension || physicalBounds.Height > DrawingContextLimits.MaximumRenderTargetDimension ||
-                (long)physicalBounds.Width * physicalBounds.Height > DrawingContextLimits.MaximumRenderTargetArea)
+            if (ExceedsCaptureSize(physicalBounds.Width, physicalBounds.Height))
             {
                 diagnostic = "Effect disabled: the active viewport exceeds bounded compositor dimensions.";
                 return false;
@@ -1352,8 +1377,7 @@ namespace Forma
             var factor = supersample ? 2 : 1;
             var width = physicalBounds.Width * factor;
             var height = physicalBounds.Height * factor;
-            if (width > DrawingContextLimits.MaximumRenderTargetDimension || height > DrawingContextLimits.MaximumRenderTargetDimension ||
-                (long)width * height > DrawingContextLimits.MaximumRenderTargetArea)
+            if (ExceedsCaptureSize(width, height))
                 throw new InvalidOperationException("The active viewport exceeds the bounded compositor limits.");
             var previousTargets = GraphicsDevice.GetRenderTargets();
             if (supersample)

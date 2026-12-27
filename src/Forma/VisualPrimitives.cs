@@ -138,6 +138,7 @@ namespace Forma
         public bool AntialiasChrome { get; set; }
         internal override CornerRadius OutlineRadius => CornerRadius;
         /// <summary>Whether rounded corners clip descendants as well as the box paint.</summary>
+        /// <remarks>If the visible mask exceeds the compositor size limits, descendants use a rectangular scissor until it fits again.</remarks>
         public bool ClipRoundedContents { get; set; } = true;
         public IList<BoxShadow> Shadows => _shadows;
         /// <summary>Paints outer shadows while retaining the style and foreground fill.</summary>
@@ -276,7 +277,7 @@ namespace Forma
                 if (shadow.Inset) DrawInsetShadow(context, shadow, outer, transform);
             }
             if (ClipRoundedContents && Children.Count > 0 && CornerRadius != default && !HasOpaquePaintInsideCorners())
-                context.DrawClipped(outer, transform, Bounds, () => base.Draw(context));
+                context.DrawRoundedContents(outer, transform, Bounds, () => base.Draw(context));
             else base.Draw(context);
         }
 

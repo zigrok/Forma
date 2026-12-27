@@ -43,6 +43,7 @@ if (args.Contains("--composition-only", StringComparer.Ordinal))
     ValidateRetainedVectorStrokes(graphicsDevice);
     ValidateRetainedRoundedClips(graphicsDevice);
     ValidateInteriorRoundedClip(graphicsDevice);
+    ValidateBackingScaleTransition(graphicsDevice);
     ValidateCanvasVectorBatch(graphicsDevice);
     ValidateMixedVectorBatch(graphicsDevice);
     ValidatePaintOnlyFocusAnimation(graphicsDevice);
@@ -64,6 +65,7 @@ ValidateRetainedVectorFills(graphicsDevice);
 ValidateRetainedVectorStrokes(graphicsDevice);
 ValidateRetainedRoundedClips(graphicsDevice);
 ValidateInteriorRoundedClip(graphicsDevice);
+ValidateBackingScaleTransition(graphicsDevice);
 ValidateCanvasVectorBatch(graphicsDevice);
 ValidateMixedVectorBatch(graphicsDevice);
 ValidatePaintOnlyFocusAnimation(graphicsDevice);
@@ -1317,6 +1319,45 @@ static void ValidateRetainedRoundedClips(GraphicsDevice graphicsDevice)
     Require(ui.TakeFrameDiagnostics().ClipMeshesBuilt == 2 &&
         ReadPixels(target)[38 + 20 * target.Width] == Color.Transparent,
         "Changing the clip size and radius must prevent stale geometry and captured pixels.");
+}
+
+static void ValidateBackingScaleTransition(GraphicsDevice graphicsDevice)
+{
+    // Keep the same logical layout when moving a wide window to a 2x display.
+    using var standard = new RenderTarget2D(graphicsDevice, 2560, 48, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var retina = new RenderTarget2D(graphicsDevice, 5120, 96, false, SurfaceFormat.Color, DepthFormat.None, 0,
+        RenderTargetUsage.PreserveContents);
+    using var ui = new UIContext { ViewportSize = new Vector2(2560, 48), FrameDiagnosticsEnabled = true };
+    var border = new Border { Position = new Vector2(4, 4), Size = new Vector2(2552, 40), CornerRadius = new CornerRadius(8) };
+    var group = new Control();
+    group.AddChild(new ColorRect { Position = new Vector2(-4, -4), Size = ui.ViewportSize, Color = Color.Gold });
+    border.AddChild(group);
+    ui.Add(border);
+    ui.Add(new ColorRect { Position = new Vector2(0, 0), Size = new Vector2(2, 2), Color = Color.Red });
+    foreach (var scale in new[] { 1, 2, 1, 2, 1 })
+    {
+        ui.DisplayScale = scale;
+        var target = scale == 1 ? standard : retina;
+        DrawContextFrame(graphicsDevice, ui, target);
+        var pixels = ReadPixels(target);
+        Color At(int x, int y) => pixels[(x + y * target.Width) * scale];
+        var frame = ui.TakeFrameDiagnostics();
+        Require(At(0, 0) == Color.Red && At(3, 20) == Color.Transparent && At(2556, 20) == Color.Transparent &&
+            At(1280, 20) == Color.Gold, "Resizing must preserve content, constrain overflow and restore sibling drawing.");
+        if (scale == 2)
+            Require(frame.OffscreenTargetsAllocated == 0 && frame.OffscreenTargetsReused == 0,
+                "An oversized rounded border must not request a capture.");
+        else
+            Require(At(4, 4) == Color.Transparent && frame.PathClip.Count == 1,
+                "Rounded clipping must recover as soon as the backing scale fits.");
+    }
+
+    ui.DisplayScale = 2;
+    border.Size = new Vector2(100, 40);
+    DrawContextFrame(graphicsDevice, ui, retina);
+    Require(ui.TakeFrameDiagnostics().PathClip.Count == 1 && ReadPixels(retina)[8 + 8 * retina.Width] == Color.Transparent,
+        "An oversized viewport must still apply rounded masks to smaller controls.");
 }
 
 static void ValidateInteriorRoundedClip(GraphicsDevice graphicsDevice)
