@@ -35,7 +35,11 @@ The source trees include optional components. Identical notices appear once."""]
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    data = notices(root / "iphoneos/text/_deps")
-    if data != notices(root / "iphonesimulator/text/_deps"):
+    platform = sys.argv[2] if len(sys.argv) > 2 else "iOS"
+    prefix = {"iOS": "iphone", "tvOS": "appletv"}[platform]
+    data = notices(root / f"{prefix}os/text/_deps")
+    if data != notices(root / f"{prefix}simulator/text/_deps"):
         raise ValueError("Inconsistent font library notices between device and simulator")
-    (root / "Font-components.txt").write_bytes(data)
+    output = root / platform
+    output.mkdir(exist_ok=True)
+    (output / "Font-components.txt").write_bytes(data.replace(b"The iOS", b"The " + platform.encode(), 1))

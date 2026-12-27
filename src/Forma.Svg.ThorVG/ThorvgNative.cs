@@ -19,7 +19,7 @@ namespace Forma
 
     internal static partial class ThorvgNative
     {
-#if IOS && FORMA_THORVG_STATIC
+#if (IOS || TVOS) && FORMA_THORVG_STATIC
         internal const string LibraryName = "__Internal";
 #else
         internal const string LibraryName = "forma_thorvg";

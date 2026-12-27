@@ -1,15 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+system=iOS
 case "${RID:-iossimulator-arm64}" in
   iossimulator-arm64) sdk=iphonesimulator; triple=arm64-apple-ios16.0-simulator ;;
   ios-arm64) sdk=iphoneos; triple=arm64-apple-ios16.0 ;;
-  *) echo 'Expected arm64 simulator or device' >&2; exit 1 ;;
+  tvossimulator-arm64) system=tvOS; sdk=appletvsimulator; triple=arm64-apple-tvos16.0-simulator ;;
+  tvos-arm64) system=tvOS; sdk=appletvos; triple=arm64-apple-tvos16.0 ;;
+  *) echo 'Expected iOS or tvOS arm64 simulator or device' >&2; exit 1 ;;
 esac
 out="$PWD/Artifacts/ios/$sdk"
 mkdir -p "$out" "$PWD/Artifacts/ios/downloads"
 sysroot=$(xcrun --sdk "$sdk" --show-sdk-path)
-cmake -G Ninja -S native/ios -B "$out/text" -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$sysroot" \
+cmake -G Ninja -S native/ios -B "$out/text" -DCMAKE_SYSTEM_NAME="$system" -DCMAKE_OSX_SYSROOT="$sysroot" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release \
   -DFORMA_DOWNLOAD_DIR="$PWD/Artifacts/ios/downloads"
 cmake --build "$out/text" --parallel 2 --target forma_dynamictext

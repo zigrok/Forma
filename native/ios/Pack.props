@@ -1,27 +1,32 @@
 <Project>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Forma.DynamicText' or '$(MSBuildProjectName)' == 'Forma.Svg.ThorVG'">
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <FormaApplePlatform Condition="'$(FormaApplePlatform)' == ''">iOS</FormaApplePlatform>
+    <_AppleRid>$(FormaApplePlatform.ToLowerInvariant())</_AppleRid>
+    <_AppleSdk Condition="'$(_AppleRid)' == 'ios'">iphone</_AppleSdk>
+    <_AppleSdk Condition="'$(_AppleRid)' == 'tvos'">appletv</_AppleSdk>
+    <TargetFramework Condition="'$(_AppleRid)' == 'ios'">net10.0-ios</TargetFramework>
+    <TargetFramework Condition="'$(_AppleRid)' == 'tvos'">net10.0-tvos27.3</TargetFramework>
     <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
-    <BaseIntermediateOutputPath>obj/MonoGame/iOS/</BaseIntermediateOutputPath>
-    <BaseOutputPath>bin/MonoGame/iOS/</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj/MonoGame/$(FormaApplePlatform)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/MonoGame/$(FormaApplePlatform)/</BaseOutputPath>
     <FormaDynamicTextBackend>External</FormaDynamicTextBackend>
     <FormaDynamicTextBackendSource>$(MSBuildProjectDirectory)/Browser/BrowserDynamicTextBackend.cs</FormaDynamicTextBackendSource>
     <FormaThorvgStaticLink>true</FormaThorvgStaticLink>
-    <FormaIosPackage>true</FormaIosPackage>
+    <FormaApplePackage>true</FormaApplePackage>
     <_NativeRoot>$(MSBuildThisFileDirectory)../../Artifacts/ios</_NativeRoot>
   </PropertyGroup>
-  <ItemGroup Condition="'$(FormaIosPackage)' == 'true'">
-    <None Include="$(MSBuildThisFileDirectory)Native.targets" Pack="true" PackagePath="buildTransitive/ios/" />
+  <ItemGroup Condition="'$(FormaApplePackage)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)Native.targets" Pack="true" PackagePath="buildTransitive/$(_AppleRid)/" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.DynamicText'">
-    <None Include="$(_NativeRoot)/iphoneos/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/ios-arm64/" />
-    <None Include="$(_NativeRoot)/iphonesimulator/text/lib/*.a" Pack="true" PackagePath="buildTransitive/ios/iossimulator-arm64/" />
-    <None Include="$(_NativeRoot)/Font-components.txt" Pack="true" PackagePath="licenses/" />
-    <None Include="$(_NativeRoot)/iphoneos/text/_deps/freetype-src/docs/FTL.TXT" Pack="true" PackagePath="licenses/FreeType.txt" />
-    <None Include="$(_NativeRoot)/iphoneos/text/_deps/harfbuzz-src/COPYING" Pack="true" PackagePath="licenses/harfbuzz/" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)os/text/lib/*.a" Pack="true" PackagePath="buildTransitive/$(_AppleRid)/$(_AppleRid)-arm64/" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)simulator/text/lib/*.a" Pack="true" PackagePath="buildTransitive/$(_AppleRid)/$(_AppleRid)simulator-arm64/" />
+    <None Include="$(_NativeRoot)/$(FormaApplePlatform)/Font-components.txt" Pack="true" PackagePath="licenses/" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)os/text/_deps/freetype-src/docs/FTL.TXT" Pack="true" PackagePath="licenses/FreeType.txt" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)os/text/_deps/harfbuzz-src/COPYING" Pack="true" PackagePath="licenses/harfbuzz/" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Forma.Svg.ThorVG'">
-    <None Include="$(_NativeRoot)/iphoneos/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/ios/ios-arm64/" />
-    <None Include="$(_NativeRoot)/iphonesimulator/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/ios/iossimulator-arm64/" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)os/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/$(_AppleRid)/$(_AppleRid)-arm64/" />
+    <None Include="$(_NativeRoot)/$(_AppleSdk)simulator/libforma_thorvg.a" Pack="true" PackagePath="buildTransitive/$(_AppleRid)/$(_AppleRid)simulator-arm64/" />
   </ItemGroup>
 </Project>

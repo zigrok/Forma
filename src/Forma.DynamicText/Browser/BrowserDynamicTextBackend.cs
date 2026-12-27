@@ -234,7 +234,7 @@ internal sealed unsafe class BrowserTextFace : IDynamicTextFaceBackend
 
 internal static unsafe class BrowserTextNative
 {
-#if IOS
+#if (IOS || TVOS)
     private const string Library = "__Internal";
 #elif FORMA_BROWSER_DYNAMIC_TEXT
     private const string Library = "libforma_dynamictext";
